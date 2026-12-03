@@ -1,0 +1,37 @@
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "req-fixture-snapshot",
+  "data": {
+    "timestamp": 1784736000000,
+    "total": 2,
+    "item": [
+      {
+        "thscode": "600519.SH",
+        "ticker": "600519",
+        "last_price": 1688.88,
+        "price_change": 12.34,
+        "price_change_ratio_pct": 0.74,
+        "open_price": 1670.0,
+        "high_price": 1690.0,
+        "low_price": 1665.0,
+        "prev_price": 1676.54,
+        "volume": 123456,
+        "turnover": 208500000.0
+      },
+      {
+        "thscode": "000001.SZ",
+        "ticker": "000001",
+        "last_price": 11.52,
+        "price_change": -0.06,
+        "price_change_ratio_pct": -0.52,
+        "open_price": 11.6,
+        "high_price": 11.62,
+        "low_price": 11.48,
+        "prev_price": 11.58,
+        "volume": 987654,
+        "turnover": 11350000.0
+      }
+    ]
+  }
+}

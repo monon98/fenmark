@@ -1,24 +1,64 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_shell.dart';
+import '../../../core/data/watchlist_repository.dart';
+import '../../../core/error/app_error.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../application/watchlist_providers.dart';
 
-/// 自选页（骨架）。真实实现见 `docs/development-plan.md` 工作流 B。
+/// 自选页：自选股列表 + 下拉刷新 + 侧滑 / 长按删除（带撤销）。
+///
+/// 行情与名称由 [WatchlistController] 批量补齐；缺失行情时回退展示「--」，
+/// 并在顶部提示「数据可能不是最新」。
 class WatchlistPage extends ConsumerWidget {
   const WatchlistPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final state = ref.watch(watchlistControllerProvider);
+
+    Future<void> refresh() =>
+        ref.read(watchlistControllerProvider.notifier).refresh();
+
     return Scaffold(
       appBar: const TabAppBar(title: '自选'),
-      body: EmptyView(
+      body: RefreshIndicator(
+        color: palette.brand,
+        onRefresh: refresh,
+        child: state.when(
+          loading: () => const LoadingView(),
+          error: (error, _) => _ScrollableCenter(
+            child: ErrorView(
+              error: error is AppException ? error.error : const UnknownError(),
+              onRetry: refresh,
+            ),
+          ),
+          data: (entries) => entries.isEmpty
+              ? const _EmptyWatchlist()
+              : _WatchlistList(entries: entries),
+        ),
+      ),
+    );
+  }
+}
+
+/// 空态：说明 + 去搜索（保持可下拉刷新）。
+class _EmptyWatchlist extends StatelessWidget {
+  const _EmptyWatchlist();
+
+  @override
+  Widget build(BuildContext context) {
+    return _ScrollableCenter(
+      child: EmptyView(
         title: '还没有自选股',
-        message:
-            '搜索标的后点击「加入自选」即可在这里跟踪行情。\n'
-            '（列表、分组、拖动排序由工作流 B 实现，数据表已就绪。）',
+        message: '搜索标的后点击「加入自选」，就能在这里跟踪行情。',
         icon: Icons.star_border_rounded,
         action: FilledButton.tonal(
           onPressed: () => context.push('/search'),
@@ -29,19 +69,230 @@ class WatchlistPage extends ConsumerWidget {
   }
 }
 
-/// 自选页占位说明卡（工作流 B 落地后可删除）。
-class WatchlistPlaceholderCard extends StatelessWidget {
-  const WatchlistPlaceholderCard({super.key});
+/// 自选列表（顶部计数 + 可选时效提示 + 行情行）。
+class _WatchlistList extends StatelessWidget {
+  const _WatchlistList({required this.entries});
+
+  final List<WatchlistEntry> entries;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return SectionCard(
-      title: '并行开发占位',
-      child: Text(
-        '负责范围：watchlist / watchlist_items 读写、批量行情刷新、拖动排序、空态与错误态。\n'
-        '交付后请删除本卡片与 WatchlistPage 中的占位文案。',
-        style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+    final needsFreshnessHint = entries.any(
+      (entry) => entry.quote == null || entry.quote!.stale,
+    );
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.sm,
+          ),
+          child: Text(
+            '共 ${entries.length} 只',
+            style: TextStyle(color: palette.textSecondary, fontSize: 13),
+          ),
+        ),
+        if (needsFreshnessHint)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              0,
+              AppSpacing.page,
+              AppSpacing.md,
+            ),
+            child: _StaleHint(),
+          ),
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0)
+            Divider(
+              color: palette.line,
+              height: 1,
+              indent: AppSpacing.page,
+              endIndent: AppSpacing.page,
+            ),
+          _WatchlistEntryTile(entry: entries[i]),
+        ],
+      ],
+    );
+  }
+}
+
+/// 单条自选：点击进详情、左滑 / 长按删除。
+class _WatchlistEntryTile extends ConsumerWidget {
+  const _WatchlistEntryTile({required this.entry});
+
+  final WatchlistEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Dismissible(
+      key: ValueKey<String>(entry.thscode),
+      direction: DismissDirection.endToStart,
+      background: const _DeleteBackground(),
+      onDismissed: (_) => _removeWithUndo(context, ref),
+      child: GestureDetector(
+        onLongPress: () => _confirmRemove(context, ref),
+        child: QuoteRow(
+          name: entry.label,
+          code: entry.thscode,
+          quote: entry.quote,
+          onTap: () => context.push('/stock/${entry.thscode}'),
+        ),
+      ),
+    );
+  }
+
+  /// 长按删除前二次确认，避免误触。
+  Future<void> _confirmRemove(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final palette = AppPalette.of(dialogContext);
+        return AlertDialog(
+          title: const Text('移出自选'),
+          content: Text('确定把「${entry.label}」移出自选吗？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: palette.up),
+              child: const Text('移出'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    _removeWithUndo(context, ref);
+  }
+
+  /// 删除 + SnackBar「撤销」（撤销 = 重新加入自选）。
+  void _removeWithUndo(BuildContext context, WidgetRef ref) {
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = ref.read(watchlistControllerProvider.notifier);
+    final name = entry.name.trim().isEmpty ? null : entry.name;
+    unawaited(
+      controller
+          .remove(entry.thscode)
+          .then((_) {
+            messenger
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text('已移出自选：${entry.label}'),
+                  action: SnackBarAction(
+                    label: '撤销',
+                    onPressed: () {
+                      unawaited(
+                        controller.add(entry.thscode, name: name).catchError((
+                          Object _,
+                        ) {
+                          messenger.showSnackBar(
+                            const SnackBar(content: Text('撤销失败，请稍后重试')),
+                          );
+                        }),
+                      );
+                    },
+                  ),
+                ),
+              );
+          })
+          .catchError((Object _) {
+            messenger.showSnackBar(const SnackBar(content: Text('删除失败，请稍后重试')));
+          }),
+    );
+  }
+}
+
+/// 侧滑背景：红底 + 删除图标。
+class _DeleteBackground extends StatelessWidget {
+  const _DeleteBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      color: palette.up.withValues(alpha: 0.14),
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.delete_outline_rounded, color: palette.up, size: 20),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            '移出自选',
+            style: TextStyle(
+              color: palette.up,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 行情缺失时的简单时效提示（controller 不携带 QuoteResult，故不展示 StaleNotice）。
+class _StaleHint extends StatelessWidget {
+  const _StaleHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: palette.warning.withValues(alpha: 0.14),
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: palette.warning.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 16, color: palette.warning),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              '部分行情可能不是最新，下拉可刷新。',
+              style: TextStyle(color: palette.warning, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 让空态 / 错误态保持可滚动，从而支持下拉刷新。
+class _ScrollableCenter extends StatelessWidget {
+  const _ScrollableCenter({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: child,
+        ),
       ),
     );
   }

@@ -12,7 +12,9 @@ import '../application/search_providers.dart';
 
 /// 搜索页：代码 / 名称模糊检索（`docs/api-contract.md` §3.4）。
 ///
-/// 输入 300ms 去抖后再发请求，避免每个字符触发一次网络调用。
+/// - 输入 300ms 去抖后再发请求，避免每个字符触发一次网络调用；
+/// - 关键词为空时展示「最近搜索」（本地 `app_settings`，最多 20 条、展示 8 条）；
+/// - 点击结果进入详情页，同时把标的名称写入最近搜索。
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
 
@@ -43,6 +45,33 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     });
   }
 
+  void _clear() {
+    _timer?.cancel();
+    _controller.clear();
+    ref.read(searchQueryProvider.notifier).state = '';
+  }
+
+  /// 点击「最近搜索」：立即填充并搜索（不再走 300ms 去抖）。
+  void _applyKeyword(String keyword) {
+    final text = keyword.trim();
+    if (text.isEmpty) {
+      return;
+    }
+    _timer?.cancel();
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    ref.read(searchQueryProvider.notifier).state = text;
+    unawaited(ref.read(recentSearchesProvider.notifier).record(text));
+  }
+
+  void _openDetail(Instrument item) {
+    final keyword = item.name.trim().isEmpty ? item.thscode : item.name;
+    unawaited(ref.read(recentSearchesProvider.notifier).record(keyword));
+    context.push('/stock/${item.thscode}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -64,24 +93,24 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ),
         ),
         actions: [
-          if (_controller.text.isNotEmpty)
-            IconButton(
-              tooltip: '清空',
-              onPressed: () {
-                _controller.clear();
-                _onChanged('');
-              },
-              icon: Icon(Icons.close_rounded, color: palette.muted),
-            ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _controller,
+            builder: (context, value, _) {
+              if (value.text.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                tooltip: '清空',
+                onPressed: _clear,
+                icon: Icon(Icons.close_rounded, color: palette.muted),
+              );
+            },
+          ),
           const SizedBox(width: AppSpacing.sm),
         ],
       ),
       body: query.isEmpty
-          ? const EmptyView(
-              title: '输入代码或名称开始搜索',
-              message: '支持 A 股、指数、基金、期货等品种，例如 600519.SH、沪深300。',
-              icon: Icons.search_rounded,
-            )
+          ? _RecentSearchesView(onPick: _applyKeyword)
           : results.when(
               loading: () => const LoadingView(),
               error: (error, _) => ErrorView(
@@ -94,21 +123,26 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 if (items.isEmpty) {
                   return EmptyView(
                     title: '没有匹配「$query」的标的',
-                    message: '确认代码是否带交易所后缀，或换用中文名称关键词。',
+                    message: '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
                     icon: Icons.search_off_rounded,
                   );
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => Divider(
+                  separatorBuilder: (_, index) => Divider(
                     color: palette.line,
                     height: 1,
                     indent: AppSpacing.page,
                     endIndent: AppSpacing.page,
                   ),
-                  itemBuilder: (context, index) =>
-                      _ResultTile(item: items[index]),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return _ResultTile(
+                      item: item,
+                      onTap: () => _openDetail(item),
+                    );
+                  },
                 );
               },
             ),
@@ -116,10 +150,116 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 }
 
+/// 关键词为空时的「最近搜索」区块。
+class _RecentSearchesView extends ConsumerWidget {
+  const _RecentSearchesView({required this.onPick});
+
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final recent = ref.watch(recentSearchesProvider);
+    final items = (recent.valueOrNull ?? const <String>[])
+        .take(kRecentSearchDisplayLimit)
+        .toList(growable: false);
+
+    if (recent.isLoading) {
+      return const LoadingView();
+    }
+    if (items.isEmpty) {
+      return const EmptyView(
+        title: '输入代码或名称开始搜索',
+        message: '支持 A 股、指数、基金、期货等品种，例如 600519.SH、沪深300。',
+        icon: Icons.search_rounded,
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.lg,
+        AppSpacing.page,
+        AppSpacing.xxl,
+      ),
+      children: [
+        Row(
+          children: [
+            Text(
+              '最近搜索',
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () =>
+                  unawaited(ref.read(recentSearchesProvider.notifier).clear()),
+              style: TextButton.styleFrom(
+                foregroundColor: palette.muted,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('清空'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final keyword in items)
+              _RecentChip(keyword: keyword, onTap: () => onPick(keyword)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentChip extends StatelessWidget {
+  const _RecentChip({required this.keyword, required this.onTap});
+
+  final String keyword;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Material(
+      color: palette.panel,
+      borderRadius: AppRadius.pillAll,
+      child: InkWell(
+        borderRadius: AppRadius.pillAll,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: palette.line),
+          ),
+          child: Text(
+            keyword,
+            style: TextStyle(color: palette.textSecondary, fontSize: 13),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.item});
+  const _ResultTile({required this.item, required this.onTap});
 
   final Instrument item;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +269,7 @@ class _ResultTile extends StatelessWidget {
         horizontal: AppSpacing.page,
         vertical: AppSpacing.xs,
       ),
-      onTap: () => context.push('/stock/${item.thscode}'),
+      onTap: onTap,
       title: Text(
         item.name,
         style: TextStyle(
@@ -155,20 +295,10 @@ class _ResultTile extends StatelessWidget {
           borderRadius: AppRadius.smAll,
         ),
         child: Text(
-          _assetLabel(item.assetType),
+          item.assetType.label,
           style: TextStyle(color: palette.textSecondary, fontSize: 11),
         ),
       ),
     );
   }
-
-  String _assetLabel(AssetType type) => switch (type) {
-    AssetType.stock => 'A股',
-    AssetType.index => '指数',
-    AssetType.fund => '基金',
-    AssetType.futures => '期货',
-    AssetType.option => '期权',
-    AssetType.bond => '债券',
-    AssetType.unknown => '其他',
-  };
 }

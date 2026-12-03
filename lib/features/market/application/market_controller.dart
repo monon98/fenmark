@@ -49,9 +49,49 @@ class MarketViewController extends AsyncNotifier<MarketView> {
   @override
   Future<MarketView> build() => _load();
 
-  Future<void> refresh() async {
-    state = const AsyncValue<MarketView>.loading();
-    state = await AsyncValue.guard(_load);
+  /// 下拉刷新：成功替换数据；失败时保留旧数据并返回错误，供页面弹 SnackBar。
+  ///
+  /// 与 [build] 的差别：已有数据时不再把整页切成错误态，避免一次网络抖动
+  /// 就让用户丢失已经看到的指数；只有首次加载失败（无旧数据）才保留错误态。
+  Future<AppError?> refresh() async {
+    final previous = state.valueOrNull;
+    try {
+      final view = await _load(forceRefresh: true);
+      state = AsyncValue<MarketView>.data(view);
+      // 仓库在网络失败但有缓存时会返回 stale 数据而不是抛错，同样需要提示用户。
+      return view.stale ? view.error : null;
+    } on AppException catch (e, stackTrace) {
+      return _handleRefreshFailure(previous, e.error, stackTrace);
+    } catch (error, stackTrace) {
+      return _handleRefreshFailure(
+        previous,
+        UnknownError(cause: error),
+        stackTrace,
+      );
+    }
+  }
+
+  AppError _handleRefreshFailure(
+    MarketView? previous,
+    AppError error,
+    StackTrace stackTrace,
+  ) {
+    if (previous == null) {
+      state = AsyncValue<MarketView>.error(
+        AppException(error, stackTrace),
+        stackTrace,
+      );
+    } else {
+      state = AsyncValue<MarketView>.data(
+        MarketView(
+          indices: previous.indices,
+          asOf: previous.asOf,
+          stale: true,
+          error: error,
+        ),
+      );
+    }
+    return error;
   }
 
   Future<MarketView> _load({bool forceRefresh = false}) async {

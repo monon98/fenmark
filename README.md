@@ -18,8 +18,9 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | SQLite Schema（7 表 + 索引）与安全存储 | ✅ |
 | 缓存优先 Repository（行情 / 日 K / 标的检索） | ✅ |
 | Riverpod 依赖注入、go_router 路由、底部三 Tab | ✅ |
-| 页面：市场 / 搜索 / 详情 / 自选 / 设置 / 引导 | 🟡 骨架可用，功能待 Wave 1/2 补全 |
-| 单测（模型 / 信封 / 格式化） | 🟡 首批已加，覆盖率待补 |
+| 页面：市场 / 搜索 / 详情 / 自选 / 设置 / 引导 | ✅ 全链路可用（行情→详情→加自选→刷新） |
+| K 线图（蜡烛图/分时） | ⛔ Wave 2 |
+| 单测与冒烟（模型 / 信封 / 格式化 / 自选 SQL） | 🟡 首批已加；`dart tool/smoke.dart` 26 项通过 |
 
 **下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
 

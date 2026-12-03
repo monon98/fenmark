@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
+import '../../../core/security/api_key_input.dart';
 import '../../../shared/tokens/tokens.dart';
 
-/// 首次启动引导页：录入 API Key 并做一次真实请求验证
-/// （`docs/settings-page-api-token.md`）。
+/// 首次启动引导页：说明如何获取 Key、录入并做一次真实请求验证
+/// （`docs/settings-page-api-token.md` §2.6）。
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
 
@@ -21,6 +24,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   bool _submitting = false;
   String? _error;
 
+  /// 申请地址复用全局配置，避免在页面里硬编码第二份 URL。
+  static const String _applyUrl = AppConfig.apiBaseUrl;
+
   @override
   void dispose() {
     _keyController.dispose();
@@ -28,9 +34,20 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   Future<void> _submit() async {
-    final key = _keyController.text.trim();
+    // 提交前统一清洗：trim、去空白行、去首尾引号（粘贴场景最常见）。
+    final key = ApiKeyInput.normalize(_keyController.text);
+    if (key != _keyController.text) {
+      _keyController.value = TextEditingValue(
+        text: key,
+        selection: TextSelection.collapsed(offset: key.length),
+      );
+    }
+    if (key.isEmpty) {
+      setState(() => _error = '请粘贴从控制台复制的 API Key');
+      return;
+    }
     if (key.length < 8) {
-      setState(() => _error = 'API Key 至少 8 位，请从同花顺数据接口控制台复制完整 Key');
+      setState(() => _error = 'API Key 不完整（至少 8 位），请回到控制台重新复制完整内容');
       return;
     }
     setState(() {
@@ -45,18 +62,29 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       if (!mounted) {
         return;
       }
+      // 只有验证成功才进入主界面。
       context.go('/market');
     } on AppException catch (e) {
       await tokenController.clear();
       if (!mounted) {
         return;
       }
+      // 只回滚存储，不清空输入框：保留内容便于用户修正后重试。
       setState(() => _error = e.error.userMessage);
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
       }
     }
+  }
+
+  Future<void> _copyApplyUrl() async {
+    await Clipboard.setData(const ClipboardData(text: _applyUrl));
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('申请地址已复制')));
   }
 
   @override
@@ -112,22 +140,42 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             const SizedBox(height: AppSpacing.xxl),
             _StepItem(
               index: 1,
-              title: '获取 API Key',
-              description: '登录同花顺数据接口控制台（fuyao.aicubes.cn），创建应用并复制 API Key。',
+              title: '注册同花顺金融数据平台',
+              description: '打开 $_applyUrl，使用手机号注册并登录。',
             ),
             const SizedBox(height: AppSpacing.md),
             _StepItem(
               index: 2,
-              title: '粘贴并验证',
+              title: '创建应用并获取 API Key',
+              description: '在控制台创建应用，进入「API Key」页复制 X-api-key 的完整内容。',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _StepItem(
+              index: 3,
+              title: '粘贴到下方并验证',
               description: 'Key 只保存在本机加密存储，不会上传到任何第三方服务器。',
             ),
-            const SizedBox(height: AppSpacing.xxl),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _copyApplyUrl,
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('复制申请地址'),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
             TextField(
               controller: _keyController,
+              enabled: !_submitting,
               obscureText: _obscure,
               enableSuggestions: false,
               autocorrect: false,
               style: TextStyle(color: palette.text, fontSize: 14),
+              onChanged: (_) {
+                if (_error != null) {
+                  setState(() => _error = null);
+                }
+              },
               decoration: InputDecoration(
                 labelText: 'API Key',
                 hintText: '粘贴 X-api-key 内容',

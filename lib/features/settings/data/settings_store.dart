@@ -1,0 +1,50 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../../core/storage/app_database.dart';
+
+/// `app_settings` 表的轻量读写。
+///
+/// 取舍说明：`app_settings` 目前没有现成的 Repository，Wave 1 只有
+/// 「API Key 最后校验时间」一个键，因此在设置 feature 内直接复用
+/// `appDatabaseProvider` 的单例连接，避免为一个键改动 core/storage。
+/// 后续设置项增多时，应下沉为 `core/data/settings_repository.dart`。
+class SettingsStore {
+  SettingsStore(this._database);
+
+  /// 最后成功校验 API Key 的时间（毫秒时间戳字符串，避免时区歧义）。
+  static const String lastTokenCheckAtKey = 'last_token_check_at';
+
+  final AppDatabase _database;
+
+  /// 读取最后校验时间；无记录或数据损坏时返回 `null`（页面展示「暂无记录」）。
+  Future<DateTime?> readLastTokenCheckAt() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.appSettings,
+      columns: const <String>['value'],
+      where: 'key = ?',
+      whereArgs: const <Object?>[lastTokenCheckAtKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final raw = rows.first['value'];
+    if (raw is! String) {
+      return null;
+    }
+    final ms = int.tryParse(raw);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  /// 写入最后校验时间（同键覆盖）。仅记录校验成功的时刻。
+  Future<void> writeLastTokenCheckAt(DateTime at) async {
+    final db = await _database.database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.insert(DbTables.appSettings, <String, Object?>{
+      'key': lastTokenCheckAtKey,
+      'value': '${at.millisecondsSinceEpoch}',
+      'updated_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+}

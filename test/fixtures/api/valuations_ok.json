@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "req-fixture-valuations",
+  "data": {
+    "timestamp": 1784736000000,
+    "total": 1,
+    "item": [
+      {
+        "thscode": "600519.SH",
+        "ticker": "600519",
+        "name": "贵州茅台",
+        "pe_ttm": 21.3567,
+        "pe_mrq": 20.8841,
+        "pb_mrq": 7.1532,
+        "ps_ttm": 10.3284,
+        "pcf_ttm": 19.7716
+      }
+    ]
+  }
+}

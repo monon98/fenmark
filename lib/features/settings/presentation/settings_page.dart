@@ -5,21 +5,48 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_shell.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/di/providers.dart';
+import '../../../core/error/app_error.dart';
+import '../../../core/security/redact.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../data/settings_store.dart';
 
-/// 设置页：API Key、数据源、缓存、关于（`docs/settings-page-api-token.md`）。
-class SettingsPage extends ConsumerWidget {
+/// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
+/// （`docs/settings-page-api-token.md`）。
+///
+/// 「最后校验时间」持久化在 SQLite `app_settings` 表（key =
+/// `last_token_check_at`）：跨启动仍有意义，且不进 secure storage
+/// （Key 本身绝不落库）。
+class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  /// 连接测试进行中：按钮置灰 + 行内 loading，不遮全屏。
+  bool _testing = false;
+
+  /// 上一次测试结果；失败时保留，便于对照重试。
+  _ProbeResult? _probe;
+
+  bool _lastCheckLoaded = false;
+  DateTime? _lastCheckAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastCheckAt();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final tokenState = ref.watch(apiTokenControllerProvider);
-    final masked = tokenState.valueOrNull == null
-        ? '未配置'
-        : TokenStoreMask.maskOrNull(tokenState.valueOrNull!);
+    final token = ref.watch(apiTokenControllerProvider).valueOrNull;
+    final masked = token == null ? '未配置' : Redact.apiKey(token);
 
     return Scaffold(
       appBar: const TabAppBar(title: '设置', showSearch: false),
@@ -35,7 +62,7 @@ class SettingsPage extends ConsumerWidget {
             title: 'API Key',
             trailing: TextButton(
               onPressed: () => context.push('/settings/token'),
-              child: Text(tokenState.valueOrNull == null ? '去配置' : '更换'),
+              child: Text(token == null ? '去配置' : '更换'),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,6 +74,14 @@ class SettingsPage extends ConsumerWidget {
                     fontSize: 14,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                ),
+                InfoRow(
+                  label: '最后校验时间',
+                  value: !_lastCheckLoaded
+                      ? '读取中…'
+                      : _lastCheckAt == null
+                      ? '暂无记录'
+                      : Fmt.fullDateTime(_lastCheckAt),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -61,6 +96,10 @@ class SettingsPage extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          _buildConnectionCard(palette),
+          const SizedBox(height: AppSpacing.md),
+          _buildDataManagementCard(palette),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: '数据源',
@@ -119,6 +158,175 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
+  /// 连接状态：用最小搜索请求验证当前 Key，结果行内展示（失败不弹全屏）。
+  Widget _buildConnectionCard(AppPalette palette) {
+    final probe = _probe;
+    final Color resultColor = probe == null
+        ? palette.muted
+        : probe.ok
+        ? palette
+              .down // A 股「跌绿」即语义上的成功色，仓库内唯一绿色 token
+        : palette.up;
+
+    return SectionCard(
+      title: '连接状态',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '调用轻量搜索接口（600519）验证 Key 是否可用；测试不会修改已保存的 Key。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton.icon(
+            onPressed: _testing ? null : _testConnection,
+            icon: _testing
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.network_check_rounded, size: 18),
+            label: Text(_testing ? '正在测试…' : '测试连接'),
+          ),
+          if (probe != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  probe.ok
+                      ? Icons.check_circle_rounded
+                      : Icons.error_outline_rounded,
+                  size: 16,
+                  color: resultColor,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    probe.ok ? '接口正常 · ${probe.elapsedMs} ms' : probe.message,
+                    style: TextStyle(
+                      color: resultColor,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 数据管理：导出 / 清空自选在 Wave 2 实现，当前仅占位（禁用 + tooltip）。
+  Widget _buildDataManagementCard(AppPalette palette) {
+    return SectionCard(
+      title: '数据管理',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '导出 CSV 与清空自选计划在 Wave 2 提供；当前可用下方「清除缓存」释放空间。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            children: [
+              Tooltip(
+                message: 'Wave 2 实现',
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: const Icon(Icons.file_download_outlined, size: 18),
+                  label: const Text('导出 CSV'),
+                ),
+              ),
+              Tooltip(
+                message: 'Wave 2 实现',
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: const Icon(Icons.playlist_remove_rounded, size: 18),
+                  label: const Text('清空自选'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _testConnection() async {
+    final token = ref.read(apiTokenControllerProvider).valueOrNull;
+    if (token == null) {
+      setState(
+        () => _probe = const _ProbeResult.failure('未配置 API Key，请先保存后再测试'),
+      );
+      return;
+    }
+
+    setState(() => _testing = true);
+    final stopwatch = Stopwatch()..start();
+    var result = const _ProbeResult.failure('测试失败，请稍后重试');
+    try {
+      await ref.read(hithinkClientProvider).searchTickers('600519', limit: 1);
+      result = _ProbeResult.success(stopwatch.elapsedMilliseconds);
+    } on AppException catch (e) {
+      result = _ProbeResult.failure(e.error.userMessage);
+    } catch (_) {
+      result = const _ProbeResult.failure('测试失败，请稍后重试');
+    } finally {
+      stopwatch.stop();
+    }
+
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _testing = false;
+      _probe = result;
+    });
+    if (result.ok) {
+      await _recordLastCheckAt();
+    }
+  }
+
+  /// 只有校验成功才记录时间；写库失败不影响本次测试结论。
+  Future<void> _recordLastCheckAt() async {
+    final now = DateTime.now();
+    setState(() {
+      _lastCheckAt = now;
+      _lastCheckLoaded = true;
+    });
+    try {
+      await SettingsStore(ref.read(appDatabaseProvider))
+          .writeLastTokenCheckAt(now);
+    } catch (_) {
+      // 时间戳仅用于展示，失败静默降级。
+    }
+  }
+
+  /// 读取历史校验时间；无记录或读库失败都降级为「暂无记录」。
+  Future<void> _loadLastCheckAt() async {
+    DateTime? at;
+    try {
+      at = await SettingsStore(ref.read(appDatabaseProvider))
+          .readLastTokenCheckAt();
+    } catch (_) {
+      at = null;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _lastCheckAt = at;
+      _lastCheckLoaded = true;
+    });
+  }
+
   Future<void> _clearCache(BuildContext context, WidgetRef ref) async {
     try {
       await ref.read(quoteRepositoryProvider).clearCache();
@@ -137,12 +345,13 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
-/// 设置页掩码展示（复用安全存储的掩码规则，避免重复实现）。
-abstract final class TokenStoreMask {
-  static String maskOrNull(String token) {
-    if (token.length <= 4) {
-      return '****';
-    }
-    return '${'*' * 8}${token.substring(token.length - 4)}';
-  }
+/// 一次连接测试结果，仅驻留页面内存（切页即失效）。
+class _ProbeResult {
+  const _ProbeResult.success(this.elapsedMs) : ok = true, message = '';
+
+  const _ProbeResult.failure(this.message) : ok = false, elapsedMs = null;
+
+  final bool ok;
+  final int? elapsedMs;
+  final String message;
 }

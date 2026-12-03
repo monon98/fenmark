@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import '../models/valuation.dart';
 import '../config/app_config.dart';
 import '../error/app_error.dart';
 import '../models/instrument.dart';
@@ -135,6 +136,37 @@ class HithinkFinanceClient {
           interval: interval,
           adjust: adjust,
         );
+      }
+    }
+    return result;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 估值
+  // ---------------------------------------------------------------------------
+
+  /// 批量估值快照（`GET /api/a-share/valuations/snapshot`）。
+  ///
+  /// 接口上限为 100 个 token，这里仍复用 [AppConfig.batchCodeLimit] 分批：
+  /// 与行情 / K 线保持同一批次口径，便于统一限流与重试观察。
+  /// 服务端未返回的标的不会出现在结果里；单条字段缺失由 [Valuation] 映射为 `null`，
+  /// 不在此层抛错——估值只是详情页增强信息，不应拖垮主行情。
+  Future<Map<String, Valuation>> fetchValuations(List<String> thscodes) async {
+    if (thscodes.isEmpty) {
+      return const <String, Valuation>{};
+    }
+    final result = <String, Valuation>{};
+    for (final chunk in _chunk(thscodes, AppConfig.batchCodeLimit)) {
+      final data = await _getObject(
+        ApiEndpoints.aShareValuations,
+        query: {'thscodes': chunk.join(',')},
+      );
+      for (final item in _asList(data['item'])) {
+        final valuation = Valuation.fromJson(item);
+        if (valuation.thscode.isEmpty) {
+          continue;
+        }
+        result[valuation.thscode] = valuation;
       }
     }
     return result;

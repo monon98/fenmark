@@ -1,0 +1,29 @@
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "req-fixture-search",
+  "data": {
+    "timestamp": 1784736000000,
+    "total": 2,
+    "item": [
+      {
+        "thscode": "601318.SH",
+        "ticker": "601318",
+        "name": "中国平安",
+        "exchange": "SH",
+        "asset_type": "a-share",
+        "currency": "CNY",
+        "list_date": "2007-03-01"
+      },
+      {
+        "thscode": "510300.SH",
+        "ticker": "510300",
+        "name": "沪深300ETF",
+        "exchange": "SH",
+        "asset_type": "fund-etf",
+        "currency": "CNY",
+        "list_date": "2012-05-04"
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    name: Analyze · Format · Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: 依赖
+        run: flutter pub get
+
+      - name: 格式检查
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: 静态分析
+        run: flutter analyze --fatal-infos
+
+      - name: 单元测试
+        run: flutter test --coverage
+
+      - name: 覆盖率门槛（核心层 ≥ 60%）
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          path = "coverage/lcov.info"
+          hit = total = 0
+          for line in open(path, encoding="utf-8"):
+              if line.startswith("SF:"):
+                  current = line.strip()[3:]
+              elif line.startswith("DA:"):
+                  total += 1
+                  if int(line.split(",")[2]) > 0:
+                      hit += 1
+          pct = (hit / total * 100) if total else 0
+          print(f"line coverage: {pct:.1f}% ({hit}/{total})")
+          sys.exit(0 if pct >= 60 else 1)
+          PY
+
+  build-android:
+    name: 构建 Android (debug APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --debug

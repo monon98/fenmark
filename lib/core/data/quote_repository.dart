@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../models/valuation.dart';
 import '../error/app_error.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
@@ -144,6 +146,32 @@ class QuoteRepository {
         );
       }
       rethrow;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 估值
+  // ---------------------------------------------------------------------------
+
+  /// 批量读取估值快照（详情页「估值」区块）。
+  ///
+  /// 估值不落库：接口没有历史序列、指标随财报与收盘价低频变化，缓存收益低于维护成本。
+  /// [forceRefresh] 仅为与 [loadQuotes] / [loadHistory] 的调用方保持一致，当前没有缓存可跳过。
+  ///
+  /// 失败时返回空 Map 而非抛异常：估值属于增强信息，不应让整页进入错误态。
+  Future<Map<String, Valuation>> loadValuations(
+    List<String> thscodes, {
+    bool forceRefresh = false,
+  }) async {
+    if (thscodes.isEmpty) {
+      return const <String, Valuation>{};
+    }
+    try {
+      return await _client.fetchValuations(thscodes);
+    } catch (error) {
+      // 技术细节只进日志；UI 侧根据空 Map 隐藏区块，不展示错误。
+      debugPrint('loadValuations 失败，详情页隐藏估值区块：$error');
+      return const <String, Valuation>{};
     }
   }
 

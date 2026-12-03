@@ -65,7 +65,7 @@ void main() {
 
     test('服务端 asset_type 短横线写法映射正确', () {
       expect(AssetType.fromWire('a-share'), AssetType.stock);
-      expect(AssetType.fromWire('a-share-index'), AssetType.index);
+      expect(AssetType.fromWire('a-share-index'), AssetType.marketIndex);
       expect(AssetType.fromWire('fund-etf'), AssetType.fund);
       expect(AssetType.fromWire('futures-commodity-index'), AssetType.futures);
       expect(AssetType.fromWire('unknown-type'), AssetType.unknown);

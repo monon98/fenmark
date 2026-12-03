@@ -6,6 +6,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/models/valuation.dart';
 
 /// 个股详情页数据（名称解析 + 行情快照）。
 class StockDetail {
@@ -50,4 +51,54 @@ final stockDetailProvider = FutureProvider.autoDispose
         stale: result.stale,
         error: result.error,
       );
+    });
+
+/// 详情页展示的日 K 根数（`docs/ui-design-spec.md`：只做轻量列表，不画复杂图表）。
+const int _recentKlineCount = 5;
+
+/// 拉取窗口：180 天足以覆盖 5 个交易日，也能为窗口内第一根算出前收。
+const int _recentKlineWindowDays = 180;
+
+/// 一根「最近日 K」：行情投影 + 上一交易日收盘价（用于计算涨跌）。
+typedef RecentKline = ({Quote bar, double? prevClose});
+
+/// 估值快照（详情页「估值」区块）。
+///
+/// 仓库层已把失败折叠成空 Map，因此这里通常只会得到 `null`（无数据）而不是错误；
+/// 页面据此隐藏整块，不影响主行情。
+final stockValuationProvider = FutureProvider.autoDispose
+    .family<Valuation?, String>((ref, thscode) async {
+      final valuations = await ref
+          .watch(quoteRepositoryProvider)
+          .loadValuations([thscode]);
+      return valuations[thscode];
+    });
+
+/// 最近 5 个交易日的日 K（升序，最后一行是最近一个交易日）。
+///
+/// 走 [QuoteRepository.loadHistory] 复用其缓存与 stale 降级策略；
+/// 按日期排序后再截取，避免服务端顺序差异导致展示错乱。
+final stockRecentKlinesProvider = FutureProvider.autoDispose
+    .family<List<RecentKline>, String>((ref, thscode) async {
+      final now = DateTime.now();
+      final result = await ref
+          .watch(quoteRepositoryProvider)
+          .loadHistory(
+            thscode,
+            start: now.subtract(const Duration(days: _recentKlineWindowDays)),
+            end: now,
+            ttl: AppConfig.klineTtl,
+          );
+      final bars = [...result.quotes]
+        ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
+      if (bars.isEmpty) {
+        return const <RecentKline>[];
+      }
+      final start = bars.length <= _recentKlineCount
+          ? 0
+          : bars.length - _recentKlineCount;
+      return <RecentKline>[
+        for (var i = start; i < bars.length; i++)
+          (bar: bars[i], prevClose: i == 0 ? null : bars[i - 1].lastPrice),
+      ];
     });

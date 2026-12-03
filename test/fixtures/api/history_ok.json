@@ -1,0 +1,41 @@
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "req-fixture-history",
+  "data": {
+    "timestamp": 1784736000000,
+    "total": 3,
+    "item": [
+      {
+        "thscode": "600519.SH",
+        "date_ms": 1784563200000,
+        "open_price": 1660.0,
+        "high_price": 1672.0,
+        "low_price": 1655.0,
+        "close_price": 1676.54,
+        "volume": 100000,
+        "turnover": 167000000.0
+      },
+      {
+        "thscode": "600519.SH",
+        "date_ms": 1784649600000,
+        "open_price": 1676.54,
+        "high_price": 1692.0,
+        "low_price": 1670.0,
+        "close_price": 1688.88,
+        "volume": 120000,
+        "turnover": 202000000.0
+      },
+      {
+        "thscode": "600519.SH",
+        "date_ms": 1784736000000,
+        "open_price": 1688.88,
+        "high_price": 1695.0,
+        "low_price": 1680.0,
+        "close_price": 1670.0,
+        "volume": 90000,
+        "turnover": 151000000.0
+      }
+    ]
+  }
+}

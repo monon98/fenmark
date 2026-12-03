@@ -1,0 +1,6 @@
+{
+  "code": 1001,
+  "message": "缺少必需参数: thscodes",
+  "request_id": "req-fixture-error-1001",
+  "data": null
+}

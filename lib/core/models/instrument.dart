@@ -3,7 +3,7 @@ import 'json_utils.dart';
 /// 资产类型（`docs/data-model-and-storage.md` §2.1 `instrument.asset_type`）。
 enum AssetType {
   stock('stock', 'A股'),
-  index('index', '指数'),
+  marketIndex('index', '指数'),
   fund('fund', '基金'),
   bond('bond', '债券'),
   futures('futures', '期货'),
@@ -21,7 +21,7 @@ enum AssetType {
   /// 服务端 `asset_type` 取值（`docs/api-contract.md` §3.4）→ 内部枚举。
   static AssetType fromWire(Object? value) => switch (value?.toString()) {
     'a-share' || 'stock' => AssetType.stock,
-    'a-share-index' || 'index' => AssetType.index,
+    'a-share-index' || 'index' => AssetType.marketIndex,
     'fund-otc' ||
     'fund-etf' ||
     'fund-lof' ||

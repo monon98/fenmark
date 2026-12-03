@@ -66,6 +66,11 @@ flutter run -d windows
 
 ## 2. 波次（Wave）与并行度
 
+**进展（2026-12-03）**：Wave 1 的 A / B / C 三条流已由子代理并行完成并合入 `main`——
+市场页刷新与跳转、详情页（盘口 + 估值 + 近 5 日K）、搜索与最近搜索、自选 CRUD（乐观更新 + 撤销）、
+设置页连接测试与数据管理占位；E 流的 fixtures、CI 工作流、纯 Dart 冒烟脚本已就绪。
+剩余：`flutter analyze` / `flutter test` 需在沙箱外跑一遍（§7），以及 Wave 2 各项。
+
 ```
 Wave 0  ✅ 已完成（1 人 / 本会话）
    脚手架 · 依赖 · Token · 网络 · DB · 模型 · DI · 路由骨架 · 5 个页面 stub
