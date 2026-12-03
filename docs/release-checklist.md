@@ -61,7 +61,8 @@
 
 ## 7. 待补（Wave 3 未完成项）
 
-- [ ] 集成测试骨架（`integration_test/`，需真机/模拟器执行）
+- [x] 集成测试骨架（`integration_test/app_smoke_test.dart`，需 `flutter test integration_test -d DEVICE_ID`）
+- [ ] 在至少一台 Android 12+ 真机上跑通上面的冒烟用例
 - [ ] 暗色主题对比度走查（WCAG AA，需真机截图比对）
 - [ ] 空态插画（当前为图标 + 文案）
 - [ ] 性能剖析（DevTools 抓 > 8ms build、列表滚动掉帧）
