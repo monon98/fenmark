@@ -86,12 +86,15 @@ class HithinkFinanceClient {
     required DateTime start,
     required DateTime end,
     AdjustType adjust = AdjustType.forward,
+    KlineInterval interval = KlineInterval.day,
+    bool isIndex = false,
   }) async {
+    // 指数必须走 `/api/a-share-index/*`：用 A 股端点查指数代码会返回参数错误。
     final data = await _getObject(
-      ApiEndpoints.aShareHistorical,
+      isIndex ? ApiEndpoints.indexHistorical : ApiEndpoints.aShareHistorical,
       query: {
         'thscode': thscode,
-        'interval': KlineInterval.day.wire,
+        'interval': interval.wire,
         'start': start.millisecondsSinceEpoch,
         'end': end.millisecondsSinceEpoch,
         'adjust': adjust.wire,
@@ -100,7 +103,7 @@ class HithinkFinanceClient {
     return _mapBars(
       _asList(data['item']),
       thscode: thscode,
-      interval: KlineInterval.day,
+      interval: interval,
       adjust: adjust,
     );
   }

@@ -90,8 +90,16 @@ final dioProvider = Provider<Dio>((ref) {
   );
   dio.interceptors.add(
     AuthInterceptor(
-      tokenProvider: () async =>
-          ref.read(apiTokenControllerProvider).valueOrNull,
+      // 必须等待安全存储读取完成再发首个请求：冷启动时 market provider
+      // 会立刻发起请求，若此时 valueOrNull 还是 null，服务端会返回
+      // “Missing X-api-key” 且该错误会一直停留在页面上。
+      tokenProvider: () async {
+        try {
+          return await ref.read(apiTokenControllerProvider.future);
+        } on Object {
+          return ref.read(apiTokenControllerProvider).valueOrNull;
+        }
+      },
     ),
   );
   dio.interceptors.add(RetryInterceptor(dio));

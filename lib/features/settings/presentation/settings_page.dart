@@ -13,6 +13,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/cache_stats_provider.dart';
+import '../application/color_prefs.dart';
 import '../application/refresh_prefs.dart';
 import '../application/theme_mode_controller.dart';
 import '../data/settings_store.dart';
@@ -257,9 +258,36 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             '跟随系统会随手机的深色模式切换；浅色 / 深色只影响本应用。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: ref.watch(riseFallInvertedProvider).valueOrNull ?? false,
+            onChanged: _toggleRiseFall,
+            title: Text(
+              '国际配色（绿涨红跌）',
+              style: TextStyle(color: palette.text, fontSize: 14),
+            ),
+            subtitle: Text(
+              '默认 A 股惯例「红涨绿跌」；打开后上涨为绿色、下跌为红色，只影响本机显示。',
+              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _toggleRiseFall(bool inverted) async {
+    try {
+      await ref.read(riseFallInvertedProvider.notifier).setInverted(inverted);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('配色保存失败，请重试')));
+    }
   }
 
   Future<void> _setTheme(ThemeMode mode) async {

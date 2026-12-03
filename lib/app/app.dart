@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../features/settings/application/color_prefs.dart';
 import '../features/settings/application/theme_mode_controller.dart';
+import '../shared/tokens/tokens.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -12,11 +14,18 @@ class FinPulseApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 涨跌配色：只替换 palette 扩展里的 up/down，不重算整份主题。
+    final inverted = ref.watch(riseFallInvertedProvider).valueOrNull ?? false;
+    ThemeData themeOf(ThemeData base, AppPalette palette) => base.copyWith(
+      extensions: <ThemeExtension<dynamic>>[
+        inverted ? palette.invertedRiseFall : palette,
+      ],
+    );
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: themeOf(AppTheme.light(), AppPalette.light),
+      darkTheme: themeOf(AppTheme.dark(), AppPalette.dark),
       // 外观由设置页的 ThemeModeController 决定；读取完成前跟随系统，
       // 避免首帧闪烁成浅色再跳暗色。
       themeMode: ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system,

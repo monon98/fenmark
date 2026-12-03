@@ -122,6 +122,7 @@ class QuoteRepository {
     AdjustType adjust = AdjustType.forward,
     KlineInterval interval = KlineInterval.day,
     bool forceRefresh = false,
+    bool isIndex = false,
   }) async {
     final cached = forceRefresh
         ? const <Quote>[]
@@ -134,8 +135,18 @@ class QuoteRepository {
     }
 
     try {
-      // 单标的接口只支持日 K（§3.2），周/月必须走批量接口兜底（§3.3）。
-      final bars = interval == KlineInterval.day
+      // 指数走 index 端点（A 股端点会拒绝指数代码）；A 股单标的接口只支持
+      // 日 K（§3.2），周/月必须走批量接口兜底（§3.3）。
+      final bars = isIndex
+          ? await _client.fetchHistory(
+              thscode,
+              start: start,
+              end: end,
+              adjust: adjust,
+              interval: interval,
+              isIndex: true,
+            )
+          : interval == KlineInterval.day
           ? await _client.fetchHistory(
               thscode,
               start: start,

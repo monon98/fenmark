@@ -41,12 +41,19 @@ final stockDetailProvider = FutureProvider.autoDispose
           ? AppConfig.quoteTtlTrading
           : AppConfig.quoteTtlClosed;
 
-      final result = await quotes.loadQuotes([thscode], ttl: ttl);
+      // 先解析标的类型：指数走 `/api/a-share-index/*`，用 A 股端点会报参数错误。
       final names = await instruments.resolve([thscode]);
+      final instrument = names[thscode];
+      final isIndex = instrument?.assetType == AssetType.marketIndex;
+      final result = await quotes.loadQuotes(
+        [thscode],
+        ttl: ttl,
+        isIndex: isIndex,
+      );
 
       return StockDetail(
         thscode: thscode,
-        instrument: names[thscode],
+        instrument: instrument,
         quote: result.quotes.isEmpty ? null : result.quotes.first,
         asOf: result.asOf,
         stale: result.stale,
@@ -69,6 +76,13 @@ typedef RecentKline = ({Quote bar, double? prevClose});
 /// 页面据此隐藏整块，不影响主行情。
 final stockValuationProvider = FutureProvider.autoDispose
     .family<Valuation?, String>((ref, thscode) async {
+      // 指数没有 PE/PB 等估值指标，直接跳过请求（避免无意义的接口报错）。
+      final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
+        [thscode],
+      );
+      if (instruments[thscode]?.assetType == AssetType.marketIndex) {
+        return null;
+      }
       final valuations = await ref
           .watch(quoteRepositoryProvider)
           .loadValuations([thscode]);
@@ -102,6 +116,11 @@ const KlineQuery defaultKlineQuery = (
 final stockKlineBarsProvider = FutureProvider.autoDispose
     .family<List<Quote>, KlineQuery>((ref, query) async {
       final now = DateTime.now();
+      final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
+        [query.thscode],
+      );
+      final isIndex =
+          instruments[query.thscode]?.assetType == AssetType.marketIndex;
       final result = await ref
           .watch(quoteRepositoryProvider)
           .loadHistory(
@@ -111,6 +130,7 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
             ttl: AppConfig.klineTtl,
             interval: query.interval,
             adjust: query.adjust,
+            isIndex: isIndex,
           );
       return [...result.quotes]
         ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));

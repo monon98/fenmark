@@ -1,5 +1,6 @@
 import 'package:fin_pulse/core/di/providers.dart';
 import 'package:fin_pulse/core/storage/app_database.dart';
+import 'package:fin_pulse/features/settings/application/color_prefs.dart';
 import 'package:fin_pulse/features/settings/application/theme_mode_controller.dart';
 import 'package:fin_pulse/features/settings/data/settings_store.dart';
 import 'package:flutter/material.dart';
@@ -54,5 +55,23 @@ void main() {
     final container = createContainer(database);
     addTearDown(container.dispose);
     expect(await container.read(themeModeProvider.future), ThemeMode.system);
+  });
+
+  test('涨跌配色：默认 A 股红涨绿跌，切换后持久化国际配色', () async {
+    final database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    addTearDown(database.close);
+
+    final container = createContainer(database);
+    addTearDown(container.dispose);
+
+    expect(await container.read(riseFallInvertedProvider.future), isFalse);
+    await container.read(riseFallInvertedProvider.notifier).setInverted(true);
+    expect(container.read(riseFallInvertedProvider).valueOrNull, isTrue);
+
+    final store = SettingsStore(database);
+    expect(await store.readBool(SettingsStore.riseFallInvertedKey), isTrue);
   });
 }

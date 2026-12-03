@@ -20,6 +20,9 @@ class SettingsStore {
   /// 外观主题（存 `ThemeMode.name`：`system` / `light` / `dark`）。
   static const String themeModeKey = 'theme_mode';
 
+  /// 涨跌配色：`true` = 国际惯例（绿涨红跌），默认 A 股（红涨绿跌）。
+  static const String riseFallInvertedKey = 'rise_fall_inverted';
+
   final AppDatabase _database;
 
   /// 读取最后校验时间；无记录或数据损坏时返回 `null`（页面展示「暂无记录」）。

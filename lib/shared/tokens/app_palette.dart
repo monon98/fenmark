@@ -79,6 +79,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color shadowMd;
   final Color shadowLg;
 
+  /// 国际配色（绿涨红跌）：只交换涨跌语义色，平盘/品牌色不动。
+  AppPalette get invertedRiseFall => copyWith(up: down, down: up);
+
   /// 依据涨跌值返回语义色：>0 红、<0 绿、=0 平。
   Color riseFall(double? change) {
     if (change == null || change == 0) {

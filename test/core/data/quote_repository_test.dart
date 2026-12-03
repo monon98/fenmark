@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:fin_pulse/core/data/quote_repository.dart';
 import 'package:fin_pulse/core/models/kline.dart';
+import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/core/network/hithink_client.dart';
 import 'package:fin_pulse/core/storage/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,16 @@ class _FakeClient extends HithinkFinanceClient {
 
   int singleCalls = 0;
   int batchCalls = 0;
+  int indexCalls = 0;
   KlineInterval? lastBatchInterval;
+  KlineInterval? lastSingleInterval;
+  bool? lastSingleIsIndex;
+
+  @override
+  Future<List<Quote>> fetchIndexQuotes(List<String> thscodes) async {
+    indexCalls += 1;
+    return const <Quote>[];
+  }
 
   @override
   Future<List<Kline>> fetchHistory(
@@ -20,9 +30,13 @@ class _FakeClient extends HithinkFinanceClient {
     required DateTime start,
     required DateTime end,
     AdjustType adjust = AdjustType.forward,
+    KlineInterval interval = KlineInterval.day,
+    bool isIndex = false,
   }) async {
     singleCalls += 1;
-    return _bars(thscode, KlineInterval.day, adjust, start, end);
+    lastSingleInterval = interval;
+    lastSingleIsIndex = isIndex;
+    return _bars(thscode, interval, adjust, start, end);
   }
 
   @override
@@ -242,6 +256,32 @@ void main() {
     );
     expect(client.singleCalls, 2);
   });
+
+  test('指数 K 线走指数端点，周/月周期也原样透传', () async {
+    final result = await repository.loadHistory(
+      '000001.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+      interval: KlineInterval.week,
+      isIndex: true,
+    );
+
+    expect(result.quotes, isNotEmpty);
+    expect(client.lastSingleIsIndex, isTrue);
+    expect(client.lastSingleInterval, KlineInterval.week);
+    expect(client.batchCalls, 0);
+  });
+
+  test('指数行情走指数快照接口', () async {
+    await repository.loadQuotes(
+      const ['000001.SH'],
+      ttl: const Duration(seconds: 30),
+      isIndex: true,
+    );
+
+    expect(client.indexCalls, 1);
+  });
 }
 
 class _EmptyClient extends HithinkFinanceClient {
@@ -253,6 +293,8 @@ class _EmptyClient extends HithinkFinanceClient {
     required DateTime start,
     required DateTime end,
     AdjustType adjust = AdjustType.forward,
+    KlineInterval interval = KlineInterval.day,
+    bool isIndex = false,
   }) async => const [];
 
   @override
