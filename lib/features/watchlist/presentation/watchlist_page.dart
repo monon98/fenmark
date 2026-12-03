@@ -11,6 +11,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/watchlist_providers.dart';
+import 'widgets/watchlist_switcher.dart';
 
 /// 自选页：自选股列表 + 下拉刷新 + 侧滑 / 长按删除（带撤销）+ 手柄拖拽排序。
 ///
@@ -29,21 +30,31 @@ class WatchlistPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: const TabAppBar(title: '自选'),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: refresh,
-        child: state.when(
-          loading: () => const LoadingView(),
-          error: (error, _) => _ScrollableCenter(
-            child: ErrorView(
-              error: error is AppException ? error.error : const UnknownError(),
-              onRetry: refresh,
+      body: Column(
+        children: [
+          const SizedBox(height: AppSpacing.sm),
+          const WatchlistSwitcher(),
+          Expanded(
+            child: RefreshIndicator(
+              color: palette.brand,
+              onRefresh: refresh,
+              child: state.when(
+                loading: () => const LoadingView(),
+                error: (error, _) => _ScrollableCenter(
+                  child: ErrorView(
+                    error: error is AppException
+                        ? error.error
+                        : const UnknownError(),
+                    onRetry: refresh,
+                  ),
+                ),
+                data: (entries) => entries.isEmpty
+                    ? const _EmptyWatchlist()
+                    : _WatchlistList(entries: entries),
+              ),
             ),
           ),
-          data: (entries) => entries.isEmpty
-              ? const _EmptyWatchlist()
-              : _WatchlistList(entries: entries),
-        ),
+        ],
       ),
     );
   }

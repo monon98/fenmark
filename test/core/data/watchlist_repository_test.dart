@@ -63,6 +63,30 @@ void main() {
     ]);
   });
 
+  test('多列表：新建即切换、计数独立、删除激活列表回退', () async {
+    await repository.add('600519.SH');
+    final tech = await repository.createList('科技');
+    await repository.add('300750.SZ');
+
+    var snapshot = await repository.listWatchlists();
+    expect(snapshot.activeId, tech);
+    expect(snapshot.lists.map((list) => list.name), <String>['自选', '科技']);
+    expect(snapshot.lists.first.count, 1);
+    expect(snapshot.lists.last.count, 1);
+
+    final firstId = snapshot.lists.first.id;
+    await repository.activateList(firstId);
+    snapshot = await repository.listWatchlists();
+    expect(snapshot.activeId, firstId);
+    expect(await repository.listCodes(), <String>['600519.SH']);
+
+    await repository.deleteList(firstId);
+    snapshot = await repository.listWatchlists();
+    expect(snapshot.lists.single.name, '科技');
+    expect(snapshot.activeId, tech);
+    expect(await repository.listCodes(), <String>['300750.SZ']);
+  });
+
   test('重复加入不产生第二行，置顶幂等', () async {
     await repository.add('600519.SH');
     await repository.add('600519.SH');

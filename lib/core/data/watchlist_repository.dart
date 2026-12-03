@@ -43,6 +43,19 @@ class WatchlistEntry {
   String get label => name.trim().isEmpty ? thscode : name;
 }
 
+/// 一个自选列表的摘要（列表选择器用）。
+class WatchlistSummary {
+  const WatchlistSummary({
+    required this.id,
+    required this.name,
+    required this.count,
+  });
+
+  final int id;
+  final String name;
+  final int count;
+}
+
 /// 自选股仓库（`docs/data-model-and-storage.md` §2.2 / §2.3）。
 ///
 /// - 单用户单默认列表：首次写入时自动创建 `name='自选'` 的列表，
@@ -65,6 +78,9 @@ class WatchlistRepository {
   /// 默认自选列表名称。
   static const String defaultListName = '自选';
 
+  /// 当前激活列表 id 的设置键（`app_settings`）。
+  static const String activeListKey = 'active_watchlist_id';
+
   // ---------------------------------------------------------------------------
   // 读
   // ---------------------------------------------------------------------------
@@ -72,7 +88,7 @@ class WatchlistRepository {
   /// 按 `sort_order` 返回自选代码；没有列表时返回空列表。
   Future<List<String>> listCodes() async {
     final db = await _database.database;
-    final listId = await _defaultListId(db);
+    final listId = await _activeListId(db);
     if (listId == null) {
       return const <String>[];
     }
@@ -89,7 +105,7 @@ class WatchlistRepository {
   /// 自选数量。
   Future<int> count() async {
     final db = await _database.database;
-    final listId = await _defaultListId(db);
+    final listId = await _activeListId(db);
     if (listId == null) {
       return 0;
     }
@@ -104,7 +120,7 @@ class WatchlistRepository {
   /// 是否已在自选中。
   Future<bool> contains(String thscode) async {
     final db = await _database.database;
-    final listId = await _defaultListId(db);
+    final listId = await _activeListId(db);
     if (listId == null) {
       return false;
     }
@@ -121,7 +137,7 @@ class WatchlistRepository {
   /// 读取完整自选列表：代码 → 行情（失败降级为 `null`）→ 名称。
   Future<List<WatchlistEntry>> loadEntries() async {
     final db = await _database.database;
-    final listId = await _defaultListId(db);
+    final listId = await _activeListId(db);
     if (listId == null) {
       return const <WatchlistEntry>[];
     }
@@ -226,7 +242,7 @@ class WatchlistRepository {
   /// 移出自选（不存在时静默成功）。
   Future<void> remove(String thscode) async {
     final db = await _database.database;
-    final listId = await _defaultListId(db);
+    final listId = await _activeListId(db);
     if (listId == null) {
       return;
     }
@@ -240,7 +256,7 @@ class WatchlistRepository {
   /// 置顶 / 取消置顶。置顶项永远排在未置顶项之前，拖拽不会改变置顶状态。
   Future<void> setPinned(String thscode, bool pinned) async {
     final db = await _database.database;
-    final listId = await _defaultListId(db);
+    final listId = await _activeListId(db);
     if (listId == null) {
       return;
     }
@@ -296,6 +312,125 @@ class WatchlistRepository {
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // 多列表（分组）
+  // ---------------------------------------------------------------------------
+
+  /// 所有自选列表 + 当前激活 id（无列表时 activeId 为 `null`）。
+  Future<({List<WatchlistSummary> lists, int? activeId})>
+  listWatchlists() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      'SELECT w.id AS id, w.name AS name, COUNT(i.thscode) AS cnt '
+      'FROM ${DbTables.watchlist} w '
+      'LEFT JOIN ${DbTables.watchlistItems} i ON i.watchlist_id = w.id '
+      'GROUP BY w.id, w.name, w.sort_order '
+      'ORDER BY w.sort_order ASC, w.id ASC',
+    );
+    final lists = <WatchlistSummary>[
+      for (final row in rows)
+        WatchlistSummary(
+          id: row['id']! as int,
+          name: (row['name'] as String?) ?? defaultListName,
+          count: (row['cnt'] as int?) ?? 0,
+        ),
+    ];
+    return (lists: lists, activeId: await _activeListId(db));
+  }
+
+  /// 新建列表（排在最后）并切换过去。
+  Future<int> createList(String name) async {
+    final trimmed = name.trim();
+    final db = await _database.database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return db.transaction((txn) async {
+      final maxRows = await txn.rawQuery(
+        'SELECT MAX(sort_order) AS max_order FROM ${DbTables.watchlist}',
+      );
+      final maxOrder = (maxRows.first['max_order'] as int?) ?? -1;
+      final id = await txn.insert(DbTables.watchlist, <String, Object?>{
+        'name': trimmed.isEmpty ? defaultListName : trimmed,
+        'sort_order': maxOrder + 1,
+        'created_at': now,
+        'updated_at': now,
+      });
+      await _writeSetting(txn, activeListKey, '$id', now);
+      return id;
+    });
+  }
+
+  /// 重命名列表。
+  Future<void> renameList(int id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    final db = await _database.database;
+    await db.update(
+      DbTables.watchlist,
+      <String, Object?>{
+        'name': trimmed,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+    );
+  }
+
+  /// 切换激活列表（不存在则忽略）。
+  Future<void> activateList(int id) async {
+    final db = await _database.database;
+    final exists = await db.query(
+      DbTables.watchlist,
+      columns: const <String>['id'],
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    if (exists.isEmpty) {
+      return;
+    }
+    await _writeSetting(
+      db,
+      activeListKey,
+      '$id',
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  /// 删除列表及其条目；激活列表被删时回退到剩余列表中的第一个。
+  Future<void> deleteList(int id) async {
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        DbTables.watchlistItems,
+        where: 'watchlist_id = ?',
+        whereArgs: <Object?>[id],
+      );
+      await txn.delete(
+        DbTables.watchlist,
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+      final remaining = await txn.query(
+        DbTables.watchlist,
+        columns: const <String>['id'],
+        orderBy: 'sort_order ASC, id ASC',
+        limit: 1,
+      );
+      if (remaining.isEmpty) {
+        await _clearSetting(txn, activeListKey);
+      } else {
+        await _writeSetting(
+          txn,
+          activeListKey,
+          '${remaining.first['id']}',
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      }
+    });
+  }
+
   /// 清空所有自选与条目（设置页「清除自选」用）。
   Future<void> clearAll() async {
     final db = await _database.database;
@@ -313,31 +448,82 @@ class WatchlistRepository {
       ? AppConfig.quoteTtlTrading
       : AppConfig.quoteTtlClosed;
 
-  /// 默认列表 id（不存在返回 `null`，读路径不建表）。
-  Future<int?> _defaultListId(DatabaseExecutor db) async {
-    final rows = await db.query(
+  /// 读取 `app_settings` 中的激活列表 id；不存在/指向已删列表时回退第一个列表。
+  ///
+  /// [createIfMissing] 为真时（写路径）没有列表就建默认「自选」，读路径不建表。
+  Future<int?> _activeListId(
+    DatabaseExecutor db, {
+    bool createIfMissing = false,
+    int? now,
+  }) async {
+    final settingRows = await db.query(
+      DbTables.appSettings,
+      columns: const <String>['value'],
+      where: 'key = ?',
+      whereArgs: const <Object?>[activeListKey],
+      limit: 1,
+    );
+    final raw = settingRows.isEmpty ? null : settingRows.first['value'];
+    final wanted = raw is String ? int.tryParse(raw) : null;
+    if (wanted != null) {
+      final exists = await db.query(
+        DbTables.watchlist,
+        columns: const <String>['id'],
+        where: 'id = ?',
+        whereArgs: <Object?>[wanted],
+        limit: 1,
+      );
+      if (exists.isNotEmpty) {
+        return wanted;
+      }
+    }
+    final first = await db.query(
       DbTables.watchlist,
-      columns: <String>['id'],
+      columns: const <String>['id'],
       orderBy: 'sort_order ASC, id ASC',
       limit: 1,
     );
-    if (rows.isEmpty) {
+    if (first.isNotEmpty) {
+      return first.first['id'] as int?;
+    }
+    if (!createIfMissing) {
       return null;
     }
-    return rows.first['id'] as int?;
-  }
-
-  /// 默认列表 id（不存在则创建）。
-  Future<int> _ensureListId(DatabaseExecutor db, int now) async {
-    final existing = await _defaultListId(db);
-    if (existing != null) {
-      return existing;
-    }
-    return db.insert(DbTables.watchlist, <String, Object?>{
+    final ts = now ?? DateTime.now().millisecondsSinceEpoch;
+    final id = await db.insert(DbTables.watchlist, <String, Object?>{
       'name': defaultListName,
       'sort_order': 0,
-      'created_at': now,
-      'updated_at': now,
+      'created_at': ts,
+      'updated_at': ts,
     });
+    await _writeSetting(db, activeListKey, '$id', ts);
+    return id;
+  }
+
+  /// 写激活列表 id（不存在则创建）。
+  Future<int> _ensureListId(DatabaseExecutor db, int now) async {
+    final existing = await _activeListId(db, createIfMissing: true, now: now);
+    return existing!;
+  }
+
+  Future<void> _writeSetting(
+    DatabaseExecutor db,
+    String key,
+    String value,
+    int now,
+  ) async {
+    await db.insert(DbTables.appSettings, <String, Object?>{
+      'key': key,
+      'value': value,
+      'updated_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> _clearSetting(DatabaseExecutor db, String key) {
+    return db.delete(
+      DbTables.appSettings,
+      where: 'key = ?',
+      whereArgs: <Object?>[key],
+    );
   }
 }

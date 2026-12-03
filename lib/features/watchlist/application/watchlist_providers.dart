@@ -12,13 +12,53 @@ final watchlistRepositoryProvider = Provider<WatchlistRepository>((ref) {
   );
 });
 
+/// 自选分组状态：所有列表 + 当前激活列表 id。
+typedef WatchlistListsState = ({List<WatchlistSummary> lists, int? activeId});
+
+/// 自选分组控制器（新建 / 重命名 / 删除 / 切换）。
+///
+/// 每次变更都 `invalidateSelf`，[WatchlistController] 通过 watch 它自动重载条目。
+class WatchlistListsController extends AsyncNotifier<WatchlistListsState> {
+  @override
+  Future<WatchlistListsState> build() {
+    return ref.watch(watchlistRepositoryProvider).listWatchlists();
+  }
+
+  Future<void> activate(int id) async {
+    await ref.read(watchlistRepositoryProvider).activateList(id);
+    ref.invalidateSelf();
+  }
+
+  Future<void> create(String name) async {
+    await ref.read(watchlistRepositoryProvider).createList(name);
+    ref.invalidateSelf();
+  }
+
+  Future<void> rename(int id, String name) async {
+    await ref.read(watchlistRepositoryProvider).renameList(id, name);
+    ref.invalidateSelf();
+  }
+
+  Future<void> delete(int id) async {
+    await ref.read(watchlistRepositoryProvider).deleteList(id);
+    ref.invalidateSelf();
+  }
+}
+
+final watchlistListsProvider =
+    AsyncNotifierProvider<WatchlistListsController, WatchlistListsState>(
+      WatchlistListsController.new,
+    );
+
 /// 自选列表控制器。
 ///
 /// 写操作采用「乐观更新 → 落库 → 失败回滚并 rethrow」：
 /// 详情页的加入 / 移出按钮可以立即给出反馈，失败时由 UI 统一提示。
 class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
   @override
-  Future<List<WatchlistEntry>> build() {
+  Future<List<WatchlistEntry>> build() async {
+    // watch 分组状态：切换/删除列表时自动重载当前列表条目。
+    await ref.watch(watchlistListsProvider.future);
     return ref.watch(watchlistRepositoryProvider).loadEntries();
   }
 

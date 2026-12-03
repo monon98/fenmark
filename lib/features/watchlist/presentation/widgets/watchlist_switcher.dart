@@ -1,0 +1,206 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/data/watchlist_repository.dart';
+import '../../../../shared/tokens/tokens.dart';
+import '../../application/watchlist_providers.dart';
+
+/// 自选分组切换条：横向列表 + 「新建」；长按分组可重命名 / 删除。
+///
+/// 为什么放在 AppBar 下方而不是抽屉：自选页是最高频页面，切换分组应当
+/// 一次点击完成；分组数量通常不超过个位数，横向滚动足够。
+class WatchlistSwitcher extends ConsumerWidget {
+  const WatchlistSwitcher({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final state = ref.watch(watchlistListsProvider);
+    final lists = state.valueOrNull?.lists ?? const <WatchlistSummary>[];
+    final activeId = state.valueOrNull?.activeId;
+
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+        children: [
+          for (final list in lists) ...[
+            GestureDetector(
+              onLongPress: () => _showActions(context, ref, list),
+              child: ChoiceChip(
+                label: Text(
+                  list.count > 0 ? '${list.name} ${list.count}' : list.name,
+                ),
+                selected: list.id == activeId,
+                onSelected: (_) =>
+                    ref.read(watchlistListsProvider.notifier).activate(list.id),
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  color: list.id == activeId ? palette.brand : palette.text,
+                ),
+                selectedColor: palette.brandSoft,
+                backgroundColor: palette.panel2,
+                side: BorderSide(
+                  color: list.id == activeId ? palette.brand : palette.line,
+                ),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          ActionChip(
+            avatar: Icon(Icons.add_rounded, size: 16, color: palette.muted),
+            label: Text(
+              '新建',
+              style: TextStyle(fontSize: 12, color: palette.muted),
+            ),
+            backgroundColor: palette.panel2,
+            side: BorderSide(color: palette.line),
+            visualDensity: VisualDensity.compact,
+            onPressed: () => _create(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final name = await _promptName(
+      context,
+      title: '新建自选分组',
+      hint: '例如：科技、红利、观察仓',
+    );
+    if (name == null) {
+      return;
+    }
+    try {
+      await ref.read(watchlistListsProvider.notifier).create(name);
+    } on Object {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('新建分组失败，请重试')));
+    }
+  }
+
+  /// 长按分组：重命名 / 删除。
+  Future<void> _showActions(
+    BuildContext context,
+    WidgetRef ref,
+    WatchlistSummary list,
+  ) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(list.name),
+              subtitle: Text('${list.count} 只自选'),
+              dense: true,
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_rounded),
+              title: const Text('重命名'),
+              onTap: () => Navigator.of(sheetContext).pop('rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded),
+              title: const Text('删除分组'),
+              onTap: () => Navigator.of(sheetContext).pop('delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !context.mounted) {
+      return;
+    }
+    final notifier = ref.read(watchlistListsProvider.notifier);
+    try {
+      if (action == 'rename') {
+        final name = await _promptName(
+          context,
+          title: '重命名分组',
+          initial: list.name,
+        );
+        if (name == null) {
+          return;
+        }
+        await notifier.rename(list.id, name);
+      } else if (action == 'delete') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('删除「${list.name}」？'),
+            content: Text(
+              list.count == 0
+                  ? '该分组下没有自选股。'
+                  : '分组内的 ${list.count} 只自选会一并删除，行情缓存不受影响。',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('删除'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) {
+          return;
+        }
+        await notifier.delete(list.id);
+      }
+    } on Object {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('操作失败，请重试')));
+    }
+  }
+
+  /// 输入分组名；取消返回 `null`，空串按默认名处理（由仓库兜底）。
+  Future<String?> _promptName(
+    BuildContext context, {
+    required String title,
+    String? initial,
+    String? hint,
+  }) async {
+    final controller = TextEditingController(text: initial ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 12,
+          decoration: InputDecoration(hintText: hint ?? '分组名称'),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+}

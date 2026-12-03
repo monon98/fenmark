@@ -145,7 +145,10 @@ Wave 3  串行收口（1 人主导，其余 review）
   `WatchlistController.reorder` 补齐兜底（并发新增的条目追加到末尾）。设置页「清空自选」已接线。
 - [x] 置顶：`watchlist_items.pinned`（schema v2 迁移，`ALTER TABLE` 补列），行内图钉按钮，
   乐观更新失败回滚；置顶项恒在未置顶项之前，拖拽不改变置顶状态。
-- [ ] 分组（多 watchlist）；拖拽排序的 widget 测试。
+- [x] 分组（多 watchlist）：`watchlist` 表本就支持多列表，激活列表 id 存
+  `app_settings.active_watchlist_id`（无需迁移）；仓库补齐 list/create/rename/delete/activate，
+  自选页顶部分组切换条（横向 chips，长按重命名/删除），新建分组即刻切换。
+- [ ] 拖拽排序的 widget 测试。
 - 自选列表批量行情：一次 `fetchQuotes`（≤10 分批并发）。
 
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）
