@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/quote.dart';
 import '../../core/utils/formatters.dart';
 import '../tokens/tokens.dart';
+import 'numeric.dart';
 
 /// 涨跌幅标签（红涨绿跌，带底色胶囊）。
 class ChangeBadge extends StatelessWidget {
@@ -39,10 +40,12 @@ class ChangeBadge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          color: color,
-          fontSize: compact ? 13 : 14,
-          fontWeight: FontWeight.w600,
+        style: tabular(
+          TextStyle(
+            color: color,
+            fontSize: compact ? 13 : 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -110,17 +113,18 @@ class QuoteRow extends StatelessWidget {
               children: [
                 Text(
                   Fmt.price(quote?.lastPrice),
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  style: tabular(
+                    TextStyle(
+                      color: color,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   Fmt.percent(quote?.priceChangeRatioPct),
-                  style: TextStyle(color: color, fontSize: 12),
+                  style: tabular(TextStyle(color: color, fontSize: 12)),
                 ),
               ],
             ),
@@ -163,10 +167,12 @@ class InfoRow extends StatelessWidget {
           ),
           Text(
             value,
-            style: TextStyle(
-              color: valueColor ?? palette.text,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+            style: tabular(
+              TextStyle(
+                color: valueColor ?? palette.text,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

@@ -15,6 +15,7 @@ import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../settings/application/refresh_prefs.dart';
 import '../application/market_controller.dart';
+import '../../../shared/widgets/numeric.dart';
 
 /// 市场页：大盘指数概览（MVP 首屏）。
 class MarketPage extends ConsumerStatefulWidget {
@@ -140,23 +141,26 @@ class _MarketPageState extends ConsumerState<MarketPage> {
               const SizedBox(height: AppSpacing.md),
               if (view.stale && view.error != null)
                 StaleNotice(error: view.error!, onRetry: _refresh),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: view.indices.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.md,
-                  // 卡片宽高比：2 列时约为 3:2，保证指数名/价格/涨跌三段不换行。
-                  childAspectRatio: 1.55,
-                ),
-                itemBuilder: (context, index) {
-                  final item = view.indices[index];
-                  return _IndexCard(
-                    index: item,
-                    // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
-                    onTap: () => context.push('/stock/${item.thscode}'),
+              // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
+              // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
+              // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cardWidth = (constraints.maxWidth - AppSpacing.md) / 2;
+                  return Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
+                    children: [
+                      for (final item in view.indices)
+                        SizedBox(
+                          width: cardWidth,
+                          child: _IndexCard(
+                            index: item,
+                            // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
+                            onTap: () => context.push('/stock/${item.thscode}'),
+                          ),
+                        ),
+                    ],
                   );
                 },
               ),
@@ -264,6 +268,7 @@ class _IndexCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -274,12 +279,14 @@ class _IndexCard extends StatelessWidget {
                     color: palette.textSecondary,
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   Fmt.price(quote.lastPrice),
-                  style: textTheme.titleLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w700,
+                  style: tabular(
+                    textTheme.titleLarge?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),

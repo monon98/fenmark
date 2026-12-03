@@ -53,28 +53,34 @@ class SkeletonIndexGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: count,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: AppSpacing.md,
-        crossAxisSpacing: AppSpacing.md,
-        childAspectRatio: 1.55,
-      ),
-      itemBuilder: (context, _) => const _SkeletonCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    // 与真实卡片一致：按内容自然高度排布，不依赖固定宽高比。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = (constraints.maxWidth - AppSpacing.md) / 2;
+        return Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.md,
           children: [
-            SkeletonBox(width: 76, height: 12),
-            Spacer(),
-            SkeletonBox(width: 104, height: 22),
-            SizedBox(height: AppSpacing.sm),
-            SkeletonBox(width: 60, height: 12),
+            for (var i = 0; i < count; i++)
+              SizedBox(
+                width: cardWidth,
+                child: const _SkeletonCard(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 76, height: 12),
+                      SizedBox(height: AppSpacing.md),
+                      SkeletonBox(width: 104, height: 22),
+                      SizedBox(height: AppSpacing.sm),
+                      SkeletonBox(width: 60, height: 12),
+                    ],
+                  ),
+                ),
+              ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

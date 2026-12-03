@@ -169,6 +169,10 @@ Wave 3  串行收口（1 人主导，其余 review）
 - [x] 页面转场：详情/换 Key 页统一「淡入 + 右滑 6%」，进入 200ms、返回 120ms（`router.dart` 的 `_detailPage`）。
 - [x] 状态切换淡入：市场/详情的骨架→内容、加载→错误用 `AnimatedSwitcher` 交叉淡化，不再硬切。
 - [x] K 线切换不闪烁：同条件刷新时保留旧图并压暗 45% + 细进度条，切周期/复权用淡入而非骨架闪烁。
+- [x] 价格数字统一等宽字体（`shared/widgets/numeric.dart` 的 `tabular()`），列表/盘口/图表纵轴对齐。
+- [x] 指数卡片改为 `Wrap` + 内容自适应高度，根治固定宽高比在字体缩放/窄屏下的 `BOTTOM OVERFLOWED`。
+- [x] K 线支持横向拖动查看更早（视窗 60 根，仅平移不请求网络）。
+- [ ] K 线分页：滑到最早一根后继续拉取更早区间（涉及 repository 分页参数与缓存合并）。
 - [ ] 空态插画（当前用图标 + 文案）与暗/亮主题走查仍待做。
 - 暗/亮主题走查（`docs/ui-design-spec.md` §5）；补 `AppPalette` 若缺语义色。
 - **验收**：`flutter analyze` 零 token 违规（自定义 lint 可后续加）。

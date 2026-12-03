@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/models/quote.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/tokens/tokens.dart';
+import '../../../../shared/widgets/numeric.dart';
 
 /// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
 ///
@@ -128,8 +129,10 @@ class KlineChart extends StatelessWidget {
                         interval: yInterval,
                         getTitlesWidget: (value, meta) => Text(
                           Fmt.price(value),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: palette.muted, fontSize: 10),
+                          style: tabular(
+                            Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: palette.muted, fontSize: 10),
+                          ),
                         ),
                       ),
                     ),
@@ -190,8 +193,10 @@ class KlineChart extends StatelessWidget {
                           '$label开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
                           '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}'
                           '${bar.volume == null ? '' : '\n量 ${Fmt.compact(bar.volume!)}'}',
-                          textStyle: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: palette.text, fontSize: 11),
+                          textStyle: tabular(
+                            Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.text, fontSize: 11),
+                          ),
                         );
                       },
                     ),
@@ -270,6 +275,91 @@ class _VolumeBars extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 可横向拖动的 K 线：在已加载区间内「向右滑看更早、向左滑回现在」。
+///
+/// 只做视窗平移（每次显示 [window] 根），不重新请求网络——
+/// 这解决的是「240 根挤在一屏看不清」。跨区间分页（滑到边缘再拉一年）
+/// 涉及 repository/缓存分页，留到 Wave 3 后续任务，README 已登记。
+class PannableKlineChart extends StatefulWidget {
+  const PannableKlineChart({
+    super.key,
+    required this.bars,
+    this.height = 260,
+    this.window = 60,
+  });
+
+  final List<Quote> bars;
+  final double height;
+
+  /// 可视 K 线根数，60 根在 360dp 宽屏上约 6px/根，形态清晰。
+  final int window;
+
+  @override
+  State<PannableKlineChart> createState() => _PannableKlineChartState();
+}
+
+class _PannableKlineChartState extends State<PannableKlineChart> {
+  /// 视窗最右端在 [widget.bars] 中的下标；null 表示跟随最新一根。
+  int? _end;
+
+  @override
+  void didUpdateWidget(covariant PannableKlineChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 新数据（换周期/复权/刷新）后回到最新，避免停在旧位置。
+    if (!identical(oldWidget.bars, widget.bars)) {
+      _end = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.bars.length;
+    if (total == 0) {
+      return KlineChart(bars: const [], height: widget.height);
+    }
+    final window = math.min(widget.window, total);
+    final end = (_end ?? total - 1).clamp(window - 1, total - 1);
+    final start = end - window + 1;
+    final visible = widget.bars.sublist(start, end + 1);
+    final canScrollOlder = start > 0;
+    final palette = AppPalette.of(context);
+
+    void pan(double dx) {
+      // 约 6px 移动一根 K 线；右拖（dx>0）看更早。
+      final next = (end - dx / 6).round().clamp(window - 1, total - 1);
+      if (next != end) {
+        setState(() => _end = next);
+      }
+    }
+
+    return SizedBox(
+      height: widget.height,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragUpdate: (details) => pan(details.delta.dx),
+              child: KlineChart(bars: visible, height: widget.height),
+            ),
+          ),
+          // 位置提示：左右可滑时告诉用户，不挡长按十字线。
+          Positioned(
+            left: AppSpacing.xs,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Text(
+                canScrollOlder ? '← 右滑看更早' : '已到最早',
+                style: TextStyle(color: palette.muted, fontSize: 10),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -13,6 +13,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
+import '../../../shared/widgets/numeric.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -146,10 +147,12 @@ class _HeaderCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text(
             Fmt.price(quote?.lastPrice),
-            style: TextStyle(
-              fontSize: _priceFontSize,
-              fontWeight: FontWeight.w700,
-              color: color,
+            style: tabular(
+              TextStyle(
+                fontSize: _priceFontSize,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -305,7 +308,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         children: [
                           Opacity(
                             opacity: 0.45,
-                            child: KlineChart(bars: _lastBars!),
+                            child: PannableKlineChart(bars: _lastBars!),
                           ),
                           const SizedBox(
                             width: 20,
@@ -331,7 +334,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               title: '暂无 K 线数据',
                               message: '${_interval.label}在近 240 天内没有可用行情',
                             )
-                          : KlineChart(bars: bars),
+                          : PannableKlineChart(bars: bars),
                     ),
             ),
           ),
@@ -489,9 +492,11 @@ class _KlineRow extends StatelessWidget {
             child: Text(
               Fmt.price(close),
               textAlign: TextAlign.right,
-              style: textTheme.bodyMedium?.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
+              style: tabular(
+                textTheme.bodyMedium?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -500,7 +505,7 @@ class _KlineRow extends StatelessWidget {
             child: Text(
               '${Fmt.change(change)}  ${Fmt.percent(pct)}',
               textAlign: TextAlign.right,
-              style: textTheme.bodyMedium?.copyWith(color: color),
+              style: tabular(textTheme.bodyMedium?.copyWith(color: color)),
             ),
           ),
         ],
