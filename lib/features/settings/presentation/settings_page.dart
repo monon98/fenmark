@@ -13,6 +13,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../data/settings_store.dart';
+import '../data/watchlist_csv.dart';
 
 /// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
 /// （`docs/settings-page-api-token.md`）。
@@ -30,6 +31,9 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 连接测试进行中：按钮置灰 + 行内 loading，不遮全屏。
   bool _testing = false;
+
+  /// CSV 导出进行中（写文件是 IO，按钮期间禁止重复点击）。
+  bool _exporting = false;
 
   /// 上一次测试结果；失败时保留，便于对照重试。
   _ProbeResult? _probe;
@@ -221,10 +225,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  /// 数据管理：清空自选已接线（二次确认）；导出 CSV 仍是 Wave 2 占位。
+  /// 数据管理：清空自选（二次确认）、导出自选 CSV 到应用文档目录。
   Widget _buildDataManagementCard(AppPalette palette) {
     final count =
         ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
+    final exportEmpty = count == 0 || _exporting;
     return SectionCard(
       title: '数据管理',
       child: Column(
@@ -232,7 +237,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           Text(
             '清空自选会删除本机全部自选记录（不影响行情缓存）；'
-            '导出 CSV 计划在 Wave 2 提供。',
+            '导出 CSV 会写入应用文档目录 exports/，含 BOM，Excel 直接打开不乱码。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -241,11 +246,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             runSpacing: AppSpacing.sm,
             children: [
               Tooltip(
-                message: 'Wave 2 实现',
+                message: count == 0 ? '自选为空，暂无导出的数据' : '导出自选股行情',
                 child: OutlinedButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.file_download_outlined, size: 18),
-                  label: const Text('导出 CSV'),
+                  onPressed: exportEmpty ? null : _exportWatchlist,
+                  icon: _exporting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.file_download_outlined, size: 18),
+                  label: Text(_exporting ? '导出中…' : '导出 CSV'),
                 ),
               ),
               Tooltip(
@@ -261,6 +272,38 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _exportWatchlist() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exporting = true);
+    try {
+      final entries = await ref.read(watchlistRepositoryProvider).loadEntries();
+      if (entries.isEmpty) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(content: Text('自选列表已为空，没有需要导出的内容')));
+        return;
+      }
+      final path = await writeWatchlistCsv(entries);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('已导出 ${entries.length} 只自选股\n$path'),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+    } catch (e) {
+      debugPrint('[settings] export csv failed: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('导出失败，请稍后重试')));
+    } finally {
+      if (mounted) {
+        setState(() => _exporting = false);
+      }
+    }
   }
 
   Future<void> _testConnection() async {

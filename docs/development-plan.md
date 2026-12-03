@@ -146,11 +146,13 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 自选列表批量行情：一次 `fetchQuotes`（≤10 分批并发）。
 
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）
-- 缓存大小统计与按表清理；「仅 Wi-Fi 刷新」开关。
-- CSV 导出（自选/行情快照）→ `share_plus`；脱敏日志开关。
+- [x] 自选 CSV 导出落地（`features/settings/data/watchlist_csv.dart`）：RFC 4180 转义、UTF-8 BOM、
+  写入应用文档目录 `exports/`；未引入 `share_plus`（系统分享面板留到需要时再加）。
+- [ ] 缓存大小统计与按表清理；「仅 Wi-Fi 刷新」开关；脱敏日志开关。
 
 ### D-1 · 视觉与动效（约 2 天）
-- 空态插画（用 `EmptyView` 变体）、骨架屏 `ShimmerBox`、页面转场 `AppMotion.curveStandard`。
+- [x] 骨架屏首版（`shared/widgets/skeleton.dart`）：市场指数网格、详情头部/盘口/图表位，
+  呼吸动画 0.8s 来回；空态插画与页面转场仍待做。
 - 暗/亮主题走查（`docs/ui-design-spec.md` §5）；补 `AppPalette` 若缺语义色。
 - **验收**：`flutter analyze` 零 token 违规（自定义 lint 可后续加）。
 

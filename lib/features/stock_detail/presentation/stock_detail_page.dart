@@ -7,6 +7,7 @@ import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
@@ -59,7 +60,7 @@ class StockDetailPage extends ConsumerWidget {
         ],
       ),
       body: state.when(
-        loading: () => const LoadingView(),
+        loading: () => const SkeletonDetail(),
         error: (error, _) => ErrorView(
           error: error is AppException ? error.error : const UnknownError(),
           onRetry: () => _reload(ref),

@@ -8,6 +8,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/market_controller.dart';
 
@@ -40,7 +41,21 @@ class MarketPage extends ConsumerWidget {
         color: palette.brand,
         onRefresh: () => _refresh(context, ref),
         child: state.when(
-          loading: () => const LoadingView(),
+          loading: () => ListView(
+            // 骨架也要可下拉：首屏加载时用户照样能触发刷新。
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            children: const [
+              _SkeletonHeader(),
+              SizedBox(height: AppSpacing.md),
+              SkeletonIndexGrid(),
+            ],
+          ),
           error: (error, _) => ErrorView(
             error: error is AppException ? error.error : const UnknownError(),
             onRetry: () => _refresh(context, ref),
@@ -104,6 +119,22 @@ class MarketPage extends ConsumerWidget {
     final time = Fmt.msDateTime(asOf?.millisecondsSinceEpoch);
     final phase = MarketClock.isTrading() ? '盘中' : '已收盘';
     return '$time · $phase';
+  }
+}
+
+/// 首屏骨架标题行：左侧「大盘指数」，右侧数据时间。
+class _SkeletonHeader extends StatelessWidget {
+  const _SkeletonHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        SkeletonBox(width: 88, height: 16),
+        Spacer(),
+        SkeletonBox(width: 132, height: 12),
+      ],
+    );
   }
 }
 
