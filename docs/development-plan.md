@@ -23,15 +23,20 @@
 | 页面骨架 | `lib/features/*/presentation/` | 🟡 市场页可用；搜索/详情/自选/设置可用但待完善 |
 | 测试 | `test/` | ❌ 仅模板文件，待 Wave 1 建立 |
 
-**自检命令**（沙箱外终端执行 `flutter` 子命令；沙箱内一律用 `dart.exe`，原因见 §7）：
+**自检命令**：
 
 ```bash
+# 依赖：沙箱内可用 dart.exe（不需要派生进程）
 export FLUTTER_ROOT='D:\Software\flutter' PUB_CACHE='D:\Code\Financial-APP\.pub-cache'
 /d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe pub get
-/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe run build_runner build --delete-conflicting-outputs
-/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe analyze
-/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe test
+
+# 分析/测试：必须在普通终端或 IDE 执行（沙箱禁止派生 analysis_server / test 子进程）
+flutter analyze
+flutter test
+flutter run -d windows
 ```
+
+> 本仓库**零代码生成**：无 `*.g.dart` / `*.freezed.dart` / `build_runner`，克隆后 `flutter pub get` 即可编译。
 
 ---
 
@@ -172,10 +177,21 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 **已知遗留（Wave 1 顺手修）**：
 
-- [ ] `market_page.dart`、`search_page.dart` 缺 `import '../../../core/error/app_error.dart';`（用到了 `AppException`/`UnknownError`）。
-- [ ] `Instrument.assetType` 的 `@Default` + `@JsonConverter` 组合需 codegen 验证，若报错改为 nullable + `fromWire` 兜底。
 - [ ] `docs/ui-design-spec.md` 写「green 涨 red 跌」，代码按 A 股「红涨绿跌」实现——**需产品确认后统一文档**。
 - [ ] 指数代码（`000001.SH` 等）需用真实 Key 跑一次 `prices/snapshot` 校验；若接口对指数用绝对代码，改 `kMarketIndices` 即可（单点）。
+- [ ] `dart analyze` / `dart test` 在本沙箱会因「无法派生 analysis_server / test 子进程」失败（`CreateFile failed 5`）。请在**普通终端或 IDE**里跑：
+
+  ```bash
+  flutter analyze && flutter test
+  ```
+
+  首次在本机跑通后，再确认 §0 的自检命令。
+
+**已解决**：相对导入深度错误（已全量校验可解析）、`market_page`/`search_page` 缺 `app_error` 导入、
+`DioExceptionType.transformTimeout` 未覆盖导致 switch 非穷尽。
+**决策**：**放弃 freezed / json_serializable / riverpod_generator**，模型与 provider 全部手写
+（`lib/core/models/json_utils.dart` 提供容错解析）。理由：codegen 需要写 Flutter SDK cache，
+在受限环境无法稳定运行；手写模型换来「零生成物、克隆即编译」。
 
 ---
 
