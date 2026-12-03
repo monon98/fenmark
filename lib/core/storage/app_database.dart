@@ -1,0 +1,157 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../config/app_config.dart';
+
+/// 表名常量（`docs/data-model-and-storage.md` §2）。
+abstract final class DbTables {
+  static const String instruments = 'instruments';
+  static const String watchlist = 'watchlist';
+  static const String watchlistItems = 'watchlist_items';
+  static const String quoteSnapshots = 'quote_snapshots';
+  static const String klines = 'klines';
+  static const String cacheMeta = 'cache_meta';
+  static const String appSettings = 'app_settings';
+}
+
+/// 本地 SQLite 封装。
+///
+/// - 单例 `Database`，所有访问经由 Repository（`docs/data-model-and-storage.md` §5）。
+/// - Schema 版本化：[AppConfig.dbVersion]，升级走 [_onUpgrade]，禁止直接改表。
+/// - 测试注入：`AppDatabase(factory: databaseFactoryFfi, path: inMemoryDatabasePath)`。
+class AppDatabase {
+  AppDatabase({DatabaseFactory? factory, String? path})
+    : _factory = factory ?? databaseFactory,
+      _path = path;
+
+  final DatabaseFactory _factory;
+
+  /// 显式路径（测试用内存库）；默认取应用文档目录。
+  final String? _path;
+
+  Database? _db;
+
+  Future<Database> get database async => _db ??= await _open();
+
+  Future<Database> _open() async {
+    final path =
+        _path ?? p.join(await _factory.getDatabasesPath(), 'finpulse.db');
+    return _factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: AppConfig.dbVersion,
+        onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+      ),
+    );
+  }
+
+  Future<void> close() async {
+    await _db?.close();
+    _db = null;
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    final batch = db.batch();
+    for (final statement in _schemaV1) {
+      batch.execute(statement);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<void> _onUpgrade(Database db, int from, int to) async {
+    // v1 为初始版本，暂无可迁移路径；后续版本在此按 from→to 顺序执行迁移脚本，
+    // 脚本集中在 `lib/core/storage/migrations/`。
+  }
+
+  /// v1 Schema。字段与 `docs/data-model-and-storage.md` §2 一一对应。
+  static const List<String> _schemaV1 = <String>[
+    '''
+    CREATE TABLE ${DbTables.instruments} (
+      thscode TEXT PRIMARY KEY,
+      ticker TEXT NOT NULL,
+      name TEXT NOT NULL,
+      exchange TEXT,
+      asset_type TEXT NOT NULL,
+      currency TEXT NOT NULL,
+      list_date TEXT,
+      end_date TEXT,
+      last_trade_date TEXT,
+      last_delivery_date TEXT,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+    'CREATE INDEX idx_instrument_asset_type ON ${DbTables.instruments}(asset_type)',
+    'CREATE INDEX idx_instrument_name ON ${DbTables.instruments}(name)',
+    '''
+    CREATE TABLE ${DbTables.watchlist} (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+    '''
+    CREATE TABLE ${DbTables.watchlistItems} (
+      watchlist_id INTEGER NOT NULL REFERENCES ${DbTables.watchlist}(id) ON DELETE CASCADE,
+      thscode TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      added_at INTEGER NOT NULL,
+      PRIMARY KEY (watchlist_id, thscode)
+    )
+    ''',
+    'CREATE INDEX idx_watchlist_item_thscode ON ${DbTables.watchlistItems}(thscode)',
+    '''
+    CREATE TABLE ${DbTables.quoteSnapshots} (
+      thscode TEXT PRIMARY KEY,
+      timestamp INTEGER,
+      last_price REAL,
+      price_change REAL,
+      price_change_ratio_pct REAL,
+      open_price REAL,
+      high_price REAL,
+      low_price REAL,
+      prev_price REAL,
+      volume REAL,
+      turnover REAL,
+      cached_at INTEGER NOT NULL,
+      stale INTEGER NOT NULL DEFAULT 0
+    )
+    ''',
+    '''
+    CREATE TABLE ${DbTables.klines} (
+      thscode TEXT NOT NULL,
+      interval TEXT NOT NULL,
+      adjust TEXT NOT NULL,
+      date_ms INTEGER NOT NULL,
+      open_price REAL,
+      high_price REAL,
+      low_price REAL,
+      close_price REAL,
+      volume REAL,
+      turnover REAL,
+      cached_at INTEGER NOT NULL,
+      PRIMARY KEY (thscode, interval, adjust, date_ms)
+    )
+    ''',
+    'CREATE INDEX idx_kline_thscode_interval ON ${DbTables.klines}(thscode, interval, adjust, date_ms)',
+    '''
+    CREATE TABLE ${DbTables.cacheMeta} (
+      cache_key TEXT PRIMARY KEY,
+      last_fetched_at INTEGER,
+      expires_at INTEGER,
+      etag TEXT,
+      status TEXT NOT NULL DEFAULT 'fresh'
+    )
+    ''',
+    '''
+    CREATE TABLE ${DbTables.appSettings} (
+      key TEXT PRIMARY KEY,
+      value TEXT,
+      updated_at INTEGER NOT NULL
+    )
+    ''',
+  ];
+}

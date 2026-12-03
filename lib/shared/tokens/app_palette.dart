@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+
+/// 语义调色板（设计 Token）。
+///
+/// 规则（见 `docs/ui-design-spec.md` §2.1）：
+/// - 业务代码禁止出现 `Color(0x...)`、`Colors.xxx`，一切颜色来自本类。
+/// - 涨跌色按 **A 股惯例：涨红 / 跌绿**（`docs/ui-design-spec.md` 中的
+///   “green=涨”为欧美惯例，已在 `docs/development-plan.md` 中标注为待产品确认的差异项）。
+/// - 深浅色通过 `AppPalette.of(context)` 读取，随 `ThemeMode` 自动切换。
+@immutable
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.brand,
+    required this.brandSoft,
+    required this.bg,
+    required this.panel,
+    required this.panel2,
+    required this.text,
+    required this.textSecondary,
+    required this.muted,
+    required this.line,
+    required this.up,
+    required this.down,
+    required this.flat,
+    required this.warning,
+    required this.info,
+    required this.overlay,
+    required this.shadowSm,
+    required this.shadowMd,
+    required this.shadowLg,
+  });
+
+  /// 品牌主色（金融蓝）。
+  final Color brand;
+
+  /// 品牌主色的浅色底（选中态背景、标签底色）。
+  final Color brandSoft;
+
+  /// 页面背景。
+  final Color bg;
+
+  /// 卡片 / 面板背景。
+  final Color panel;
+
+  /// 次级面板（嵌套卡片、输入框底）。
+  final Color panel2;
+
+  /// 主文本。
+  final Color text;
+
+  /// 次文本（说明、副标题）。
+  final Color textSecondary;
+
+  /// 弱化文本（占位、时间戳）。
+  final Color muted;
+
+  /// 分割线 / 描边。
+  final Color line;
+
+  /// 上涨（A 股：红）。
+  final Color up;
+
+  /// 下跌（A 股：绿）。
+  final Color down;
+
+  /// 平盘。
+  final Color flat;
+
+  /// 警告（风险提示、汇率口径）。
+  final Color warning;
+
+  /// 信息（跳转、说明）。
+  final Color info;
+
+  /// 模态遮罩。
+  final Color overlay;
+
+  final Color shadowSm;
+  final Color shadowMd;
+  final Color shadowLg;
+
+  /// 依据涨跌值返回语义色：>0 红、<0 绿、=0 平。
+  Color riseFall(double? change) {
+    if (change == null || change == 0) {
+      return flat;
+    }
+    return change > 0 ? up : down;
+  }
+
+  static const AppPalette light = AppPalette(
+    brand: Color(0xFF1F5EFF),
+    brandSoft: Color(0xFFE8EEFF),
+    bg: Color(0xFFF5F7FA),
+    panel: Color(0xFFFFFFFF),
+    panel2: Color(0xFFF0F3F8),
+    text: Color(0xFF12161F),
+    textSecondary: Color(0xFF4A5364),
+    muted: Color(0xFF8A93A5),
+    line: Color(0xFFE3E8F0),
+    up: Color(0xFFE23A3A),
+    down: Color(0xFF12A96B),
+    flat: Color(0xFF6B7688),
+    warning: Color(0xFFD98800),
+    info: Color(0xFF2A7BDE),
+    overlay: Color(0x66000000),
+    shadowSm: Color(0x14000000),
+    shadowMd: Color(0x1F000000),
+    shadowLg: Color(0x33000000),
+  );
+
+  static const AppPalette dark = AppPalette(
+    brand: Color(0xFF6E9BFF),
+    brandSoft: Color(0xFF1B2740),
+    bg: Color(0xFF0B0E14),
+    panel: Color(0xFF141922),
+    panel2: Color(0xFF1B2230),
+    text: Color(0xFFEDF1F7),
+    textSecondary: Color(0xFFAEB8C8),
+    muted: Color(0xFF6E7889),
+    line: Color(0xFF242C3A),
+    up: Color(0xFFFF5D5D),
+    down: Color(0xFF29C08A),
+    flat: Color(0xFF97A1B1),
+    warning: Color(0xFFFFB020),
+    info: Color(0xFF5EA0FF),
+    overlay: Color(0x99000000),
+    shadowSm: Color(0x33000000),
+    shadowMd: Color(0x4D000000),
+    shadowLg: Color(0x66000000),
+  );
+
+  /// 读取当前主题调色板；未注入时回退暗色（金融场景默认暗色优先）。
+  static AppPalette of(BuildContext context) =>
+      Theme.of(context).extension<AppPalette>() ?? dark;
+
+  @override
+  AppPalette copyWith({
+    Color? brand,
+    Color? brandSoft,
+    Color? bg,
+    Color? panel,
+    Color? panel2,
+    Color? text,
+    Color? textSecondary,
+    Color? muted,
+    Color? line,
+    Color? up,
+    Color? down,
+    Color? flat,
+    Color? warning,
+    Color? info,
+    Color? overlay,
+    Color? shadowSm,
+    Color? shadowMd,
+    Color? shadowLg,
+  }) {
+    return AppPalette(
+      brand: brand ?? this.brand,
+      brandSoft: brandSoft ?? this.brandSoft,
+      bg: bg ?? this.bg,
+      panel: panel ?? this.panel,
+      panel2: panel2 ?? this.panel2,
+      text: text ?? this.text,
+      textSecondary: textSecondary ?? this.textSecondary,
+      muted: muted ?? this.muted,
+      line: line ?? this.line,
+      up: up ?? this.up,
+      down: down ?? this.down,
+      flat: flat ?? this.flat,
+      warning: warning ?? this.warning,
+      info: info ?? this.info,
+      overlay: overlay ?? this.overlay,
+      shadowSm: shadowSm ?? this.shadowSm,
+      shadowMd: shadowMd ?? this.shadowMd,
+      shadowLg: shadowLg ?? this.shadowLg,
+    );
+  }
+
+  @override
+  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
+    if (other is! AppPalette) {
+      return this;
+    }
+    return AppPalette(
+      brand: Color.lerp(brand, other.brand, t)!,
+      brandSoft: Color.lerp(brandSoft, other.brandSoft, t)!,
+      bg: Color.lerp(bg, other.bg, t)!,
+      panel: Color.lerp(panel, other.panel, t)!,
+      panel2: Color.lerp(panel2, other.panel2, t)!,
+      text: Color.lerp(text, other.text, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      line: Color.lerp(line, other.line, t)!,
+      up: Color.lerp(up, other.up, t)!,
+      down: Color.lerp(down, other.down, t)!,
+      flat: Color.lerp(flat, other.flat, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      info: Color.lerp(info, other.info, t)!,
+      overlay: Color.lerp(overlay, other.overlay, t)!,
+      shadowSm: Color.lerp(shadowSm, other.shadowSm, t)!,
+      shadowMd: Color.lerp(shadowMd, other.shadowMd, t)!,
+      shadowLg: Color.lerp(shadowLg, other.shadowLg, t)!,
+    );
+  }
+}

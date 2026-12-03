@@ -1,0 +1,102 @@
+import 'dart:convert';
+
+import '../error/app_error.dart';
+
+/// 已知业务错误码（`docs/api-contract.md` §1.2）。
+abstract final class ApiErrorCodes {
+  /// 缺少必需参数（如 start/end）。
+  static const int missingParam = 1001;
+
+  /// 时间窗口超过 10 年，或 asset_type 非法。
+  static const int invalidWindowOrAssetType = 1003;
+
+  /// 批量接口所有目标均无有效数据。
+  static const int batchNoData = 3001;
+
+  /// 批量接口去重后仅一个目标且类型不支持。
+  static const int batchSingleUnsupported = 3004;
+}
+
+/// 响应信封：`{code, message, request_id, data}`。
+///
+/// HTTP 状态码恒为 200，业务成败由 [code] 表达（`docs/api-contract.md` §1.1）。
+class ApiEnvelope<T> {
+  const ApiEnvelope({
+    required this.code,
+    required this.message,
+    required this.requestId,
+    required this.data,
+  });
+
+  final int code;
+  final String message;
+  final String? requestId;
+  final T? data;
+
+  bool get isSuccess => code == 0;
+
+  /// 解析信封并把 `data` 交给 [decode]。
+  ///
+  /// 失败时抛出 [AppException]：
+  /// - JSON 结构非法 → [NetworkError]
+  /// - `code != 0` → [BusinessError]（限流码映射为 [RateLimitError]）
+  static ApiEnvelope<T> parse<T>(
+    Object? payload,
+    T Function(Object? data) decode, {
+    bool allowEmptyData = false,
+  }) {
+    if (payload is String) {
+      try {
+        payload = jsonDecode(payload);
+      } on FormatException catch (e) {
+        throw AppException(NetworkError(cause: e));
+      }
+    }
+    if (payload is! Map<String, dynamic>) {
+      throw const AppException(NetworkError(), StackTrace.empty);
+    }
+
+    final code = (payload['code'] as num?)?.toInt() ?? -1;
+    final message = payload['message'] as String? ?? '';
+    final requestId = payload['request_id'] as String?;
+    final rawData = payload['data'];
+
+    if (code != 0) {
+      throw AppException(
+        code == 429
+            ? RateLimitError(requestId: requestId)
+            : BusinessError(
+                code: code,
+                message: message,
+                requestId: requestId,
+                retryableValue: code >= 5000,
+              ),
+      );
+    }
+
+    if (rawData == null && !allowEmptyData) {
+      throw AppException(EmptyDataError(requestId: requestId));
+    }
+
+    try {
+      return ApiEnvelope<T>(
+        code: code,
+        message: message,
+        requestId: requestId,
+        data: rawData == null ? null : decode(rawData),
+      );
+    } on AppException {
+      rethrow;
+    } catch (e, s) {
+      throw AppException(
+        BusinessError(
+          code: code,
+          message: '数据解析失败',
+          requestId: requestId,
+          cause: e,
+        ),
+        s,
+      );
+    }
+  }
+}

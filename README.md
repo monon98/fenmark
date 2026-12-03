@@ -1,0 +1,113 @@
+# FinPulse
+
+跨端金融数据终端（Android 优先），数据源为同花顺 `hithink-finance` REST API。
+MVP 范围：**A 股行情快照 + K 线 + 自选股**，离线可读缓存，数据仅供参考、不构成投资建议。
+
+```
+Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
+```
+
+---
+
+## 当前状态
+
+| 模块 | 状态 |
+| --- | --- |
+| 设计 Token（色板/间距/圆角/动效/阴影） | ✅ |
+| 网络层（Dio + `X-api-key` + 重试 + 信封/错误码） | ✅ |
+| SQLite Schema（7 表 + 索引）与安全存储 | ✅ |
+| 缓存优先 Repository（行情 / 日 K / 标的检索） | ✅ |
+| Riverpod 依赖注入、go_router 路由、底部三 Tab | ✅ |
+| 页面：市场 / 搜索 / 详情 / 自选 / 设置 / 引导 | 🟡 骨架可用，功能待 Wave 1/2 补全 |
+| 单测（模型 / 信封 / 格式化） | 🟡 首批已加，覆盖率待补 |
+
+**下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
+
+---
+
+## 快速开始
+
+```bash
+# 1. 依赖
+flutter pub get
+
+# 2. 运行（先跑 Windows / Chrome，验 UI；再上 Android 真机）
+flutter run -d windows
+flutter run -d chrome
+flutter run -d <android-device-id>
+
+# 3. 质量门
+flutter analyze
+dart format --set-exit-if-changed lib test
+flutter test
+```
+
+首次启动会进入 `/onboarding`，粘贴你在同花顺金融数据平台申请的 API Key；Key 经
+`flutter_secure_storage` 加密保存在本机，请求时以 `X-api-key` 头透传。
+
+开发期可用 `--dart-define` 直传（仅 debug 生效，勿打包）：
+
+```bash
+flutter run --dart-define=HITHINK_API_KEY=your_key \
+            --dart-define=API_BASE_URL=https://fuyao.aicubes.cn
+```
+
+> ⚠️ 本机环境注意：在受限 shell 里 `flutter.bat` 可能因写 SDK `bin/cache` 被拒而挂起，
+> 可改用 `dart.exe` 执行 `pub get / analyze / test`，`flutter run/build` 请在普通终端或
+> IDE 执行。细节与绕法见 [`docs/development-plan.md`](docs/development-plan.md) §7。
+
+---
+
+## 目录结构
+
+```
+lib/
+├── app/                 # 入口、路由、主题、底部导航壳
+│   ├── app.dart
+│   ├── app_shell.dart
+│   ├── router.dart
+│   └── theme/app_theme.dart
+├── core/                # 与 UI 无关的横切能力
+│   ├── config/          # AppConfig、交易时段判断
+│   ├── data/            # 缓存优先 Repository
+│   ├── di/providers.dart# Riverpod 依赖图
+│   ├── error/           # sealed AppError + AppException
+│   ├── models/          # Quote / Instrument / Kline（手写 fromJson）
+│   ├── network/         # Dio 客户端、拦截器、信封解析
+│   ├── storage/         # SQLite、Token 安全存储
+│   └── utils/           # 数字/日期格式化
+├── features/<feature>/  # 按功能分包：application / data / presentation
+└── shared/              # 跨功能复用：tokens、widgets
+```
+
+分层规则（`docs/architecture-spec.md`）：
+**UI（presentation）→ Controller（application）→ Repository（data）→ Client（core/network）**，
+禁止 UI 直接调 HTTP、禁止 Controller 拼 SQL。
+
+---
+
+## 文档地图
+
+| 文档 | 作用 |
+| --- | --- |
+| [`docs/README.md`](docs/README.md) | 文档索引与阅读顺序 |
+| [`docs/product-architecture-spec.md`](docs/product-architecture-spec.md) | 产品定位、MVP 边界、关键决策 |
+| [`docs/architecture-spec.md`](docs/architecture-spec.md) | 分层、依赖、目录约定 |
+| [`docs/routing-and-state-management.md`](docs/routing-and-state-management.md) | 路由表与 Riverpod 组织 |
+| [`docs/data-model-and-storage.md`](docs/data-model-and-storage.md) | 表结构、缓存 TTL、清理策略 |
+| [`docs/api-contract.md`](docs/api-contract.md) | 接口契约、信封、错误码、限流 |
+| [`docs/ui-design-spec.md`](docs/ui-design-spec.md) | 视觉与 Token 规范 |
+| [`docs/settings-page-api-token.md`](docs/settings-page-api-token.md) | Key 管理与引导流程 |
+| [`docs/testing-plan.md`](docs/testing-plan.md) | 测试金字塔与 fixtures 约定 |
+| [`docs/security-privacy.md`](docs/security-privacy.md) | 密钥、日志脱敏、隐私 |
+| [`docs/observability.md`](docs/observability.md) · [`docs/performance-monitoring.md`](docs/performance-monitoring.md) | 观测与性能 |
+| [`docs/development-plan.md`](docs/development-plan.md) | **开发步骤、并行工作流、验收标准** |
+| [`docs/project-init-run-build.md`](docs/project-init-run-build.md) | 初始化、运行、构建、发布 |
+
+---
+
+## 数据与免责
+
+- 数据来自同花顺金融数据接口，仅用于学习与个人研究。
+- 本项目不提供投资建议；行情、K 线、估值数据可能存在延迟或缺失。
+- API Key 属个人凭据，请勿提交到仓库或分享给他人（`.gitignore` 已忽略 `*.jks`、`key.properties`、`.env`）。

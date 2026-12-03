@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+
+import '../../core/models/quote.dart';
+import '../../core/utils/formatters.dart';
+import '../tokens/tokens.dart';
+
+/// 涨跌幅标签（红涨绿跌，带底色胶囊）。
+class ChangeBadge extends StatelessWidget {
+  const ChangeBadge({
+    super.key,
+    required this.change,
+    this.pct,
+    this.compact = false,
+  });
+
+  /// 涨跌额。
+  final double? change;
+
+  /// 涨跌幅（百分比数值）。
+  final double? pct;
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final color = palette.riseFall(change);
+    final text = compact
+        ? Fmt.percent(pct)
+        : '${Fmt.change(change)}  ${Fmt.percent(pct)}';
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppSpacing.sm : AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: compact ? 13 : 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// 行情行：左「名称 + 代码」，右「价格 + 涨跌幅」。
+///
+/// 自选股、搜索结果、指数卡片共用，避免三处各写一套排版。
+class QuoteRow extends StatelessWidget {
+  const QuoteRow({
+    super.key,
+    required this.name,
+    required this.code,
+    required this.quote,
+    this.onTap,
+    this.trailing,
+  });
+
+  final String name;
+  final String code;
+  final Quote? quote;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final color = palette.riseFall(quote?.priceChange);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    code,
+                    style: TextStyle(color: palette.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  Fmt.price(quote?.lastPrice),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  Fmt.percent(quote?.priceChangeRatioPct),
+                  style: TextStyle(color: color, fontSize: 12),
+                ),
+              ],
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              trailing!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 「标签 — 值」信息行（详情页 / 设置页复用）。
+class InfoRow extends StatelessWidget {
+  const InfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: valueColor ?? palette.text,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

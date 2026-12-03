@@ -1,0 +1,312 @@
+# UI 设计规格（Android-First）
+
+> 本规格严格遵循 `flutter-ui-style`：使用 `AppPalette`、`AppSpacing`、`AppRadius`、`AppMotion`、`AppShadow`，禁止魔法数字/色值，布局使用 Row/Column/Wrap + LayoutBuilder。
+
+## 1. 设计原则
+
+1. **信息密度优先，但可读**：金融数据多，但通过分组、颜色、层级降低认知负担。
+2. **图表优先，文本辅助**：K 线与趋势图是核心，文字提供上下文。
+3. **状态明确**：加载、空、错误、离线都显式展示。
+4. **Android 原生体验**：Material 3 组件、系统返回、分享、通知。
+5. **暗色优先**：金融场景常在暗环境使用，暗色模式必须完整。
+
+---
+
+## 2. 设计 Token 使用规范
+
+### 2.1 颜色
+- 主色：`AppPalette.of(context).brand`
+- 背景：`AppPalette.of(context).bg`
+- 面板：`AppPalette.of(context).panel` / `panel2`
+- 文本：`AppPalette.of(context).text` / `muted`
+- 边框：`AppPalette.of(context).line`
+- 语义：`green`（涨）、`red`（跌）、`amber`（警告）、`sky`（信息）
+- 禁止 `Color(0x...)`、`Colors.xxx`（除 white/black/transparent）
+
+### 2.2 间距
+- `AppSpacing.xs=4`：图标与文本微间距
+- `AppSpacing.sm=8`：组件内间距
+- `AppSpacing.md=12`：卡片内间距
+- `AppSpacing.lg=16`：页面边距
+- `AppSpacing.xl=24`：区块间距
+- `AppSpacing.xxl=32`：大区块
+- `AppSpacing.xxxl=40`：页面顶部/底部
+
+### 2.3 圆角
+- `AppRadius.sm=8`：小按钮/标签
+- `AppRadius.md=12`：输入框/小卡片
+- `AppRadius.lg=16`：卡片
+- `AppRadius.xl=20`：大面板
+- `AppRadius.pill=999`：胶囊按钮
+
+### 2.4 动效
+- `AppMotion.short`：按钮反馈
+- `AppMotion.standard`：页面切换
+- `AppMotion.mid`：卡片展开
+- `AppMotion.long`：图表动画
+- 禁止 bounce/elastic
+
+### 2.5 阴影
+- `AppPalette.shadowSm`：轻量卡片
+- `AppPalette.shadowMd`：浮层
+- `AppPalette.shadowLg`：弹窗
+
+---
+
+## 3. 导航与信息架构
+
+### 3.1 底部导航（Android）
+- 5 个 Tab：首页、行情、自选、资讯、我的
+- 高度：`AppSpacing.xxl` + 安全区
+- 图标 + 文本
+- 选中色：`brand`，未选中：`muted`
+
+### 3.2 顶部栏
+- 标题 + 搜索入口 + 更多
+- 高度：`AppSpacing.xxxl`
+- 背景：`panel`
+
+### 3.3 返回与手势
+- 系统返回键
+- 左滑返回（可选）
+
+---
+
+## 4. 页面规格
+
+### 4.1 首页（Home）
+
+**布局**
+- 顶部：市场概览卡片（指数）
+- 中部：热点板块（横向滚动）
+- 下部：自选股摘要（列表）
+- 底部：快讯摘要
+
+**组件**
+- `MarketOverviewCard`
+- `HotSectorRow`
+- `WatchlistSummaryList`
+- `NewsSummaryList`
+
+**状态**
+- 加载：Skeleton
+- 空：EmptyState + 引导添加自选
+- 错误：ErrorState + 重试
+- 离线：离线横幅 + 缓存数据
+
+### 4.2 行情页（Market）
+
+**布局**
+- Tab：A 股 / 指数 / 板块 / 基金 / 期货
+- 列表：标的卡片（名称、代码、价格、涨跌）
+- 筛选：排序、筛选
+
+**组件**
+- `MarketTabBar`
+- `InstrumentListTile`
+- `FilterSheet`
+
+### 4.3 自选页（Watchlist）
+
+**布局**
+- 顶部：组合摘要（盈亏）
+- 中部：自选股列表（可编辑）
+- 底部：添加按钮
+
+**组件**
+- `PortfolioSummaryCard`
+- `WatchlistEditableList`
+- `AddInstrumentFAB`
+
+**交互**
+- 长按排序
+- 左滑删除
+- 批量刷新
+
+### 4.4 资讯页（News）
+
+**布局**
+- Tab：快讯 / 公告 / 专题 / 异动
+- 列表：新闻卡片（标题、来源、时间、相关标的）
+- 详情：WebView 或原生渲染
+
+**组件**
+- `NewsTabBar`
+- `NewsCard`
+- `NewsDetailPage`
+
+### 4.5 我的页（Profile）
+
+**布局**
+- 用户信息（可选）
+- API Key 配置
+- 主题切换
+- 缓存管理
+- 导出任务
+- 关于
+
+**组件**
+- `SettingsSection`
+- `ApiKeyInput`
+- `ThemeSwitch`
+- `CacheManager`
+- `ExportTaskList`
+
+### 4.6 标的详情页（Instrument Detail）
+
+**布局**
+- 顶部：价格、涨跌、成交量
+- K 线图（可切换周期/复权）
+- 财报卡片
+- 估值卡片
+- 相关资讯
+
+**组件**
+- `QuoteHeader`
+- `KLineChart`
+- `FinancialCard`
+- `ValuationCard`
+- `RelatedNewsList`
+
+### 4.7 基金详情页（Fund Detail）
+
+**布局**
+- 顶部：净值、累计净值
+- 净值曲线
+- 持仓列表
+- 经理与公司
+- QDII 额度
+
+**组件**
+- `FundNavHeader`
+- `NavChart`
+- `HoldingList`
+- `ManagerCard`
+
+---
+
+## 5. 组件规格
+
+### 5.1 InstrumentCard
+- 高度：`AppSpacing.xxxl`
+- 圆角：`AppRadius.lg`
+- 内边距：`AppSpacing.md`
+- 布局：Row（名称/代码 + 价格/涨跌）
+- 颜色：涨跌用 `green`/`red`
+
+### 5.2 KLineChart
+- 高度：`240`（非标，需注释）
+- 圆角：`AppRadius.lg`
+- 背景：`panel2`
+- 网格：`line` 低透明
+- K 线：涨 `green`，跌 `red`
+- 指标：`sky`/`amber`
+
+### 5.3 FinancialTable
+- 行高：`AppSpacing.xl`
+- 表头：`panel2`
+- 斑马纹：`bg`/`panel`
+- 文本：`text`/`muted`
+
+### 5.4 EmptyState
+- 图标：`AppSpacing.xxxl`
+- 文本：`muted`
+- 按钮：`brand`
+
+### 5.5 ErrorState
+- 图标：`red`
+- 文本：`text`
+- 重试按钮：`brand`
+
+---
+
+## 6. 状态与交互
+
+### 6.1 加载
+- Skeleton：`panel2` 骨架
+- 动画：`AppMotion.standard`
+
+### 6.2 空状态
+- 文案 + 图标 + 引导按钮
+
+### 6.3 错误状态
+- 文案 + 重试按钮
+- 网络错误显示离线提示
+
+### 6.4 离线状态
+- 顶部横幅：`amber`
+- 数据标注“缓存（时间）”
+
+### 6.5 交互反馈
+- 按钮：`AppMotion.short`
+- 列表：下拉刷新
+- 长按：排序/删除
+
+---
+
+## 7. 响应式与断点
+
+### 7.1 断点
+- 小屏（<600）：单栏
+- 中屏（600-1024）：双栏
+- 大屏（>1024）：三栏
+
+### 7.2 实现
+- 使用 `LayoutBuilder`
+- 禁止 `MediaQuery.size.width` 做断点
+
+---
+
+## 8. 暗色模式
+
+- 所有颜色走 `AppPalette`
+- 禁止 `isDark ? a : b`
+- 图表颜色自动适配
+
+---
+
+## 9. 动效规范
+
+- 页面切换：`AppMotion.standard`
+- 卡片展开：`AppMotion.mid`
+- 按钮反馈：`AppMotion.short`
+- 图表动画：`AppMotion.long`
+- 禁止 bounce/elastic
+
+---
+
+## 10. 可访问性（基础）
+
+- 字号缩放支持
+- 颜色对比 ≥ 4.5:1
+- 可点击区域 ≥ 48x48
+- 屏幕阅读器标签
+
+---
+
+## 11. UI 验收清单
+
+- [ ] 无魔法数字/色值
+- [ ] 所有间距/圆角走 Token
+- [ ] 布局使用 Row/Column/Wrap
+- [ ] 响应式使用 LayoutBuilder
+- [ ] 暗色模式完整
+- [ ] 状态组件齐全
+- [ ] 交互反馈明确
+
+---
+
+## 12. Android 专属 UI
+
+- 系统返回键
+- 分享菜单
+- 通知样式
+- 深色模式跟随系统
+
+---
+
+## 13. 后续扩展
+
+- 小组件（Widget）
+- 多窗口（桌面）
+- 手势自定义

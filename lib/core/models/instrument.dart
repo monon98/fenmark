@@ -1,0 +1,120 @@
+import 'json_utils.dart';
+
+/// 资产类型（`docs/data-model-and-storage.md` §2.1 `instrument.asset_type`）。
+enum AssetType {
+  stock('stock', 'A股'),
+  index('index', '指数'),
+  fund('fund', '基金'),
+  bond('bond', '债券'),
+  futures('futures', '期货'),
+  option('option', '期权'),
+  unknown('unknown', '其他');
+
+  const AssetType(this.wire, this.label);
+
+  /// 内部存储值。
+  final String wire;
+
+  /// 展示标签。
+  final String label;
+
+  /// 服务端 `asset_type` 取值（`docs/api-contract.md` §3.4）→ 内部枚举。
+  static AssetType fromWire(Object? value) => switch (value?.toString()) {
+    'a-share' || 'stock' => AssetType.stock,
+    'a-share-index' || 'index' => AssetType.index,
+    'fund-otc' ||
+    'fund-etf' ||
+    'fund-lof' ||
+    'fund-reits' ||
+    'fund' => AssetType.fund,
+    'futures' || 'futures-commodity-index' => AssetType.futures,
+    'options' || 'option' => AssetType.option,
+    'bond' => AssetType.bond,
+    _ => AssetType.unknown,
+  };
+}
+
+/// 标的（服务端不返回中文名时由 `meta/tickers/search` 解析后缓存，
+/// 见 `docs/api-contract.md` §2）。
+class Instrument {
+  const Instrument({
+    required this.thscode,
+    required this.name,
+    this.ticker,
+    this.exchange,
+    this.assetType = AssetType.stock,
+    this.currency = 'CNY',
+    this.listDate,
+    this.updatedAt,
+  });
+
+  factory Instrument.fromJson(Map<String, dynamic> json) => Instrument(
+    thscode: asString(json['thscode']) ?? '',
+    ticker: asString(json['ticker']),
+    name: asString(json['name']) ?? '',
+    exchange: asString(json['exchange']),
+    assetType: AssetType.fromWire(json['asset_type']),
+    currency: asString(json['currency']) ?? 'CNY',
+    listDate: asString(json['list_date']),
+    updatedAt: asInt(json['updated_at']),
+  );
+
+  final String thscode;
+  final String? ticker;
+  final String name;
+
+  /// SH / SZ / BJ，其他市场为 `null`。
+  final String? exchange;
+  final AssetType assetType;
+  final String currency;
+  final String? listDate;
+
+  /// 本地更新时间（毫秒），仅本地表使用。
+  final int? updatedAt;
+
+  /// 纯代码（无交易所后缀）。
+  String get plainTicker => ticker ?? thscode.split('.').first;
+
+  /// 展示用「代码.交易所」。
+  String get displayCode =>
+      ticker == null ? thscode : '$plainTicker.${_suffix()}';
+
+  String _suffix() {
+    final dot = thscode.indexOf('.');
+    return dot < 0 ? '' : thscode.substring(dot + 1);
+  }
+
+  Instrument copyWith({
+    String? thscode,
+    String? ticker,
+    String? name,
+    String? exchange,
+    AssetType? assetType,
+    String? currency,
+    String? listDate,
+    int? updatedAt,
+  }) => Instrument(
+    thscode: thscode ?? this.thscode,
+    ticker: ticker ?? this.ticker,
+    name: name ?? this.name,
+    exchange: exchange ?? this.exchange,
+    assetType: assetType ?? this.assetType,
+    currency: currency ?? this.currency,
+    listDate: listDate ?? this.listDate,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'thscode': thscode,
+    'ticker': ticker,
+    'name': name,
+    'exchange': exchange,
+    'asset_type': assetType.wire,
+    'currency': currency,
+    'list_date': listDate,
+    'updated_at': updatedAt,
+  };
+
+  @override
+  String toString() => 'Instrument($thscode $name)';
+}

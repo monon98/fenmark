@@ -1,0 +1,51 @@
+name: fin_pulse
+description: "FinPulse — 跨端金融数据终端（Android 优先），数据源：同花顺 hithink-finance REST API。"
+publish_to: 'none'
+
+# 版本号遵循 docs/product-architecture-spec.md：MVP = 0.1.x
+# build number 与 Android versionCode / iOS CFBundleVersion 对应。
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # --- 状态管理与路由 (docs/architecture-spec.md §2) ---
+  # 不使用 riverpod_generator：本仓库模型与 provider 手写，避免 build_runner
+  # 依赖（原因见 docs/development-plan.md §7）。
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.0
+
+  # --- 网络（模型手写 fromJson，见 lib/core/models/json_utils.dart） ---
+  dio: ^5.7.0
+
+  # --- 存储与平台 ---
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.3
+  connectivity_plus: ^6.1.0
+
+  # --- UI 与工具 ---
+  fl_chart: ^0.69.0
+  intl: ^0.20.0
+  logger: ^2.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+  # --- 测试 ---
+  mocktail: ^1.0.4
+  sqflite_common_ffi: ^2.3.4
+
+flutter:
+  uses-material-design: true

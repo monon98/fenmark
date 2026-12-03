@@ -1,0 +1,130 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../error/app_error.dart';
+import '../models/instrument.dart';
+import '../network/hithink_client.dart';
+import '../storage/app_database.dart';
+
+/// 标的信息仓库：名称解析 + 本地代码表缓存（`docs/data-model-and-storage.md` §3.2）。
+///
+/// 行情接口不返回中文名，展示前需经此解析；搜索结果同时写库，供离线展示。
+class InstrumentRepository {
+  InstrumentRepository({
+    required HithinkFinanceClient client,
+    required AppDatabase database,
+  }) : _client = client,
+       _database = database;
+
+  final HithinkFinanceClient _client;
+  final AppDatabase _database;
+
+  /// 搜索标的（远端优先，失败时回退本地模糊匹配）。
+  Future<List<Instrument>> search(
+    String keyword, {
+    int limit = 20,
+    List<String>? assetTypes,
+  }) async {
+    final query = keyword.trim();
+    if (query.isEmpty) {
+      return const <Instrument>[];
+    }
+    try {
+      final remote = await _client.searchTickers(
+        query,
+        limit: limit,
+        assetTypes: assetTypes,
+      );
+      if (remote.isNotEmpty) {
+        await upsertAll(remote);
+        return remote;
+      }
+      return await searchLocal(query, limit: limit);
+    } on AppException {
+      final local = await searchLocal(query, limit: limit);
+      if (local.isEmpty) {
+        rethrow;
+      }
+      return local;
+    }
+  }
+
+  /// 本地模糊匹配（名称 / 代码包含关键词）。
+  Future<List<Instrument>> searchLocal(String keyword, {int limit = 20}) async {
+    final db = await _database.database;
+    final like = '%$keyword%';
+    final rows = await db.query(
+      DbTables.instruments,
+      where: 'name LIKE ? OR ticker LIKE ? OR thscode LIKE ?',
+      whereArgs: [like, like, like],
+      limit: limit,
+      orderBy: 'asset_type = ? DESC, ticker ASC',
+    );
+    return rows.map(_fromRow).toList(growable: false);
+  }
+
+  /// 批量按 thscode 解析名称（本地缓存 → 远端检索兜底）。
+  Future<Map<String, Instrument>> resolve(List<String> thscodes) async {
+    if (thscodes.isEmpty) {
+      return const <String, Instrument>{};
+    }
+    final db = await _database.database;
+    final placeholders = List.filled(thscodes.length, '?').join(',');
+    final rows = await db.query(
+      DbTables.instruments,
+      where: 'thscode IN ($placeholders)',
+      whereArgs: thscodes,
+    );
+    final result = <String, Instrument>{
+      for (final row in rows) (row['thscode']! as String): _fromRow(row),
+    };
+    final missing = thscodes.where((c) => !result.containsKey(c)).toList();
+    for (final code in missing) {
+      try {
+        final ticker = code.split('.').first;
+        final hits = await _client.searchTickers(ticker, limit: 5);
+        final match = hits.where((i) => i.thscode == code).firstOrNull;
+        if (match != null) {
+          result[code] = match;
+          await upsertAll(<Instrument>[match]);
+        }
+      } on AppException {
+        // 单个代码解析失败不阻塞整体展示（UI 回退显示代码）。
+        continue;
+      }
+    }
+    return result;
+  }
+
+  Future<void> upsertAll(List<Instrument> instruments) async {
+    if (instruments.isEmpty) {
+      return;
+    }
+    final db = await _database.database;
+    final batch = db.batch();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final item in instruments) {
+      batch.insert(DbTables.instruments, <String, Object?>{
+        'thscode': item.thscode,
+        'ticker': item.plainTicker,
+        'name': item.name,
+        'exchange': item.exchange,
+        'asset_type': item.assetType.wire,
+        'currency': item.currency,
+        'list_date': item.listDate,
+        'updated_at': item.updatedAt ?? now,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Instrument _fromRow(Map<String, Object?> row) => Instrument(
+    thscode: row['thscode']! as String,
+    ticker: row['ticker'] as String?,
+    name: row['name']! as String,
+    exchange: row['exchange'] as String?,
+    assetType: AssetType.fromWire(row['asset_type'] as String?),
+    currency: row['currency'] as String? ?? 'CNY',
+    listDate: row['list_date'] as String?,
+    updatedAt: row['updated_at'] as int?,
+  );
+}

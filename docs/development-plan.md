@@ -1,0 +1,189 @@
+# FinPulse 开发计划（并行工作流版）
+
+> 状态：**Wave 0 已完成**（脚手架 + 网络/存储/状态/路由骨架已落地）。
+> 目标：用 4 条互相不重叠的工作流把 MVP（A 股行情 + K 线 + 自选股）推到可发布。
+> 依据：`docs/product-architecture-spec.md` §0、`docs/architecture-spec.md`、`docs/routing-and-state-management.md`、`docs/data-model-and-storage.md`、`docs/api-contract.md`、`docs/ui-design-spec.md`、`docs/settings-page-api-token.md`、`docs/testing-plan.md`。
+
+---
+
+## 0. 现在仓库里已经有什么
+
+| 能力 | 位置 | 状态 |
+| --- | --- | --- |
+| 设计 Token（色板/间距/圆角/动效/阴影） | `lib/shared/tokens/` | ✅ 完整，可直接用 |
+| 网络层（Dio + 鉴权头 + 重试） | `lib/core/network/` | ✅ 完整 |
+| 信封解析与错误模型 | `lib/core/network/api_envelope.dart`、`lib/core/error/app_error.dart` | ✅ 完整 |
+| 同花顺接口客户端 | `lib/core/network/hithink_client.dart` | ✅ 快照/历史/批量/检索；估值接口待补 |
+| SQLite Schema | `lib/core/storage/app_database.dart` | ✅ 7 张表 + 索引 |
+| Token 安全存储 | `lib/core/storage/token_store.dart` | ✅ |
+| 数据模型 | `lib/core/models/` | ✅ `Quote` / `Instrument` / `Kline`（freezed） |
+| 缓存优先 Repository | `lib/core/data/` | ✅ 行情快照、日 K、标的检索 |
+| Riverpod 依赖注入 | `lib/core/di/providers.dart` | ✅ |
+| 路由 + 底部三 Tab 壳 | `lib/app/router.dart`、`lib/app/app_shell.dart` | ✅ 已联调跳转逻辑 |
+| 页面骨架 | `lib/features/*/presentation/` | 🟡 市场页可用；搜索/详情/自选/设置可用但待完善 |
+| 测试 | `test/` | ❌ 仅模板文件，待 Wave 1 建立 |
+
+**自检命令**（沙箱外终端执行 `flutter` 子命令；沙箱内一律用 `dart.exe`，原因见 §7）：
+
+```bash
+export FLUTTER_ROOT='D:\Software\flutter' PUB_CACHE='D:\Code\Financial-APP\.pub-cache'
+/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe pub get
+/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe run build_runner build --delete-conflicting-outputs
+/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe analyze
+/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe test
+```
+
+---
+
+## 1. 工作流划分（按「文件归属」切，不按「层」切）
+
+并行开发最大的坑不是任务多，而是**两个人同时改同一个文件**。所以切分原则是：**每条工作流独占一批文件**，跨流只通过「契约文件 + provider 名」通信，不互相 import 私有实现。
+
+| 流 | 负责功能 | 独占目录/文件 | 依赖 |
+| --- | --- | --- | --- |
+| **A · 行情与 K 线** | 大盘指数、个股详情、K 线图、多周期切换 | `lib/features/market/**`、`lib/features/stock_detail/**`、`lib/shared/widgets/charts/**` | 基础设施（已完成） |
+| **B · 搜索与自选** | 标的搜索、自选列表 CRUD、排序、分组 | `lib/features/search/**`、`lib/features/watchlist/**`、`lib/core/data/watchlist_repository.dart` | 基础设施 + DB 表 |
+| **C · 设置·安全·引导** | Onboarding、API Key 管理、缓存治理、隐私与导出设置 | `lib/features/settings/**`、`lib/features/onboarding/**`、`lib/core/security/**` | 基础设施 |
+| **E · 测试与工程化** | fixtures、单测/Widget 测、CI、lint、覆盖率门禁 | `test/**`、`integration_test/**`、`.github/workflows/**`、`analysis_options.yaml` | 各流的公开 API（契约先行） |
+| **D · 图表与视觉打磨**（Wave 2 起） | 分时图/蜡烛图组件、动效、空态、暗色细节 | `lib/shared/widgets/**`（除 A 的 charts 目录）、`lib/app/theme/**` | A 完成首版后 |
+
+**公共文件（改动必须由 lead 走 PR，或先在此登记）**：
+
+| 文件 | 冲突风险 | 规则 |
+| --- | --- | --- |
+| `lib/core/di/providers.dart` | 高 | 各流**只追加**自己的 provider，追加时保持分组注释；不改他人条目 |
+| `lib/app/router.dart` | 中 | 新增页面前先登记路由 path；不重排已有路由 |
+| `pubspec.yaml` | 高 | 新增依赖需在任务上注明理由与体积影响，由 lead 合并 |
+| `lib/core/models/**` | 中 | 字段变更必须同步 `docs/data-model-and-storage.md` 与 fixtures |
+| `lib/core/data/quote_repository.dart` | 中 | A 可扩展 K 线方法，B/C 只调用不改内部 |
+
+---
+
+## 2. 波次（Wave）与并行度
+
+```
+Wave 0  ✅ 已完成（1 人 / 本会话）
+   脚手架 · 依赖 · Token · 网络 · DB · 模型 · DI · 路由骨架 · 5 个页面 stub
+
+Wave 1  ⏩ 立刻并行（4 条流同时开工，互不阻塞）
+   ① A-1 指数行情 + 个股详情首版    ② B-1 搜索 + 自选 CRUD
+   ③ C-1 Onboarding/Token 加固      ④ E-1 测试地基 + CI
+
+Wave 2  ⏩ 首版合入后并行（3 条流）
+   ⑤ A-2 K 线图（蜡烛图/分时图）    ⑥ D-1 视觉与动效打磨
+   ⑦ B-2 自选排序/拖拽/分组         ⑧ C-2 缓存治理与隐私导出
+
+Wave 3  串行收口（1 人主导，其余 review）
+   性能剖析 → 无障碍审计 → 集成测试 → 发布检查清单
+```
+
+**并行数建议**：3–4 条流同时进行最划算；超过 4 条时 `providers.dart`/`router.dart` 的 merge 成本会吃掉收益。
+
+---
+
+## 3. Wave 1 任务清单（可直接开工）
+
+### A-1 · 大盘指数 + 个股详情首版（约 2 天）
+
+- [ ] `market_page.dart`：接入 `marketViewControllerProvider`（已有），补下拉刷新、指数卡片点击 → 详情页、错误态 `ErrorView` 走通。
+- [ ] `stock_detail_page.dart`：补「同板块/相关标的」占位；涨跌色用 `palette.riseFall`（A 股红涨绿跌，已实现）；补 `Fmt.freshness` 数据时效。
+- [ ] 修复已知编译问题（见 §7「已知遗留」）。
+- [ ] `quote_repository.dart` 增加 `loadValuations()`（PE/PB/市值，接口 `GET /api/a-share/valuations/snapshot`）。
+- **验收**：配置有效 Key 后，市场页 5 个指数 30s 内出数；断网时显示 `StaleNotice` + 缓存数据；详情页从搜索/指数列表进入均正常。
+
+### B-1 · 搜索 + 自选 CRUD（约 2.5 天）
+
+- [ ] `search_page.dart`：300ms 防抖（已有）、空态/无结果态、最近搜索（存 `app_settings`）。
+- [ ] 新建 `lib/core/data/watchlist_repository.dart`：`list()/create(name)/rename/add(thscode)/remove/thscode 是否已加`，乐观更新 + 失败回滚。
+- [ ] `watchlist_providers.dart`：`watchlistProvider`（AsyncNotifier，含 `QuoteResult` 合并行情）。
+- [ ] `watchlist_page.dart`：列表 + 下拉刷新 + 长按删除（带撤销 SnackBar）+ 已自选按钮态同步到详情页。
+- **验收**：新建/重命名/删除/加删标的全部落库，重启后仍在；10 只自选串行刷新 < 1.5s（批量接口 ≤10 一次请求）。
+
+### C-1 · Onboarding / Token 加固（约 1.5 天）
+
+- [ ] 首次启动引导补「为什么需要 Key」+ 获取链接（外跳 `url_launcher`，或复制链接）。
+- [ ] Key 校验：格式预检 + 一次真实请求；失败不落库（已实现，补单测）。
+- [ ] 设置页补「导出 CSV」「清空自选」「版本检查」入口占位（实现留给 C-2）。
+- [ ] 隐私文案与 `docs/security-privacy.md` 对齐：日志脱敏、Key 不落 SQLite。
+- **验收**：无 Key → `/onboarding`；错误 Key → 明确提示且可重试；`flutter_secure_storage` 中无明文 Key 出现在任何日志。
+
+### E-1 · 测试地基 + CI（约 2 天）
+
+- [ ] `test/fixtures/api/`：快照/历史/检索/错误码/限流 五类 JSON（**从真实接口抓一次存下来**）。
+- [ ] 单测：`api_envelope_test`、`hithink_client_test`（MockDio / mocktail）、`quote_repository_test`（sqflite_common_ffi 内存库，验证 TTL/回退/写库）。
+- [ ] `test/widget/`：市场页三态（loading/error/data）、自选空态。
+- [ ] CI：`flutter analyze` + `flutter test --coverage` + `dart format --set-exit-if-changed`。
+- **验收**：`dart test` 全绿；核心网络与缓存层行覆盖率 ≥ 70%。
+
+---
+
+## 4. Wave 2 任务清单
+
+### A-2 · K 线图（约 3 天）
+- `lib/shared/widgets/charts/candle_chart.dart`：fl_chart `CandlestickChart`；日/周/月切换（批量接口支持 `1w/1mo`，单标的仅 `1d`，用 batch 兜底）。
+- 复权切换（`none/forward/backward`）；成交量副图；长按十字光标（`LineTouchData`）。
+- 缓存策略：日 K TTL 1 天（`AppConfig.klineTtl`），已实现覆盖判断。
+- **验收**：切换周期/复权不闪烁（`AsyncNotifier` 保旧值 + `AnimatedSwitcher`）；500 根 K 线首帧 < 300ms。
+
+### B-2 · 自选增强（约 2 天）
+- 排序（拖拽，`ReorderableListView`）、分组（多 watchlist）、置顶。
+- 自选列表批量行情：一次 `fetchQuotes`（≤10 分批并发）。
+
+### C-2 · 缓存治理 + 隐私导出（约 2 天）
+- 缓存大小统计与按表清理；「仅 Wi-Fi 刷新」开关。
+- CSV 导出（自选/行情快照）→ `share_plus`；脱敏日志开关。
+
+### D-1 · 视觉与动效（约 2 天）
+- 空态插画（用 `EmptyView` 变体）、骨架屏 `ShimmerBox`、页面转场 `AppMotion.curveStandard`。
+- 暗/亮主题走查（`docs/ui-design-spec.md` §5）；补 `AppPalette` 若缺语义色。
+- **验收**：`flutter analyze` 零 token 违规（自定义 lint 可后续加）。
+
+---
+
+## 5. Wave 3 收口
+
+1. 性能：列表 `ListView.builder` + `const`；用 DevTools 抓掉 > 8ms 的 build。
+2. 无障碍：颜色对比 ≥ 4.5:1、`Semantics` 标注涨跌、最小点击 48dp。
+3. 集成测试：`integration_test/` 跑「引导 → 搜索 → 详情 → 加自选」主路径（真机/模拟器）。
+4. 发布检查：`flutter build apk --release`、iOS archive、Web 构建体积、隐私清单、`docs/project-init-run-build.md` §发布 对齐。
+
+---
+
+## 6. 并行协作约定
+
+1. **契约先行**：开工前先在 `docs/` 里定好 provider 名、路由 path、Repository 方法签名；实现可以晚，契约不能改着玩。
+2. **每人一条分支**：`feat/market-kline`、`feat/watchlist`、`feat/token`、`chore/test-ci`；一 PR 一主题，≤ 600 行 diff。
+3. **共享文件的改动**：`providers.dart`/`router.dart`/`pubspec.yaml` 只做「追加」，并在此文件 §1 的表格里登记一行。
+4. **每天一次合并**：从 `main` rebase，不积压；冲突优先在自己分支内解决。
+5. **Definition of Done**：功能可用 + 空/错/离线三态齐 + 至少 1 个单测或 Widget 测 + `dart analyze` 干净 + 文档/截图更新。
+
+---
+
+## 7. 环境与已知遗留
+
+**工具链坑（重要）**：本机沙箱里 `flutter.bat` 会因写 SDK `bin/cache/lockfile` 被拒而挂死（> 45s 超时）。可用做法：
+
+- 沙箱内只跑 **`dart.exe`**（`pub get`、`analyze`、`test`、`run build_runner`）——已在本仓库验证通过；
+- `flutter run/build` 在**沙箱外的普通终端或 IDE** 执行；
+- `curl` 因 schannel 证书问题不可用，抓接口数据请用 **Dart HttpClient 脚本**（`tmp/net_probe.dart` 有样板）；
+- `build_runner` 首次运行会编译 `frontend_server`，需对 SDK cache 有写权限，否则报
+  `CreateFile failed 5 (拒绝访问)` / `ProcessException: 拒绝访问 ... frontend_server_aot.dart.snapshot`。
+  解决：在普通终端跑一次，或给 SDK 目录授予写权限；之后增量构建不再需要。
+
+**已知遗留（Wave 1 顺手修）**：
+
+- [ ] `market_page.dart`、`search_page.dart` 缺 `import '../../../core/error/app_error.dart';`（用到了 `AppException`/`UnknownError`）。
+- [ ] `Instrument.assetType` 的 `@Default` + `@JsonConverter` 组合需 codegen 验证，若报错改为 nullable + `fromWire` 兜底。
+- [ ] `docs/ui-design-spec.md` 写「green 涨 red 跌」，代码按 A 股「红涨绿跌」实现——**需产品确认后统一文档**。
+- [ ] 指数代码（`000001.SH` 等）需用真实 Key 跑一次 `prices/snapshot` 校验；若接口对指数用绝对代码，改 `kMarketIndices` 即可（单点）。
+
+---
+
+## 8. 里程碑
+
+| 里程碑 | 内容 | 预计 |
+| --- | --- | --- |
+| M0 | Wave 0（本提交） | 已完成 |
+| M1 | Wave 1 合并：市场/搜索/自选/设置全链路 | +1 周 |
+| M2 | Wave 2 合并：K 线图 + 打磨 + 缓存治理 | +2 周 |
+| M3 | 发布候选：集成测试 + 性能 + 隐私 | +3 周 |

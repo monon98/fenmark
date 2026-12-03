@@ -1,0 +1,332 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../error/app_error.dart';
+import '../models/kline.dart';
+import '../models/quote.dart';
+import '../network/hithink_client.dart';
+import '../storage/app_database.dart';
+
+/// 一次行情读取的结果，带上「来源 / 时效 / 网络错误」，供 UI 展示离线与过期提示。
+class QuoteResult {
+  const QuoteResult({
+    required this.quotes,
+    this.asOf,
+    this.fromCache = false,
+    this.stale = false,
+    this.error,
+  });
+
+  final List<Quote> quotes;
+
+  /// 数据就绪时间（服务端 timestamp，缺省取缓存时间）。
+  final DateTime? asOf;
+
+  /// 是否完全来自本地缓存（未发起网络请求）。
+  final bool fromCache;
+
+  /// 网络失败后回退到缓存 → 需要提示「数据可能过时」。
+  final bool stale;
+
+  /// 网络错误（`stale == true` 时非空），UI 只做降级提示，不弹错误页。
+  final AppError? error;
+
+  bool get isEmpty => quotes.isEmpty;
+}
+
+/// 行情仓库：**缓存优先**（`docs/data-model-and-storage.md` §4 缓存策略）。
+///
+/// 读取顺序：
+/// 1. 本地 SQLite 有未过期数据 → 直接返回（`fromCache = true`）。
+/// 2. 否则请求远端 → 写库（`stale = 0`）→ 返回。
+/// 3. 远端失败但本地有数据 → 返回缓存并标记 `stale = true, error = ...`。
+/// 4. 远端失败且本地无数据 → 抛出 [AppException]。
+class QuoteRepository {
+  QuoteRepository({
+    required HithinkFinanceClient client,
+    required AppDatabase database,
+  }) : _client = client,
+       _database = database;
+
+  final HithinkFinanceClient _client;
+  final AppDatabase _database;
+
+  // ---------------------------------------------------------------------------
+  // 快照
+  // ---------------------------------------------------------------------------
+
+  /// 读取一批标的的最新行情。
+  Future<QuoteResult> loadQuotes(
+    List<String> thscodes, {
+    required Duration ttl,
+    bool isIndex = false,
+    bool forceRefresh = false,
+  }) async {
+    if (thscodes.isEmpty) {
+      return const QuoteResult(quotes: <Quote>[]);
+    }
+    final cached = forceRefresh
+        ? const <Quote>[]
+        : await _readCachedQuotes(thscodes);
+    if (!forceRefresh &&
+        cached.length == thscodes.length &&
+        !_isExpired(cached, ttl)) {
+      return QuoteResult(
+        quotes: _sortByRequest(cached, thscodes),
+        asOf: _asOf(cached),
+        fromCache: true,
+      );
+    }
+
+    try {
+      final fresh = isIndex
+          ? await _client.fetchIndexQuotes(thscodes)
+          : await _client.fetchQuotes(thscodes);
+      await _writeQuotes(fresh);
+      return QuoteResult(
+        quotes: _sortByRequest(fresh, thscodes),
+        asOf: _asOf(fresh),
+      );
+    } on AppException catch (e) {
+      if (cached.isNotEmpty) {
+        return QuoteResult(
+          quotes: _sortByRequest(cached, thscodes),
+          asOf: _asOf(cached),
+          fromCache: true,
+          stale: true,
+          error: e.error,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // K 线
+  // ---------------------------------------------------------------------------
+
+  /// 读取单标的 K 线（`docs/api-contract.md` §3.2）。
+  Future<QuoteResult> loadHistory(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+    required Duration ttl,
+    AdjustType adjust = AdjustType.forward,
+    String interval = '1d',
+    bool forceRefresh = false,
+  }) async {
+    final cached = forceRefresh
+        ? const <Quote>[]
+        : await _readCachedBars(thscode, start, end, interval, adjust);
+    if (!forceRefresh &&
+        cached.isNotEmpty &&
+        !_isExpired(cached, ttl) &&
+        _coversRange(cached, start, end, interval)) {
+      return QuoteResult(quotes: cached, asOf: _asOf(cached), fromCache: true);
+    }
+
+    try {
+      final bars = await _client.fetchHistory(
+        thscode,
+        start: start,
+        end: end,
+        adjust: adjust,
+      );
+      await _writeBars(bars);
+      return QuoteResult(quotes: bars, asOf: _asOf(bars));
+    } on AppException catch (e) {
+      if (cached.isNotEmpty) {
+        return QuoteResult(
+          quotes: cached,
+          asOf: _asOf(cached),
+          fromCache: true,
+          stale: true,
+          error: e.error,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// 清空行情缓存（设置页「清除缓存」用）。
+  Future<void> clearCache() async {
+    final db = await _database.database;
+    await db.delete(DbTables.quoteSnapshots);
+    await db.delete(DbTables.klines);
+    await db.delete(DbTables.cacheMeta);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 内部：缓存读写
+  // ---------------------------------------------------------------------------
+
+  Future<List<Quote>> _readCachedQuotes(List<String> thscodes) async {
+    final db = await _database.database;
+    final placeholders = List.filled(thscodes.length, '?').join(',');
+    final rows = await db.query(
+      DbTables.quoteSnapshots,
+      where: 'thscode IN ($placeholders)',
+      whereArgs: thscodes,
+    );
+    return rows.map(_quoteFromRow).toList(growable: false);
+  }
+
+  Future<void> _writeQuotes(List<Quote> quotes) async {
+    final db = await _database.database;
+    final batch = db.batch();
+    for (final q in quotes) {
+      batch.insert(
+        DbTables.quoteSnapshots,
+        _quoteToRow(q),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<List<Quote>> _readCachedBars(
+    String thscode,
+    DateTime start,
+    DateTime end,
+    String interval,
+    AdjustType adjust,
+  ) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.klines,
+      where: 'thscode = ? AND interval = ? AND adjust = ? AND date_ms BETWEEN ? AND ?',
+      whereArgs: [
+        thscode,
+        interval,
+        adjust.wire,
+        start.millisecondsSinceEpoch,
+        end.millisecondsSinceEpoch,
+      ],
+      orderBy: 'date_ms ASC',
+    );
+    return rows.map(_barToQuote).toList(growable: false);
+  }
+
+  Future<void> _writeBars(List<Kline> bars) async {
+    final db = await _database.database;
+    final batch = db.batch();
+    for (final bar in bars) {
+      batch.insert(DbTables.klines, <String, Object?>{
+        'thscode': bar.thscode,
+        'interval': bar.interval.wire,
+        'adjust': bar.adjust.wire,
+        'date_ms': bar.dateMs,
+        'open_price': bar.openPrice,
+        'high_price': bar.highPrice,
+        'low_price': bar.lowPrice,
+        'close_price': bar.closePrice,
+        'volume': bar.volume,
+        'turnover': bar.turnover,
+        'cached_at': bar.cachedAt ?? DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Map<String, Object?> _quoteToRow(Quote q) => <String, Object?>{
+    'thscode': q.thscode,
+    'timestamp': q.timestamp,
+    'last_price': q.lastPrice,
+    'price_change': q.priceChange,
+    'price_change_ratio_pct': q.priceChangeRatioPct,
+    'open_price': q.openPrice,
+    'high_price': q.highPrice,
+    'low_price': q.lowPrice,
+    'prev_price': q.prevPrice,
+    'volume': q.volume,
+    'turnover': q.turnover,
+    'cached_at': q.cachedAt ?? DateTime.now().millisecondsSinceEpoch,
+    'stale': 0,
+  };
+
+  Quote _quoteFromRow(Map<String, Object?> row) => Quote(
+    thscode: row['thscode']! as String,
+    timestamp: row['timestamp'] as int?,
+    lastPrice: (row['last_price'] as num?)?.toDouble(),
+    priceChange: (row['price_change'] as num?)?.toDouble(),
+    priceChangeRatioPct: (row['price_change_ratio_pct'] as num?)?.toDouble(),
+    openPrice: (row['open_price'] as num?)?.toDouble(),
+    highPrice: (row['high_price'] as num?)?.toDouble(),
+    lowPrice: (row['low_price'] as num?)?.toDouble(),
+    prevPrice: (row['prev_price'] as num?)?.toDouble(),
+    volume: (row['volume'] as num?)?.toDouble(),
+    turnover: (row['turnover'] as num?)?.toDouble(),
+    cachedAt: row['cached_at'] as int?,
+    stale: (row['stale'] as int? ?? 0) == 1,
+  );
+
+  /// K 线行 → 轻量 [Quote]（复用同一返回结构，避免引入第二套结果类型）。
+  Quote _barToQuote(Map<String, Object?> row) => Quote(
+    thscode: row['thscode']! as String,
+    timestamp: row['date_ms'] as int?,
+    lastPrice: (row['close_price'] as num?)?.toDouble(),
+    prevPrice: (row['open_price'] as num?)?.toDouble(),
+    highPrice: (row['high_price'] as num?)?.toDouble(),
+    lowPrice: (row['low_price'] as num?)?.toDouble(),
+    volume: (row['volume'] as num?)?.toDouble(),
+    turnover: (row['turnover'] as num?)?.toDouble(),
+    cachedAt: row['cached_at'] as int?,
+  );
+
+  // ---------------------------------------------------------------------------
+  // 内部：判定
+  // ---------------------------------------------------------------------------
+
+  bool _isExpired(List<Quote> quotes, Duration ttl) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return quotes.any((q) {
+      final cachedAt = q.cachedAt;
+      return cachedAt == null || now - cachedAt > ttl.inMilliseconds;
+    });
+  }
+
+  /// 缓存是否覆盖请求区间（日 K：最新缓存日 >= 请求结束日前一天）。
+  bool _coversRange(
+    List<Quote> bars,
+    DateTime start,
+    DateTime end,
+    String interval,
+  ) {
+    if (interval != '1d') {
+      return true;
+    }
+    final latest = bars
+        .map((b) => b.timestamp ?? 0)
+        .reduce((a, b) => a > b ? a : b);
+    final earliest = bars
+        .map((b) => b.timestamp ?? 0)
+        .reduce((a, b) => a < b ? a : b);
+    return earliest <= start.millisecondsSinceEpoch &&
+        latest >= end.subtract(const Duration(days: 3)).millisecondsSinceEpoch;
+  }
+
+  DateTime? _asOf(List<Quote> quotes) {
+    for (final q in quotes) {
+      if (q.timestamp != null) {
+        return q.asOf;
+      }
+    }
+    final cachedAt = quotes.isEmpty ? null : quotes.first.cachedAt;
+    return cachedAt == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(cachedAt);
+  }
+
+  /// 按请求顺序返回（服务端不保证顺序）。
+  List<Quote> _sortByRequest(List<Quote> quotes, List<String> order) {
+    final index = <String, int>{
+      for (var i = 0; i < order.length; i++) order[i]: i,
+    };
+    final sorted = [...quotes]
+      ..sort(
+        (a, b) => (index[a.thscode] ?? 1 << 30).compareTo(
+          index[b.thscode] ?? 1 << 30,
+        ),
+      );
+    return sorted;
+  }
+}

@@ -1,0 +1,553 @@
+# API 契约与字段映射（hithink-finance）
+
+> 数据源：同花顺金融数据 REST API（Skill：`hithink-finance`，参考文档根目录 `.dsh/skills/hithink-finance/references/api/`）。
+> 本文档是客户端与数据层的契约基线，所有字段名、类型、单位、限制均以 Skill 参考文档为准；本文档负责把它们映射到 App 的 DTO、Repository、缓存与 UI。
+
+---
+
+## 0. 基本约定
+
+| 项 | 约定 |
+|---|---|
+| Base URL | `https://fuyao.aicubes.cn` |
+| 认证 Header | `X-api-key: <HITHINK_FINANCE_API_KEY>` |
+| 响应信封 | `ApiResponse`，HTTP 状态码恒为 `200` |
+| 业务错误 | 通过响应体 `code` 字段表达 |
+| 价格币种 | A 股恒为 `CNY`（原始货币计价） |
+| 时间戳 | 毫秒 Unix 时间戳（`long`） |
+| 日期字符串 | `yyyy-MM-dd` |
+| 接口可用性 | `公开` / `端内专用，客户端可用`；客户端只调用这两类，不调用未标记接口 |
+
+---
+
+## 1. 通用契约
+
+### 1.1 ApiResponse 信封
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "7e25804be878464ba420037155f041e6",
+  "data": { }
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `code` | int | `0` 表示成功；非 `0` 为业务错误 |
+| `message` | string | 成功为 `success`，失败为错误描述 |
+| `request_id` | string | 追踪 ID，客户端日志必须记录 |
+| `data` | object \| array \| null | 成功时为业务数据；失败时为 `null` |
+
+**客户端处理规则**：
+- HTTP 非 2xx 或解析失败 → `NetworkException`
+- `code != 0` → 解析为 `ApiBusinessException(code, message, requestId)`
+- `data == null` 且 `code == 0` → 视为 `EmptyDataException`（仅在明确允许空结果的接口）
+
+### 1.2 已知错误码
+
+| code | 场景 | 客户端处理 |
+|---|---|---|
+| `1001` | 缺少必需参数（如 `start`/`end`） | 表单校验阶段拦截，不发请求 |
+| `1003` | 时间窗口超过 10 年；或 `asset_type` 非法 | 前端校验 + 明确提示 |
+| `3001` | 批量接口所有目标均无有效数据 | 显示“无数据”，不视为失败 |
+| `3004` | 批量接口去重后仅一个目标且类型不支持 | 前端避免单代码走批量接口 |
+| 非零其他 | 上游/协议错误 | 重试 + 错误页 + requestId |
+
+### 1.3 分页
+
+| 模式 | 参数 | 说明 |
+|---|---|---|
+| `limit` / `offset` | `limit`（默认 100）、`offset`（默认 0） | `prices/snapshot` 全市场遍历 |
+| 代码表分页 | `limit` 最大 10000，默认 1000；`offset` | `meta/tickers/list`，循环直到 `item.length < limit` |
+| 搜索上限 | `limit` 最大 50，默认 10 | `meta/tickers/search` |
+| 无分页 | — | 单标的详情/财务/新闻等，由业务主键定位 |
+
+### 1.4 限制与校验
+
+| 限制 | 值 | 客户端校验 |
+|---|---|---|
+| 批量代码数 | ≤ 10（按去重前数量计） | 超过拆分多次请求 |
+| 历史窗口（单标的） | ≤ 10 年 | 前端日期选择器限制 |
+| 历史窗口（批量） | ≤ 10 个自然年 | 前端日期选择器限制 |
+| K 线周期（单标的） | 仅 `1d` | UI 只展示日线 |
+| K 线周期（批量） | `1d` / `1w` / `1mo` | UI 映射 |
+| 复权方式 | `none` / `forward` / `backward` | 默认 `forward` |
+| 搜索 `limit` | ≤ 50 | — |
+| 代码表 `limit` | ≤ 10000 | — |
+
+### 1.5 重试与退避
+
+- 网络错误 / 5xx / 超时：最多 3 次，指数退避（200ms, 400ms, 800ms）+ 抖动。
+- `code != 0` 业务错误：不自动重试（除明确可重试的上游错误）。
+- 429/限流：按 `Retry-After`（若无则 1s）重试，最多 2 次。
+- 所有请求记录 `request_id`、耗时、错误码到本地日志（不含 API Key）。
+
+### 1.6 时间与时区
+
+- 服务端时间戳为毫秒 Unix 时间戳，客户端统一转换为本地 `DateTime`。
+- 交易日相关接口以服务端交易日为准；客户端不自行推算交易日，统一调用 `calendar/trading-days` 或由服务端返回。
+- K 线 `date_ms` 为该根 K 线日期，升序排列。
+
+---
+
+## 2. 客户端数据模型约定
+
+- 主键：`thscode`（带交易所后缀），如 `600519.SH`。
+- 纯代码：`ticker`，如 `600519`。
+- 中文名： snapshot 不返回，必须通过 `meta/tickers/search` 或 `meta/tickers/list` 解析并缓存到本地 `instrument` 表。
+- 金额/价格：服务端 `number` → Dart `double`；展示时按币种格式化。
+- 空值：`null` 必须在 DTO 中显式建模为可空字段，UI 必须有空态。
+- 序列化：推荐 `json_serializable` + `freezed`（不可变 + copyWith + union）；Repository 层返回 Domain Entity，DTO 不泄漏到 UI。
+
+---
+
+## 3. MVP 核心接口详细契约
+
+### 3.1 A 股行情快照 `GET /api/a-share/prices/snapshot`
+
+**用途**：自选股/持仓实时行情、全市场扫描。
+
+**请求参数**
+
+| 参数 | 位置 | 类型 | 必需 | 说明 | 默认值 |
+|---|---|---|---|---|---|
+| `thscodes` | query | string | 否 | 逗号分隔 thscode，如 `600519.SH,000001.SZ`；给定时忽略分页 | - |
+| `limit` | query | int | 否 | 分页大小，仅 `thscodes` 省略时生效 | `100` |
+| `offset` | query | int | 否 | 分页偏移，仅 `thscodes` 省略时生效 | `0` |
+
+**响应字段 `data: SnapshotData`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `timestamp` | long \| null | 数据就绪时间（ms），无有效数据时 `null` |
+| `total` | int | 全市场代码表总数（分页估算页数） |
+| `item` | array | 快照记录列表 |
+
+**`item[]: PriceSnapshotItem`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `thscode` | string | 完整 thscode |
+| `ticker` | string | 纯代码 |
+| `last_price` | number | 最新成交价 |
+| `price_change` | number | 涨跌额 |
+| `price_change_ratio_pct` | number | 涨跌幅（百分比数值，如 `1.74` = +1.74%） |
+| `open_price` | number | 开盘价 |
+| `high_price` | number | 最高价 |
+| `low_price` | number | 最低价 |
+| `prev_price` | number | 前收盘价 |
+| `volume` | number | 成交量（股） |
+| `turnover` | number | 成交额 |
+
+**注意**：snapshot 不返回中文名，需配合 `meta/tickers/search` 或 `meta/tickers/list` 解析。
+
+**DTO 映射**
+
+```dart
+@freezed
+class PriceSnapshotItem with _$PriceSnapshotItem {
+  const factory PriceSnapshotItem({
+    required String thscode,
+    required String ticker,
+    required double lastPrice,
+    required double priceChange,
+    required double priceChangeRatioPct,
+    required double openPrice,
+    required double highPrice,
+    required double lowPrice,
+    required double prevPrice,
+    required double volume,
+    required double turnover,
+  }) = _PriceSnapshotItem;
+  factory PriceSnapshotItem.fromJson(Map<String, dynamic> json) =>
+      _$PriceSnapshotItemFromJson(json);
+}
+```
+
+### 3.2 A 股历史 K 线 `GET /api/a-share/prices/historical`
+
+**用途**：个股详情页 K 线图。
+
+**请求参数**
+
+| 参数 | 位置 | 类型 | 必需 | 说明 | 默认值 |
+|---|---|---|---|---|---|
+| `thscode` | query | string | 是 | 单只 thscode，不接受逗号 | - |
+| `interval` | query | string | 是 | 当前仅支持 `1d` | `1d` |
+| `start` | query | long | 是 | 起始时间 ms；缺失 `code=1001` | - |
+| `end` | query | long | 是 | 结束时间 ms；超 10 年 `code=1003` | - |
+| `adjust` | query | string | 否 | `none` / `forward` / `backward` | `forward` |
+
+**响应字段 `data: HistoricalData`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `timestamp` | long | 数据就绪时间（ms） |
+| `item` | array | K 线列表 |
+
+**`item[]: PriceBarItem`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `date_ms` | long | K 线日期（ms） |
+| `open_price` | number | 开盘价 |
+| `high_price` | number | 最高价 |
+| `low_price` | number | 最低价 |
+| `close_price` | number | 收盘价 |
+| `volume` | number | 成交量（股） |
+| `turnover` | number | 成交额 |
+
+### 3.3 批量历史 K 线 `GET /api/a-share/prices/historical-batch`
+
+**用途**：多标的对比、板块成分股走势。
+
+**请求参数**
+
+| 参数 | 位置 | 类型 | 必需 | 说明 | 默认值 |
+|---|---|---|---|---|---|
+| `thscodes` | query | string | 是 | 逗号分隔，最多 10 个 | - |
+| `interval` | query | string | 是 | `1d` / `1w` / `1mo` | - |
+| `start` | query | long | 是 | 起始时间 ms | - |
+| `end` | query | long | 是 | 结束时间 ms；超 10 年 `code=1003` | - |
+| `adjust` | query | string | 否 | `none` / `forward` / `backward` | `forward` |
+
+**响应字段 `data`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `interval` | string | 整批共用周期 |
+| `adjust` | string | 与请求一致 |
+| `item` | array | 按代码首次出现顺序返回的有效标的组 |
+
+**`item[]` 组字段**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `thscode` | string | 该组完整 thscode |
+| `timestamp` | long \| null | 该组数据时间；合法空组 `null` |
+| `item` | array | 该标的 K 线列表；合法空组 `[]` |
+
+**特殊返回**：未知/类型不匹配代码省略其组；全部无有效目标返回 `3001`；去重后仅一个目标且类型不支持返回 `3004`。
+
+### 3.4 标的检索与代码表
+
+#### `GET /api/meta/tickers/search`
+
+**用途**：搜索框、代码解析、名称模糊搜索。
+
+**请求参数**
+
+| 参数 | 位置 | 类型 | 必需 | 说明 | 默认值 |
+|---|---|---|---|---|---|
+| `q` | query | string | 是 | 关键词：thscode / ticker / 中英文名称（子串） | - |
+| `exchange` | query | string | 否 | 交易所过滤 | - |
+| `asset_type` | query | string | 否 | 单值或逗号分隔多值；非法值 `code=1003` | - |
+| `limit` | query | int | 否 | 最大 50 | `10` |
+
+`asset_type` 枚举：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`forex`、`futures`、`futures-commodity-index`、`options`。
+
+**响应 `data`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `timestamp` | long | 代码表快照加载时间 |
+| `item` | array | 标的列表 |
+
+**`item[]: TickerItem`**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `thscode` | string | 完整 thscode |
+| `ticker` | string | 纯代码 |
+| `name` | string | 展示名称 |
+| `exchange` | string \| null | 交易所后缀；场外基金 `null` |
+| `asset_type` | string | 资产类型 |
+| `currency` | string | 币种 |
+| `list_date` | string \| null | 上市日期 |
+| `end_date` | string \| null | 合约到期日 |
+| `last_trade_date` | string \| null | 最后交易日 |
+| `last_delivery_date` | string \| null | 最后交割日 |
+
+#### `GET /api/meta/tickers/list`
+
+**用途**：全量代码表同步、离线名称解析。
+
+**请求参数**
+
+| 参数 | 位置 | 类型 | 必需 | 说明 | 默认值 |
+|---|---|---|---|---|---|
+| `asset_type` | query | string | 否 | 单值或逗号分隔多值；省略返回全部 | 全部类型 |
+| `limit` | query | int | 否 | 最大 10000 | `1000` |
+| `offset` | query | int | 否 | 分页偏移 | `0` |
+
+响应结构同 `TickerItem`。
+
+### 3.5 指数行情 `GET /api/a-share-index/prices/snapshot` / `historical` / `historical-batch`
+
+**用途**：大盘/指数基准对比、首页指数卡片。
+
+字段结构与 A 股价格接口一致（`PriceSnapshotItem` / `PriceBarItem`），`thscode` 为指数代码（如 `000300.SH`）。客户端按 `asset_type=a-share-index` 解析名称。
+
+---
+
+## 4. 功能 → 接口映射（全模块）
+
+| App 功能 | 模块 | 主要接口 | 说明 |
+|---|---|---|---|
+| 首页指数卡片 | index | `/api/a-share-index/prices/snapshot` | 批量指数代码 |
+| 自选股列表行情 | a-share | `/api/a-share/prices/snapshot` | `thscodes` 批量 |
+| K 线图 | a-share | `/api/a-share/prices/historical` | 单标的 |
+| 多标的对比 | a-share | `/api/a-share/prices/historical-batch` | ≤10 代码 |
+| 搜索/代码解析 | meta | `/api/meta/tickers/search` | 跨市场 |
+| 代码表同步 | meta | `/api/meta/tickers/list` | 分页全量 |
+| 个股财务 | a-share | `/api/a-share/financials/*` | 指标/三表/批量 |
+| 估值 | a-share | `/api/a-share/valuations/snapshot` | 批量 |
+| 资讯列表/详情 | news | `/api/news/*` | 详情/公告/快讯/事件 |
+| 基金详情/净值 | fund | `/api/fund/*` | 净值/持仓/经理/回测 |
+| 期货/期权行情 | futures/options | `/api/futures/*`, `/api/options/*` | 合约/价格/持仓 |
+| 热股/涨停/龙虎榜 | a-share | `/api/a-share/special-data/*` | 端内专用部分仅客户端可用 |
+| 新股日历 | a-share/hk-share | `/api/a-share/ipo/*`, `/api/hk-share/ipo/*` | - |
+| 全市场日K下载 | market-dumps | `/api/dump/market-dumps/*/download-url` | 大数据，后台下载 |
+
+---
+
+## 5. 全量端点清单
+
+> 由 `.dsh/skills/hithink-finance/references/api/*/README.md` 自动生成，共 225 个 GET 端点。详细参数/字段请查阅对应参考文档或 Skill 内置说明。
+
+（见同目录 `_endpoint_inventory.md`，或合并附录 A。）
+
+---
+
+## 6. 缓存与 TTL 策略（客户端）
+
+| 数据类型 | 存储 | TTL | 失效触发 |
+|---|---|---|---|
+| 代码表（TickerItem） | SQLite `instrument` | 7 天 | 版本号/手动刷新 |
+| 行情快照 | 内存 + SQLite | 交易时段 30s；非交易时段 5min | 下拉刷新/定时 |
+| 历史 K 线 | SQLite | 1 天（日线） | 新交易日 |
+| 财务/估值 | SQLite | 7 天 | 手动刷新 |
+| 新闻/快讯 | SQLite | 10min | 下拉刷新 |
+| 基金净值 | SQLite | 1 天 | 手动刷新 |
+| 全市场 dump | 文件 | 按版本 | 新版本下载 |
+
+**离线策略**：网络失败时返回本地缓存并标记 `stale=true`；UI 显示“离线/缓存数据”提示与最后更新时间。
+
+---
+
+## 7. 错误处理映射
+
+| 异常类型 | 触发 | UI 行为 |
+|---|---|---|
+| `NetworkException` | 超时/无网络/DNS | 错误页 + 重试按钮；有缓存则展示缓存 + 提示 |
+| `ApiBusinessException` | `code != 0` | Toast/错误页 + requestId；可重试仅限可重试码 |
+| `ParseException` | JSON 结构不符 | 上报日志 + 友好错误 |
+| `EmptyDataException` | `data == null` 且允许空 | 空态插画 + 引导 |
+| `RateLimitException` | 429 | 自动退避重试；失败后提示稍后重试 |
+
+---
+
+## 8. 契约测试与 Fixture
+
+- 每个 Repository 方法对应一组 Golden JSON Fixture（存放在 `test/fixtures/api/`）。
+- 契约测试：解析 Fixture → DTO → Entity，断言字段映射与空值处理。
+- 网络层使用 `http_mock_adapter` / `mocktail` 模拟 `ApiResponse`。
+- CI 中运行 `dart test` + 覆盖率门禁（Domain ≥ 90%，Data ≥ 80%）。
+- 版本升级时：对比 Skill 参考文档 diff，更新 DTO 与 Fixture，运行全量测试。
+
+---
+
+## 9. 版本与变更管理
+
+- API 契约版本：`v1`（与 App MVP 对齐）。
+- 任何字段新增/删除/类型变更必须：
+  1. 更新本文档
+  2. 更新 DTO 与 fromJson
+  3. 更新 Fixture 与测试
+  4. 在 CHANGELOG 记录
+- `request_id` 必须进入错误日志，便于与服务端排查。
+
+---
+
+## 附录 A：全量端点清单
+
+> 详见 `docs/_endpoint_inventory.md`（225 个 GET 端点，按模块分组）。
+# hithink-finance 端点全量清单
+
+由 references/api/*/README.md 自动生成。
+
+## a-share
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/a-share/ipo/calendar-list` | 公开 |
+| GET | `/api/a-share/prices/snapshot` | 公开 |
+| GET | `/api/a-share/prices/historical` | 公开 |
+| GET | `/api/a-share/prices/historical-batch` | 公开 |
+| GET | `/api/a-share/financials/indicators` | 公开 |
+| GET | `/api/a-share/financials/income-statements` | 公开 |
+| GET | `/api/a-share/financials/balance-sheets` | 公开 |
+| GET | `/api/a-share/financials/cash-flow-statements` | 公开 |
+| GET | `/api/a-share/financials/income-statements-batch` | 公开 |
+| GET | `/api/a-share/financials/balance-sheets-batch` | 公开 |
+| GET | `/api/a-share/financials/cash-flow-statements-batch` | 公开 |
+| GET | `/api/a-share/special-data/dragon-tiger-list` | 公开 |
+| GET | `/api/a-share/special-data/limit-up-statistics` | 公开 |
+| GET | `/api/a-share/special-data/dragon-tiger-stock-institution` | 公开 |
+| GET | `/api/a-share/special-data/abnormal-monitor-list` | 公开 |
+| GET | `/api/a-share/special-data/turnover-prediction-snapshot` | 端内专用 |
+| GET | `/api/a-share/special-data/anomaly-analysis-list` | 公开 |
+| GET | `/api/a-share/special-data/anomaly-analysis-stock` | 公开 |
+| GET | `/api/a-share/auction/snapshot` | 公开 |
+| GET | `/api/a-share/auction/short-term-benchmark` | 公开 |
+| GET | `/api/a-share/special-data/skyrocket-list` | 公开 |
+| GET | `/api/a-share/special-data/hot-stock-list` | 公开 |
+| GET | `/api/a-share/special-data/hot-stock-list-history` | 公开 |
+| GET | `/api/a-share/special-data/hot-stock-rank-trend` | 公开 |
+| GET | `/api/a-share/special-data/limit-up-pool` | 公开 |
+| GET | `/api/a-share/special-data/limit-down-pool` | 公开 |
+| GET | `/api/a-share/special-data/limit-break-pool` | 公开 |
+| GET | `/api/a-share/special-data/limit-up-ladder` | 公开 |
+| GET | `/api/a-share/special-data/dragon-tiger-department-classic-record` | 公开 |
+| GET | `/api/a-share/special-data/dragon-tiger-department-history` | 公开 |
+| GET | `/api/a-share/special-data/auction-stock-opportunities` | 公开 |
+| GET | `/api/a-share/special-data/auction-opportunity-dates` | 公开 |
+| GET | `/api/a-share/special-data/chip-shape-dates` | 端内专用 |
+| GET | `/api/a-share/special-data/chip-shape-stocks` | 端内专用 |
+| GET | `/api/a-share/valuations/snapshot` | 公开 |
+| GET | `/api/a-share/corporate-actions/adjustment-factors` | 公开 |
+| GET | `/api/a-share/capital-flow/snapshot` | 端内专用 |
+| GET | `/api/a-share/capital-flow/historical` | 端内专用 |
+| GET | `/api/a-share/high-frequency/historical` | 端内专用 |
+| GET | `/api/a-share/high-frequency/intraday` | 端内专用 |
+
+## fund
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/fund/etf-flow/net-inflow-historical` | 端内专用 |
+| GET | `/api/fund/companies/detail` | 公开 |
+| GET | `/api/fund/profile/detail` | 公开 |
+| GET | `/api/fund/market/snapshot` | 公开 |
+| GET | `/api/fund/market/historical` | 公开 |
+| GET | `/api/fund/market/historical-batch` | 公开 |
+| GET | `/api/fund/financials/indicators` | 公开 |
+| GET | `/api/fund/financials/income-statements` | 公开 |
+| GET | `/api/fund/financials/balance-sheets` | 公开 |
+| GET | `/api/fund/performance/nav` | 公开 |
+| GET | `/api/fund/performance/returns` | 公开 |
+| GET | `/api/fund/performance/indicators-historical` | 公开 |
+| GET | `/api/fund/performance/drawdowns` | 公开 |
+| GET | `/api/fund/portfolio/holdings` | 公开 |
+| GET | `/api/fund/portfolio/stock-history` | 公开 |
+| GET | `/api/fund/portfolio/bond-history` | 公开 |
+| GET | `/api/fund/portfolio/stock-report-dates` | 公开 |
+| GET | `/api/fund/portfolio/bond-report-dates` | 公开 |
+| GET | `/api/fund/portfolio/asset-allocation` | 公开 |
+| GET | `/api/fund/portfolio/industry-allocation` | 公开 |
+| GET | `/api/fund/holders/detail` | 公开 |
+| GET | `/api/fund/holders/top` | 公开 |
+| GET | `/api/fund/managers/investment-style` | 公开 |
+| GET | `/api/fund/managers/performance` | 公开 |
+| GET | `/api/fund/managers/experience` | 公开 |
+| GET | `/api/fund/managers/detail` | 公开 |
+| GET | `/api/fund/backtest/result` | 公开 |
+| GET | `/api/fund/backtest/indicators` | 公开 |
+| GET | `/api/fund/quota/summary` | 公开 |
+| GET | `/api/fund/quota/list` | 公开 |
+| GET | `/api/fund/news/article-list` | 公开 |
+| GET | `/api/fund/offerings/list` | 公开 |
+| GET | `/api/fund/diagnostics/detail` | 公开 |
+| GET | `/api/fund/corporate-actions/dividends` | 公开 |
+
+## futures
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/futures/varieties/list` | 公开 |
+| GET | `/api/futures/variety-plates/list` | 公开 |
+| GET | `/api/futures/contracts/detail` | 公开 |
+| GET | `/api/futures/contracts/list` | 公开 |
+| GET | `/api/futures/prices/intraday` | 公开 |
+| GET | `/api/futures/prices/daily` | 公开 |
+| GET | `/api/futures/positions/variety-daily` | 公开 |
+| GET | `/api/futures/positions/company-variety-daily` | 公开 |
+| GET | `/api/futures/positions/contract-daily` | 公开 |
+| GET | `/api/futures/positions/contract-historical` | 公开 |
+| GET | `/api/futures/positions/company-list` | 公开 |
+| GET | `/api/futures/basis/main-continuous-latest` | 公开 |
+| GET | `/api/futures/basis/historical` | 公开 |
+| GET | `/api/futures/warehouse-receipts/historical` | 公开 |
+| GET | `/api/futures/fundamentals/indicators-historical` | 端内专用 |
+| GET | `/api/futures/contracts/main-continuous-list` | 公开 |
+| GET | `/api/futures/contracts/main-list` | 公开 |
+| GET | `/api/futures/contracts/secondary-main-list` | 公开 |
+| GET | `/api/futures/contracts/commodity-index-list` | 公开 |
+
+## hk-share
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/hk-share/ipo/application-list` | 公开 |
+| GET | `/api/hk-share/ipo/calendar-list` | 公开 |
+| GET | `/api/hk-share/ipo/issue-detail` | 公开 |
+
+## index
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/a-share-index/baseinfo/new-concepts` | 端内专用 |
+| GET | `/api/a-share-index/catalog/ths-index-list` | 公开 |
+| GET | `/api/a-share-index/constituents/ths-stock-list` | 公开 |
+| GET | `/api/a-share-index/prices/snapshot` | 公开 |
+| GET | `/api/a-share-index/prices/historical` | 公开 |
+| GET | `/api/a-share-index/prices/historical-batch` | 公开 |
+
+## meta
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/meta/tickers/list` | 公开 |
+| GET | `/api/meta/tickers/search` | 公开 |
+| GET | `/api/a-share/calendar/trading-days` | 公开 |
+| GET | `/api/futures/calendar/trading-schedule` | 公开 |
+| GET | `/api/futures/calendar/session-timeline` | 公开 |
+| GET | `/api/options/calendar/session-timeline` | 公开 |
+
+## news
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/news/article/detail` | 公开 |
+| GET | `/api/news/notice/detail` | 公开 |
+| GET | `/api/news/topic/hot-list` | 公开 |
+| GET | `/api/news/anomaly/analysis` | 公开 |
+| GET | `/api/news/stock/timeline-list` | 公开 |
+| GET | `/api/news/flash/list` | 公开 |
+| GET | `/api/news/flash/refresh` | 公开 |
+| GET | `/api/news/events/search` | 端内专用 |
+
+## options
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/options/varieties/list` | 公开 |
+| GET | `/api/options/contracts/detail` | 公开 |
+| GET | `/api/options/contracts/list` | 公开 |
+| GET | `/api/options/prices/intraday` | 公开 |
+| GET | `/api/options/prices/daily` | 公开 |
+
+## README.md
+
+| Method | Path | Availability |
+|---|---|---|
+
+## market-dumps
+
+| Method | Path | Availability |
+|---|---|---|
+| GET | `/api/dump/market-dumps/daily-k/download-url` | 公开 |
+| GET | `/api/dump/market-dumps/daily-k-10d/download-url` | 公开 |
+| GET | `/api/dump/market-dumps/adjustment-factors/download-url` | 公开 |

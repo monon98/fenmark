@@ -1,0 +1,126 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../config/app_config.dart';
+import '../data/instrument_repository.dart';
+import '../data/quote_repository.dart';
+import '../network/auth_interceptor.dart';
+import '../network/hithink_client.dart';
+import '../network/retry_interceptor.dart';
+import '../storage/app_database.dart';
+import '../storage/token_store.dart';
+
+/// 全局依赖注入（Riverpod）。分层顺序：
+/// `基础设施 → Repository → Controller → UI`（`docs/routing-and-state-management.md` §3）。
+
+// -----------------------------------------------------------------------------
+// 基础设施
+// -----------------------------------------------------------------------------
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase();
+  ref.onDispose(() => database.close());
+  return database;
+});
+
+final secureStorageProvider = Provider<FlutterSecureStorage>(
+  (ref) => const FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  ),
+);
+
+final tokenStoreProvider = Provider<TokenStore>(
+  (ref) => TokenStore(storage: ref.watch(secureStorageProvider)),
+);
+
+/// API Key 状态：`null` 表示未配置（路由守卫据此跳转 onboarding）。
+class ApiTokenController extends AsyncNotifier<String?> {
+  @override
+  Future<String?> build() async {
+    final store = ref.watch(tokenStoreProvider);
+    final saved = await store.read();
+    if (saved != null && saved.isNotEmpty) {
+      return saved;
+    }
+    return TokenStore.devFallback();
+  }
+
+  Future<void> save(String token) async {
+    final trimmed = token.trim();
+    state = const AsyncValue<String?>.loading();
+    state = await AsyncValue.guard(() async {
+      await ref.read(tokenStoreProvider).write(trimmed);
+      return trimmed;
+    });
+  }
+
+  Future<void> clear() async {
+    state = const AsyncValue<String?>.loading();
+    state = await AsyncValue.guard(() async {
+      await ref.read(tokenStoreProvider).clear();
+      return null;
+    });
+  }
+
+  /// 掩码后的 Key（设置页展示）。
+  String? get masked {
+    final token = state.valueOrNull;
+    return token == null ? null : TokenStore.mask(token);
+  }
+}
+
+final apiTokenControllerProvider =
+    AsyncNotifierProvider<ApiTokenController, String?>(ApiTokenController.new);
+
+final dioProvider = Provider<Dio>((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: AppConfig.apiBaseUrl,
+      connectTimeout: AppConfig.connectTimeout,
+      receiveTimeout: AppConfig.receiveTimeout,
+      sendTimeout: AppConfig.sendTimeout,
+      headers: const <String, String>{
+        'Accept': 'application/json',
+        'User-Agent': 'FinPulse/${AppConfig.appVersion} (flutter)',
+      },
+      responseType: ResponseType.json,
+    ),
+  );
+  dio.interceptors.add(
+    AuthInterceptor(
+      tokenProvider: () async =>
+          ref.read(apiTokenControllerProvider).valueOrNull,
+    ),
+  );
+  dio.interceptors.add(RetryInterceptor(dio));
+  if (kDebugMode) {
+    dio.interceptors.add(
+      LogInterceptor(requestBody: false, responseBody: false),
+    );
+  }
+  return dio;
+});
+
+final hithinkClientProvider = Provider<HithinkFinanceClient>(
+  (ref) => HithinkFinanceClient(dio: ref.watch(dioProvider)),
+);
+
+// -----------------------------------------------------------------------------
+// Repository
+// -----------------------------------------------------------------------------
+
+final quoteRepositoryProvider = Provider<QuoteRepository>(
+  (ref) => QuoteRepository(
+    client: ref.watch(hithinkClientProvider),
+    database: ref.watch(appDatabaseProvider),
+  ),
+);
+
+final instrumentRepositoryProvider = Provider<InstrumentRepository>(
+  (ref) => InstrumentRepository(
+    client: ref.watch(hithinkClientProvider),
+    database: ref.watch(appDatabaseProvider),
+  ),
+);

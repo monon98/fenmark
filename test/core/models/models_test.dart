@@ -1,0 +1,80 @@
+import 'package:fin_pulse/core/models/instrument.dart';
+import 'package:fin_pulse/core/models/kline.dart';
+import 'package:fin_pulse/core/models/quote.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Quote.fromJson', () {
+    test('解析接口原始字段', () {
+      final quote = Quote.fromJson({
+        'thscode': '600519.SH',
+        'ticker': '600519',
+        'timestamp': 1700000000000,
+        'last_price': 1688.88,
+        'price_change': 12.34,
+        'price_change_ratio_pct': 0.74,
+        'open_price': 1670.0,
+        'high_price': 1690.0,
+        'low_price': 1665.0,
+        'prev_price': 1676.54,
+        'volume': 123456,
+        'turnover': 2.08e9,
+      });
+
+      expect(quote.thscode, '600519.SH');
+      expect(quote.lastPrice, 1688.88);
+      expect(quote.priceChangeRatioPct, 0.74);
+      expect(quote.isUp, isTrue);
+      expect(quote.asOf, DateTime.fromMillisecondsSinceEpoch(1700000000000));
+    });
+
+    test('数值以字符串返回时仍可解析', () {
+      final quote = Quote.fromJson({
+        'thscode': '000001.SZ',
+        'last_price': '11.5',
+        'price_change': '-0.2',
+      });
+
+      expect(quote.lastPrice, 11.5);
+      expect(quote.isDown, isTrue);
+    });
+
+    test('缺失字段保持 null 不抛异常', () {
+      final quote = Quote.fromJson({'thscode': '000001.SZ'});
+      expect(quote.lastPrice, isNull);
+      expect(quote.isUp, isFalse);
+      expect(quote.isDown, isFalse);
+    });
+  });
+
+  group('Kline / Instrument', () {
+    test('K 线枚举按 wire 值兼容', () {
+      final bar = Kline.fromJson({
+        'thscode': '600519.SH',
+        'interval': '1w',
+        'adjust': 'backward',
+        'date_ms': 1700000000000,
+        'open_price': 10,
+        'close_price': 11,
+      });
+
+      expect(bar.interval, KlineInterval.week);
+      expect(bar.adjust, AdjustType.backward);
+      expect(bar.isUp, isTrue);
+    });
+
+    test('服务端 asset_type 短横线写法映射正确', () {
+      expect(AssetType.fromWire('a-share'), AssetType.stock);
+      expect(AssetType.fromWire('a-share-index'), AssetType.index);
+      expect(AssetType.fromWire('fund-etf'), AssetType.fund);
+      expect(AssetType.fromWire('futures-commodity-index'), AssetType.futures);
+      expect(AssetType.fromWire('unknown-type'), AssetType.unknown);
+    });
+
+    test('Instrument 派生字段', () {
+      const instrument = Instrument(thscode: '600519.SH', name: '贵州茅台');
+      expect(instrument.plainTicker, '600519');
+      expect(instrument.displayCode, '600519.SH');
+    });
+  });
+}
