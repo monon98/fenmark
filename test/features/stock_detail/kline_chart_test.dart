@@ -68,10 +68,7 @@ void main() {
     await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
     await tester.pumpAndSettle();
     final handle = tester.ensureSemantics();
-    expect(
-      find.bySemanticsLabel(RegExp('K 线图，共 30 根')),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel(RegExp('K 线图，共 30 根')), findsOneWidget);
     // 内部坐标轴刻度不应再被逐个朗读。
     expect(find.bySemanticsLabel(RegExp(r'^\d+/\d+$')), findsNothing);
     handle.dispose();

@@ -17,6 +17,9 @@ class SettingsStore {
   /// 「仅 Wi-Fi 刷新」开关（存 `'true'` / `'false'`）。
   static const String wifiOnlyRefreshKey = 'wifi_only_refresh';
 
+  /// 外观主题（存 `ThemeMode.name`：`system` / `light` / `dark`）。
+  static const String themeModeKey = 'theme_mode';
+
   final AppDatabase _database;
 
   /// 读取最后校验时间；无记录或数据损坏时返回 `null`（页面展示「暂无记录」）。
@@ -55,6 +58,33 @@ class SettingsStore {
     }
     final raw = rows.first['value'];
     return raw is String ? bool.tryParse(raw) ?? defaultValue : defaultValue;
+  }
+
+  /// 读取字符串值；无记录时返回 `null`。
+  Future<String?> readString(String key) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.appSettings,
+      columns: const <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[key],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final raw = rows.first['value'];
+    return raw is String ? raw : null;
+  }
+
+  /// 写入字符串值（同键覆盖）。
+  Future<void> writeString(String key, String value) async {
+    final db = await _database.database;
+    await db.insert(DbTables.appSettings, <String, Object?>{
+      'key': key,
+      'value': value,
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// 写入布尔开关（同键覆盖）。

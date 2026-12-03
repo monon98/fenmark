@@ -61,11 +61,7 @@ void main() {
     await pumpMarket(tester, size: const Size(1236, 2748));
     final price = tester.widget<Text>(find.text('3,999.99'));
     final features = price.style?.fontFeatures;
-    expect(
-      features,
-      isNotNull,
-      reason: '价格文本必须声明 fontFeatures',
-    );
+    expect(features, isNotNull, reason: '价格文本必须声明 fontFeatures');
     expect(
       features!.any((f) => f.feature == 'tnum'),
       isTrue,

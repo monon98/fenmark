@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/app_error.dart';
+import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
+import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
-import '../../../shared/widgets/numeric.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -93,7 +94,11 @@ class StockDetailPage extends ConsumerWidget {
                   _ValuationCard(valuation: valuation),
                 ],
                 const SizedBox(height: AppSpacing.md),
-                _KlineChartSection(thscode: thscode),
+                _KlineChartSection(
+                  thscode: thscode,
+                  showAdjust:
+                      detail.instrument?.assetType != AssetType.marketIndex,
+                ),
                 const SizedBox(height: AppSpacing.md),
                 _RecentKlineSection(thscode: thscode),
                 if (detail.instrument == null) ...[
@@ -226,7 +231,10 @@ class _ValuationCard extends StatelessWidget {
 /// 单标的接口只有日 K，周/月由仓库层改走批量接口兜底（`docs/api-contract.md` §3.3），
 /// 因此这里只需改查询参数，UI 不感知接口差异。
 class _KlineChartSection extends ConsumerStatefulWidget {
-  const _KlineChartSection({required this.thscode});
+  const _KlineChartSection({required this.thscode, required this.showAdjust});
+
+  /// 指数没有复权概念，隐藏复权选择器（避免出现无效选项）。
+  final bool showAdjust;
 
   final String thscode;
 
@@ -264,31 +272,43 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         _lastBars!.length >= 2 &&
         _lastQuery == query;
     return SectionCard(
-      title: '${_interval.label} · ${_adjust.label}',
+      title: widget.showAdjust
+          ? '${_interval.label} · ${_adjust.label}'
+          : '${_interval.label}K',
       trailing: Text(
-        '近 240 天',
+        '共 ${bars?.length ?? 0} 根 · 可左右滑动',
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: palette.muted),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
+          Row(
             children: [
-              for (final value in KlineInterval.values)
-                _FilterChip(
-                  label: value.label,
-                  selected: value == _interval,
-                  onTap: () => setState(() => _interval = value),
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final value in KlineInterval.values)
+                      _FilterChip(
+                        label: value.label,
+                        selected: value == _interval,
+                        onTap: () => setState(() => _interval = value),
+                      ),
+                  ],
                 ),
-              const SizedBox(width: AppSpacing.sm),
-              for (final value in AdjustType.values)
-                _FilterChip(
-                  label: value.label,
-                  selected: value == _adjust,
-                  onTap: () => setState(() => _adjust = value),
+              ),
+              if (widget.showAdjust)
+                _AdjustDropdown(
+                  value: _adjust,
+                  onChanged: (value) => setState(() => _adjust = value),
+                )
+              else
+                Text(
+                  '指数无复权',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.muted),
                 ),
             ],
           ),
@@ -390,6 +410,38 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
+class _AdjustDropdown extends StatelessWidget {
+  const _AdjustDropdown({required this.value, required this.onChanged});
+
+  final AdjustType value;
+  final ValueChanged<AdjustType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<AdjustType>(
+        value: value,
+        isDense: true,
+        borderRadius: AppRadius.smAll,
+        icon: Icon(Icons.expand_more_rounded, size: 18, color: palette.muted),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: palette.text),
+        dropdownColor: palette.panel,
+        items: <DropdownMenuItem<AdjustType>>[
+          for (final item in AdjustType.values)
+            DropdownMenuItem<AdjustType>(value: item, child: Text(item.label)),
+        ],
+        onChanged: (next) {
+          if (next != null) {
+            onChanged(next);
+          }
+        },
+      ),
+    );
+  }
+}
+
 class _RecentKlineSection extends ConsumerWidget {
   const _RecentKlineSection({required this.thscode});
 
@@ -421,7 +473,7 @@ class _RecentKlineSection extends ConsumerWidget {
             : Column(
                 children: [
                   const _KlineHeaderRow(),
-                  for (final bar in bars) _KlineRow(bar: bar),
+                  for (final bar in bars.reversed) _KlineRow(bar: bar),
                 ],
               ),
       ),

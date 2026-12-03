@@ -11,7 +11,11 @@ void main() {
     for (var i = 0; i < count; i++)
       Quote(
         thscode: '600519.SH',
-        timestamp: DateTime(2025, 1, 1).add(Duration(days: i)).millisecondsSinceEpoch,
+        timestamp: DateTime(
+          2025,
+          1,
+          1,
+        ).add(Duration(days: i)).millisecondsSinceEpoch,
         openPrice: 1500 + i.toDouble(),
         highPrice: 1520 + i.toDouble(),
         lowPrice: 1490 + i.toDouble(),

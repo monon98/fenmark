@@ -14,6 +14,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/cache_stats_provider.dart';
 import '../application/refresh_prefs.dart';
+import '../application/theme_mode_controller.dart';
 import '../data/settings_store.dart';
 import '../data/watchlist_csv.dart';
 
@@ -105,6 +106,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: AppSpacing.md),
           _buildConnectionCard(palette),
+          const SizedBox(height: AppSpacing.md),
+          _buildAppearanceCard(palette),
           const SizedBox(height: AppSpacing.md),
           _buildDataManagementCard(palette),
           const SizedBox(height: AppSpacing.md),
@@ -208,6 +211,68 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
     );
+  }
+
+  /// 外观：主题模式（持久化在 `app_settings.theme_mode`）。
+  ///
+  /// 用 `SegmentedButton` 而不是下拉：只有三档，一眼可见当前值，
+  /// 也避免设置页出现第二个下拉控件时的样式不一致。
+  Widget _buildAppearanceCard(AppPalette palette) {
+    final modeAsync = ref.watch(themeModeProvider);
+    final mode = modeAsync.valueOrNull ?? ThemeMode.system;
+    return SectionCard(
+      title: '外观',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('主题模式', style: TextStyle(color: palette.text, fontSize: 14)),
+          const SizedBox(height: AppSpacing.sm),
+          SegmentedButton<ThemeMode>(
+            segments: const <ButtonSegment<ThemeMode>>[
+              ButtonSegment<ThemeMode>(
+                value: ThemeMode.system,
+                label: Text('跟随系统'),
+              ),
+              ButtonSegment<ThemeMode>(
+                value: ThemeMode.light,
+                label: Text('浅色'),
+              ),
+              ButtonSegment<ThemeMode>(
+                value: ThemeMode.dark,
+                label: Text('深色'),
+              ),
+            ],
+            selected: <ThemeMode>{mode},
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
+            ),
+            onSelectionChanged: modeAsync.isLoading
+                ? null
+                : (selection) => _setTheme(selection.first),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '跟随系统会随手机的深色模式切换；浅色 / 深色只影响本应用。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _setTheme(ThemeMode mode) async {
+    try {
+      await ref.read(themeModeProvider.notifier).setMode(mode);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('主题保存失败，请重试')));
+    }
   }
 
   /// 刷新策略：仅 Wi-Fi 刷新开关（持久化在 `app_settings.wifi_only_refresh`）。

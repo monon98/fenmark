@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../features/settings/application/theme_mode_controller.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -16,8 +17,9 @@ class FinPulseApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      // 跟随系统；产品确认「暗色优先」后可改为 ThemeMode.dark。
-      themeMode: ThemeMode.system,
+      // 外观由设置页的 ThemeModeController 决定；读取完成前跟随系统，
+      // 避免首帧闪烁成浅色再跳暗色。
+      themeMode: ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.system,
       routerConfig: ref.watch(routerProvider),
     );
   }

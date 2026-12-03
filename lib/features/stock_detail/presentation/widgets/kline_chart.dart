@@ -296,7 +296,8 @@ class PannableKlineChart extends StatefulWidget {
   final List<Quote> bars;
   final double height;
 
-  /// 可视 K 线根数，60 根在 360dp 宽屏上约 6px/根，形态清晰。
+  /// 可视 K 线根数上限；实际根数按屏宽自适应（约 5.5px/根），
+  /// 360dp 屏约 60 根、平板最多 70 根，避免蜡烛挤成一团。
   final int window;
 
   @override
@@ -316,13 +317,28 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     }
   }
 
+  /// 按可用宽度估算视窗根数：约 5.5px 一根，夹在 40–[widget.window] 之间。
+  int _windowFor(double width, int total) {
+    final target = (width / 5.5).round().clamp(40, widget.window);
+    return math.min(target, total);
+  }
+
   @override
   Widget build(BuildContext context) {
     final total = widget.bars.length;
     if (total == 0) {
       return KlineChart(bars: const [], height: widget.height);
     }
-    final window = math.min(widget.window, total);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final window = _windowFor(constraints.maxWidth, total);
+        return _buildWindow(context, window);
+      },
+    );
+  }
+
+  Widget _buildWindow(BuildContext context, int window) {
+    final total = widget.bars.length;
     final end = (_end ?? total - 1).clamp(window - 1, total - 1);
     final start = end - window + 1;
     final visible = widget.bars.sublist(start, end + 1);

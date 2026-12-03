@@ -1,0 +1,58 @@
+import 'package:fin_pulse/core/di/providers.dart';
+import 'package:fin_pulse/core/storage/app_database.dart';
+import 'package:fin_pulse/features/settings/application/theme_mode_controller.dart';
+import 'package:fin_pulse/features/settings/data/settings_store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(sqfliteFfiInit);
+
+  ProviderContainer createContainer(AppDatabase database) {
+    return ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(database)],
+    );
+  }
+
+  test('主题：默认跟随系统，切换后写入 app_settings 并可回读', () async {
+    final database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    addTearDown(database.close);
+
+    final first = createContainer(database);
+    expect(await first.read(themeModeProvider.future), ThemeMode.system);
+
+    await first.read(themeModeProvider.notifier).setMode(ThemeMode.dark);
+    expect(first.read(themeModeProvider).valueOrNull, ThemeMode.dark);
+    first.dispose();
+
+    final store = SettingsStore(database);
+    expect(await store.readString(SettingsStore.themeModeKey), 'dark');
+
+    // 新容器模拟重启：从库里读回上次选择。
+    final second = createContainer(database);
+    addTearDown(second.dispose);
+    expect(await second.read(themeModeProvider.future), ThemeMode.dark);
+  });
+
+  test('主题：无法识别的历史值回落到跟随系统', () async {
+    final database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    addTearDown(database.close);
+
+    final store = SettingsStore(database);
+    await store.writeString(SettingsStore.themeModeKey, 'amoled');
+
+    final container = createContainer(database);
+    addTearDown(container.dispose);
+    expect(await container.read(themeModeProvider.future), ThemeMode.system);
+  });
+}
