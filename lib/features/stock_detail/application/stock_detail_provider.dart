@@ -5,6 +5,7 @@ import '../../../core/config/market_clock.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
+import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/valuation.dart';
 
@@ -81,16 +82,35 @@ final stockValuationProvider = FutureProvider.autoDispose
 ///
 /// 走 [QuoteRepository.loadHistory] 复用其缓存与 stale 降级策略；
 /// 按时间排序后再交给图表，服务端顺序差异不影响 x 轴。
+/// K 线查询参数：代码 + 周期 + 复权。
+///
+/// 用 record 而非类：Dart record 自带结构相等，可直接做 Riverpod family 的 key，
+/// 切换周期时不会因为对象不相等而误命中旧缓存。
+typedef KlineQuery = ({
+  String thscode,
+  KlineInterval interval,
+  AdjustType adjust,
+});
+
+/// 默认查询：日 K · 前复权（「最近日 K」列表也用它）。
+const KlineQuery defaultKlineQuery = (
+  thscode: '',
+  interval: KlineInterval.day,
+  adjust: AdjustType.forward,
+);
+
 final stockKlineBarsProvider = FutureProvider.autoDispose
-    .family<List<Quote>, String>((ref, thscode) async {
+    .family<List<Quote>, KlineQuery>((ref, query) async {
       final now = DateTime.now();
       final result = await ref
           .watch(quoteRepositoryProvider)
           .loadHistory(
-            thscode,
+            query.thscode,
             start: now.subtract(const Duration(days: _klineWindowDays)),
             end: now,
             ttl: AppConfig.klineTtl,
+            interval: query.interval,
+            adjust: query.adjust,
           );
       return [...result.quotes]
         ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
@@ -101,7 +121,13 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
 /// 直接复用 [stockKlineBarsProvider] 的结果，额外算出每根的「前收」用于涨跌。
 final stockRecentKlinesProvider = FutureProvider.autoDispose
     .family<List<RecentKline>, String>((ref, thscode) async {
-      final bars = await ref.watch(stockKlineBarsProvider(thscode).future);
+      final bars = await ref.watch(
+        stockKlineBarsProvider((
+          thscode: thscode,
+          interval: defaultKlineQuery.interval,
+          adjust: defaultKlineQuery.adjust,
+        )).future,
+      );
       if (bars.isEmpty) {
         return const <RecentKline>[];
       }

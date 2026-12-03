@@ -1,0 +1,205 @@
+import 'package:dio/dio.dart';
+import 'package:fin_pulse/core/data/quote_repository.dart';
+import 'package:fin_pulse/core/models/kline.dart';
+import 'package:fin_pulse/core/network/hithink_client.dart';
+import 'package:fin_pulse/core/storage/app_database.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// 记录调用、按周期造数据的假客户端：验证「日 K 走单标的、周/月走批量」的路由。
+class _FakeClient extends HithinkFinanceClient {
+  _FakeClient() : super(dio: Dio());
+
+  int singleCalls = 0;
+  int batchCalls = 0;
+  KlineInterval? lastBatchInterval;
+
+  @override
+  Future<List<Kline>> fetchHistory(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+    AdjustType adjust = AdjustType.forward,
+  }) async {
+    singleCalls += 1;
+    return _bars(thscode, KlineInterval.day, adjust, start, end);
+  }
+
+  @override
+  Future<Map<String, List<Kline>>> fetchHistoryBatch(
+    List<String> thscodes, {
+    required DateTime start,
+    required DateTime end,
+    KlineInterval interval = KlineInterval.day,
+    AdjustType adjust = AdjustType.forward,
+  }) async {
+    batchCalls += 1;
+    lastBatchInterval = interval;
+    return {
+      for (final code in thscodes)
+        code: _bars(code, interval, adjust, start, end),
+    };
+  }
+
+  List<Kline> _bars(
+    String thscode,
+    KlineInterval interval,
+    AdjustType adjust,
+    DateTime start,
+    DateTime end,
+  ) {
+    // 覆盖到「结束日前一天」，_coversRange 才认为缓存完整（日 K 允许差 3 天）。
+    const count = 10;
+    final step =
+        end
+            .subtract(const Duration(days: 1))
+            .difference(start)
+            .inMilliseconds ~/
+        (count - 1);
+    final now = DateTime.now();
+    return [
+      for (var i = 0; i < count; i++)
+        Kline(
+          thscode: thscode,
+          interval: interval,
+          adjust: adjust,
+          dateMs: start.millisecondsSinceEpoch + step * i,
+          openPrice: 10.0 + i,
+          highPrice: 11.0 + i,
+          lowPrice: 9.0 + i,
+          closePrice: 10.5 + i,
+          volume: 1000.0,
+          turnover: 10500.0,
+          cachedAt: now.millisecondsSinceEpoch,
+        ),
+    ];
+  }
+}
+
+void main() {
+  setUpAll(sqfliteFfiInit);
+
+  late AppDatabase database;
+  late _FakeClient client;
+  late QuoteRepository repository;
+  late DateTime start;
+  late DateTime end;
+
+  setUp(() {
+    database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    client = _FakeClient();
+    repository = QuoteRepository(client: client, database: database);
+    end = DateTime.now();
+    start = end.subtract(const Duration(days: 10));
+  });
+
+  tearDown(() async {
+    await database.close();
+  });
+
+  test('日 K 走单标的接口，并把结果写入缓存', () async {
+    final result = await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+    );
+
+    expect(client.singleCalls, 1);
+    expect(client.batchCalls, 0);
+    expect(result.quotes, hasLength(10));
+    expect(result.quotes.first.timestamp, start.millisecondsSinceEpoch);
+    expect(result.quotes.first.lastPrice, 10.5);
+    expect(result.fromCache, isFalse);
+
+    // 第二次：命中缓存，不再发请求。
+    final cached = await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+    );
+    expect(client.singleCalls, 1);
+    expect(cached.fromCache, isTrue);
+    expect(cached.quotes, hasLength(10));
+  });
+
+  test('周 K 走批量接口兜底（单标的接口不支持 1w）', () async {
+    final result = await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+      interval: KlineInterval.week,
+    );
+
+    expect(client.batchCalls, 1);
+    expect(client.singleCalls, 0);
+    expect(client.lastBatchInterval, KlineInterval.week);
+    expect(result.quotes, hasLength(10));
+
+    // 缓存按 (interval, adjust) 隔离：周 K 不会污染日 K。
+    final daily = await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+    );
+    expect(daily.fromCache, isFalse);
+    expect(client.singleCalls, 1);
+  });
+
+  test('批量接口返回空组时给空列表，不抛异常', () async {
+    final emptyClient = _EmptyClient();
+    final repo = QuoteRepository(client: emptyClient, database: database);
+    final result = await repo.loadHistory(
+      '000001.SZ',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+      interval: KlineInterval.month,
+    );
+    expect(result.quotes, isEmpty);
+  });
+
+  test('强制刷新跳过缓存', () async {
+    await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+    );
+    await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+      forceRefresh: true,
+    );
+    expect(client.singleCalls, 2);
+  });
+}
+
+class _EmptyClient extends HithinkFinanceClient {
+  _EmptyClient() : super(dio: Dio());
+
+  @override
+  Future<List<Kline>> fetchHistory(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+    AdjustType adjust = AdjustType.forward,
+  }) async => const [];
+
+  @override
+  Future<Map<String, List<Kline>>> fetchHistoryBatch(
+    List<String> thscodes, {
+    required DateTime start,
+    required DateTime end,
+    KlineInterval interval = KlineInterval.day,
+    AdjustType adjust = AdjustType.forward,
+  }) async => {thscodes.first: const []};
+}

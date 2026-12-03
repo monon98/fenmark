@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/app_error.dart';
+import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
@@ -25,8 +26,9 @@ class StockDetailPage extends ConsumerWidget {
   /// 手动刷新：估值与日K各自独立失效，主行情结果直接 await，供 ErrorView 重试复用。
   Future<void> _reload(WidgetRef ref) async {
     ref.invalidate(stockValuationProvider(thscode));
-    ref.invalidate(stockKlineBarsProvider(thscode));
-    ref.invalidate(stockRecentKlinesProvider(thscode));
+    // 失效整个 family：周期/复权组合都拿新数据，不必逐个枚举。
+    ref.invalidate(stockKlineBarsProvider);
+    ref.invalidate(stockRecentKlinesProvider);
     try {
       ref.invalidate(stockDetailProvider(thscode));
       await ref.read(stockDetailProvider(thscode).future);
@@ -208,35 +210,127 @@ class _ValuationCard extends StatelessWidget {
   }
 }
 
-/// 日 K 线图区块：与「最近 5 个交易日」列表共用同一份缓存数据。
-class _KlineChartSection extends ConsumerWidget {
+/// K 线区块：周期（日/周/月）与复权（前/无/后）可切换。
+///
+/// 单标的接口只有日 K，周/月由仓库层改走批量接口兜底（`docs/api-contract.md` §3.3），
+/// 因此这里只需改查询参数，UI 不感知接口差异。
+class _KlineChartSection extends ConsumerStatefulWidget {
   const _KlineChartSection({required this.thscode});
 
   final String thscode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_KlineChartSection> createState() => _KlineChartSectionState();
+}
+
+class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
+  KlineInterval _interval = KlineInterval.day;
+  AdjustType _adjust = AdjustType.forward;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final async = ref.watch(stockKlineBarsProvider(thscode));
+    final query = (
+      thscode: widget.thscode,
+      interval: _interval,
+      adjust: _adjust,
+    );
+    final async = ref.watch(stockKlineBarsProvider(query));
     return SectionCard(
-      title: '日 K 线',
+      title: '${_interval.label} · ${_adjust.label}',
       trailing: Text(
         '近 240 天',
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: palette.muted),
       ),
-      child: async.when(
-        loading: () => const SizedBox(
-          height: 200,
-          child: Center(child: CircularProgressIndicator()),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final value in KlineInterval.values)
+                _FilterChip(
+                  label: value.label,
+                  selected: value == _interval,
+                  onTap: () => setState(() => _interval = value),
+                ),
+              const SizedBox(width: AppSpacing.sm),
+              for (final value in AdjustType.values)
+                _FilterChip(
+                  label: value.label,
+                  selected: value == _adjust,
+                  onTap: () => setState(() => _adjust = value),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          async.when(
+            loading: () => const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, _) => EmptyView(
+              title: 'K 线加载失败',
+              message: error is AppException
+                  ? error.error.userMessage
+                  : '请稍后重试',
+            ),
+            data: (bars) => bars.length < 2
+                ? EmptyView(
+                    title: '暂无 K 线数据',
+                    message: '${_interval.label}在近 240 天内没有可用行情',
+                  )
+                : KlineChart(bars: bars),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 小型筛选 chip：比 ChoiceChip 更紧凑，三组并排也不换行。
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.pillAll,
+      child: AnimatedContainer(
+        duration: AppMotion.short,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 5,
         ),
-        error: (error, _) => EmptyView(
-          title: 'K 线加载失败',
-          message: error is AppException ? error.error.userMessage : '请稍后重试',
+        decoration: BoxDecoration(
+          color: selected ? palette.brandSoft : palette.panel2,
+          borderRadius: AppRadius.pillAll,
+          border: Border.all(
+            color: selected ? palette.brand : palette.line,
+            width: 1,
+          ),
         ),
-        data: (bars) => bars.length < 2
-            ? const EmptyView(title: '暂无 K 线数据', message: '该区间没有可用的历史行情')
-            : KlineChart(bars: bars),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.2,
+            color: selected ? palette.brand : palette.textSecondary,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
       ),
     );
   }

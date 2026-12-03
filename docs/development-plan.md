@@ -134,8 +134,9 @@ Wave 3  串行收口（1 人主导，其余 review）
 - [x] 首版落地在 `lib/features/stock_detail/presentation/widgets/kline_chart.dart`（fl_chart 1.3 `CandlestickChart`，
   红涨绿跌、4% 纵轴留白、蜡烛宽度自适应、长按提示；`stockKlineBarsProvider` 与 5 日列表共用一次请求）。
   ⚠️ 原先计划的 `shared/widgets/charts/` 位置改为特性内，等周/月切换接入后再决定是否上移。
-- [ ] 日/周/月切换（批量接口支持 `1w/1mo`，单标的仅 `1d`，用 batch 兜底）。
-- 复权切换（`none/forward/backward`）；成交量副图；长按十字光标（`LineTouchData`）。
+- [x] 日/周/月切换：仓库层在 `interval != 1d` 时自动改走批量接口（§3.3），UI 不感知差异；
+  缓存按 `(thscode, interval, adjust)` 隔离，`stockKlineBarsProvider` 以 record 作 family key。
+- [x] 复权切换（前/无/后）；长按提示已实现；成交量副图仍待做。
 - 缓存策略：日 K TTL 1 天（`AppConfig.klineTtl`），已实现覆盖判断。
 - **验收**：切换周期/复权不闪烁（`AsyncNotifier` 保旧值 + `AnimatedSwitcher`）；500 根 K 线首帧 < 300ms。
 

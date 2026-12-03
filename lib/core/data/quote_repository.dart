@@ -113,7 +113,7 @@ class QuoteRepository {
     required DateTime end,
     required Duration ttl,
     AdjustType adjust = AdjustType.forward,
-    String interval = '1d',
+    KlineInterval interval = KlineInterval.day,
     bool forceRefresh = false,
   }) async {
     final cached = forceRefresh
@@ -127,12 +127,22 @@ class QuoteRepository {
     }
 
     try {
-      final bars = await _client.fetchHistory(
-        thscode,
-        start: start,
-        end: end,
-        adjust: adjust,
-      );
+      // 单标的接口只支持日 K（§3.2），周/月必须走批量接口兜底（§3.3）。
+      final bars = interval == KlineInterval.day
+          ? await _client.fetchHistory(
+              thscode,
+              start: start,
+              end: end,
+              adjust: adjust,
+            )
+          : (await _client.fetchHistoryBatch(
+                  [thscode],
+                  start: start,
+                  end: end,
+                  interval: interval,
+                  adjust: adjust,
+                ))[thscode] ??
+                const <Kline>[];
       await _writeBars(bars);
       final quotes = bars.map(_klineToQuote).toList(growable: false);
       return QuoteResult(quotes: quotes, asOf: _asOf(quotes));
@@ -216,7 +226,7 @@ class QuoteRepository {
     String thscode,
     DateTime start,
     DateTime end,
-    String interval,
+    KlineInterval interval,
     AdjustType adjust,
   ) async {
     final db = await _database.database;
@@ -225,7 +235,7 @@ class QuoteRepository {
       where: 'thscode = ? AND interval = ? AND adjust = ? AND date_ms BETWEEN ? AND ?',
       whereArgs: [
         thscode,
-        interval,
+        interval.wire,
         adjust.wire,
         start.millisecondsSinceEpoch,
         end.millisecondsSinceEpoch,
@@ -331,9 +341,9 @@ class QuoteRepository {
     List<Quote> bars,
     DateTime start,
     DateTime end,
-    String interval,
+    KlineInterval interval,
   ) {
-    if (interval != '1d') {
+    if (interval != KlineInterval.day) {
       return true;
     }
     final latest = bars
