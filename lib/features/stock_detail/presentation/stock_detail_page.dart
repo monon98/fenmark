@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
@@ -74,6 +75,7 @@ class StockDetailPage extends ConsumerWidget {
             error: (error, _) => ErrorView(
               error: error is AppException ? error.error : const UnknownError(),
               onRetry: () => _reload(ref),
+              onOpenSettings: () => context.push('/settings/token'),
             ),
             data: (detail) => ListView(
               padding: const EdgeInsets.all(AppSpacing.page),

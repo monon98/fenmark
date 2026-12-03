@@ -23,28 +23,52 @@ class LoadingView extends StatelessWidget {
 }
 
 /// 统一错误态：文案只取 `AppError.userMessage`，技术细节走日志。
+///
+/// 401（[AuthError]）额外给出「检查 API Key」入口：Key 无效时重试没有意义，
+/// 直接把用户送到设置页，比让用户自己找更省事。
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key, required this.error, this.onRetry});
+  const ErrorView({
+    super.key,
+    required this.error,
+    this.onRetry,
+    this.onOpenSettings,
+  });
 
   final AppError error;
   final VoidCallback? onRetry;
 
+  /// 仅 [AuthError] 使用；为 null 时不展示入口。
+  final VoidCallback? onOpenSettings;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final isAuth = error is AuthError;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 40, color: palette.muted),
+            Icon(
+              isAuth ? Icons.key_off_rounded : Icons.cloud_off_rounded,
+              size: 40,
+              color: palette.muted,
+            ),
             const SizedBox(height: AppSpacing.md),
             Text(
               error.userMessage,
               textAlign: TextAlign.center,
               style: TextStyle(color: palette.textSecondary, fontSize: 14),
             ),
+            if (isAuth && onOpenSettings != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton.icon(
+                onPressed: onOpenSettings,
+                icon: const Icon(Icons.vpn_key_rounded, size: 18),
+                label: const Text('检查 API Key'),
+              ),
+            ],
             if (error.retryable && onRetry != null) ...[
               const SizedBox(height: AppSpacing.lg),
               OutlinedButton.icon(

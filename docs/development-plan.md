@@ -187,10 +187,12 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 > 发布前逐项过 `docs/release-checklist.md`（签名、权限、合规、真机矩阵、回滚预案）。
 
-1. 性能：列表 `ListView.builder` + `const`；用 DevTools 抓掉 > 8ms 的 build。
-2. 无障碍：颜色对比 ≥ 4.5:1、`Semantics` 标注涨跌、最小点击 48dp。
-3. 集成测试：`integration_test/` 跑「引导 → 搜索 → 详情 → 加自选」主路径（真机/模拟器）。
-4. 发布检查：`flutter build apk --release`、iOS archive、Web 构建体积、隐私清单、`docs/project-init-run-build.md` §发布 对齐。
+- [x] 性能：列表统一 `ListView.builder` + `const` 子组件；骨架屏避免整屏 spinner。DevTools 帧剖析需真机（待办见 `docs/release-checklist.md` §3）。
+- [x] 无障碍：`test/shared/palette_contrast_test.dart` 自动校验正文 7:1 / 次级 4.5:1 / 强调 3:1；K 线包 `Semantics` + `ExcludeSemantics`（屏幕阅读器只读一句摘要）；`ErrorView` 401 直达设置。TalkBack 走查仍待真机。
+- [x] 集成测试骨架：`integration_test/app_smoke_test.dart`（默认不跑，真机 `flutter test integration_test -d <device>`）。
+- [ ] 发布检查：`flutter build apk --release`、iOS archive、Web 构建体积、隐私清单 —— 需签名材料与真机，逐项过 `docs/release-checklist.md`。
+
+**Wave 3 完成度**：沙箱内可做的（对比度、语义、集成骨架、冻结清单）已闭环；剩下 3 项全部依赖真机 / 签名材料。
 
 ---
 

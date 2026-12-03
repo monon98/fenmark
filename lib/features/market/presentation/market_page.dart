@@ -127,6 +127,7 @@ class _MarketPageState extends ConsumerState<MarketPage> {
           error: (error, _) => ErrorView(
             error: error is AppException ? error.error : const UnknownError(),
             onRetry: _refresh,
+            onOpenSettings: () => context.push('/settings/token'),
           ),
           data: (view) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),

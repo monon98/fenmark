@@ -118,6 +118,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ? error.error
                     : const UnknownError(),
                 onRetry: () => ref.invalidate(searchResultsProvider(query)),
+                onOpenSettings: () => context.push('/settings/token'),
               ),
               data: (items) {
                 if (items.isEmpty) {
