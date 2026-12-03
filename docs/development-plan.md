@@ -149,7 +149,8 @@ Wave 3  串行收口（1 人主导，其余 review）
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）
 - [x] 自选 CSV 导出落地（`features/settings/data/watchlist_csv.dart`）：RFC 4180 转义、UTF-8 BOM、
   写入应用文档目录 `exports/`；未引入 `share_plus`（系统分享面板留到需要时再加）。
-- [ ] 缓存大小统计与按表清理；「仅 Wi-Fi 刷新」开关；脱敏日志开关。
+- [x] 缓存概览（行情快照条数、K 线根数、最近写入时间）+ 分表清理（仅清行情 / 仅清 K 线 / 全部）。
+- [ ] 到期缓存自动清理（`cache_retention_days`）；「仅 Wi-Fi 刷新」开关；脱敏日志开关（`Redact` 已就绪）。
 
 ### D-1 · 视觉与动效（约 2 天）
 - [x] 骨架屏首版（`shared/widgets/skeleton.dart`）：市场指数网格、详情头部/盘口/图表位，

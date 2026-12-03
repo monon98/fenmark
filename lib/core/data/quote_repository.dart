@@ -42,6 +42,9 @@ class QuoteResult {
 /// 2. 否则请求远端 → 写库（`stale = 0`）→ 返回。
 /// 3. 远端失败但本地有数据 → 返回缓存并标记 `stale = true, error = ...`。
 /// 4. 远端失败且本地无数据 → 抛出 [AppException]。
+/// 缓存概览：行数 + 最近一次写入时间。
+typedef CacheStats = ({int quoteCount, int barCount, DateTime? updatedAt});
+
 class QuoteRepository {
   QuoteRepository({
     required HithinkFinanceClient client,
@@ -184,6 +187,51 @@ class QuoteRepository {
       debugPrint('loadValuations 失败，详情页隐藏估值区块：$error');
       return const <String, Valuation>{};
     }
+  }
+
+  /// 本地缓存概览（设置页「本地缓存」卡片用）。
+  ///
+  /// 只统计行数，不做体积估算：SQLite 的表级体积需要逐页遍历，
+  /// 对「缓存是否该清了」这个决策没有信息增量。
+  Future<CacheStats> cacheStats() async {
+    final db = await _database.database;
+    final quoteRows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM ${DbTables.quoteSnapshots}',
+    );
+    final barRows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM ${DbTables.klines}',
+    );
+    final latest = await db.rawQuery(
+      'SELECT MAX(cached_at) AS t FROM ${DbTables.klines}',
+    );
+    final quoteLatest = await db.rawQuery(
+      'SELECT MAX(cached_at) AS t FROM ${DbTables.quoteSnapshots}',
+    );
+    final barTs = latest.first['t'] as int?;
+    final quoteTs = quoteLatest.first['t'] as int?;
+    final newest = [barTs, quoteTs].whereType<int>().fold<int?>(
+      null,
+      (acc, v) => acc == null || v > acc ? v : acc,
+    );
+    return (
+      quoteCount: (quoteRows.first['n'] as int?) ?? 0,
+      barCount: (barRows.first['n'] as int?) ?? 0,
+      updatedAt: newest == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(newest),
+    );
+  }
+
+  /// 仅清行情快照（保留 K 线，适合「价格不动了」的轻量重置）。
+  Future<void> clearQuotes() async {
+    final db = await _database.database;
+    await db.delete(DbTables.quoteSnapshots);
+  }
+
+  /// 仅清 K 线缓存。
+  Future<void> clearBars() async {
+    final db = await _database.database;
+    await db.delete(DbTables.klines);
   }
 
   /// 清空行情缓存（设置页「清除缓存」用）。

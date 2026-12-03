@@ -165,6 +165,25 @@ void main() {
     expect(result.quotes, isEmpty);
   });
 
+  test('缓存统计与分表清理', () async {
+    await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+    );
+
+    final stats = await repository.cacheStats();
+    expect(stats.barCount, 10);
+    expect(stats.quoteCount, 0);
+    expect(stats.updatedAt, isNotNull);
+
+    await repository.clearBars();
+    final cleared = await repository.cacheStats();
+    expect(cleared.barCount, 0);
+    expect(cleared.updatedAt, isNull);
+  });
+
   test('强制刷新跳过缓存', () async {
     await repository.loadHistory(
       '600519.SH',

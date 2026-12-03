@@ -12,6 +12,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
+import '../application/cache_stats_provider.dart';
 import '../data/settings_store.dart';
 import '../data/watchlist_csv.dart';
 
@@ -120,26 +121,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: '本地缓存',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '行情快照、K 线等缓存保留 ${AppConfig.cacheRetentionDays} 天；'
-                  '清除后再次打开会重新请求接口。',
-                  style: TextStyle(
-                    color: palette.muted,
-                    fontSize: 12,
-                    height: 1.6,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                OutlinedButton.icon(
-                  onPressed: () => _clearCache(context, ref),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('清除缓存'),
-                ),
-              ],
-            ),
+            child: _buildCacheBody(context, ref, palette),
           ),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
@@ -374,20 +356,110 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     });
   }
 
+  /// 本地缓存卡片：行数统计 + 全量/分表清理。
+  Widget _buildCacheBody(
+    BuildContext context,
+    WidgetRef ref,
+    AppPalette palette,
+  ) {
+    final stats = ref.watch(cacheStatsProvider);
+    final data = stats.valueOrNull;
+    final hasData = data != null && (data.quoteCount > 0 || data.barCount > 0);
+    final hintStyle = TextStyle(
+      color: palette.muted,
+      fontSize: 12,
+      height: 1.6,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '行情快照、K 线等缓存保留 ${AppConfig.cacheRetentionDays} 天；'
+          '清除后再次打开会重新请求接口。',
+          style: hintStyle,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (data != null) ...[
+          InfoRow(label: '行情快照', value: '${data.quoteCount} 条'),
+          InfoRow(label: 'K 线', value: '${data.barCount} 根'),
+          InfoRow(
+            label: '最近写入',
+            value: data.updatedAt == null
+                ? '—'
+                : Fmt.fullDateTime(data.updatedAt),
+          ),
+        ] else if (stats.hasError)
+          Text('缓存统计失败', style: hintStyle)
+        else
+          Text('正在统计…', style: hintStyle),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _clearCache(context, ref),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text('清除缓存'),
+            ),
+            TextButton(
+              onPressed: hasData
+                  ? () => _clearCachePart(context, ref, true)
+                  : null,
+              child: const Text('仅清行情'),
+            ),
+            TextButton(
+              onPressed: hasData
+                  ? () => _clearCachePart(context, ref, false)
+                  : null,
+              child: const Text('仅清 K 线'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Future<void> _clearCache(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(quoteRepositoryProvider).clearCache();
-      if (!context.mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('缓存已清除')));
+      ref.invalidate(cacheStatsProvider);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('缓存已清除')));
     } catch (_) {
-      if (!context.mounted) {
-        return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('清除失败，请重试')));
+    }
+  }
+
+  /// [quotes] 为 true 时只清行情快照，否则只清 K 线。
+  Future<void> _clearCachePart(
+    BuildContext context,
+    WidgetRef ref,
+    bool quotes,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final repository = ref.read(quoteRepositoryProvider);
+      if (quotes) {
+        await repository.clearQuotes();
+      } else {
+        await repository.clearBars();
       }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('清除失败，请重试')));
+      ref.invalidate(cacheStatsProvider);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(quotes ? '行情快照已清除' : 'K 线缓存已清除')),
+        );
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('清除失败，请重试')));
     }
   }
 
