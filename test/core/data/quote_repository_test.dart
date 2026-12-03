@@ -184,6 +184,42 @@ void main() {
     expect(cleared.updatedAt, isNull);
   });
 
+  test('超过保留期的缓存被清理，新写入的保留', () async {
+    await repository.loadHistory(
+      '600519.SH',
+      start: start,
+      end: end,
+      ttl: const Duration(hours: 1),
+    );
+    final db = await database.database;
+    final old = DateTime.now()
+        .subtract(const Duration(days: 31))
+        .millisecondsSinceEpoch;
+    await db.insert(DbTables.klines, <String, Object?>{
+      'thscode': '000001.SZ',
+      'interval': '1d',
+      'adjust': 'forward',
+      'date_ms': old,
+      'open_price': 1.0,
+      'high_price': 1.0,
+      'low_price': 1.0,
+      'close_price': 1.0,
+      'volume': 1.0,
+      'turnover': 1.0,
+      'cached_at': old,
+    });
+    await db.insert(DbTables.quoteSnapshots, <String, Object?>{
+      'thscode': '000001.SZ',
+      'cached_at': old,
+      'stale': 0,
+    });
+
+    final result = await repository.pruneExpired();
+    expect(result.deletedBars, 1);
+    expect(result.deletedQuotes, 1);
+    expect((await repository.cacheStats()).barCount, 10);
+  });
+
   test('强制刷新跳过缓存', () async {
     await repository.loadHistory(
       '600519.SH',

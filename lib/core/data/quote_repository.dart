@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../models/valuation.dart';
+import '../config/app_config.dart';
 import '../error/app_error.dart';
+import '../models/valuation.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
 import '../network/hithink_client.dart';
@@ -44,6 +45,9 @@ class QuoteResult {
 /// 4. 远端失败且本地无数据 → 抛出 [AppException]。
 /// 缓存概览：行数 + 最近一次写入时间。
 typedef CacheStats = ({int quoteCount, int barCount, DateTime? updatedAt});
+
+/// 过期清理结果：本次删除的行数。
+typedef PruneResult = ({int deletedQuotes, int deletedBars});
 
 class QuoteRepository {
   QuoteRepository({
@@ -220,6 +224,28 @@ class QuoteRepository {
           ? null
           : DateTime.fromMillisecondsSinceEpoch(newest),
     );
+  }
+
+  /// 删除超过 [AppConfig.cacheRetentionDays] 的缓存（启动时调用一次）。
+  ///
+  /// 只按 `cached_at` 裁剪、不触碰 `watchlist` / `app_settings`：
+  /// 自选和设置是用户数据，缓存是可以重新拉取的派生数据。
+  Future<PruneResult> pruneExpired({DateTime? now}) async {
+    final cutoff = (now ?? DateTime.now())
+        .subtract(const Duration(days: AppConfig.cacheRetentionDays))
+        .millisecondsSinceEpoch;
+    final db = await _database.database;
+    final deletedQuotes = await db.delete(
+      DbTables.quoteSnapshots,
+      where: 'cached_at < ?',
+      whereArgs: [cutoff],
+    );
+    final deletedBars = await db.delete(
+      DbTables.klines,
+      where: 'cached_at < ?',
+      whereArgs: [cutoff],
+    );
+    return (deletedQuotes: deletedQuotes, deletedBars: deletedBars);
   }
 
   /// 仅清行情快照（保留 K 线，适合「价格不动了」的轻量重置）。
