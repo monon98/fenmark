@@ -57,7 +57,9 @@ class InstrumentRepository {
       where: 'name LIKE ? OR ticker LIKE ? OR thscode LIKE ?',
       whereArgs: [like, like, like],
       limit: limit,
-      orderBy: 'asset_type = ? DESC, ticker ASC',
+      // 常量字面量而非占位符：sqflite 会把 orderBy 里的 `?` 也计入绑定参数，
+      // 只传 where 参数会报 "Expected 4 parameters, got 3"。
+      orderBy: "CASE WHEN asset_type = 'stock' THEN 0 ELSE 1 END, ticker ASC",
     );
     return rows.map(_fromRow).toList(growable: false);
   }

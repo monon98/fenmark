@@ -278,6 +278,10 @@ class HithinkFinanceClient {
         }
         return UnknownError(message: '请求失败（HTTP $status）');
       case DioExceptionType.unknown:
+        // 响应体无法解析（非 JSON）时 Dio 抛 unknown + FormatException，归为网络错误。
+        if (e.error is FormatException) {
+          return const NetworkError();
+        }
         return const OfflineError();
       case DioExceptionType.transformTimeout:
         return const NetworkError(isTimeout: true);
