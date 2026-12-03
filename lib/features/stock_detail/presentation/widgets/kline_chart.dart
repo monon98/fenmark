@@ -122,19 +122,9 @@ class KlineChart extends StatelessWidget {
                     rightTitles: const AxisTitles(
                       sideTitles: SideTitles(showTitles: false),
                     ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 46,
-                        interval: yInterval,
-                        getTitlesWidget: (value, meta) => Text(
-                          Fmt.price(value),
-                          style: tabular(
-                            Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: palette.muted, fontSize: 10),
-                          ),
-                        ),
-                      ),
+                    // 纵轴不标价格：数值对「看形状」帮助有限，还挤占宽度。
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
                     ),
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
@@ -247,40 +237,36 @@ class _VolumeBars extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      // 左侧留出与蜡烛纵轴相同的宽度，让两图的绘图区左右对齐。
-      padding: const EdgeInsets.only(left: 46),
-      child: BarChart(
-        BarChartData(
-          minY: 0,
-          maxY: maxVolume * 1.15,
-          barTouchData: BarTouchData(enabled: false),
-          gridData: const FlGridData(show: false),
-          borderData: FlBorderData(show: false),
-          titlesData: const FlTitlesData(show: false),
-          barGroups: <BarChartGroupData>[
-            for (var i = 0; i < bars.length; i++)
-              BarChartGroupData(
-                x: i,
-                barRods: <BarChartRodData>[
-                  BarChartRodData(
-                    toY: volumes[i],
-                    width: bodyWidth,
-                    color: bars[i].isUp == true ? palette.up : palette.down,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(1),
-                    ),
+    return BarChart(
+      BarChartData(
+        minY: 0,
+        maxY: maxVolume * 1.15,
+        barTouchData: BarTouchData(enabled: false),
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        titlesData: const FlTitlesData(show: false),
+        barGroups: <BarChartGroupData>[
+          for (var i = 0; i < bars.length; i++)
+            BarChartGroupData(
+              x: i,
+              barRods: <BarChartRodData>[
+                BarChartRodData(
+                  toY: volumes[i],
+                  width: bodyWidth,
+                  color: bars[i].isUp == true ? palette.up : palette.down,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(1),
                   ),
-                ],
-              ),
-          ],
-        ),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }
 }
 
-/// 可横向拖动的 K 线：在已加载区间内「向右滑看更早、向左滑回现在」。
+/// 可横向拖动的 K 线：在已加载区间内平移视窗（每次显示 [window] 根），不重新请求网络。
 ///
 /// 只做视窗平移（每次显示 [window] 根），不重新请求网络——
 /// 这解决的是「240 根挤在一屏看不清」。跨区间分页（滑到边缘再拉一年）
@@ -342,9 +328,6 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     final end = (_end ?? total - 1).clamp(window - 1, total - 1);
     final start = end - window + 1;
     final visible = widget.bars.sublist(start, end + 1);
-    final canScrollOlder = start > 0;
-    final palette = AppPalette.of(context);
-
     void pan(double dx) {
       // 约 6px 移动一根 K 线；右拖（dx>0）看更早。
       final next = (end - dx / 6).round().clamp(window - 1, total - 1);
@@ -353,30 +336,10 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
       }
     }
 
-    return SizedBox(
-      height: widget.height,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragUpdate: (details) => pan(details.delta.dx),
-              child: KlineChart(bars: visible, height: widget.height),
-            ),
-          ),
-          // 位置提示：左右可滑时告诉用户，不挡长按十字线。
-          Positioned(
-            left: AppSpacing.xs,
-            bottom: 0,
-            child: IgnorePointer(
-              child: Text(
-                canScrollOlder ? '← 右滑看更早' : '已到最早',
-                style: TextStyle(color: palette.muted, fontSize: 10),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragUpdate: (details) => pan(details.delta.dx),
+      child: KlineChart(bars: visible, height: widget.height),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/market_indices.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
@@ -98,8 +99,10 @@ class StockDetailPage extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 _KlineChartSection(
                   thscode: thscode,
-                  showAdjust:
-                      detail.instrument?.assetType != AssetType.marketIndex,
+                  // 指数不展示周期/复权选择器；代码本身也要能兜底判断。
+                  isIndex:
+                      detail.instrument?.assetType == AssetType.marketIndex ||
+                      isMarketIndexCode(thscode),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _RecentKlineSection(thscode: thscode),
@@ -233,10 +236,10 @@ class _ValuationCard extends StatelessWidget {
 /// 单标的接口只有日 K，周/月由仓库层改走批量接口兜底（`docs/api-contract.md` §3.3），
 /// 因此这里只需改查询参数，UI 不感知接口差异。
 class _KlineChartSection extends ConsumerStatefulWidget {
-  const _KlineChartSection({required this.thscode, required this.showAdjust});
+  const _KlineChartSection({required this.thscode, required this.isIndex});
 
-  /// 指数没有复权概念，隐藏复权选择器（避免出现无效选项）。
-  final bool showAdjust;
+  /// 指数只有日 K、没有复权概念：整个筛选栏都不展示。
+  final bool isIndex;
 
   final String thscode;
 
@@ -255,11 +258,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final query = (
-      thscode: widget.thscode,
-      interval: _interval,
-      adjust: _adjust,
-    );
+    // 指数强制日 K · 不复权：provider 会兜底，这里保证 key 与请求一致。
+    final interval = widget.isIndex ? KlineInterval.day : _interval;
+    final adjust = widget.isIndex ? AdjustType.none : _adjust;
+    final query = (thscode: widget.thscode, interval: interval, adjust: adjust);
     final async = ref.watch(stockKlineBarsProvider(query));
     final bars = async.valueOrNull;
     if (bars != null) {
@@ -274,47 +276,40 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         _lastBars!.length >= 2 &&
         _lastQuery == query;
     return SectionCard(
-      title: widget.showAdjust
-          ? '${_interval.label} · ${_adjust.label}'
-          : '${_interval.label}K',
+      title: widget.isIndex ? '日K' : '${_interval.label} · ${_adjust.label}',
       trailing: Text(
-        '共 ${bars?.length ?? 0} 根 · 可左右滑动',
+        '共 ${bars?.length ?? 0} 根',
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: palette.muted),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (final value in KlineInterval.values)
-                      _FilterChip(
-                        label: value.label,
-                        selected: value == _interval,
-                        onTap: () => setState(() => _interval = value),
-                      ),
-                  ],
+          if (!widget.isIndex) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      for (final value in KlineInterval.values)
+                        _FilterChip(
+                          label: value.label,
+                          selected: value == _interval,
+                          onTap: () => setState(() => _interval = value),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (widget.showAdjust)
                 _AdjustDropdown(
                   value: _adjust,
                   onChanged: (value) => setState(() => _adjust = value),
-                )
-              else
-                Text(
-                  '指数无复权',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.muted),
                 ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           AnimatedSwitcher(
             duration: AppMotion.standard,
             child: KeyedSubtree(

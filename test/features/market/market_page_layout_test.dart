@@ -1,4 +1,5 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
+import 'package:fin_pulse/core/config/market_indices.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/market/application/market_controller.dart';
 import 'package:fin_pulse/features/market/presentation/market_page.dart';

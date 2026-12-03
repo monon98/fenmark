@@ -34,18 +34,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(CandlestickChart), findsOneWidget);
-    expect(find.text('← 右滑看更早'), findsOneWidget);
+    // 拖动提示已按用户反馈移除，只保留纯手势。
+    expect(find.text('← 右滑看更早'), findsNothing);
 
     await tester.drag(find.byType(CandlestickChart), const Offset(180, 0));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('← 右滑看更早'), findsOneWidget);
+    expect(find.text('← 右滑看更早'), findsNothing);
   });
 
-  testWidgets('数据不足一屏时显示已到最早且拖动无副作用', (tester) async {
+  testWidgets('数据不足一屏时拖动无副作用', (tester) async {
     await tester.pumpWidget(wrap(PannableKlineChart(bars: bars(20))));
     await tester.pumpAndSettle();
-    expect(find.text('已到最早'), findsOneWidget);
+    expect(find.text('已到最早'), findsNothing);
     await tester.drag(find.byType(CandlestickChart), const Offset(200, 0));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

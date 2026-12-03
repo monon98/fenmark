@@ -1,0 +1,25 @@
+/// 首页固定展示的指数（`docs/product-architecture-spec.md` MVP 范围）。
+///
+/// 放在 core 而非 market feature：详情页也要据此判断「是不是指数」，
+/// 决定走哪个行情端点（`/api/a-share-index/*` 还是 `/api/a-share/*`）。
+typedef MarketIndexDef = ({String code, String name});
+
+const List<MarketIndexDef> kMarketIndices = [
+  (code: '000001.SH', name: '上证指数'),
+  (code: '399001.SZ', name: '深证成指'),
+  (code: '399006.SZ', name: '创业板指'),
+  (code: '000300.SH', name: '沪深300'),
+  (code: '000688.SH', name: '科创50'),
+];
+
+final Set<String> _indexCodes = <String>{
+  for (final index in kMarketIndices) index.code,
+};
+
+/// 是否是首页展示的指数代码。
+///
+/// 不能只靠 `assetType == marketIndex` 判断：搜索接口不保证返回指数标的，
+/// 解析不到名称时会退回 A 股端点，服务端以 `Target not found` 拒绝——
+/// 详情页顶部就会一直挂着一条错误提示。
+bool isMarketIndexCode(String thscode) =>
+    _indexCodes.contains(thscode.toUpperCase());

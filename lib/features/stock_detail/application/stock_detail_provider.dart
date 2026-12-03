@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/config/market_clock.dart';
+import '../../../core/config/market_indices.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
@@ -31,6 +32,15 @@ class StockDetail {
   String get displayName => instrument?.name ?? thscode;
 }
 
+/// 指数只有日 K、没有复权；UI 上的周期/复权选择对指数不生效。
+({KlineInterval interval, AdjustType adjust}) effectiveKlineParams({
+  required bool isIndex,
+  required KlineInterval interval,
+  required AdjustType adjust,
+}) => isIndex
+    ? (interval: KlineInterval.day, adjust: AdjustType.none)
+    : (interval: interval, adjust: adjust);
+
 /// 个股详情：一次拉取「名称 + 快照」，缓存优先（`docs/api-contract.md` §3.1）。
 final stockDetailProvider = FutureProvider.autoDispose
     .family<StockDetail, String>((ref, thscode) async {
@@ -44,7 +54,11 @@ final stockDetailProvider = FutureProvider.autoDispose
       // 先解析标的类型：指数走 `/api/a-share-index/*`，用 A 股端点会报参数错误。
       final names = await instruments.resolve([thscode]);
       final instrument = names[thscode];
-      final isIndex = instrument?.assetType == AssetType.marketIndex;
+      // 搜索接口不一定返回指数标的，解析不到名称时要靠代码本身兜底判断，
+      // 否则会拿指数代码去查 A 股端点，服务端返回 `Target not found`。
+      final isIndex =
+          instrument?.assetType == AssetType.marketIndex ||
+          isMarketIndexCode(thscode);
       final result = await quotes.loadQuotes(
         [thscode],
         ttl: ttl,
@@ -80,7 +94,8 @@ final stockValuationProvider = FutureProvider.autoDispose
       final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
         [thscode],
       );
-      if (instruments[thscode]?.assetType == AssetType.marketIndex) {
+      if (instruments[thscode]?.assetType == AssetType.marketIndex ||
+          isMarketIndexCode(thscode)) {
         return null;
       }
       final valuations = await ref
@@ -120,7 +135,14 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
         [query.thscode],
       );
       final isIndex =
-          instruments[query.thscode]?.assetType == AssetType.marketIndex;
+          instruments[query.thscode]?.assetType == AssetType.marketIndex ||
+          isMarketIndexCode(query.thscode);
+      // 指数只有日 K，且没有复权概念：即使 UI 传了周/月，也强制回落。
+      final params = effectiveKlineParams(
+        isIndex: isIndex,
+        interval: query.interval,
+        adjust: query.adjust,
+      );
       final result = await ref
           .watch(quoteRepositoryProvider)
           .loadHistory(
@@ -128,8 +150,8 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
             start: now.subtract(const Duration(days: _klineWindowDays)),
             end: now,
             ttl: AppConfig.klineTtl,
-            interval: query.interval,
-            adjust: query.adjust,
+            interval: params.interval,
+            adjust: params.adjust,
             isIndex: isIndex,
           );
       return [...result.quotes]
