@@ -102,7 +102,7 @@ final watchlistContainsProvider = FutureProvider.autoDispose
       // 同时 watch AsyncValue：AsyncNotifier 的 `future` 只在首次 resolve 时通知，
       // 落库后的 data → data 变更需要靠 AsyncValue 本身驱动重建，否则星标会停在旧状态。
       final asyncList = ref.watch(watchlistControllerProvider);
-      final list =
+      final List<WatchlistEntry> list =
           asyncList.valueOrNull ??
           await ref.watch(watchlistControllerProvider.future);
       return list.any((entry) => entry.thscode == thscode);

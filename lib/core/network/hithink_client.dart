@@ -226,8 +226,8 @@ class HithinkFinanceClient {
       return envelope.data ?? <String, dynamic>{};
     } on DioException catch (e) {
       throw AppException(_mapDioException(e), e.stackTrace);
-    } on TimeoutException catch (e) {
-      throw AppException(const NetworkError(isTimeout: true), e.stackTrace);
+    } on TimeoutException {
+      throw AppException(const NetworkError(isTimeout: true));
     }
   }
 

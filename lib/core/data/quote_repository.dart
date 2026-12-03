@@ -134,7 +134,8 @@ class QuoteRepository {
         adjust: adjust,
       );
       await _writeBars(bars);
-      return QuoteResult(quotes: bars, asOf: _asOf(bars));
+      final quotes = bars.map(_klineToQuote).toList(growable: false);
+      return QuoteResult(quotes: quotes, asOf: _asOf(quotes));
     } on AppException catch (e) {
       if (cached.isNotEmpty) {
         return QuoteResult(
@@ -298,6 +299,19 @@ class QuoteRepository {
     volume: (row['volume'] as num?)?.toDouble(),
     turnover: (row['turnover'] as num?)?.toDouble(),
     cachedAt: row['cached_at'] as int?,
+  );
+
+  /// 接口返回的 [Kline] → 轻量 [Quote]（与 [_barToQuote] 相同的字段映射口径）。
+  Quote _klineToQuote(Kline bar) => Quote(
+    thscode: bar.thscode,
+    timestamp: bar.dateMs,
+    lastPrice: bar.closePrice,
+    prevPrice: bar.openPrice,
+    highPrice: bar.highPrice,
+    lowPrice: bar.lowPrice,
+    volume: bar.volume,
+    turnover: bar.turnover,
+    cachedAt: bar.cachedAt,
   );
 
   // ---------------------------------------------------------------------------

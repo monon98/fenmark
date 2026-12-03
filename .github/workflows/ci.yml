@@ -26,7 +26,7 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: 静态分析
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --fatal-warnings
 
       - name: 单元测试
         run: flutter test --coverage

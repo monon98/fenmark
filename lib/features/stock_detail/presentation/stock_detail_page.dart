@@ -25,8 +25,9 @@ class StockDetailPage extends ConsumerWidget {
     ref.invalidate(stockValuationProvider(thscode));
     ref.invalidate(stockRecentKlinesProvider(thscode));
     try {
-      await ref.refresh(stockDetailProvider(thscode).future);
-    } catch (_) {
+      ref.invalidate(stockDetailProvider(thscode));
+      await ref.read(stockDetailProvider(thscode).future);
+    } on Object catch (_) {
       // 错误已被 StockDetail.error 折叠展示，这里只负责不让 Future 抛到点击回调里。
     }
   }
@@ -226,7 +227,7 @@ class _RecentKlineSection extends ConsumerWidget {
         // 日K是辅助信息，失败只在区块内提示，不升级为整页错误。
         error: (error, _) => EmptyView(
           title: '日K加载失败',
-          message: error is AppException ? error.userMessage : '请稍后重试',
+          message: error is AppException ? error.error.userMessage : '请稍后重试',
         ),
         data: (bars) => bars.isEmpty
             ? const EmptyView(title: '暂无日K数据', message: '该区间没有可用的历史行情')

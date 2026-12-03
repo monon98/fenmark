@@ -30,9 +30,10 @@
 export FLUTTER_ROOT='D:\Software\flutter' PUB_CACHE='D:\Code\Financial-APP\.pub-cache'
 /d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe pub get
 
-# 分析/测试：必须在普通终端或 IDE 执行（沙箱禁止派生 analysis_server / test 子进程）
-flutter analyze
+# 分析 / 测试 / 编译校验（需要允许派生编译与测试子进程；本机已验证通过）
+flutter analyze --fatal-warnings
 flutter test
+flutter build bundle --debug      # 全量编译 Dart，无需 Android SDK / 真机
 flutter run -d windows
 ```
 
@@ -171,10 +172,15 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ## 7. 环境与已知遗留
 
-**工具链坑（重要）**：本机沙箱里 `flutter.bat` 会因写 SDK `bin/cache/lockfile` 被拒而挂死（> 45s 超时）。可用做法：
+**工具链实测（重要）**：
 
-- 沙箱内只跑 **`dart.exe`**（`pub get`、`analyze`、`test`、`run build_runner`）——已在本仓库验证通过；
-- `flutter run/build` 在**沙箱外的普通终端或 IDE** 执行；
+- **严格受限沙箱**（默认 workspace-write）里 `flutter.bat` 会因写 SDK `bin/cache` 被拒而挂死（> 45s 无输出）；
+  `dart analyze` / `dart test` 也会因无法派生 `analysis_server`、`test` 子进程失败
+  （`CreateFile failed 5 (拒绝访问)`）。此时只能跑不派生进程的 `dart.exe pub get` / `dart.exe <script>.dart`。
+- **放宽子进程权限后全部跑通**（本仓库 2026-12-03 验证）：`flutter analyze --fatal-warnings` → **No issues found!**；
+  `flutter test` → **26 个用例全绿**；`flutter build bundle --debug` → 产物正常生成。CI 按这条路径配置。
+- 结论：在 CI 或普通终端里使用 `flutter analyze / test / build`；在受限会话里先用 `dart tool/smoke.dart`
+  和 `tool/check_imports.sh` 兜底。
 - `curl` 因 schannel 证书问题不可用，抓接口数据请用 **Dart HttpClient 脚本**（`tmp/net_probe.dart` 有样板）；
 - `build_runner` 首次运行会编译 `frontend_server`，需对 SDK cache 有写权限，否则报
   `CreateFile failed 5 (拒绝访问)` / `ProcessException: 拒绝访问 ... frontend_server_aot.dart.snapshot`。
@@ -184,19 +190,13 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 - [ ] `docs/ui-design-spec.md` 写「green 涨 red 跌」，代码按 A 股「红涨绿跌」实现——**需产品确认后统一文档**。
 - [ ] 指数代码（`000001.SH` 等）需用真实 Key 跑一次 `prices/snapshot` 校验；若接口对指数用绝对代码，改 `kMarketIndices` 即可（单点）。
-- [ ] `dart analyze` / `dart test` 在本沙箱会因「无法派生 analysis_server / test 子进程」失败（`CreateFile failed 5`）。请在**普通终端或 IDE**里跑：
-
-  ```bash
-  flutter analyze && flutter test
-  ```
-
-  首次在本机跑通后，再确认 §0 的自检命令。
+- [x] 静态分析与单测已在放宽权限后跑通（0 issue、26 tests passed）；后续 CI 以 `--fatal-warnings` 为门槛。
 
 **已解决**：相对导入深度错误（已全量校验可解析）、`market_page`/`search_page` 缺 `app_error` 导入、
 `DioExceptionType.transformTimeout` 未覆盖导致 switch 非穷尽。
 **决策**：**放弃 freezed / json_serializable / riverpod_generator**，模型与 provider 全部手写
-（`lib/core/models/json_utils.dart` 提供容错解析）。理由：codegen 需要写 Flutter SDK cache，
-在受限环境无法稳定运行；手写模型换来「零生成物、克隆即编译」。
+（`lib/core/models/json_utils.dart` 提供容错解析）。理由：手写模型换来「零生成物、克隆即
+`pub get` 即编译」，也免去生成物随 SDK/插件版本漂移的维护成本。
 
 ---
 
