@@ -61,39 +61,47 @@ class StockDetailPage extends ConsumerWidget {
           const SizedBox(width: AppSpacing.sm),
         ],
       ),
-      body: state.when(
-        loading: () => const SkeletonDetail(),
-        error: (error, _) => ErrorView(
-          error: error is AppException ? error.error : const UnknownError(),
-          onRetry: () => _reload(ref),
-        ),
-        data: (detail) => ListView(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          children: [
-            if (detail.error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: StaleNotice(
-                  error: detail.error!,
-                  onRetry: () => _reload(ref),
-                ),
-              ),
-            _HeaderCard(detail: detail),
-            const SizedBox(height: AppSpacing.md),
-            _AreaCard(quote: detail.quote),
-            if (valuation != null && valuation.hasAnyMetric) ...[
-              const SizedBox(height: AppSpacing.md),
-              _ValuationCard(valuation: valuation),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            _KlineChartSection(thscode: thscode),
-            const SizedBox(height: AppSpacing.md),
-            _RecentKlineSection(thscode: thscode),
-            if (detail.instrument == null) ...[
-              const SizedBox(height: AppSpacing.md),
-              _HintCard(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
-            ],
-          ],
+      body: AnimatedSwitcher(
+        duration: AppMotion.standard,
+        child: KeyedSubtree(
+          key: ValueKey<String>(
+            'detail-${state.isLoading ? 'loading' : (state.hasError ? 'error' : 'data')}',
+          ),
+          child: state.when(
+            loading: () => const SkeletonDetail(),
+            error: (error, _) => ErrorView(
+              error: error is AppException ? error.error : const UnknownError(),
+              onRetry: () => _reload(ref),
+            ),
+            data: (detail) => ListView(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              children: [
+                if (detail.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: StaleNotice(
+                      error: detail.error!,
+                      onRetry: () => _reload(ref),
+                    ),
+                  ),
+                _HeaderCard(detail: detail),
+                const SizedBox(height: AppSpacing.md),
+                _AreaCard(quote: detail.quote),
+                if (valuation != null && valuation.hasAnyMetric) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _ValuationCard(valuation: valuation),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                _KlineChartSection(thscode: thscode),
+                const SizedBox(height: AppSpacing.md),
+                _RecentKlineSection(thscode: thscode),
+                if (detail.instrument == null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _HintCard(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -227,6 +235,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
   AdjustType _adjust = AdjustType.forward;
 
+  /// 上一次成功渲染的 K 线，用于刷新/切换时「保旧图」而不是闪一下骨架。
+  List<Quote>? _lastBars;
+  KlineQuery? _lastQuery;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -236,6 +248,18 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       adjust: _adjust,
     );
     final async = ref.watch(stockKlineBarsProvider(query));
+    final bars = async.valueOrNull;
+    if (bars != null) {
+      _lastBars = bars;
+      _lastQuery = query;
+    }
+    // 只有同一组筛选条件重新加载时才保留旧图（下拉/自动刷新）；
+    // 切周期/复权展示旧周期数据会误导，交给 AnimatedSwitcher 淡入新结果。
+    final holdingOldChart =
+        async.isLoading &&
+        _lastBars != null &&
+        _lastBars!.length >= 2 &&
+        _lastQuery == query;
     return SectionCard(
       title: '${_interval.label} · ${_adjust.label}',
       trailing: Text(
@@ -266,23 +290,50 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          async.when(
-            loading: () => const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator()),
+          AnimatedSwitcher(
+            duration: AppMotion.standard,
+            child: KeyedSubtree(
+              // 加载态与带数据的图共用 key 会跳过一次过渡，这里分开。
+              key: ValueKey<String>(
+                '${query.interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
+              ),
+              child: holdingOldChart
+                  ? SizedBox(
+                      height: 260,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Opacity(
+                            opacity: 0.45,
+                            child: KlineChart(bars: _lastBars!),
+                          ),
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ],
+                      ),
+                    )
+                  : async.when(
+                      loading: () => const SizedBox(
+                        height: 260,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                      error: (error, _) => EmptyView(
+                        title: 'K 线加载失败',
+                        message: error is AppException
+                            ? error.error.userMessage
+                            : '请稍后重试',
+                      ),
+                      data: (bars) => bars.length < 2
+                          ? EmptyView(
+                              title: '暂无 K 线数据',
+                              message: '${_interval.label}在近 240 天内没有可用行情',
+                            )
+                          : KlineChart(bars: bars),
+                    ),
             ),
-            error: (error, _) => EmptyView(
-              title: 'K 线加载失败',
-              message: error is AppException
-                  ? error.error.userMessage
-                  : '请稍后重试',
-            ),
-            data: (bars) => bars.length < 2
-                ? EmptyView(
-                    title: '暂无 K 线数据',
-                    message: '${_interval.label}在近 240 天内没有可用行情',
-                  )
-                : KlineChart(bars: bars),
           ),
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/token_edit_page.dart';
 import '../features/stock_detail/presentation/stock_detail_page.dart';
 import '../features/watchlist/presentation/watchlist_page.dart';
+import '../shared/tokens/tokens.dart';
 import 'app_shell.dart';
 
 /// 路由表（`docs/routing-and-state-management.md` §2）：
@@ -20,6 +22,37 @@ import 'app_shell.dart';
 /// /settings/token                  更换 API Key
 /// /stock/:thscode                  个股详情
 /// ```
+/// 详情类页面的统一转场：轻微右滑 + 淡入。
+///
+/// 默认的 Material 转场是「整屏缩放」，在行情列表连点几行时观感很重；
+/// 这里只挪 6% 宽度并配合 `AppMotion.standard`，回退用 `AppMotion.short`，
+/// 让「返回」比「进入」略快，符合层级感（`ui-design-spec` §2.4）。
+CustomTransitionPage<void> _detailPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: AppMotion.standard,
+    reverseTransitionDuration: AppMotion.short,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.curveEnter,
+        reverseCurve: AppMotion.curveExit,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0.06, 0),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final tokenState = ref.watch(apiTokenControllerProvider);
   final loading = tokenState.isLoading;
@@ -80,12 +113,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/search', builder: (context, state) => const SearchPage()),
       GoRoute(
         path: '/settings/token',
-        builder: (context, state) => const TokenEditPage(),
+        pageBuilder: (context, state) =>
+            _detailPage(state, const TokenEditPage()),
       ),
       GoRoute(
         path: '/stock/:thscode',
-        builder: (context, state) =>
-            StockDetailPage(thscode: state.pathParameters['thscode']!),
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          StockDetailPage(thscode: state.pathParameters['thscode']!),
+        ),
       ),
     ],
   );
