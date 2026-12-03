@@ -187,24 +187,52 @@ class _WatchlistEntryTile extends ConsumerWidget {
           code: entry.thscode,
           quote: entry.quote,
           onTap: () => context.push('/stock/${entry.thscode}'),
-          trailing: ReorderableDragStartListener(
-            index: index,
-            child: GestureDetector(
-              // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
-              onTap: () {},
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xs),
-                child: Icon(
-                  Icons.drag_handle_rounded,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                onPressed: () => _togglePinned(context, ref),
+                icon: Icon(
+                  entry.pinned ? Icons.push_pin : Icons.push_pin_outlined,
                   size: 20,
-                  color: palette.muted,
+                  color: entry.pinned ? palette.brand : palette.muted,
+                ),
+                tooltip: entry.pinned ? '取消置顶' : '置顶',
+                visualDensity: VisualDensity.compact,
+              ),
+              ReorderableDragStartListener(
+                index: index,
+                child: GestureDetector(
+                  // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
+                  onTap: () {},
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xs),
+                    child: Icon(
+                      Icons.drag_handle_rounded,
+                      size: 20,
+                      color: palette.muted,
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  /// 置顶按钮：乐观更新，失败由 SnackBar 提示（列表会自动回滚）。
+  void _togglePinned(BuildContext context, WidgetRef ref) {
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(
+      ref
+          .read(watchlistControllerProvider.notifier)
+          .togglePinned(entry.thscode)
+          .catchError((Object _) {
+            messenger.showSnackBar(const SnackBar(content: Text('置顶保存失败，请重试')));
+          }),
     );
   }
 

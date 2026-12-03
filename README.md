@@ -20,11 +20,11 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | Riverpod 依赖注入、go_router 路由、底部三 Tab | ✅ |
 | 页面：市场 / 搜索 / 详情 / 自选 / 设置 / 引导 | ✅ 全链路可用（行情→详情→加自选→刷新） |
 | K 线图（日/周/月，前/无/后复权，红涨绿跌、长按提示） | ✅；成交量副图待做（周/月走批量接口兜底） |
-| 自选排序（拖拽手柄 + 乐观更新）、清空自选、导出自选 CSV | ✅ |
+| 自选排序（拖拽手柄 + 乐观更新）、置顶（schema v2 迁移）、清空自选、导出自选 CSV | ✅ |
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计） | ✅ 42 例全绿；`flutter analyze` 0 issue；`dart tool/smoke.dart` 26 项通过 |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计） | ✅ 44 例全绿；`flutter analyze` 0 issue；`dart tool/smoke.dart` 26 项通过 |
 
 **下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
 

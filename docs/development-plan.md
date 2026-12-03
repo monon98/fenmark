@@ -143,7 +143,9 @@ Wave 3  串行收口（1 人主导，其余 review）
 ### B-2 · 自选增强（约 2 天）
 - [x] 排序：`ReorderableListView` + 右侧拖拽手柄（`onReorderItem` 新语义），乐观更新失败回滚；
   `WatchlistController.reorder` 补齐兜底（并发新增的条目追加到末尾）。设置页「清空自选」已接线。
-- [ ] 分组（多 watchlist）、置顶、拖拽排序的 widget 测试。
+- [x] 置顶：`watchlist_items.pinned`（schema v2 迁移，`ALTER TABLE` 补列），行内图钉按钮，
+  乐观更新失败回滚；置顶项恒在未置顶项之前，拖拽不改变置顶状态。
+- [ ] 分组（多 watchlist）；拖拽排序的 widget 测试。
 - 自选列表批量行情：一次 `fetchQuotes`（≤10 分批并发）。
 
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）

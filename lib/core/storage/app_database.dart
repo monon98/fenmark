@@ -61,8 +61,14 @@ class AppDatabase {
   }
 
   Future<void> _onUpgrade(Database db, int from, int to) async {
-    // v1 为初始版本，暂无可迁移路径；后续版本在此按 from→to 顺序执行迁移脚本，
-    // 脚本集中在 `lib/core/storage/migrations/`。
+    // 迁移脚本按 from→to 顺序执行，禁止跳版本。
+    // v1 → v2：自选条目增加置顶标记（默认不置顶，老数据无需回填）。
+    if (from < 2) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.watchlistItems} '
+        'ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   /// v1 Schema。字段与 `docs/data-model-and-storage.md` §2 一一对应。
@@ -98,6 +104,7 @@ class AppDatabase {
       watchlist_id INTEGER NOT NULL REFERENCES ${DbTables.watchlist}(id) ON DELETE CASCADE,
       thscode TEXT NOT NULL,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      pinned INTEGER NOT NULL DEFAULT 0,
       added_at INTEGER NOT NULL,
       PRIMARY KEY (watchlist_id, thscode)
     )

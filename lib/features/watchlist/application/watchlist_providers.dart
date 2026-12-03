@@ -120,6 +120,7 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
           name: ordered[i].name,
           quote: ordered[i].quote,
           sortOrder: i,
+          pinned: ordered[i].pinned,
         ),
     ];
     state = AsyncValue<List<WatchlistEntry>>.data(reordered);
@@ -129,6 +130,40 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
       await ref.read(watchlistRepositoryProvider).reorder(<String>[
         for (final entry in reordered) entry.thscode,
       ]);
+    } catch (_) {
+      state = AsyncValue<List<WatchlistEntry>>.data(previous);
+      rethrow;
+    }
+  }
+
+  /// 置顶 / 取消置顶（乐观更新；失败回滚并 rethrow）。
+  Future<void> togglePinned(String thscode) async {
+    final previous = state.valueOrNull ?? const <WatchlistEntry>[];
+    WatchlistEntry? target;
+    for (final entry in previous) {
+      if (entry.thscode == thscode) {
+        target = entry;
+        break;
+      }
+    }
+    if (target == null) {
+      return;
+    }
+    final pinned = !target.pinned;
+    final next =
+        <WatchlistEntry>[
+          for (final entry in previous)
+            entry.thscode == thscode ? entry.copyWith(pinned: pinned) : entry,
+        ]..sort((a, b) {
+          if (a.pinned != b.pinned) {
+            return a.pinned ? -1 : 1;
+          }
+          return a.sortOrder.compareTo(b.sortOrder);
+        });
+    state = AsyncValue<List<WatchlistEntry>>.data(next);
+
+    try {
+      await ref.read(watchlistRepositoryProvider).setPinned(thscode, pinned);
     } catch (_) {
       state = AsyncValue<List<WatchlistEntry>>.data(previous);
       rethrow;

@@ -20,12 +20,24 @@ class WatchlistEntry {
     required this.name,
     this.quote,
     this.sortOrder = 0,
+    this.pinned = false,
   });
 
   final String thscode;
   final String name;
   final Quote? quote;
   final int sortOrder;
+
+  /// 是否置顶（置顶项排在列表最前；拖拽只改相对顺序，不改置顶状态）。
+  final bool pinned;
+
+  WatchlistEntry copyWith({bool? pinned}) => WatchlistEntry(
+    thscode: thscode,
+    name: name,
+    quote: quote,
+    sortOrder: sortOrder,
+    pinned: pinned ?? this.pinned,
+  );
 
   /// 展示名（缺名称时回退为代码）。
   String get label => name.trim().isEmpty ? thscode : name;
@@ -69,7 +81,7 @@ class WatchlistRepository {
       columns: <String>['thscode'],
       where: 'watchlist_id = ?',
       whereArgs: <Object?>[listId],
-      orderBy: 'sort_order ASC, added_at ASC',
+      orderBy: 'pinned DESC, sort_order ASC, added_at ASC',
     );
     return rows.map((row) => row['thscode']! as String).toList(growable: false);
   }
@@ -108,10 +120,28 @@ class WatchlistRepository {
 
   /// 读取完整自选列表：代码 → 行情（失败降级为 `null`）→ 名称。
   Future<List<WatchlistEntry>> loadEntries() async {
-    final codes = await listCodes();
-    if (codes.isEmpty) {
+    final db = await _database.database;
+    final listId = await _defaultListId(db);
+    if (listId == null) {
       return const <WatchlistEntry>[];
     }
+    final rows = await db.query(
+      DbTables.watchlistItems,
+      columns: <String>['thscode', 'pinned'],
+      where: 'watchlist_id = ?',
+      whereArgs: <Object?>[listId],
+      orderBy: 'pinned DESC, sort_order ASC, added_at ASC',
+    );
+    if (rows.isEmpty) {
+      return const <WatchlistEntry>[];
+    }
+    final codes = rows
+        .map((row) => row['thscode']! as String)
+        .toList(growable: false);
+    final pinnedByCode = <String, bool>{
+      for (final row in rows)
+        row['thscode']! as String: ((row['pinned'] as int?) ?? 0) == 1,
+    };
 
     final quotes = <String, Quote>{};
     try {
@@ -137,6 +167,7 @@ class WatchlistRepository {
           name: instruments[codes[i]]?.name ?? '',
           quote: quotes[codes[i]],
           sortOrder: i,
+          pinned: pinnedByCode[codes[i]] ?? false,
         ),
     ];
   }
@@ -168,6 +199,7 @@ class WatchlistRepository {
         'watchlist_id': listId,
         'thscode': code,
         'sort_order': maxOrder + 1,
+        'pinned': 0,
         'added_at': now,
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
       final displayName = name?.trim() ?? '';
@@ -203,6 +235,30 @@ class WatchlistRepository {
       where: 'watchlist_id = ? AND thscode = ?',
       whereArgs: <Object?>[listId, thscode],
     );
+  }
+
+  /// 置顶 / 取消置顶。置顶项永远排在未置顶项之前，拖拽不会改变置顶状态。
+  Future<void> setPinned(String thscode, bool pinned) async {
+    final db = await _database.database;
+    final listId = await _defaultListId(db);
+    if (listId == null) {
+      return;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.update(
+        DbTables.watchlistItems,
+        <String, Object?>{'pinned': pinned ? 1 : 0},
+        where: 'watchlist_id = ? AND thscode = ?',
+        whereArgs: <Object?>[listId, thscode],
+      );
+      await txn.update(
+        DbTables.watchlist,
+        <String, Object?>{'updated_at': now},
+        where: 'id = ?',
+        whereArgs: <Object?>[listId],
+      );
+    });
   }
 
   /// 按给定顺序重排（供 Wave 2 拖拽排序使用）。
