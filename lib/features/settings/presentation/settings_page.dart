@@ -13,6 +13,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/cache_stats_provider.dart';
+import '../application/refresh_prefs.dart';
 import '../data/settings_store.dart';
 import '../data/watchlist_csv.dart';
 
@@ -124,6 +125,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             child: _buildCacheBody(context, ref, palette),
           ),
           const SizedBox(height: AppSpacing.md),
+          _buildRefreshPolicyCard(palette),
+          const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: '关于',
             child: Column(
@@ -205,6 +208,48 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
     );
+  }
+
+  /// 刷新策略：仅 Wi-Fi 刷新开关（持久化在 `app_settings.wifi_only_refresh`）。
+  Widget _buildRefreshPolicyCard(AppPalette palette) {
+    final wifiOnly = ref.watch(wifiOnlyRefreshProvider).valueOrNull ?? false;
+    return SectionCard(
+      title: '刷新策略',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: wifiOnly,
+            onChanged: _toggleWifiOnly,
+            title: Text(
+              '仅 Wi-Fi 刷新',
+              style: TextStyle(color: palette.text, fontSize: 14),
+            ),
+            subtitle: Text(
+              '打开后，自动刷新与下拉刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）。',
+              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
+            ),
+          ),
+          Text(
+            '自动刷新：交易时段每 30 秒一次；盘后不发请求，避免无意义的流量与额度消耗。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggleWifiOnly(bool value) async {
+    try {
+      await ref.read(wifiOnlyRefreshProvider.notifier).setEnabled(value);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('保存失败，请稍后重试')));
+    }
   }
 
   /// 数据管理：清空自选（二次确认）、导出自选 CSV 到应用文档目录。

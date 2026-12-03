@@ -152,7 +152,10 @@ Wave 3  串行收口（1 人主导，其余 review）
 - [x] 缓存概览（行情快照条数、K 线根数、最近写入时间）+ 分表清理（仅清行情 / 仅清 K 线 / 全部）。
 - [x] 到期缓存自动清理：`QuoteRepository.pruneExpired()` 按 `cached_at` 裁剪超过 30 天的行情快照与 K 线，
   启动时在 `main()` 里异步执行一次（失败只记日志，不阻塞首帧）。
-- [ ] 「仅 Wi-Fi 刷新」开关；脱敏日志开关（`Redact` 已就绪）。
+- [x] 「仅 Wi-Fi 刷新」开关：`app_settings.wifi_only_refresh`，市场页自动刷新与下拉刷新在
+  `NetworkProbe.isMetered()` 为真时跳过（下拉给 SnackBar，自动刷新静默）。
+- [x] 市场页盘中自动刷新：交易时段每 30 秒一次（与盘中 TTL 对齐），盘后不发请求。
+- [ ] 脱敏日志开关（`Redact` 已就绪）。
 
 ### D-1 · 视觉与动效（约 2 天）
 - [x] 骨架屏首版（`shared/widgets/skeleton.dart`）：市场指数网格、详情头部/盘口/图表位，

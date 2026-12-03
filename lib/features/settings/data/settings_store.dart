@@ -14,6 +14,9 @@ class SettingsStore {
   /// 最后成功校验 API Key 的时间（毫秒时间戳字符串，避免时区歧义）。
   static const String lastTokenCheckAtKey = 'last_token_check_at';
 
+  /// 「仅 Wi-Fi 刷新」开关（存 `'true'` / `'false'`）。
+  static const String wifiOnlyRefreshKey = 'wifi_only_refresh';
+
   final AppDatabase _database;
 
   /// 读取最后校验时间；无记录或数据损坏时返回 `null`（页面展示「暂无记录」）。
@@ -35,6 +38,33 @@ class SettingsStore {
     }
     final ms = int.tryParse(raw);
     return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  /// 读取布尔开关；无记录或数据损坏时返回 `defaultValue`。
+  Future<bool> readBool(String key, {bool defaultValue = false}) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.appSettings,
+      columns: const <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[key],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return defaultValue;
+    }
+    final raw = rows.first['value'];
+    return raw is String ? bool.tryParse(raw) ?? defaultValue : defaultValue;
+  }
+
+  /// 写入布尔开关（同键覆盖）。
+  Future<void> writeBool(String key, bool value) async {
+    final db = await _database.database;
+    await db.insert(DbTables.appSettings, <String, Object?>{
+      'key': key,
+      'value': '$value',
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// 写入最后校验时间（同键覆盖）。仅记录校验成功的时刻。

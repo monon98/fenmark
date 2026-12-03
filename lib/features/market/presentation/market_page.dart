@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,32 +7,97 @@ import 'package:go_router/go_router.dart';
 import '../../../app/app_shell.dart';
 import '../../../core/config/market_clock.dart';
 import '../../../core/error/app_error.dart';
+import '../../../core/network/network_probe.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../settings/application/refresh_prefs.dart';
 import '../application/market_controller.dart';
 
 /// 市场页：大盘指数概览（MVP 首屏）。
-class MarketPage extends ConsumerWidget {
+class MarketPage extends ConsumerStatefulWidget {
   const MarketPage({super.key});
 
-  /// 下拉刷新：失败时保留旧数据，只用 SnackBar 提示，避免整页变成错误页。
-  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
-    final error = await ref
-        .read(marketViewControllerProvider.notifier)
-        .refresh();
-    if (error == null || !context.mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(error.userMessage)));
+  @override
+  ConsumerState<MarketPage> createState() => _MarketPageState();
+}
+
+class _MarketPageState extends ConsumerState<MarketPage> {
+  /// 盘中自动刷新间隔。开盘时段 30s 与行情缓存 TTL（盘中 30s）对齐，
+  /// 一次自动刷新最多产生一次真实请求。
+  static const Duration _autoRefreshInterval = Duration(seconds: 30);
+
+  Timer? _autoTimer;
+  bool _refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoTimer = Timer.periodic(_autoRefreshInterval, (_) => _autoRefresh());
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _autoTimer?.cancel();
+    super.dispose();
+  }
+
+  /// 计时器到点：只在交易时段、且没有刷新在途时触发，盘后空转一次请求都不发。
+  Future<void> _autoRefresh() async {
+    if (!mounted || !MarketClock.isTrading() || _refreshing) {
+      return;
+    }
+    await _refresh(showMeteredHint: false);
+  }
+
+  /// 「仅 Wi-Fi 刷新」闸门：返回 `false` 表示本次刷新应被跳过。
+  Future<bool> _allowedToRefresh() async {
+    final wifiOnly = ref.read(wifiOnlyRefreshProvider).valueOrNull ?? false;
+    if (!wifiOnly) {
+      return true;
+    }
+    final metered = await ref.read(networkProbeProvider).isMetered();
+    return !metered;
+  }
+
+  /// 下拉/自动刷新：失败时保留旧数据，只用 SnackBar 提示，避免整页变成错误页。
+  ///
+  /// 自动刷新被 Wi-Fi 开关拦下时不提示（用户没在等这次刷新），
+  /// 下拉刷新被拦下时必须提示，否则用户会以为「拉了没反应」。
+  Future<void> _refresh({bool showMeteredHint = true}) async {
+    if (_refreshing) {
+      return;
+    }
+    if (!await _allowedToRefresh()) {
+      if (showMeteredHint && mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('已开启「仅 Wi-Fi 刷新」，当前为移动网络，已跳过本次刷新')),
+          );
+      }
+      return;
+    }
+    _refreshing = true;
+    try {
+      final error = await ref
+          .read(marketViewControllerProvider.notifier)
+          .refresh();
+      if (error == null || !mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.userMessage)));
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final state = ref.watch(marketViewControllerProvider);
@@ -39,7 +106,7 @@ class MarketPage extends ConsumerWidget {
       appBar: const TabAppBar(title: '市场'),
       body: RefreshIndicator(
         color: palette.brand,
-        onRefresh: () => _refresh(context, ref),
+        onRefresh: _refresh,
         child: state.when(
           loading: () => ListView(
             // 骨架也要可下拉：首屏加载时用户照样能触发刷新。
@@ -58,7 +125,7 @@ class MarketPage extends ConsumerWidget {
           ),
           error: (error, _) => ErrorView(
             error: error is AppException ? error.error : const UnknownError(),
-            onRetry: () => _refresh(context, ref),
+            onRetry: _refresh,
           ),
           data: (view) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -72,10 +139,7 @@ class MarketPage extends ConsumerWidget {
               _SectionHeader(title: '大盘指数', subtitle: _statusLine(view.asOf)),
               const SizedBox(height: AppSpacing.md),
               if (view.stale && view.error != null)
-                StaleNotice(
-                  error: view.error!,
-                  onRetry: () => _refresh(context, ref),
-                ),
+                StaleNotice(error: view.error!, onRetry: _refresh),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
