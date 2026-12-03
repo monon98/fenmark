@@ -108,6 +108,12 @@ void main() {
       ttl: const Duration(hours: 1),
     );
 
+    // K 线转 Quote 时必须保留开盘价：此前它被误写进 prevPrice，
+    // 导致蜡烛实体恒为「一字线」。
+    expect(result.quotes, isNotEmpty);
+    expect(result.quotes.first.openPrice, isNotNull);
+    expect(result.quotes.first.openPrice, 10.0);
+
     expect(client.singleCalls, 1);
     expect(client.batchCalls, 0);
     expect(result.quotes, hasLength(10));

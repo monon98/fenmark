@@ -136,7 +136,8 @@ Wave 3  串行收口（1 人主导，其余 review）
   ⚠️ 原先计划的 `shared/widgets/charts/` 位置改为特性内，等周/月切换接入后再决定是否上移。
 - [x] 日/周/月切换：仓库层在 `interval != 1d` 时自动改走批量接口（§3.3），UI 不感知差异；
   缓存按 `(thscode, interval, adjust)` 隔离，`stockKlineBarsProvider` 以 record 作 family key。
-- [x] 复权切换（前/无/后）；长按提示已实现；成交量副图仍待做。
+- [x] 复权切换（前/无/后）；长按提示含开盘/最高/最低/收盘/成交量。
+- [x] 成交量副图：与蜡烛共享横轴下标、同宽柱体、红涨绿跌、不画坐标（无量时自动隐藏）。
 - 缓存策略：日 K TTL 1 天（`AppConfig.klineTtl`），已实现覆盖判断。
 - **验收**：切换周期/复权不闪烁（`AsyncNotifier` 保旧值 + `AnimatedSwitcher`）；500 根 K 线首帧 < 300ms。
 

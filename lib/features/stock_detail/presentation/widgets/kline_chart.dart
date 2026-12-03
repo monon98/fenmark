@@ -75,7 +75,7 @@ class KlineChart extends StatelessWidget {
             2.0,
             9.0,
           );
-          return CandlestickChart(
+          final chart = CandlestickChart(
             CandlestickChartData(
               candlestickSpots: spots,
               minX: -0.5,
@@ -177,7 +177,8 @@ class KlineChart extends StatelessWidget {
                         : '${date.month}/${date.day}  ';
                     return CandlestickTooltipItem(
                       '$label开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
-                      '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}',
+                      '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}'
+                      '${bar.volume == null ? '' : '\n量 ${Fmt.compact(bar.volume!)}'}',
                       textStyle: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: palette.text, fontSize: 11),
                     );
@@ -186,7 +187,76 @@ class KlineChart extends StatelessWidget {
               ),
             ),
           );
+          return Column(
+            children: [
+              Expanded(flex: 3, child: chart),
+              const SizedBox(height: 2),
+              Expanded(
+                flex: 1,
+                child: _VolumeBars(
+                  bars: bars,
+                  bodyWidth: bodyWidth,
+                  palette: palette,
+                ),
+              ),
+            ],
+          );
         },
+      ),
+    );
+  }
+}
+
+/// 成交量副图：与蜡烛共享横轴下标、同宽柱体，红涨绿跌。
+///
+/// 不做独立纵轴标签（数值参考意义弱于形状），只有长按提示里给出成交量。
+class _VolumeBars extends StatelessWidget {
+  const _VolumeBars({
+    required this.bars,
+    required this.bodyWidth,
+    required this.palette,
+  });
+
+  final List<Quote> bars;
+  final double bodyWidth;
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final volumes = <double>[for (final bar in bars) bar.volume ?? 0];
+    final maxVolume = volumes.fold<double>(0, math.max);
+    if (maxVolume <= 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      // 左侧留出与蜡烛纵轴相同的宽度，让两图的绘图区左右对齐。
+      padding: const EdgeInsets.only(left: 46),
+      child: BarChart(
+        BarChartData(
+          minY: 0,
+          maxY: maxVolume * 1.15,
+          barTouchData: BarTouchData(enabled: false),
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: const FlTitlesData(show: false),
+          barGroups: <BarChartGroupData>[
+            for (var i = 0; i < bars.length; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: <BarChartRodData>[
+                  BarChartRodData(
+                    toY: volumes[i],
+                    width: bodyWidth,
+                    color: bars[i].isUp == true ? palette.up : palette.down,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(1),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

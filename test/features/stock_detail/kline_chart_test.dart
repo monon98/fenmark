@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// 图表库的坐标轴/区间计算对极值很敏感（一字板、只有一根、缺字段），
 /// 这些边界在真机上往往表现为空白或异常，用 widget test 拦住回归成本最低。
 void main() {
-  List<Quote> bars(int count) => [
+  List<Quote> bars(int count, {double? volume}) => [
     for (var i = 0; i < count; i++)
       Quote(
         thscode: '600519.SH',
@@ -20,6 +20,7 @@ void main() {
         lowPrice: 1490 + i.toDouble(),
         lastPrice: i.isEven ? 1510 + i.toDouble() : 1495 + i.toDouble(),
         prevPrice: 1505 + i.toDouble(),
+        volume: volume,
       ),
   ];
 
@@ -31,10 +32,19 @@ void main() {
   );
 
   testWidgets('正常行情渲染蜡烛图且不抛异常', (tester) async {
+    await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CandlestickChart), findsOneWidget);
+    expect(find.byType(BarChart), findsOneWidget);
+  });
+
+  testWidgets('没有成交量数据时退化为纯蜡烛（不画副图）', (tester) async {
     await tester.pumpWidget(wrap(KlineChart(bars: bars(30))));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(CandlestickChart), findsOneWidget);
+    expect(find.byType(BarChart), findsNothing);
   });
 
   testWidgets('一字线（开高低收相同）不会除零崩溃', (tester) async {
