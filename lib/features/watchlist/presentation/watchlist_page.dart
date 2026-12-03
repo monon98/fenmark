@@ -12,7 +12,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/watchlist_providers.dart';
 
-/// 自选页：自选股列表 + 下拉刷新 + 侧滑 / 长按删除（带撤销）。
+/// 自选页：自选股列表 + 下拉刷新 + 侧滑 / 长按删除（带撤销）+ 手柄拖拽排序。
 ///
 /// 行情与名称由 [WatchlistController] 批量补齐；缺失行情时回退展示「--」，
 /// 并在顶部提示「数据可能不是最新」。
@@ -69,70 +69,114 @@ class _EmptyWatchlist extends StatelessWidget {
   }
 }
 
-/// 自选列表（顶部计数 + 可选时效提示 + 行情行）。
-class _WatchlistList extends StatelessWidget {
+/// 自选列表（顶部计数 + 可选时效提示 + 行情行，支持长按手柄拖拽排序）。
+class _WatchlistList extends ConsumerWidget {
   const _WatchlistList({required this.entries});
 
   final List<WatchlistEntry> entries;
 
+  /// `onReorderItem` 传入的 `toIndex` 已由框架处理「移除后位移」，
+  /// 这里只需按目标下标移动；本地先算出新顺序，交给 controller 做乐观更新
+  /// （失败回滚 + SnackBar 提示）。
+  void _onReorder(
+    BuildContext context,
+    WidgetRef ref,
+    int oldIndex,
+    int newIndex,
+  ) {
+    final reordered = List<WatchlistEntry>.of(entries);
+    final moved = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex, moved);
+
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(
+      ref
+          .read(watchlistControllerProvider.notifier)
+          .reorder(<String>[for (final entry in reordered) entry.thscode])
+          .catchError((Object _) {
+            messenger.showSnackBar(const SnackBar(content: Text('排序保存失败，请重试')));
+          }),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final needsFreshnessHint = entries.any(
       (entry) => entry.quote == null || entry.quote!.stale,
     );
 
-    return ListView(
+    return ReorderableListView.builder(
+      // 手柄显式指定，行内其余区域保持原有点击 / 侧滑手势。
+      buildDefaultDragHandles: false,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.md,
-            AppSpacing.page,
-            AppSpacing.sm,
-          ),
-          child: Text(
-            '共 ${entries.length} 只',
-            style: TextStyle(color: palette.textSecondary, fontSize: 13),
-          ),
-        ),
-        if (needsFreshnessHint)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              0,
+      itemCount: entries.length,
+      onReorderItem: (oldIndex, newIndex) =>
+          _onReorder(context, ref, oldIndex, newIndex),
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.sm,
             ),
-            child: _StaleHint(),
+            child: Text(
+              '共 ${entries.length} 只',
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            ),
           ),
-        for (var i = 0; i < entries.length; i++) ...[
-          if (i > 0)
-            Divider(
-              color: palette.line,
-              height: 1,
-              indent: AppSpacing.page,
-              endIndent: AppSpacing.page,
+          if (needsFreshnessHint)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.md,
+              ),
+              child: _StaleHint(),
             ),
-          _WatchlistEntryTile(entry: entries[i]),
         ],
-      ],
+      ),
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        return Column(
+          // ReorderableListView 要求每个 item 有稳定 key。
+          key: ValueKey<String>(entry.thscode),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _WatchlistEntryTile(entry: entry, index: index),
+            if (index != entries.length - 1)
+              Divider(
+                color: palette.line,
+                height: 1,
+                indent: AppSpacing.page,
+                endIndent: AppSpacing.page,
+              ),
+          ],
+        );
+      },
     );
   }
 }
 
-/// 单条自选：点击进详情、左滑 / 长按删除。
+/// 单条自选：点击进详情、左滑删除、右侧手柄拖拽排序。
 class _WatchlistEntryTile extends ConsumerWidget {
-  const _WatchlistEntryTile({required this.entry});
+  const _WatchlistEntryTile({required this.entry, required this.index});
 
   final WatchlistEntry entry;
 
+  /// 在列表中的位置，拖拽手柄需要它来定位可拖拽的 item。
+  final int index;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
     return Dismissible(
-      key: ValueKey<String>(entry.thscode),
+      key: ValueKey<String>('dismiss-${entry.thscode}'),
       direction: DismissDirection.endToStart,
       background: const _DeleteBackground(),
       onDismissed: (_) => _removeWithUndo(context, ref),
@@ -143,6 +187,22 @@ class _WatchlistEntryTile extends ConsumerWidget {
           code: entry.thscode,
           quote: entry.quote,
           onTap: () => context.push('/stock/${entry.thscode}'),
+          trailing: ReorderableDragStartListener(
+            index: index,
+            child: GestureDetector(
+              // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
+              onTap: () {},
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                child: Icon(
+                  Icons.drag_handle_rounded,
+                  size: 20,
+                  color: palette.muted,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

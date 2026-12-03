@@ -53,11 +53,11 @@ final stockDetailProvider = FutureProvider.autoDispose
       );
     });
 
-/// 详情页展示的日 K 根数（`docs/ui-design-spec.md`：只做轻量列表，不画复杂图表）。
+/// 详情页列表展示的日 K 根数（K 线图用完整窗口，列表只取最近几根）。
 const int _recentKlineCount = 5;
 
-/// 拉取窗口：180 天足以覆盖 5 个交易日，也能为窗口内第一根算出前收。
-const int _recentKlineWindowDays = 180;
+/// 拉取窗口：240 个自然日约 160 个交易日，够画一屏日 K 并覆盖 5 日列表。
+const int _klineWindowDays = 240;
 
 /// 一根「最近日 K」：行情投影 + 上一交易日收盘价（用于计算涨跌）。
 typedef RecentKline = ({Quote bar, double? prevClose});
@@ -77,20 +77,31 @@ final stockValuationProvider = FutureProvider.autoDispose
 /// 最近 5 个交易日的日 K（升序，最后一行是最近一个交易日）。
 ///
 /// 走 [QuoteRepository.loadHistory] 复用其缓存与 stale 降级策略；
-/// 按日期排序后再截取，避免服务端顺序差异导致展示错乱。
-final stockRecentKlinesProvider = FutureProvider.autoDispose
-    .family<List<RecentKline>, String>((ref, thscode) async {
+/// 完整日 K 序列（升序），K 线图与最近 5 日列表共用，避免重复请求。
+///
+/// 走 [QuoteRepository.loadHistory] 复用其缓存与 stale 降级策略；
+/// 按时间排序后再交给图表，服务端顺序差异不影响 x 轴。
+final stockKlineBarsProvider = FutureProvider.autoDispose
+    .family<List<Quote>, String>((ref, thscode) async {
       final now = DateTime.now();
       final result = await ref
           .watch(quoteRepositoryProvider)
           .loadHistory(
             thscode,
-            start: now.subtract(const Duration(days: _recentKlineWindowDays)),
+            start: now.subtract(const Duration(days: _klineWindowDays)),
             end: now,
             ttl: AppConfig.klineTtl,
           );
-      final bars = [...result.quotes]
+      return [...result.quotes]
         ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
+    });
+
+/// 最近 5 个交易日（升序，最后一行是最近一个交易日）。
+///
+/// 直接复用 [stockKlineBarsProvider] 的结果，额外算出每根的「前收」用于涨跌。
+final stockRecentKlinesProvider = FutureProvider.autoDispose
+    .family<List<RecentKline>, String>((ref, thscode) async {
+      final bars = await ref.watch(stockKlineBarsProvider(thscode).future);
       if (bars.isEmpty) {
         return const <RecentKline>[];
       }

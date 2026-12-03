@@ -33,7 +33,7 @@ dependencies:
   connectivity_plus: ^6.1.0
 
   # --- UI 与工具 ---
-  fl_chart: ^0.69.0
+  fl_chart: ^1.0.0
   intl: ^0.20.0
   logger: ^2.4.0
 

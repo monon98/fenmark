@@ -131,13 +131,18 @@ Wave 3  串行收口（1 人主导，其余 review）
 ## 4. Wave 2 任务清单
 
 ### A-2 · K 线图（约 3 天）
-- `lib/shared/widgets/charts/candle_chart.dart`：fl_chart `CandlestickChart`；日/周/月切换（批量接口支持 `1w/1mo`，单标的仅 `1d`，用 batch 兜底）。
+- [x] 首版落地在 `lib/features/stock_detail/presentation/widgets/kline_chart.dart`（fl_chart 1.3 `CandlestickChart`，
+  红涨绿跌、4% 纵轴留白、蜡烛宽度自适应、长按提示；`stockKlineBarsProvider` 与 5 日列表共用一次请求）。
+  ⚠️ 原先计划的 `shared/widgets/charts/` 位置改为特性内，等周/月切换接入后再决定是否上移。
+- [ ] 日/周/月切换（批量接口支持 `1w/1mo`，单标的仅 `1d`，用 batch 兜底）。
 - 复权切换（`none/forward/backward`）；成交量副图；长按十字光标（`LineTouchData`）。
 - 缓存策略：日 K TTL 1 天（`AppConfig.klineTtl`），已实现覆盖判断。
 - **验收**：切换周期/复权不闪烁（`AsyncNotifier` 保旧值 + `AnimatedSwitcher`）；500 根 K 线首帧 < 300ms。
 
 ### B-2 · 自选增强（约 2 天）
-- 排序（拖拽，`ReorderableListView`）、分组（多 watchlist）、置顶。
+- [x] 排序：`ReorderableListView` + 右侧拖拽手柄（`onReorderItem` 新语义），乐观更新失败回滚；
+  `WatchlistController.reorder` 补齐兜底（并发新增的条目追加到末尾）。设置页「清空自选」已接线。
+- [ ] 分组（多 watchlist）、置顶、拖拽排序的 widget 测试。
 - 自选列表批量行情：一次 `fetchQuotes`（≤10 分批并发）。
 
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）

@@ -1,0 +1,193 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../core/models/quote.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/tokens/tokens.dart';
+
+/// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
+///
+/// 设计取舍：
+/// - 只画蜡烛，不叠加均线/MACD：MVP 的目标是「看得出趋势与位置」，指标属于 Wave 3；
+/// - 纵轴范围按实际最高/最低加 4% 留白，避免最高价贴边导致蜡烛被裁；
+/// - 蜡烛宽度随可视宽度自适应（`bodyWidth`），横屏/窄屏都不至于糊成一团；
+/// - 颜色遵循 A 股「红涨绿跌」，取自 [AppPalette]，深浅色主题自动跟随。
+class KlineChart extends StatelessWidget {
+  const KlineChart({super.key, required this.bars, this.height = 260});
+
+  /// 按时间升序排列的日 K。
+  final List<Quote> bars;
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+
+    // 开盘价缺失时退回收盘价，保证蜡烛至少能画出一个「一字线」。
+    double open(Quote bar) => bar.openPrice ?? bar.lastPrice ?? 0;
+    double close(Quote bar) => bar.lastPrice ?? bar.openPrice ?? 0;
+    double high(Quote bar) => math.max(
+      bar.highPrice ?? math.max(open(bar), close(bar)),
+      math.max(open(bar), close(bar)),
+    );
+    double low(Quote bar) => math.min(
+      bar.lowPrice ?? math.min(open(bar), close(bar)),
+      math.min(open(bar), close(bar)),
+    );
+
+    final spots = <CandlestickSpot>[
+      for (var i = 0; i < bars.length; i++)
+        CandlestickSpot(
+          x: i.toDouble(),
+          open: open(bars[i]),
+          high: high(bars[i]),
+          low: low(bars[i]),
+          close: close(bars[i]),
+        ),
+    ];
+
+    var minY = spots.first.low;
+    var maxY = spots.first.high;
+    for (final spot in spots) {
+      minY = math.min(minY, spot.low);
+      maxY = math.max(maxY, spot.high);
+    }
+    if (maxY - minY < 0.01) {
+      // 一字板/停牌时区间为 0，撑开 1%，否则 fl_chart 会除以 0。
+      minY -= 0.5;
+      maxY += 0.5;
+    }
+    final padding = (maxY - minY) * 0.04;
+    minY -= padding;
+    maxY += padding;
+
+    final yInterval = (maxY - minY) / 4;
+
+    return SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 蜡烛体宽：可视宽度均分后取 55%，夹在 2–9 px，防止过密或过粗。
+          final bodyWidth = (constraints.maxWidth / spots.length * 0.55).clamp(
+            2.0,
+            9.0,
+          );
+          return CandlestickChart(
+            CandlestickChartData(
+              candlestickSpots: spots,
+              minX: -0.5,
+              maxX: spots.length - 0.5,
+              minY: minY,
+              maxY: maxY,
+              candlestickPainter: DefaultCandlestickPainter(
+                candlestickStyleProvider: (spot, _) {
+                  final color = spot.isUp ? palette.up : palette.down;
+                  return CandlestickStyle(
+                    lineColor: color,
+                    lineWidth: 1,
+                    bodyStrokeColor: color,
+                    bodyStrokeWidth: 0,
+                    bodyFillColor: color,
+                    bodyWidth: bodyWidth,
+                    bodyRadius: 1,
+                  );
+                },
+              ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: yInterval,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: palette.line.withValues(alpha: 0.55),
+                  strokeWidth: 1,
+                ),
+              ),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 46,
+                    interval: yInterval,
+                    getTitlesWidget: (value, meta) => Text(
+                      Fmt.price(value),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: palette.muted, fontSize: 10),
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    // 最多 4 个日期标签，避免拥挤。
+                    interval: math
+                        .max(1, (spots.length / 4).floor())
+                        .toDouble(),
+                    getTitlesWidget: (value, meta) {
+                      final index = value.round();
+                      if (value != index.toDouble() ||
+                          index < 0 ||
+                          index >= bars.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final at = bars[index].asOf;
+                      if (at == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${at.month}/${at.day}',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: palette.muted, fontSize: 10),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              candlestickTouchData: CandlestickTouchData(
+                touchTooltipData: CandlestickTouchTooltipData(
+                  maxContentWidth: 180,
+                  tooltipBorderRadius: AppRadius.mdAll,
+                  tooltipPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  tooltipBorder: BorderSide(color: palette.line),
+                  getTooltipColor: (_) => palette.panel2,
+                  getTooltipItems: (painter, spot, index) {
+                    if (index < 0 || index >= bars.length) {
+                      return null;
+                    }
+                    final bar = bars[index];
+                    final date = bar.asOf;
+                    final label = date == null
+                        ? ''
+                        : '${date.month}/${date.day}  ';
+                    return CandlestickTooltipItem(
+                      '$label开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
+                      '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}',
+                      textStyle: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.text, fontSize: 11),
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

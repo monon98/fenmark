@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
-import '../../../core/models/valuation.dart';
+import 'widgets/kline_chart.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -23,6 +24,7 @@ class StockDetailPage extends ConsumerWidget {
   /// 手动刷新：估值与日K各自独立失效，主行情结果直接 await，供 ErrorView 重试复用。
   Future<void> _reload(WidgetRef ref) async {
     ref.invalidate(stockValuationProvider(thscode));
+    ref.invalidate(stockKlineBarsProvider(thscode));
     ref.invalidate(stockRecentKlinesProvider(thscode));
     try {
       ref.invalidate(stockDetailProvider(thscode));
@@ -80,6 +82,8 @@ class StockDetailPage extends ConsumerWidget {
               const SizedBox(height: AppSpacing.md),
               _ValuationCard(valuation: valuation),
             ],
+            const SizedBox(height: AppSpacing.md),
+            _KlineChartSection(thscode: thscode),
             const SizedBox(height: AppSpacing.md),
             _RecentKlineSection(thscode: thscode),
             if (detail.instrument == null) ...[
@@ -198,6 +202,40 @@ class _ValuationCard extends StatelessWidget {
           InfoRow(label: '市销率(TTM)', value: _ratio(valuation.psTtm)),
           InfoRow(label: '市现率(TTM)', value: _ratio(valuation.pcfTtm)),
         ],
+      ),
+    );
+  }
+}
+
+/// 日 K 线图区块：与「最近 5 个交易日」列表共用同一份缓存数据。
+class _KlineChartSection extends ConsumerWidget {
+  const _KlineChartSection({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final async = ref.watch(stockKlineBarsProvider(thscode));
+    return SectionCard(
+      title: '日 K 线',
+      trailing: Text(
+        '近 240 天',
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: palette.muted),
+      ),
+      child: async.when(
+        loading: () => const SizedBox(
+          height: 200,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (error, _) => EmptyView(
+          title: 'K 线加载失败',
+          message: error is AppException ? error.error.userMessage : '请稍后重试',
+        ),
+        data: (bars) => bars.length < 2
+            ? const EmptyView(title: '暂无 K 线数据', message: '该区间没有可用的历史行情')
+            : KlineChart(bars: bars),
       ),
     );
   }

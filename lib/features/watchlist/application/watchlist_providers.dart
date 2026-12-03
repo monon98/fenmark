@@ -83,6 +83,58 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
     }
   }
 
+  /// 拖拽排序。
+  ///
+  /// 先按新顺序重排内存列表再落库（乐观更新），让拖拽松手即生效；
+  /// 落库失败则恢复旧列表并 rethrow，由页面统一提示。
+  Future<void> reorder(List<String> orderedCodes) async {
+    final previous = state.valueOrNull ?? const <WatchlistEntry>[];
+    if (previous.isEmpty) {
+      return;
+    }
+
+    // 以 orderedCodes 为准建立新顺序；同一代码重复出现时只保留首次。
+    final byCode = <String, WatchlistEntry>{
+      for (final entry in previous) entry.thscode: entry,
+    };
+    final ordered = <WatchlistEntry>[];
+    final seen = <String>{};
+    for (final code in orderedCodes) {
+      final entry = byCode[code];
+      if (entry != null && seen.add(code)) {
+        ordered.add(entry);
+      }
+    }
+    // 兜底：拖拽期间并发新增的条目不会出现在 orderedCodes 里，
+    // 按原有相对顺序追加到末尾，避免乐观列表把它们丢掉。
+    for (final entry in previous) {
+      if (seen.add(entry.thscode)) {
+        ordered.add(entry);
+      }
+    }
+
+    final reordered = <WatchlistEntry>[
+      for (var i = 0; i < ordered.length; i++)
+        WatchlistEntry(
+          thscode: ordered[i].thscode,
+          name: ordered[i].name,
+          quote: ordered[i].quote,
+          sortOrder: i,
+        ),
+    ];
+    state = AsyncValue<List<WatchlistEntry>>.data(reordered);
+
+    try {
+      // 传完整顺序（含兜底条目），保证 sort_order 连续、不与旧值冲突。
+      await ref.read(watchlistRepositoryProvider).reorder(<String>[
+        for (final entry in reordered) entry.thscode,
+      ]);
+    } catch (_) {
+      state = AsyncValue<List<WatchlistEntry>>.data(previous);
+      rethrow;
+    }
+  }
+
   /// 是否已在自选中（优先读内存状态，未加载完成时等首次加载）。
   Future<bool> contains(String thscode) async {
     final cached = state.valueOrNull;

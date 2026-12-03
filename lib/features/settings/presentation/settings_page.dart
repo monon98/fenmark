@@ -11,6 +11,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../watchlist/application/watchlist_providers.dart';
 import '../data/settings_store.dart';
 
 /// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
@@ -220,15 +221,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  /// 数据管理：导出 / 清空自选在 Wave 2 实现，当前仅占位（禁用 + tooltip）。
+  /// 数据管理：清空自选已接线（二次确认）；导出 CSV 仍是 Wave 2 占位。
   Widget _buildDataManagementCard(AppPalette palette) {
+    final count =
+        ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
     return SectionCard(
       title: '数据管理',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '导出 CSV 与清空自选计划在 Wave 2 提供；当前可用下方「清除缓存」释放空间。',
+            '清空自选会删除本机全部自选记录（不影响行情缓存）；'
+            '导出 CSV 计划在 Wave 2 提供。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -245,9 +249,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               ),
               Tooltip(
-                message: 'Wave 2 实现',
+                message: count == 0 ? '暂无自选股' : '删除全部自选',
                 child: OutlinedButton.icon(
-                  onPressed: null,
+                  onPressed: _clearWatchlist,
                   icon: const Icon(Icons.playlist_remove_rounded, size: 18),
                   label: const Text('清空自选'),
                 ),
@@ -341,6 +345,59 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       }
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('清除失败，请重试')));
+    }
+  }
+
+  /// 清空自选：二次确认 → 删库 → 让自选列表 provider 重新加载。
+  ///
+  /// 数量从 controller 状态里读，保证弹窗文案与用户当前看到的一致；
+  /// 删库后必须 invalidate，否则其它页面仍持有旧列表的内存缓存。
+  Future<void> _clearWatchlist() async {
+    final count =
+        ref.read(watchlistControllerProvider).valueOrNull?.length ?? 0;
+    final messenger = ScaffoldMessenger.of(context);
+    if (count == 0) {
+      messenger.showSnackBar(const SnackBar(content: Text('自选列表已为空')));
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final palette = AppPalette.of(dialogContext);
+        return AlertDialog(
+          title: const Text('清空自选'),
+          content: Text('将删除全部 $count 只自选股，不可撤销。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(foregroundColor: palette.up),
+              child: const Text('清空'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(watchlistRepositoryProvider).clearAll();
+      ref.invalidate(watchlistControllerProvider);
+      if (!mounted) {
+        return;
+      }
+      messenger.showSnackBar(const SnackBar(content: Text('已清空自选')));
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      messenger.showSnackBar(const SnackBar(content: Text('清空失败，请重试')));
     }
   }
 }
