@@ -177,6 +177,8 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ## 5. Wave 3 收口
 
+> 发布前逐项过 `docs/release-checklist.md`（签名、权限、合规、真机矩阵、回滚预案）。
+
 1. 性能：列表 `ListView.builder` + `const`；用 DevTools 抓掉 > 8ms 的 build。
 2. 无障碍：颜色对比 ≥ 4.5:1、`Semantics` 标注涨跌、最小点击 48dp。
 3. 集成测试：`integration_test/` 跑「引导 → 搜索 → 详情 → 加自选」主路径（真机/模拟器）。

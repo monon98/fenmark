@@ -64,6 +64,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('整图暴露一条可读的语义摘要（读屏可用）', (tester) async {
+    await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
+    await tester.pumpAndSettle();
+    final handle = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(RegExp('K 线图，共 30 根')),
+      findsOneWidget,
+    );
+    // 内部坐标轴刻度不应再被逐个朗读。
+    expect(find.bySemanticsLabel(RegExp(r'^\d+/\d+$')), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('字段缺失时仍能绘制', (tester) async {
     final sparse = [
       for (var i = 0; i < 3; i++)
