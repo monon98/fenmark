@@ -63,6 +63,7 @@
 
 - [x] 集成测试骨架（`integration_test/app_smoke_test.dart`，需 `flutter test integration_test -d DEVICE_ID`）
 - [ ] 在至少一台 Android 12+ 真机上跑通上面的冒烟用例
-- [ ] 暗色主题对比度走查（WCAG AA，需真机截图比对）
+- [x] 调色板对比度自动化断言（`test/shared/palette_contrast_test.dart`，正文 7:1 / 次级 4.5:1 / 强调 3:1）
+- [ ] 真机截图走查（暗色下的阴影层次、纯黑背景 OLED 观感）
 - [ ] 空态插画（当前为图标 + 文案）
 - [ ] 性能剖析（DevTools 抓 > 8ms build、列表滚动掉帧）
