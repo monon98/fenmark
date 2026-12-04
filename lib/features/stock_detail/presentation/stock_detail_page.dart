@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/config/market_indices.dart';
+import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
@@ -255,6 +257,87 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   List<Quote>? _lastBars;
   KlineQuery? _lastQuery;
 
+  /// 滑到最早一根后继续右拖时，向更早区间补的数据（升序，拼在查询结果前面）。
+  List<Quote> _olderBars = const [];
+  bool _loadingOlder = false;
+  bool _reachedFloor = false;
+
+  /// 每页回看的自然日跨度，与 provider 首屏窗口一致。
+  static const int _pagingDays = 240;
+
+  void _resetPaging() {
+    _olderBars = const [];
+    _loadingOlder = false;
+    _reachedFloor = false;
+  }
+
+  @override
+  void didUpdateWidget(covariant _KlineChartSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.thscode != widget.thscode) {
+      _resetPaging();
+    }
+  }
+
+  Future<void> _loadEarlier(
+    List<Quote> current,
+    KlineInterval interval,
+    AdjustType adjust,
+  ) async {
+    if (_loadingOlder || _reachedFloor || current.isEmpty) {
+      return;
+    }
+    final earliest = current.first.timestamp;
+    if (earliest == null) {
+      return;
+    }
+    setState(() => _loadingOlder = true);
+    try {
+      final end = DateTime.fromMillisecondsSinceEpoch(earliest)
+          .subtract(const Duration(days: 1));
+      final result = await ref
+          .read(quoteRepositoryProvider)
+          .loadHistory(
+            widget.thscode,
+            start: end.subtract(const Duration(days: _pagingDays)),
+            end: end,
+            ttl: AppConfig.klineTtl,
+            interval: interval,
+            adjust: adjust,
+            isIndex: widget.isIndex,
+          );
+      final known = current.map((bar) => bar.timestamp).toSet();
+      final fresh =
+          result.quotes
+              .where(
+                (bar) =>
+                    bar.timestamp != null && !known.contains(bar.timestamp),
+              )
+              .toList()
+            ..sort((a, b) => a.timestamp!.compareTo(b.timestamp!));
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        if (fresh.isEmpty) {
+          _reachedFloor = true;
+        } else {
+          _olderBars = [...fresh, ..._olderBars];
+          // 服务端历史一般按页返回，明显不足一页时视为已到最早。
+          if (fresh.length < 40) {
+            _reachedFloor = true;
+          }
+        }
+      });
+    } catch (_) {
+      // 静默失败：保留当前视窗，继续右拖会重试。
+    } finally {
+      if (mounted) {
+        setState(() => _loadingOlder = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -268,6 +351,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       _lastBars = bars;
       _lastQuery = query;
     }
+    final allBars = <Quote>[..._olderBars, ...?bars]
+      ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
     // 只有同一组筛选条件重新加载时才保留旧图（下拉/自动刷新）；
     // 切周期/复权展示旧周期数据会误导，交给 AnimatedSwitcher 淡入新结果。
     final holdingOldChart =
@@ -278,7 +363,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     return SectionCard(
       title: widget.isIndex ? '日K' : '${_interval.label} · ${_adjust.label}',
       trailing: Text(
-        '共 ${bars?.length ?? 0} 根',
+        '共 ${allBars.length} 根',
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: palette.muted),
       ),
@@ -297,14 +382,20 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         _FilterChip(
                           label: value.label,
                           selected: value == _interval,
-                          onTap: () => setState(() => _interval = value),
+                          onTap: () => setState(() {
+                            _interval = value;
+                            _resetPaging();
+                          }),
                         ),
                     ],
                   ),
                 ),
                 _AdjustDropdown(
                   value: _adjust,
-                  onChanged: (value) => setState(() => _adjust = value),
+                  onChanged: (value) => setState(() {
+                    _adjust = value;
+                    _resetPaging();
+                  }),
                 ),
               ],
             ),
@@ -351,7 +442,12 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               title: '暂无 K 线数据',
                               message: '${_interval.label}在近 240 天内没有可用行情',
                             )
-                          : PannableKlineChart(bars: bars),
+                          : PannableKlineChart(
+                              bars: allBars,
+                              loadingEarlier: _loadingOlder,
+                              onLoadEarlier: () =>
+                                  _loadEarlier(allBars, interval, adjust),
+                            ),
                     ),
             ),
           ),

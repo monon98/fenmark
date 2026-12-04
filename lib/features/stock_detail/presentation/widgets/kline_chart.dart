@@ -311,6 +311,8 @@ class PannableKlineChart extends StatefulWidget {
     required this.bars,
     this.height = 260,
     this.window = 60,
+    this.onLoadEarlier,
+    this.loadingEarlier = false,
   });
 
   final List<Quote> bars;
@@ -320,6 +322,12 @@ class PannableKlineChart extends StatefulWidget {
   /// 360dp 屏约 60 根、平板最多 70 根，避免蜡烛挤成一团。
   final int window;
 
+  /// 视窗滑到最早一根后继续右拖时触发；为空表示不支持续拉。
+  final VoidCallback? onLoadEarlier;
+
+  /// 续拉请求进行中：期间不再重复触发，也避免同一手势连发。
+  final bool loadingEarlier;
+
   @override
   State<PannableKlineChart> createState() => _PannableKlineChartState();
 }
@@ -328,12 +336,36 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
   /// 视窗最右端在 [widget.bars] 中的下标；null 表示跟随最新一根。
   int? _end;
 
+  /// 本次手势是否已经请求过更早数据（数据增长或请求结束后复位）。
+  bool _askedEarlier = false;
+
   @override
   void didUpdateWidget(covariant PannableKlineChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 新数据（换周期/复权/刷新）后回到最新，避免停在旧位置。
-    if (!identical(oldWidget.bars, widget.bars)) {
+    if (widget.bars.length < oldWidget.bars.length ||
+        (widget.bars.length == oldWidget.bars.length &&
+            !identical(oldWidget.bars, widget.bars))) {
+      // 换周期/复权/刷新：回到最新。
       _end = null;
+      return;
+    }
+    if (widget.bars.length > oldWidget.bars.length) {
+      // 向头部补了更早的数据：按右端那根的 timestamp 重新定位，视窗不跳。
+      final oldEnd = _end ?? oldWidget.bars.length - 1;
+      if (oldEnd >= 0 && oldEnd < oldWidget.bars.length) {
+        final anchor = oldWidget.bars[oldEnd].timestamp;
+        final index = anchor == null
+            ? -1
+            : widget.bars.indexWhere((bar) => bar.timestamp == anchor);
+        if (index >= 0) {
+          _end = index;
+        }
+      }
+      _askedEarlier = false;
+    }
+    if (oldWidget.loadingEarlier && !widget.loadingEarlier) {
+      // 上次请求失败也允许再试。
+      _askedEarlier = false;
     }
   }
 
@@ -367,6 +399,11 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
       final next = (end - dx / 6).round().clamp(window - 1, total - 1);
       if (next != end) {
         setState(() => _end = next);
+      }
+      final atEarliest = next == window - 1;
+      if (atEarliest && dx > 0 && !widget.loadingEarlier && !_askedEarlier) {
+        _askedEarlier = true;
+        widget.onLoadEarlier?.call();
       }
     }
 

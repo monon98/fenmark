@@ -19,14 +19,14 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 缓存优先 Repository（行情 / 日 K / 标的检索） | ✅ |
 | Riverpod 依赖注入、go_router 路由、底部三 Tab | ✅ |
 | 页面：市场 / 搜索 / 详情 / 自选 / 设置 / 引导 | ✅ 全链路可用（行情→详情→加自选→刷新） |
-| K 线图（日/周/月，复权下拉（指数自动隐藏），红涨绿跌、长按提示、成交量副图、切换淡入不闪烁、横向拖动看更早；视窗按屏宽 40–70 根自适应，查询仍取 240 天；周/月走批量接口兜底） | ✅ |
+| K 线图（日/周/月，复权下拉（指数自动隐藏），红涨绿跌、长按提示、成交量副图、切换淡入不闪烁、横向拖动看更早、滑到最早自动续拉更早 240 天；纵轴只标内部刻度（最大/最小贴边不显示）；视窗按屏宽 40–70 根自适应，查询仍取 240 天；周/月走批量接口兜底） | ✅ |
 | 自选分组（多列表切换/新建/重命名/删除）、排序（拖拽 + 乐观更新）、置顶（schema v2）、清空自选、CSV | ✅ |
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
 | 外观（设置 → 外观：主题 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态） | ✅ 107 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态） | ✅ 115 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
 
 **下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
 
@@ -110,6 +110,16 @@ lib/
 | [`docs/observability.md`](docs/observability.md) · [`docs/performance-monitoring.md`](docs/performance-monitoring.md) | 观测与性能 |
 | [`docs/development-plan.md`](docs/development-plan.md) | **开发步骤、并行工作流、验收标准** |
 | [`docs/project-init-run-build.md`](docs/project-init-run-build.md) | 初始化、运行、构建、发布 |
+| [`docs/unsupported-features.md`](docs/unsupported-features.md) | **不支持功能与能力缺口登记**（先排查 API 再登记） |
+
+---
+
+## 已知限制与能力缺口
+
+「不支持 / 做不了」的结论不散落在代码注释里，统一登记在
+[`docs/unsupported-features.md`](docs/unsupported-features.md)：先查接口契约与实测，明确不支持的标注证据；
+没确认的标「未验证」，并写清绕过方案与后续优化。当前主要项：指数仅日 K（周/月未验证）、分时图契约未细化、
+K 线跨区间分页待实现、估值无总市值/流通市值。
 
 ---
 

@@ -51,4 +51,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('滑到最早后右拖触发续拉，同一次加载只触发一次', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      wrap(PannableKlineChart(bars: bars(120), onLoadEarlier: () => calls++)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(CandlestickChart), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+
+    // 起点已在最早，再拖也不重复请求。
+    await tester.drag(find.byType(CandlestickChart), const Offset(120, 0));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+  });
+
+  testWidgets('头部补入更早数据后视窗不跳、可继续右拖', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      wrap(PannableKlineChart(bars: bars(120), onLoadEarlier: () => calls++)),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CandlestickChart), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+
+    // 模拟父级把更早的 60 根拼到头部（长度 120 → 180）。
+    final older = bars(60);
+    final shifted = [
+      for (final bar in older)
+        Quote(
+          thscode: bar.thscode,
+          timestamp: bar.timestamp! - 60 * 86400000,
+          openPrice: bar.openPrice,
+          highPrice: bar.highPrice,
+          lowPrice: bar.lowPrice,
+          lastPrice: bar.lastPrice,
+          volume: bar.volume,
+        ),
+      ...bars(120),
+    ];
+    await tester.pumpWidget(
+      wrap(PannableKlineChart(bars: shifted, onLoadEarlier: () => calls++)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(CandlestickChart), findsOneWidget);
+    // 数据增长后允许再次续拉。
+    await tester.drag(find.byType(CandlestickChart), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+  });
 }
