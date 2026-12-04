@@ -68,6 +68,34 @@ class WatchlistSwitcher extends ConsumerWidget {
     );
   }
 
+  /// 打开分组排序弹窗：拖动行、确定后按新顺序落库。
+  Future<void> _reorder(BuildContext context, WidgetRef ref) async {
+    final lists = <WatchlistSummary>[
+      ...?ref.read(watchlistListsProvider).valueOrNull?.lists,
+    ];
+    if (lists.length < 2) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('至少两个分组才能排序')));
+      return;
+    }
+    final ordered = await showDialog<List<int>>(
+      context: context,
+      builder: (dialogContext) => _ReorderListsDialog(lists: lists),
+    );
+    if (ordered == null || !context.mounted) {
+      return;
+    }
+    try {
+      await ref.read(watchlistListsProvider.notifier).reorderLists(ordered);
+    } on Object {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('排序保存失败，请重试')));
+    }
+  }
+
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final category = await _pickCategory(context);
     if (category == null || !context.mounted) {
@@ -154,6 +182,11 @@ class WatchlistSwitcher extends ConsumerWidget {
               dense: true,
             ),
             ListTile(
+              leading: const Icon(Icons.swap_vert_rounded),
+              title: const Text('排序分组'),
+              onTap: () => Navigator.of(sheetContext).pop('reorder'),
+            ),
+            ListTile(
               leading: const Icon(Icons.edit_rounded),
               title: const Text('重命名'),
               onTap: () => Navigator.of(sheetContext).pop('rename'),
@@ -172,7 +205,9 @@ class WatchlistSwitcher extends ConsumerWidget {
     }
     final notifier = ref.read(watchlistListsProvider.notifier);
     try {
-      if (action == 'rename') {
+      if (action == 'reorder') {
+        await _reorder(context, ref);
+      } else if (action == 'rename') {
         final name = await _promptName(
           context,
           title: '重命名分组',
@@ -230,6 +265,69 @@ class WatchlistSwitcher extends ConsumerWidget {
       title: title,
       hint: hint,
       initial: initial,
+    );
+  }
+}
+
+/// 分组排序弹窗：`ReorderableListView` 拖动，确定时返回 id 新顺序。
+class _ReorderListsDialog extends StatefulWidget {
+  const _ReorderListsDialog({required this.lists});
+
+  final List<WatchlistSummary> lists;
+
+  @override
+  State<_ReorderListsDialog> createState() => _ReorderListsDialogState();
+}
+
+class _ReorderListsDialogState extends State<_ReorderListsDialog> {
+  late final List<WatchlistSummary> _lists = List<WatchlistSummary>.of(
+    widget.lists,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return AlertDialog(
+      title: const Text('排序分组'),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 320,
+        child: ReorderableListView.builder(
+          buildDefaultDragHandles: false,
+          itemCount: _lists.length,
+          onReorderItem: (oldIndex, newIndex) {
+            setState(() {
+              final item = _lists.removeAt(oldIndex);
+              _lists.insert(newIndex, item);
+            });
+          },
+          itemBuilder: (context, index) {
+            final list = _lists[index];
+            return ListTile(
+              key: ValueKey<int>(list.id),
+              dense: true,
+              title: Text(list.name),
+              subtitle: Text('${list.count} 只自选'),
+              trailing: ReorderableDragStartListener(
+                index: index,
+                child: Icon(Icons.drag_handle_rounded, color: palette.muted),
+              ),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop(<int>[for (final list in _lists) list.id]),
+          child: const Text('确定'),
+        ),
+      ],
     );
   }
 }

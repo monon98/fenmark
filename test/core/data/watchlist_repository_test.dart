@@ -101,4 +101,25 @@ void main() {
     );
     expect(rows.single['pinned'], 1);
   });
+
+  test('分组排序：按给定顺序重写 sort_order 并持久化', () async {
+    final first = await repository.createList('第一');
+    final second = await repository.createList('第二');
+    final third = await repository.createList('第三');
+
+    await repository.reorderLists(<int>[third, first, second]);
+
+    final snapshot = await repository.listWatchlists();
+    expect(snapshot.lists.map((list) => list.name), <String>['第三', '第一', '第二']);
+    expect(snapshot.lists.map((list) => list.id), <int>[third, first, second]);
+
+    // 再排一次，确保 sort_order 被完整重写而不是叠加。
+    await repository.reorderLists(<int>[second, third, first]);
+    final reordered = await repository.listWatchlists();
+    expect(reordered.lists.map((list) => list.name), <String>[
+      '第二',
+      '第三',
+      '第一',
+    ]);
+  });
 }

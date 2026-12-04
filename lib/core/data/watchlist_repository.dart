@@ -397,6 +397,25 @@ class WatchlistRepository {
     });
   }
 
+  /// 按给定顺序重写分组 `sort_order`（只影响展示顺序，不动条目）。
+  Future<void> reorderLists(List<int> orderedIds) async {
+    if (orderedIds.isEmpty) {
+      return;
+    }
+    final db = await _database.database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      for (var index = 0; index < orderedIds.length; index++) {
+        await txn.update(
+          DbTables.watchlist,
+          <String, Object?>{'sort_order': index, 'updated_at': now},
+          where: 'id = ?',
+          whereArgs: <Object?>[orderedIds[index]],
+        );
+      }
+    });
+  }
+
   /// 重命名列表。
   Future<void> renameList(int id, String name) async {
     final trimmed = name.trim();

@@ -13,10 +13,11 @@ void main() {
       expect(NewsTabPrefs.parse('flash'), 0);
     });
 
-    test('1–9 原样保留', () {
+    test('旧版单栏目值升级为热门话题', () {
       for (var i = 1; i <= 9; i++) {
-        expect(NewsTabPrefs.parse('$i'), i);
+        expect(NewsTabPrefs.parse('$i'), 1);
       }
+      expect(NewsTabPrefs.parse('hot'), 1);
     });
 
     test('越界/非法值回到默认栏目', () {

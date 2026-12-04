@@ -41,6 +41,12 @@ class WatchlistListsController extends AsyncNotifier<WatchlistListsState> {
     return id;
   }
 
+  /// 拖动排序：按新顺序落库后刷新列表。
+  Future<void> reorderLists(List<int> orderedIds) async {
+    await ref.read(watchlistRepositoryProvider).reorderLists(orderedIds);
+    ref.invalidateSelf();
+  }
+
   Future<void> rename(int id, String name) async {
     await ref.read(watchlistRepositoryProvider).renameList(id, name);
     ref.invalidateSelf();
