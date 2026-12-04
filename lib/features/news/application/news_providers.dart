@@ -2,106 +2,96 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/news_article.dart';
+import '../data/news_tab_prefs.dart';
 
-/// 合并的多标签资讯流：一次拉 tab 1–5 首屏，本地按 `tabId` 过滤。
+/// 热门资讯栏目：`tab_id` 语义未公开，标签按实测内容近似命名。
+const List<(int, String)> newsTabs = <(int, String)>[
+  (1, '要闻'),
+  (2, '政策'),
+  (3, '市场'),
+  (4, '科技'),
+  (5, '专题'),
+  (6, '个股'),
+  (7, '海外'),
+  (8, '财报'),
+  (9, 'IPO'),
+];
+
+/// 资讯页当前频道：0 = 快讯，1–9 = 热门栏目 id。
 ///
-/// 实测 `hot-list` 的 `tab_id` 必须显式传（不传 `1001`），且 1–9 都可用；
-/// 标签语义未公开，这里只取 1–5 并以「要闻/公司/市场/科技/专题」近似展示。
+/// 选择结果写入 [NewsTabPrefs]，下次启动按上次选择初始化。
+class NewsChannelController extends AsyncNotifier<int> {
+  @override
+  Future<int> build() {
+    return NewsTabPrefs(database: ref.watch(appDatabaseProvider)).read();
+  }
+
+  Future<void> select(int channel) async {
+    state = AsyncData(channel);
+    await NewsTabPrefs(database: ref.read(appDatabaseProvider)).write(channel);
+  }
+}
+
+final newsChannelProvider = AsyncNotifierProvider<NewsChannelController, int>(
+  NewsChannelController.new,
+);
+
+/// 单个热门栏目的资讯流（切换频道时重新调用接口，不做跨栏目合并）。
 class NewsFeedState {
   const NewsFeedState({
     required this.articles,
-    required this.cursors,
+    required this.nextCursor,
     required this.hasMore,
   });
 
   final List<NewsArticle> articles;
-
-  /// 每个标签的下一页游标。
-  final Map<int, String?> cursors;
-  final Map<int, bool> hasMore;
-
-  bool get canLoadMore => hasMore.values.any((value) => value);
+  final String? nextCursor;
+  final bool hasMore;
 }
 
-class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
-  static const tabs = [1, 2, 3, 4, 5];
-
+class NewsFeedController
+    extends AutoDisposeFamilyAsyncNotifier<NewsFeedState, int> {
   bool _loadingMore = false;
 
   bool get loadingMore => _loadingMore;
 
   @override
-  Future<NewsFeedState> build() => _fetchFirstPages();
-
-  Future<NewsFeedState> _fetchFirstPages() async {
-    final client = ref.read(hithinkClientProvider);
-    final pages = await Future.wait([
-      for (final tab in tabs) client.fetchHotTopics(tabId: tab),
-    ]);
-    final cursors = <int, String?>{};
-    final hasMore = <int, bool>{};
-    for (var i = 0; i < tabs.length; i++) {
-      cursors[tabs[i]] = pages[i].nextCursor;
-      hasMore[tabs[i]] = pages[i].hasMore;
-    }
+  Future<NewsFeedState> build(int tabId) async {
+    final page = await ref
+        .watch(hithinkClientProvider)
+        .fetchHotTopics(tabId: tabId);
     return NewsFeedState(
-      articles: _merge([for (final page in pages) ...page.articles]),
-      cursors: cursors,
-      hasMore: hasMore,
+      articles: page.articles,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
     );
   }
 
-  List<NewsArticle> _merge(
-    List<NewsArticle> incoming, {
-    List<NewsArticle>? base,
-  }) {
-    final merged = <NewsArticle>[...?base];
-    final seen = {for (final article in merged) _keyOf(article)};
-    for (final article in incoming) {
-      if (seen.add(_keyOf(article))) merged.add(article);
-    }
-    merged.sort((a, b) => b.sourceCreatedAt.compareTo(a.sourceCreatedAt));
-    return merged;
-  }
-
-  static String _keyOf(NewsArticle article) =>
-      article.id.isNotEmpty ? article.id : article.url;
-
-  /// 重新拉 1–5 的首屏（下拉刷新）。
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(_fetchFirstPages);
+    state = await AsyncValue.guard(() => build(arg));
   }
 
-  /// 各标签分别翻页后合并去重。
   Future<void> loadMore() async {
     final current = state.valueOrNull;
-    if (current == null || _loadingMore || !current.canLoadMore) return;
+    final cursor = current?.nextCursor;
+    if (current == null ||
+        _loadingMore ||
+        !current.hasMore ||
+        cursor == null ||
+        cursor.isEmpty) {
+      return;
+    }
     _loadingMore = true;
     try {
-      final client = ref.read(hithinkClientProvider);
-      final tabs = [
-        for (final tab in NewsFeedController.tabs)
-          if (current.hasMore[tab] == true && current.cursors[tab] != null) tab,
-      ];
-      if (tabs.isEmpty) return;
-      final pages = await Future.wait([
-        for (final tab in tabs)
-          client.fetchHotTopics(tabId: tab, cursor: current.cursors[tab]),
-      ]);
-      final cursors = Map<int, String?>.of(current.cursors);
-      final hasMore = Map<int, bool>.of(current.hasMore);
-      for (var i = 0; i < tabs.length; i++) {
-        cursors[tabs[i]] = pages[i].nextCursor;
-        hasMore[tabs[i]] = pages[i].hasMore;
-      }
+      final page = await ref
+          .read(hithinkClientProvider)
+          .fetchHotTopics(tabId: arg, cursor: cursor);
       state = AsyncData(
         NewsFeedState(
-          articles: _merge([
-            for (final page in pages) ...page.articles,
-          ], base: current.articles),
-          cursors: cursors,
-          hasMore: hasMore,
+          articles: <NewsArticle>[...current.articles, ...page.articles],
+          nextCursor: page.nextCursor,
+          hasMore: page.hasMore,
         ),
       );
     } finally {
@@ -110,10 +100,8 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
   }
 }
 
-final newsFeedProvider =
-    AsyncNotifierProvider.autoDispose<NewsFeedController, NewsFeedState>(
-      NewsFeedController.new,
-    );
+final newsFeedProvider = AsyncNotifierProvider.autoDispose
+    .family<NewsFeedController, NewsFeedState, int>(NewsFeedController.new);
 
 /// 快讯列表，seq 逐页累加。
 class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {

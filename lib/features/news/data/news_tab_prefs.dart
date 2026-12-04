@@ -1,0 +1,61 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../../core/storage/app_database.dart';
+
+/// 资讯页「当前频道」偏好（`app_settings.key='news_selected_tab'`）。
+///
+/// 取值：`'flash'` 表示快讯；`'1'..'9'` 表示热门资讯栏目 id。
+/// 读取到非法值时退回默认频道（`tab_id=1`，即「要闻」）。
+class NewsTabPrefs {
+  NewsTabPrefs({required AppDatabase database}) : _database = database;
+
+  final AppDatabase _database;
+
+  /// `app_settings.key`。
+  static const String settingsKey = 'news_selected_tab';
+
+  /// 默认频道：热门资讯 1 号栏目（实测有数据，语义近似「要闻」）。
+  static const int defaultChannel = 1;
+
+  /// 读取上次选择的频道；未选择或数据异常时返回 [defaultChannel]。
+  Future<int> read() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.appSettings,
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[settingsKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return defaultChannel;
+    }
+    return parse(rows.first['value'] as String?);
+  }
+
+  /// 写入当前频道，下次启动据此初始化。
+  Future<void> write(int channel) async {
+    final db = await _database.database;
+    await db.insert(DbTables.appSettings, <String, Object?>{
+      'key': settingsKey,
+      'value': channel.toString(),
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// 把存储值解析成频道号；`'flash'` → 0，`'1'..'9'` → 对应值。
+  static int parse(String? raw) {
+    final value = raw?.trim();
+    if (value == null || value.isEmpty) {
+      return defaultChannel;
+    }
+    if (value == 'flash') {
+      return 0;
+    }
+    final parsed = int.tryParse(value);
+    if (parsed == null || parsed < 1 || parsed > 9) {
+      return defaultChannel;
+    }
+    return parsed;
+  }
+}

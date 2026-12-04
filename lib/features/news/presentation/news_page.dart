@@ -11,47 +11,34 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
 
-/// 资讯页：一次拉 `hot-list` 的 tab 1–5 合并展示，顶部频道做本地过滤；
-/// 「快讯」走独立的 `flash/list`，支持下拉刷新与 60s 定时刷新。
-class NewsPage extends StatefulWidget {
+/// 资讯页：顶部频道条（快讯 + 热门栏目 1–9），同一时间只展示一个频道。
+///
+/// 实测 `hot-list` 的 `tab_id` 必填、1–9 都有数据；切换频道时重新调用接口，
+/// 选择结果写入 `app_settings`，下次启动沿用上次频道。快讯走 `flash/list`，
+/// 支持下拉刷新与 60s 定时刷新（缓存暂未做，见 docs/unsupported-features.md U-12）。
+class NewsPage extends ConsumerWidget {
   const NewsPage({super.key});
 
   @override
-  State<NewsPage> createState() => _NewsPageState();
-}
-
-enum _Channel {
-  all('全部', 0),
-  headline('要闻', 1),
-  policy('政策', 2),
-  market('市场', 3),
-  tech('科技', 4),
-  topic('专题', 5),
-  flash('快讯', 0);
-
-  const _Channel(this.label, this.tabId);
-
-  final String label;
-  final int tabId;
-
-  bool get isFlash => this == _Channel.flash;
-}
-
-class _NewsPageState extends State<NewsPage> {
-  _Channel _channel = _Channel.all;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
+    final channel = ref.watch(newsChannelProvider).valueOrNull ?? 1;
     return Scaffold(
-      appBar: AppBar(title: const Text('资讯'), bottom: _channelBar(palette)),
-      body: _channel.isFlash
-          ? const _FlashList()
-          : _NewsList(channel: _channel),
+      appBar: AppBar(
+        title: const Text('资讯'),
+        bottom: _channelBar(ref, palette, channel),
+      ),
+      body: channel == 0
+          ? const _FlashList(key: ValueKey<String>('flash'))
+          : _NewsList(key: ValueKey<int>(channel), tabId: channel),
     );
   }
 
-  PreferredSizeWidget _channelBar(AppPalette palette) {
+  PreferredSizeWidget _channelBar(
+    WidgetRef ref,
+    AppPalette palette,
+    int selected,
+  ) {
     return PreferredSize(
       preferredSize: const Size.fromHeight(48),
       child: SingleChildScrollView(
@@ -59,19 +46,25 @@ class _NewsPageState extends State<NewsPage> {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         child: Row(
           children: [
-            for (final channel in _Channel.values)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: _channelChip(
+                ref,
+                palette,
+                label: '快讯',
+                channel: 0,
+                selected: selected == 0,
+              ),
+            ),
+            for (final tab in newsTabs)
               Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.sm),
-                child: ChoiceChip(
-                  label: Text(channel.label),
-                  selected: _channel == channel,
-                  onSelected: (_) => setState(() => _channel = channel),
-                  labelStyle: TextStyle(
-                    color: _channel == channel ? palette.brand : palette.muted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  selectedColor: palette.brandSoft,
-                  showCheckmark: false,
+                child: _channelChip(
+                  ref,
+                  palette,
+                  label: tab.$2,
+                  channel: tab.$1,
+                  selected: selected == tab.$1,
                 ),
               ),
           ],
@@ -79,12 +72,32 @@ class _NewsPageState extends State<NewsPage> {
       ),
     );
   }
+
+  Widget _channelChip(
+    WidgetRef ref,
+    AppPalette palette, {
+    required String label,
+    required int channel,
+    required bool selected,
+  }) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => ref.read(newsChannelProvider.notifier).select(channel),
+      labelStyle: TextStyle(
+        color: selected ? palette.brand : palette.muted,
+        fontWeight: FontWeight.w600,
+      ),
+      selectedColor: palette.brandSoft,
+      showCheckmark: false,
+    );
+  }
 }
 
 class _NewsList extends ConsumerStatefulWidget {
-  const _NewsList({required this.channel});
+  const _NewsList({super.key, required this.tabId});
 
-  final _Channel channel;
+  final int tabId;
 
   @override
   ConsumerState<_NewsList> createState() => _NewsListState();
@@ -110,33 +123,28 @@ class _NewsListState extends ConsumerState<_NewsList> {
   void _onScroll() {
     if (!_controller.hasClients) return;
     if (_controller.position.extentAfter < 240) {
-      ref.read(newsFeedProvider.notifier).loadMore();
+      ref.read(newsFeedProvider(widget.tabId).notifier).loadMore();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final provider = newsFeedProvider(widget.tabId);
     return ref
-        .watch(newsFeedProvider)
+        .watch(provider)
         .when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => ErrorView(
             error: error is AppError ? error : const UnknownError(),
-            onRetry: () => ref.invalidate(newsFeedProvider),
+            onRetry: () => ref.invalidate(provider),
           ),
           data: (feed) {
-            final articles = widget.channel == _Channel.all
-                ? feed.articles
-                : [
-                    for (final article in feed.articles)
-                      if (article.tabId == widget.channel.tabId) article,
-                  ];
-            if (articles.isEmpty) {
+            if (feed.articles.isEmpty) {
               return const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看');
             }
             return RefreshIndicator(
-              onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
+              onRefresh: () => ref.read(provider.notifier).refresh(),
               child: ListView.separated(
                 controller: _controller,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -144,17 +152,17 @@ class _NewsListState extends ConsumerState<_NewsList> {
                   horizontal: AppSpacing.page,
                   vertical: AppSpacing.md,
                 ),
-                itemCount: articles.length + 1,
+                itemCount: feed.articles.length + 1,
                 separatorBuilder: (_, _) =>
                     Divider(height: 1, color: palette.line),
                 itemBuilder: (context, index) {
-                  if (index == articles.length) {
+                  if (index == feed.articles.length) {
                     return _ListFooter(
-                      loading: ref.read(newsFeedProvider.notifier).loadingMore,
-                      hasMore: feed.canLoadMore,
+                      loading: ref.read(provider.notifier).loadingMore,
+                      hasMore: feed.hasMore,
                     );
                   }
-                  return _NewsTile(article: articles[index]);
+                  return _NewsTile(article: feed.articles[index]);
                 },
               ),
             );
@@ -272,7 +280,7 @@ class _NewsTile extends StatelessWidget {
 }
 
 class _FlashList extends ConsumerStatefulWidget {
-  const _FlashList();
+  const _FlashList({super.key});
 
   @override
   ConsumerState<_FlashList> createState() => _FlashListState();
