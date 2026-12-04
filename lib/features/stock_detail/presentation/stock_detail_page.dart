@@ -98,6 +98,11 @@ class StockDetailPage extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   _ValuationCard(valuation: valuation),
                 ],
+                if (detail.instrument?.assetType != AssetType.marketIndex &&
+                    !isMarketIndexCode(thscode)) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _FinancialsSection(thscode: thscode),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 _KlineChartSection(
                   thscode: thscode,
@@ -237,6 +242,63 @@ class _ValuationCard extends StatelessWidget {
 ///
 /// 单标的接口只有日 K，周/月由仓库层改走批量接口兜底（`docs/api-contract.md` §3.3），
 /// 因此这里只需改查询参数，UI 不感知接口差异。
+class _FinancialsSection extends ConsumerWidget {
+  const _FinancialsSection({required this.thscode});
+
+  final String thscode;
+
+  /// 展示的指标：营收/净利同比、ROE、毛利率、净利率、资产负债率。
+  static const List<({String label, String indexId})> _metrics = [
+    (label: '营收同比', indexId: 'calculate_operating_income_yoy_growth_ratio'),
+    (
+      label: '净利同比',
+      indexId: 'calculate_parent_holder_net_profit_yoy_growth_ratio',
+    ),
+    (label: '加权 ROE', indexId: 'index_weighted_avg_roe'),
+    (label: '毛利率', indexId: 'sale_gross_margin'),
+    (label: '净利率', indexId: 'sale_net_interest_ratio'),
+    (label: '资产负债率', indexId: 'assets_debt_ratio'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(stockFinancialsProvider(thscode));
+    final snapshot = async.valueOrNull;
+    if (snapshot == null) {
+      return async.isLoading
+          ? const SectionCard(
+              title: '财务指标',
+              child: SizedBox(
+                height: 48,
+                child: Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ),
+            )
+          : const SizedBox.shrink();
+    }
+    return SectionCard(
+      title: '财务指标 · ${snapshot.reportLabel}',
+      child: Column(
+        children: [
+          for (final metric in _metrics)
+            InfoRow(
+              label: metric.label,
+              value: _format(snapshot.value(metric.indexId)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _format(double? value) =>
+      value == null ? '--' : '${value.toStringAsFixed(2)}%';
+}
+
 class _KlineChartSection extends ConsumerStatefulWidget {
   const _KlineChartSection({required this.thscode, required this.isIndex});
 

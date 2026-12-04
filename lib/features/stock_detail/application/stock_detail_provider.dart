@@ -5,6 +5,7 @@ import '../../../core/config/market_clock.dart';
 import '../../../core/config/market_indices.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
+import '../../../core/models/financial_snapshot.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
@@ -180,4 +181,61 @@ final stockRecentKlinesProvider = FutureProvider.autoDispose
         for (var i = start; i < bars.length; i++)
           (bar: bars[i], prevClose: i == 0 ? null : bars[i - 1].lastPrice),
       ];
+    });
+
+/// 最近 3 个「已到披露日」的报告期（倒序）：Q3 10/31、中报 8/31、Q1/年报 4/30。
+///
+/// 披露日之后接口才可能有数据；提前请求只会拿到 `code=0` 但 abilities 为空，
+/// 所以这里直接按披露日筛，正常情况第一个就能命中。
+List<String> financialReportCandidates(DateTime now) {
+  final reports = <String>[];
+  for (var year = now.year; reports.length < 3 && year >= 2000; year--) {
+    final candidates = <({String report, DateTime published})>[
+      (report: '$year-3', published: DateTime(year, 10, 31)),
+      (report: '$year-2', published: DateTime(year, 8, 31)),
+      (report: '$year-1', published: DateTime(year, 4, 30)),
+      (report: '${year - 1}-4', published: DateTime(year, 4, 30)),
+    ];
+    for (final candidate in candidates) {
+      if (reports.length >= 3) {
+        break;
+      }
+      if (candidate.published.isAfter(now) ||
+          reports.contains(candidate.report)) {
+        continue;
+      }
+      reports.add(candidate.report);
+    }
+  }
+  return reports;
+}
+
+/// 最近一期财报指标（详情页「财务指标」区块）。
+///
+/// 指数没有财报，直接返回 null；个股按候选报告期依次尝试，失败或空数据继续下一个，
+/// 全部拿不到就返回 null，由页面隐藏整块（与估值块同样的降级策略）。
+final stockFinancialsProvider = FutureProvider.autoDispose
+    .family<FinancialSnapshot?, String>((ref, thscode) async {
+      final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
+        [thscode],
+      );
+      if (instruments[thscode]?.assetType == AssetType.marketIndex ||
+          isMarketIndexCode(thscode)) {
+        return null;
+      }
+      final client = ref.watch(hithinkClientProvider);
+      for (final report in financialReportCandidates(DateTime.now())) {
+        try {
+          final snapshot = await client.fetchFinancials(
+            thscode,
+            report: report,
+          );
+          if (snapshot.hasData) {
+            return snapshot;
+          }
+        } on AppError {
+          // 该期没有数据或请求失败：换下一个报告期。
+        }
+      }
+      return null;
     });

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../models/valuation.dart';
 import '../config/app_config.dart';
 import '../error/app_error.dart';
+import '../models/financial_snapshot.dart';
 import '../models/instrument.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
@@ -17,6 +18,7 @@ abstract final class ApiEndpoints {
   static const String aShareHistoricalBatch =
       '/api/a-share/prices/historical-batch';
   static const String aShareValuations = '/api/a-share/valuations/snapshot';
+  static const String aShareFinancials = '/api/a-share/financials/indicators';
   static const String indexSnapshot = '/api/a-share-index/prices/snapshot';
   static const String indexHistorical = '/api/a-share-index/prices/historical';
   static const String tickerSearch = '/api/meta/tickers/search';
@@ -173,6 +175,22 @@ class HithinkFinanceClient {
       }
     }
     return result;
+  }
+
+  /// 财报指标（单报告期，`docs/api-contract.md` §4.9 / 计划 4.9）。
+  Future<FinancialSnapshot> fetchFinancials(
+    String thscode, {
+    required String report,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.aShareFinancials,
+      query: {'thscode': thscode, 'report': report},
+    );
+    return FinancialSnapshot.fromJson({
+      'thscode': data['thscode'] ?? thscode,
+      'report': data['report'] ?? report,
+      'abilities': data['abilities'],
+    });
   }
 
   // ---------------------------------------------------------------------------
