@@ -24,7 +24,7 @@
 | 证据 | `docs/api-contract.md` §3.2：A 股单标的 `historical` 的 `interval`「当前仅支持 `1d`」；§3.5 指数行情只说「字段结构与 A 股一致」，**没有单独列出指数 `interval` 的支持范围**。客户端 `fetchHistory` 实际会原样透传 `interval`，此前未做实测 |
 | 影响 | 指数只能看日 K，无法看周/月 |
 | 绕过 | 用日 K 观察；周/月需求暂缺 |
-| 后续 | ① 拿真实 Key 请求 `GET /api/a-share-index/prices/historical?interval=1w` 验收结论；② 无论接口是否支持，都可用日线**本地聚合**周/月（首开、最高、最低、末收、量额求和），离线缓存可复用，推荐先做这条 |
+| 后续 | ① 拿真实 Key 请求 `GET /api/a-share-index/prices/historical?interval=1w/1mo` 验收结论：支持则打开指数周期选择，不支持则维持日 K；② **本地聚合方案已评估但暂不实施**——2026-12-04 产品决定：指数周/月只做 API 支持部分，不引入客户端聚合 |
 
 ### U-2 指数复权 —— 产品规则（非接口限制）
 
