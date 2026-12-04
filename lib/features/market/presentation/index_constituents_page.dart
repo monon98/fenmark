@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -36,9 +37,10 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
     final palette = AppPalette.of(context);
     final async = ref.watch(indexConstituentsProvider(widget.thscode));
     // 行情是增强信息：加载中/失败都只显示「--」，不影响成分股列表。
-    final quotes = ref
-        .watch(indexConstituentQuotesProvider(widget.thscode))
-        .valueOrNull;
+    final quotesAsync = ref.watch(
+      indexConstituentQuotesProvider(widget.thscode),
+    );
+    final quotes = quotesAsync.valueOrNull;
     return Scaffold(
       appBar: AppBar(title: Text('${widget.thscode} 成分股')),
       body: async.when(
@@ -69,17 +71,14 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
                   AppSpacing.page,
                   AppSpacing.sm,
                 ),
-                child: TextField(
+                child: AppSearchField(
                   controller: _controller,
+                  hintText: '搜索名称或代码（共 ${items.length} 只）',
                   onChanged: (value) => setState(() => _keyword = value),
-                  decoration: InputDecoration(
-                    hintText: '搜索名称或代码（共 ${items.length} 只）',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                    isDense: true,
-                    border: OutlineInputBorder(borderRadius: AppRadius.mdAll),
-                  ),
                 ),
               ),
+              if (quotesAsync.isLoading && !quotesAsync.hasValue)
+                const LinearProgressIndicator(minHeight: 2),
               Expanded(
                 child: filtered.isEmpty
                     ? const EmptyView(

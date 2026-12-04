@@ -203,13 +203,15 @@ class StockTimelinePage {
     this.nextOffset,
   });
 
-  factory StockTimelinePage.fromJson(Map<String, Object?> json) => StockTimelinePage(
-    items: [
-      for (final item in asMapList(json['items'])) StockNewsItem.fromJson(item),
-    ],
-    hasMore: asBool(json['has_more']),
-    nextOffset: asString(json['offset']),
-  );
+  factory StockTimelinePage.fromJson(Map<String, Object?> json) =>
+      StockTimelinePage(
+        items: [
+          for (final item in asMapList(json['items']))
+            StockNewsItem.fromJson(item),
+        ],
+        hasMore: asBool(json['has_more']),
+        nextOffset: asString(json['offset']),
+      );
 
   final List<StockNewsItem> items;
   final bool hasMore;

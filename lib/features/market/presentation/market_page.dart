@@ -105,80 +105,98 @@ class _MarketPageState extends ConsumerState<MarketPage> {
 
     return Scaffold(
       appBar: const TabAppBar(title: '市场'),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: _refresh,
-        child: state.when(
-          loading: () => ListView(
-            // 骨架也要可下拉：首屏加载时用户照样能触发刷新。
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.md,
-              AppSpacing.page,
-              AppSpacing.xxl,
-            ),
-            children: const [
-              _SkeletonHeader(),
-              SizedBox(height: AppSpacing.md),
-              SkeletonIndexGrid(),
-            ],
-          ),
-          error: (error, _) => ErrorView(
-            error: error is AppException ? error.error : const UnknownError(),
-            onRetry: _refresh,
-            onOpenSettings: () => context.push('/settings/token'),
-          ),
-          data: (view) => ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.md,
-              AppSpacing.page,
-              AppSpacing.xxl,
-            ),
-            children: [
-              _SectionHeader(title: '大盘指数', subtitle: _statusLine(view.asOf)),
-              const SizedBox(height: AppSpacing.md),
-              if (view.stale && view.error != null)
-                StaleNotice(error: view.error!, onRetry: _refresh),
-              // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
-              // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
-              // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final cardWidth = (constraints.maxWidth - AppSpacing.md) / 2;
-                  return Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.md,
-                    children: [
-                      for (final item in view.indices)
-                        SizedBox(
-                          width: cardWidth,
-                          child: _IndexCard(
-                            index: item,
-                            // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
-                            onTap: () => context.push('/stock/${item.thscode}'),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              SectionCard(
-                title: '关于数据',
-                child: Text(
-                  '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
-                  '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: palette.textSecondary,
-                  ),
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            color: palette.brand,
+            onRefresh: _refresh,
+            child: state.when(
+              loading: () => ListView(
+                // 骨架也要可下拉：首屏加载时用户照样能触发刷新。
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.md,
+                  AppSpacing.page,
+                  AppSpacing.xxl,
                 ),
+                children: const [
+                  _SkeletonHeader(),
+                  SizedBox(height: AppSpacing.md),
+                  SkeletonIndexGrid(),
+                ],
               ),
-            ],
+              error: (error, _) => ErrorView(
+                error: error is AppException
+                    ? error.error
+                    : const UnknownError(),
+                onRetry: _refresh,
+                onOpenSettings: () => context.push('/settings/token'),
+              ),
+              data: (view) => ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.md,
+                  AppSpacing.page,
+                  AppSpacing.xxl,
+                ),
+                children: [
+                  _SectionHeader(
+                    title: '大盘指数',
+                    subtitle: _statusLine(view.asOf),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  if (view.stale && view.error != null)
+                    StaleNotice(error: view.error!, onRetry: _refresh),
+                  // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
+                  // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
+                  // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cardWidth =
+                          (constraints.maxWidth - AppSpacing.md) / 2;
+                      return Wrap(
+                        spacing: AppSpacing.md,
+                        runSpacing: AppSpacing.md,
+                        children: [
+                          for (final item in view.indices)
+                            SizedBox(
+                              width: cardWidth,
+                              child: _IndexCard(
+                                index: item,
+                                // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
+                                onTap: () =>
+                                    context.push('/stock/${item.thscode}'),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SectionCard(
+                    title: '关于数据',
+                    child: Text(
+                      '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
+                      '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+          if (_refreshing)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+        ],
       ),
     );
   }

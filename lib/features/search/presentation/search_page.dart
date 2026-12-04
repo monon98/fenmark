@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/search_providers.dart';
 
@@ -45,12 +46,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     });
   }
 
-  void _clear() {
-    _timer?.cancel();
-    _controller.clear();
-    ref.read(searchQueryProvider.notifier).state = '';
-  }
-
   /// 点击「最近搜索」：立即填充并搜索（不再走 300ms 去抖）。
   void _applyKeyword(String keyword) {
     final text = keyword.trim();
@@ -83,74 +78,68 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final results = ref.watch(searchResultsProvider(query));
 
     return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          controller: _controller,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onChanged: _onChanged,
-          style: TextStyle(color: palette.text, fontSize: 15),
-          decoration: InputDecoration(
-            border: InputBorder.none,
-            hintText: '代码 / 名称，如 600519、茅台',
-            hintStyle: TextStyle(color: palette.muted, fontSize: 14),
+      appBar: AppBar(title: const Text('搜索')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.sm,
+            ),
+            child: AppSearchField(
+              controller: _controller,
+              autofocus: true,
+              hintText: '代码 / 名称，如 600519、茅台',
+              onChanged: _onChanged,
+            ),
           ),
-        ),
-        actions: [
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller,
-            builder: (context, value, _) {
-              if (value.text.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return IconButton(
-                tooltip: '清空',
-                onPressed: _clear,
-                icon: Icon(Icons.close_rounded, color: palette.muted),
-              );
-            },
+          Expanded(
+            child: query.isEmpty
+                ? _RecentSearchesView(onPick: _applyKeyword)
+                : results.when(
+                    loading: () => const LoadingView(),
+                    error: (error, _) => ErrorView(
+                      error: error is AppException
+                          ? error.error
+                          : const UnknownError(),
+                      onRetry: () =>
+                          ref.invalidate(searchResultsProvider(query)),
+                      onOpenSettings: () => context.push('/settings/token'),
+                    ),
+                    data: (items) {
+                      if (items.isEmpty) {
+                        return EmptyView(
+                          title: '没有匹配「$query」的标的',
+                          message: '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
+                          icon: Icons.search_off_rounded,
+                        );
+                      }
+                      return ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sm,
+                        ),
+                        itemCount: items.length,
+                        separatorBuilder: (_, index) => Divider(
+                          color: palette.line,
+                          height: 1,
+                          indent: AppSpacing.page,
+                          endIndent: AppSpacing.page,
+                        ),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return _ResultTile(
+                            item: item,
+                            onTap: () => _openDetail(item),
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
-          const SizedBox(width: AppSpacing.sm),
         ],
       ),
-      body: query.isEmpty
-          ? _RecentSearchesView(onPick: _applyKeyword)
-          : results.when(
-              loading: () => const LoadingView(),
-              error: (error, _) => ErrorView(
-                error: error is AppException
-                    ? error.error
-                    : const UnknownError(),
-                onRetry: () => ref.invalidate(searchResultsProvider(query)),
-                onOpenSettings: () => context.push('/settings/token'),
-              ),
-              data: (items) {
-                if (items.isEmpty) {
-                  return EmptyView(
-                    title: '没有匹配「$query」的标的',
-                    message: '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
-                    icon: Icons.search_off_rounded,
-                  );
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  itemCount: items.length,
-                  separatorBuilder: (_, index) => Divider(
-                    color: palette.line,
-                    height: 1,
-                    indent: AppSpacing.page,
-                    endIndent: AppSpacing.page,
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return _ResultTile(
-                      item: item,
-                      onTap: () => _openDetail(item),
-                    );
-                  },
-                );
-              },
-            ),
     );
   }
 }

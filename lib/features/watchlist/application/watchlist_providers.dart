@@ -30,14 +30,15 @@ class WatchlistListsController extends AsyncNotifier<WatchlistListsState> {
     ref.invalidateSelf();
   }
 
-  Future<void> create(
+  Future<int> create(
     String name, {
     AssetType category = AssetType.stock,
   }) async {
-    await ref
+    final id = await ref
         .read(watchlistRepositoryProvider)
         .createList(name, category: category);
     ref.invalidateSelf();
+    return id;
   }
 
   Future<void> rename(int id, String name) async {
@@ -81,6 +82,7 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
     String thscode, {
     String? name,
     AssetType category = AssetType.stock,
+    int? listId,
   }) async {
     final previous = state.valueOrNull ?? const <WatchlistEntry>[];
     if (previous.any((entry) => entry.thscode == thscode)) {
@@ -93,6 +95,7 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
         thscode: thscode,
         name: displayName,
         sortOrder: previous.length,
+        category: category,
       ),
     ]);
 
@@ -101,6 +104,8 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
       await repository.add(
         thscode,
         name: displayName.isEmpty ? null : displayName,
+        category: category,
+        listId: listId,
       );
     } catch (_) {
       state = AsyncValue<List<WatchlistEntry>>.data(previous);

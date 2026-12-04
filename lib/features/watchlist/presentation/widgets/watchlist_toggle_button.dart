@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
+import '../../../../shared/widgets/name_input_dialog.dart';
 import '../../application/watchlist_providers.dart';
 
 /// 当前标的的操作中标记（防止连点 / 重复请求）。
@@ -79,6 +81,95 @@ class WatchlistToggleButton extends ConsumerWidget {
     );
   }
 
+  /// 加入自选前先选分组：同类别分组列表 → 选择 / 新建；无分组时自动建默认组。
+  Future<void> _pickGroupAndAdd(BuildContext context, WidgetRef ref) async {
+    final lists =
+        ref.read(watchlistListsProvider).valueOrNull?.lists ??
+        const <WatchlistSummary>[];
+    final groups = lists
+        .where((list) => list.category == assetType)
+        .toList(growable: false);
+    int? listId;
+
+    if (groups.isEmpty) {
+      final create = await showModalBottomSheet<bool>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ListTile(
+                title: const Text('加入自选'),
+                subtitle: Text('还没有「${assetType.label}」分组，将自动创建并加入。'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.create_new_folder_rounded),
+                title: Text('创建「${assetType.label}」分组并加入'),
+                onTap: () => Navigator.of(sheetContext).pop(true),
+              ),
+              ListTile(
+                title: const Text('取消'),
+                onTap: () => Navigator.of(sheetContext).pop(false),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (create != true) {
+        return;
+      }
+    } else {
+      final choice = await showModalBottomSheet<Object>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: <Widget>[
+              ListTile(dense: true, title: Text('加入「${assetType.label}」分组')),
+              for (final group in groups)
+                ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: Text(group.name),
+                  trailing: Text('${group.count} 只'),
+                  onTap: () => Navigator.of(sheetContext).pop(group.id),
+                ),
+              ListTile(
+                leading: const Icon(Icons.create_new_folder_outlined),
+                title: const Text('新建分组…'),
+                onTap: () => Navigator.of(sheetContext).pop('new'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == null) {
+        return;
+      }
+      if (choice is int) {
+        listId = choice;
+      } else if (choice == 'new') {
+        if (!context.mounted) {
+          return;
+        }
+        final created = await showNameInputDialog(
+          context,
+          title: '新建分组',
+          hint: '分组名称',
+        );
+        if (created == null || created.isEmpty) {
+          return;
+        }
+        listId = await ref
+            .read(watchlistListsProvider.notifier)
+            .create(created, category: assetType);
+      }
+    }
+
+    await ref
+        .read(watchlistControllerProvider.notifier)
+        .add(thscode, name: name, category: assetType, listId: listId);
+  }
+
   Future<void> _toggle(
     BuildContext context,
     WidgetRef ref,
@@ -92,7 +183,7 @@ class WatchlistToggleButton extends ConsumerWidget {
       if (isAdded) {
         await controller.remove(thscode);
       } else {
-        await controller.add(thscode, name: name, category: assetType);
+        await _pickGroupAndAdd(context, ref);
       }
       messenger
         ..hideCurrentSnackBar()

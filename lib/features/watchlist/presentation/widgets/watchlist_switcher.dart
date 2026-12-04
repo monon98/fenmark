@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
+import '../../../../shared/widgets/name_input_dialog.dart';
 import '../../application/watchlist_providers.dart';
 
 /// 自选分组切换条：横向列表 + 「新建」；长按分组可重命名 / 删除。
@@ -223,33 +224,12 @@ class WatchlistSwitcher extends ConsumerWidget {
     required String title,
     String? initial,
     String? hint,
-  }) async {
-    final controller = TextEditingController(text: initial ?? '');
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 12,
-          decoration: InputDecoration(hintText: hint ?? '分组名称'),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('确定'),
-          ),
-        ],
-      ),
+  }) {
+    return showNameInputDialog(
+      context,
+      title: title,
+      hint: hint,
+      initial: initial,
     );
-    controller.dispose();
-    return result;
   }
 }

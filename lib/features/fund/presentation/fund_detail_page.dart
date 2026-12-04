@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/error/app_error.dart';
 import '../../../core/models/fund.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
@@ -47,29 +46,27 @@ class FundDetailPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: quote.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorView(
-          error: error is AppError ? error : const NetworkError(),
-          onRetry: () => ref.invalidate(fundSnapshotProvider(thscode)),
-        ),
-        data: (snapshot) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(fundSnapshotProvider(thscode));
-            ref.invalidate(fundProfileProvider(thscode));
-            ref.invalidate(fundHoldingsProvider(thscode));
-          },
-          child: ListView(
-            padding: EdgeInsets.all(AppSpacing.lg),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              _Header(name: displayName, thscode: thscode, quote: snapshot),
-              SizedBox(height: AppSpacing.md),
-              _ProfileCard(profile: profile),
-              SizedBox(height: AppSpacing.md),
-              _HoldingsCard(holdings: holdings),
-            ],
-          ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(fundSnapshotProvider(thscode));
+          ref.invalidate(fundProfileProvider(thscode));
+          ref.invalidate(fundHoldingsProvider(thscode));
+        },
+        child: ListView(
+          padding: EdgeInsets.all(AppSpacing.lg),
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            _Header(
+              name: displayName,
+              thscode: thscode,
+              quote: quote,
+              unitNav: profile.valueOrNull?.unitNav,
+            ),
+            SizedBox(height: AppSpacing.md),
+            _ProfileCard(profile: profile),
+            SizedBox(height: AppSpacing.md),
+            _HoldingsCard(holdings: holdings),
+          ],
         ),
       ),
     );
@@ -81,16 +78,33 @@ class _Header extends StatelessWidget {
     required this.name,
     required this.thscode,
     required this.quote,
+    this.unitNav,
   });
 
   final String name;
   final String thscode;
-  final Quote? quote;
+  final AsyncValue<Quote?> quote;
+
+  /// 场外基金没有行情快照时的净值兜底。
+  final double? unitNav;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final price = quote?.lastPrice;
+    final snapshot = quote.valueOrNull;
+    final price = snapshot?.lastPrice ?? unitNav;
+    final String note;
+    if (snapshot != null) {
+      note = snapshot.timestamp == null
+          ? '数据时间 --'
+          : '数据时间 ${Fmt.msDateTime(snapshot.timestamp!)}';
+    } else if (quote.hasError) {
+      note = '实时行情暂不可用，展示最新单位净值';
+    } else if (unitNav != null) {
+      note = '场外基金无实时行情，展示最新单位净值';
+    } else {
+      note = '数据时间 --';
+    }
     return Container(
       padding: EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -135,23 +149,20 @@ class _Header extends StatelessWidget {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              SizedBox(width: AppSpacing.sm),
-              Padding(
-                padding: EdgeInsets.only(bottom: 6),
-                child: ChangeBadge(
-                  change: quote?.priceChange,
-                  pct: quote?.priceChangeRatioPct,
+              if (snapshot != null) ...[
+                SizedBox(width: AppSpacing.sm),
+                Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: ChangeBadge(
+                    change: snapshot.priceChange,
+                    pct: snapshot.priceChangeRatioPct,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           SizedBox(height: AppSpacing.xs),
-          Text(
-            quote?.timestamp == null
-                ? '数据时间 --'
-                : '数据时间 ${Fmt.msDateTime(quote!.timestamp)}',
-            style: TextStyle(fontSize: 12, color: palette.muted),
-          ),
+          Text(note, style: TextStyle(fontSize: 12, color: palette.muted)),
         ],
       ),
     );

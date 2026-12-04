@@ -138,15 +138,12 @@ class WatchlistRepository {
   /// 是否已在自选中。
   Future<bool> contains(String thscode) async {
     final db = await _database.database;
-    final listId = await _activeListId(db);
-    if (listId == null) {
-      return false;
-    }
+    // 星标语义：在任意分组里都算已加，避免「加到分组 B 后星标仍显示未加」。
     final rows = await db.query(
       DbTables.watchlistItems,
       columns: <String>['thscode'],
-      where: 'watchlist_id = ? AND thscode = ?',
-      whereArgs: <Object?>[listId, thscode],
+      where: 'thscode = ?',
+      whereArgs: <Object?>[thscode],
       limit: 1,
     );
     return rows.isNotEmpty;
@@ -231,6 +228,7 @@ class WatchlistRepository {
     String thscode, {
     String? name,
     AssetType category = AssetType.stock,
+    int? listId,
   }) async {
     final code = thscode.trim();
     if (code.isEmpty) {
@@ -239,7 +237,8 @@ class WatchlistRepository {
     final db = await _database.database;
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.transaction((txn) async {
-      final listId = await _ensureListIdForCategory(txn, now, category);
+      final targetId =
+          listId ?? await _ensureListIdForCategory(txn, now, category);
       final maxRows = await txn.rawQuery(
         'SELECT MAX(sort_order) AS max_order FROM ${DbTables.watchlistItems} '
         'WHERE watchlist_id = ?',
@@ -247,7 +246,7 @@ class WatchlistRepository {
       );
       final maxOrder = (maxRows.first['max_order'] as int?) ?? -1;
       await txn.insert(DbTables.watchlistItems, <String, Object?>{
-        'watchlist_id': listId,
+        'watchlist_id': targetId,
         'thscode': code,
         'sort_order': maxOrder + 1,
         'pinned': 0,
@@ -269,22 +268,20 @@ class WatchlistRepository {
         DbTables.watchlist,
         <String, Object?>{'updated_at': now},
         where: 'id = ?',
-        whereArgs: <Object?>[listId],
+        whereArgs: <Object?>[targetId],
       );
     });
   }
 
   /// 移出自选（不存在时静默成功）。
+  ///
+  /// 星标语义是「在任意分组里都算已加」，故这里跨全部分组删除。
   Future<void> remove(String thscode) async {
     final db = await _database.database;
-    final listId = await _activeListId(db);
-    if (listId == null) {
-      return;
-    }
     await db.delete(
       DbTables.watchlistItems,
-      where: 'watchlist_id = ? AND thscode = ?',
-      whereArgs: <Object?>[listId, thscode],
+      where: 'thscode = ?',
+      whereArgs: <Object?>[thscode],
     );
   }
 
