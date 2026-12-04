@@ -236,43 +236,6 @@ class HithinkFinanceClient {
     return Quote.fromJson(items.first);
   }
 
-  /// 代码表分页（`data.item`；`limit` 上限 10000）。
-  Future<List<Instrument>> fetchTickerList({
-    int limit = 10000,
-    int offset = 0,
-  }) async {
-    final data = await _getObject(
-      ApiEndpoints.tickerList,
-      query: {'limit': limit, 'offset': offset},
-    );
-    return _asList(data['item'])
-        .map(Instrument.fromJson)
-        .where((item) => item.thscode.isNotEmpty)
-        .toList(growable: false);
-  }
-
-  /// 基金快照批量：服务端 `thscode` 为逗号分隔，单次上限 100 个。
-  Future<List<Quote>> fetchFundSnapshots(
-    List<String> thscodes, {
-    int chunkSize = 100,
-  }) async {
-    final unique = thscodes
-        .where((code) => code.isNotEmpty)
-        .toSet()
-        .toList(growable: false);
-    final quotes = <Quote>[];
-    for (final chunk in _chunk(unique, chunkSize)) {
-      final data = await _getObject(
-        ApiEndpoints.fundSnapshot,
-        query: {'thscode': chunk.join(',')},
-      );
-      for (final item in _asList(data['item'])) {
-        quotes.add(Quote.fromJson(item));
-      }
-    }
-    return quotes;
-  }
-
   /// 指数成分股（`data.item`：thscode / ticker / name）。
   ///
   /// 服务端忽略 `limit`，一次返回全部成分（如沪深 300 为 300 条）。

@@ -27,13 +27,12 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 资讯 Tab（要闻/公司/市场三标签，条目进站内详情，可复制原文链接） | ✅ `news/topic/hot-list`；快讯 `flash/list` 缺标签词表，暂缓 |
 | 指数成分股（详情页入口 → 全量列表 + 名称/代码搜索 + 点进个股） | ✅ `a-share-index/constituents` |
 | 基金详情（搜索基金直接进入：净值涨跌、基金公司/经理/成立日/规模、前十大持仓与仓位；`/fund/:thscode`） | ✅ `fund/profile|holdings|market` |
-| 基金排行（市场页右上角排行榜：全部场内 ETF/LOF 按涨跌幅，涨幅/跌幅榜切换，点行进基金详情） | ✅ 代码表 + `fund/market/snapshot` 批量（100/次） |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
 | 导出：自选 CSV + 整库 SQLite（`exports/`，VACUUM INTO） | ✅ 路径见 SnackBar；分享面板待接 |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
 | 外观（设置 → 外观：主题 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出） | ✅ 133 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出） | ✅ 129 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
 
 **下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
 

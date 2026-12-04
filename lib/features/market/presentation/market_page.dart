@@ -104,16 +104,7 @@ class _MarketPageState extends ConsumerState<MarketPage> {
     final state = ref.watch(marketViewControllerProvider);
 
     return Scaffold(
-      appBar: TabAppBar(
-        title: '市场',
-        actions: [
-          IconButton(
-            tooltip: '基金排行',
-            onPressed: () => context.push('/fund/ranking'),
-            icon: const Icon(Icons.leaderboard_rounded),
-          ),
-        ],
-      ),
+      appBar: const TabAppBar(title: '市场'),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: _refresh,
