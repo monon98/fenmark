@@ -110,6 +110,20 @@ final flashFeedProvider =
       FlashFeedController.new,
     );
 
+/// 个股新闻页标题：优先个股名称，名称不可得时退回代码。
+final stockDisplayNameProvider = FutureProvider.autoDispose
+    .family<String, String>((ref, thscode) async {
+      try {
+        final instruments = await ref
+            .watch(instrumentRepositoryProvider)
+            .resolve([thscode]);
+        final name = instruments[thscode]?.name.trim();
+        return (name == null || name.isEmpty) ? thscode : name;
+      } catch (_) {
+        return thscode;
+      }
+    });
+
 /// 资讯正文（按 URL 末段密文）。
 final articleDetailProvider = FutureProvider.autoDispose
     .family<NewsArticleDetail, String>((ref, encodedSeq) {

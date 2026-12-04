@@ -108,8 +108,11 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final displayName =
+        ref.watch(stockDisplayNameProvider(widget.thscode)).valueOrNull ??
+        widget.thscode;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.thscode} 个股新闻')),
+      appBar: AppBar(title: Text('$displayName 个股新闻')),
       body: ref
           .watch(stockNewsProvider(widget.thscode))
           .when(
