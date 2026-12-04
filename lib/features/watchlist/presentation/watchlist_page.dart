@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_shell.dart';
 import '../../../core/data/watchlist_repository.dart';
+import '../../../core/models/instrument.dart';
 import '../../../core/error/app_error.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
@@ -197,7 +198,11 @@ class _WatchlistEntryTile extends ConsumerWidget {
           name: entry.label,
           code: entry.thscode,
           quote: entry.quote,
-          onTap: () => context.push('/stock/${entry.thscode}'),
+          onTap: () => context.push(
+            entry.category == AssetType.fund
+                ? '/fund/${entry.thscode}'
+                : '/stock/${entry.thscode}',
+          ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

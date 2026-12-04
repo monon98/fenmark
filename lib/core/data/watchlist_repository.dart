@@ -21,12 +21,16 @@ class WatchlistEntry {
     this.quote,
     this.sortOrder = 0,
     this.pinned = false,
+    this.category = AssetType.stock,
   });
 
   final String thscode;
   final String name;
   final Quote? quote;
   final int sortOrder;
+
+  /// 所属分组类别（由列表决定，用于详情页路由与行情来源）。
+  final AssetType category;
 
   /// 是否置顶（置顶项排在列表最前；拖拽只改相对顺序，不改置顶状态）。
   final bool pinned;
@@ -37,6 +41,7 @@ class WatchlistEntry {
     quote: quote,
     sortOrder: sortOrder,
     pinned: pinned ?? this.pinned,
+    category: category,
   );
 
   /// 展示名（缺名称时回退为代码）。
@@ -49,11 +54,15 @@ class WatchlistSummary {
     required this.id,
     required this.name,
     required this.count,
+    this.category = AssetType.stock,
   });
 
   final int id;
   final String name;
   final int count;
+
+  /// 分组类别（A 股 / 指数 / 基金），决定可加入的标的类型。
+  final AssetType category;
 }
 
 /// 自选股仓库（`docs/data-model-and-storage.md` §2.2 / §2.3）。
@@ -68,15 +77,24 @@ class WatchlistRepository {
     required HithinkFinanceClient client,
     required InstrumentRepository instruments,
   }) : _database = database,
+       _client = client,
        _quoteRepository = QuoteRepository(client: client, database: database),
        _instruments = instruments;
 
   final AppDatabase _database;
+  final HithinkFinanceClient _client;
   final QuoteRepository _quoteRepository;
   final InstrumentRepository _instruments;
 
-  /// 默认自选列表名称。
+  /// 默认自选列表名称（旧版单列表；分类后按类别命名）。
   static const String defaultListName = '自选';
+
+  /// 各类别的默认分组名。
+  static String defaultNameFor(AssetType category) => switch (category) {
+    AssetType.marketIndex => '指数',
+    AssetType.fund => '基金',
+    _ => 'A 股',
+  };
 
   /// 当前激活列表 id 的设置键（`app_settings`）。
   static const String activeListKey = 'active_watchlist_id';
@@ -159,10 +177,22 @@ class WatchlistRepository {
         row['thscode']! as String: ((row['pinned'] as int?) ?? 0) == 1,
     };
 
+    final category = await _listCategory(db, listId);
     final quotes = <String, Quote>{};
     try {
-      final result = await _quoteRepository.loadQuotes(codes, ttl: _quoteTtl());
-      for (final quote in result.quotes) {
+      final List<Quote> fetched = switch (category) {
+        AssetType.marketIndex => (await _quoteRepository.loadQuotes(
+          codes,
+          isIndex: true,
+          ttl: _quoteTtl(),
+        )).quotes,
+        AssetType.fund => await _client.fetchFundSnapshots(codes),
+        _ => (await _quoteRepository.loadQuotes(
+          codes,
+          ttl: _quoteTtl(),
+        )).quotes,
+      };
+      for (final quote in fetched) {
         quotes[quote.thscode] = quote;
       }
     } on AppException {
@@ -184,6 +214,7 @@ class WatchlistRepository {
           quote: quotes[codes[i]],
           sortOrder: i,
           pinned: pinnedByCode[codes[i]] ?? false,
+          category: category,
         ),
     ];
   }
@@ -196,7 +227,11 @@ class WatchlistRepository {
   ///
   /// [name] 仅作为名称兜底：本地 instruments 表没有该代码时写入一条占位，
   /// 真正的名称 / 资产类型仍以检索接口回填为准。
-  Future<void> add(String thscode, {String? name}) async {
+  Future<void> add(
+    String thscode, {
+    String? name,
+    AssetType category = AssetType.stock,
+  }) async {
     final code = thscode.trim();
     if (code.isEmpty) {
       return;
@@ -204,7 +239,7 @@ class WatchlistRepository {
     final db = await _database.database;
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.transaction((txn) async {
-      final listId = await _ensureListId(txn, now);
+      final listId = await _ensureListIdForCategory(txn, now, category);
       final maxRows = await txn.rawQuery(
         'SELECT MAX(sort_order) AS max_order FROM ${DbTables.watchlistItems} '
         'WHERE watchlist_id = ?',
@@ -224,8 +259,8 @@ class WatchlistRepository {
           'thscode': code,
           'ticker': code.split('.').first,
           'name': displayName,
-          // 不臆测资产类型，等检索 / 详情接口回填后覆盖。
-          'asset_type': AssetType.unknown.wire,
+          // 调用方已声明类别（加入入口来自对应类别详情页）。
+          'asset_type': category.wire,
           'currency': 'CNY',
           'updated_at': now,
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
@@ -321,10 +356,11 @@ class WatchlistRepository {
   listWatchlists() async {
     final db = await _database.database;
     final rows = await db.rawQuery(
-      'SELECT w.id AS id, w.name AS name, COUNT(i.thscode) AS cnt '
+      'SELECT w.id AS id, w.name AS name, w.category AS category, '
+      'COUNT(i.thscode) AS cnt '
       'FROM ${DbTables.watchlist} w '
       'LEFT JOIN ${DbTables.watchlistItems} i ON i.watchlist_id = w.id '
-      'GROUP BY w.id, w.name, w.sort_order '
+      'GROUP BY w.id, w.name, w.category, w.sort_order '
       'ORDER BY w.sort_order ASC, w.id ASC',
     );
     final lists = <WatchlistSummary>[
@@ -333,13 +369,17 @@ class WatchlistRepository {
           id: row['id']! as int,
           name: (row['name'] as String?) ?? defaultListName,
           count: (row['cnt'] as int?) ?? 0,
+          category: AssetType.fromWire((row['category'] as String?) ?? ''),
         ),
     ];
     return (lists: lists, activeId: await _activeListId(db));
   }
 
-  /// 新建列表（排在最后）并切换过去。
-  Future<int> createList(String name) async {
+  /// 新建列表（排在最后）并切换过去；[category] 决定该分组接受的标的类别。
+  Future<int> createList(
+    String name, {
+    AssetType category = AssetType.stock,
+  }) async {
     final trimmed = name.trim();
     final db = await _database.database;
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -349,7 +389,8 @@ class WatchlistRepository {
       );
       final maxOrder = (maxRows.first['max_order'] as int?) ?? -1;
       final id = await txn.insert(DbTables.watchlist, <String, Object?>{
-        'name': trimmed.isEmpty ? defaultListName : trimmed,
+        'name': trimmed.isEmpty ? defaultNameFor(category) : trimmed,
+        'category': category.wire,
         'sort_order': maxOrder + 1,
         'created_at': now,
         'updated_at': now,
@@ -491,12 +532,67 @@ class WatchlistRepository {
     }
     final ts = now ?? DateTime.now().millisecondsSinceEpoch;
     final id = await db.insert(DbTables.watchlist, <String, Object?>{
-      'name': defaultListName,
+      'name': defaultNameFor(AssetType.stock),
+      'category': AssetType.stock.wire,
       'sort_order': 0,
       'created_at': ts,
       'updated_at': ts,
     });
     await _writeSetting(db, activeListKey, '$id', ts);
+    return id;
+  }
+
+  /// 列表类别（缺列/未知一律当 A 股）。
+  Future<AssetType> _listCategory(DatabaseExecutor db, int listId) async {
+    final rows = await db.query(
+      DbTables.watchlist,
+      columns: const <String>['category'],
+      where: 'id = ?',
+      whereArgs: <Object?>[listId],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return AssetType.stock;
+    }
+    return AssetType.fromWire((rows.first['category'] as String?) ?? '');
+  }
+
+  /// 取/建指定类别的列表：优先当前激活列表（类别匹配），否则第一个同类列表，
+  /// 都不存在才新建并激活。添加自选时调用，避免把基金塞进 A 股分组。
+  Future<int> _ensureListIdForCategory(
+    DatabaseExecutor db,
+    int now,
+    AssetType category,
+  ) async {
+    final active = await _activeListId(db);
+    if (active != null && await _listCategory(db, active) == category) {
+      return active;
+    }
+    final same = await db.query(
+      DbTables.watchlist,
+      columns: const <String>['id'],
+      where: 'category = ?',
+      whereArgs: <Object?>[category.wire],
+      orderBy: 'sort_order ASC, id ASC',
+      limit: 1,
+    );
+    if (same.isNotEmpty) {
+      final id = same.first['id']! as int;
+      await _writeSetting(db, activeListKey, '$id', now);
+      return id;
+    }
+    final maxRows = await db.rawQuery(
+      'SELECT MAX(sort_order) AS max_order FROM ${DbTables.watchlist}',
+    );
+    final maxOrder = (maxRows.first['max_order'] as int?) ?? -1;
+    final id = await db.insert(DbTables.watchlist, <String, Object?>{
+      'name': defaultNameFor(category),
+      'category': category.wire,
+      'sort_order': maxOrder + 1,
+      'created_at': now,
+      'updated_at': now,
+    });
+    await _writeSetting(db, activeListKey, '$id', now);
     return id;
   }
 

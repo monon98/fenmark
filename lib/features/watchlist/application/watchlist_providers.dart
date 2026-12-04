@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/data/watchlist_repository.dart';
+import '../../../core/models/instrument.dart';
 import '../../../core/di/providers.dart';
 
 /// 自选仓库（数据库 + 行情 + 标的名解析）。
@@ -29,8 +30,13 @@ class WatchlistListsController extends AsyncNotifier<WatchlistListsState> {
     ref.invalidateSelf();
   }
 
-  Future<void> create(String name) async {
-    await ref.read(watchlistRepositoryProvider).createList(name);
+  Future<void> create(
+    String name, {
+    AssetType category = AssetType.stock,
+  }) async {
+    await ref
+        .read(watchlistRepositoryProvider)
+        .createList(name, category: category);
     ref.invalidateSelf();
   }
 
@@ -71,7 +77,11 @@ class WatchlistController extends AsyncNotifier<List<WatchlistEntry>> {
   }
 
   /// 加入自选。
-  Future<void> add(String thscode, {String? name}) async {
+  Future<void> add(
+    String thscode, {
+    String? name,
+    AssetType category = AssetType.stock,
+  }) async {
     final previous = state.valueOrNull ?? const <WatchlistEntry>[];
     if (previous.any((entry) => entry.thscode == thscode)) {
       return;

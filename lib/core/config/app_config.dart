@@ -30,14 +30,21 @@ abstract final class AppConfig {
   /// 限流重试上限。
   static const int maxRateLimitRetries = 2;
 
-  /// 批量接口单次最大代码数；超过需拆分。
+  /// 历史/估值批量接口单次最大代码数（契约 ≤10）。
   static const int batchCodeLimit = 10;
+
+  /// 快照批量上限（A 股/指数）：实测 600 个代码成功、650 个返回 HTTP 400
+  /// （URL 约 8KB 限制，非业务码）；取 500 留余量。
+  static const int snapshotBatchLimit = 500;
+
+  /// 基金快照批量上限（服务端业务上限 100，超出返回 `code=1003`）。
+  static const int fundSnapshotBatchLimit = 100;
 
   /// 搜索接口返回上限。
   static const int searchLimitMax = 50;
 
   /// 本地数据库版本（`docs/data-model-and-storage.md` §4）。
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   /// 行情缓存 TTL：交易时段。
   static const Duration quoteTtlTrading = Duration(seconds: 30);

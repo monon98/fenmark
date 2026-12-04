@@ -25,6 +25,13 @@ import 'widgets/kline_chart.dart';
 const double _priceFontSize = 34;
 
 /// 个股详情页：行情/盘口 + 估值 + 最近日 K。
+AssetType _assetTypeOf(Instrument? instrument, String thscode) {
+  if (instrument != null) {
+    return instrument.assetType;
+  }
+  return isMarketIndexCode(thscode) ? AssetType.marketIndex : AssetType.unknown;
+}
+
 class StockDetailPage extends ConsumerWidget {
   const StockDetailPage({super.key, required this.thscode});
 
@@ -64,6 +71,7 @@ class StockDetailPage extends ConsumerWidget {
             thscode: thscode,
             name: state.valueOrNull?.displayName,
             compact: true,
+            assetType: _assetTypeOf(state.valueOrNull?.instrument, thscode),
           ),
           const SizedBox(width: AppSpacing.sm),
         ],

@@ -84,6 +84,13 @@ class AppDatabase {
   Future<void> _onUpgrade(Database db, int from, int to) async {
     // 迁移脚本按 from→to 顺序执行，禁止跳版本。
     // v1 → v2：自选条目增加置顶标记（默认不置顶，老数据无需回填）。
+    // v2 → v3：自选列表增加类别（A 股/指数/基金），老数据默认 A 股。
+    if (from < 3) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.watchlist} '
+        "ADD COLUMN category TEXT NOT NULL DEFAULT 'stock'",
+      );
+    }
     if (from < 2) {
       await db.execute(
         'ALTER TABLE ${DbTables.watchlistItems} '
@@ -115,6 +122,7 @@ class AppDatabase {
     CREATE TABLE ${DbTables.watchlist} (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'stock',
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL

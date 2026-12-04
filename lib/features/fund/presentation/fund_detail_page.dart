@@ -5,7 +5,9 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/fund.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/models/instrument.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/fund_providers.dart';
@@ -36,6 +38,12 @@ class FundDetailPage extends ConsumerWidget {
               ref.invalidate(fundHoldingsProvider(thscode));
             },
             icon: const Icon(Icons.refresh_rounded),
+          ),
+          WatchlistToggleButton(
+            thscode: thscode,
+            name: displayName,
+            compact: true,
+            assetType: AssetType.fund,
           ),
         ],
       ),

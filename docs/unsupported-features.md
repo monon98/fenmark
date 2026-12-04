@@ -78,3 +78,12 @@
 - 接口事实：`docs/api-contract.md`、`docs/_endpoint_inventory.md`
 - 排期：`docs/development-plan.md`（D-1 待办与 Wave 3 收口）
 - 已知限制的用户口径：`README.md`「已知限制」段
+
+### U-8 快照批量上限 —— 文档写 ≤10，实际由 URL 长度决定（2026-12-04 实测）
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `a-share/prices/snapshot`、`a-share-index/prices/snapshot` 传 600 个 `thscodes` 返回 `code=0` 且条数与请求一致；传 650 个返回 HTTP 400（Tomcat HTML 页，无业务码）。`api-contract.md` 只写「批量 ≤10」，未说明快照的真实上限。 |
+| 证据 | 真实 Key（2026-12-04）：20/30/50/100/300/500/600 全成功；650、700 → HTTP 400，URL 长度约 7.9KB/8.5KB（600 时约 7.3KB）。基金快照 `fund/market/snapshot` 单次超过 100 个返回 `code=1003`。 |
+| 绕过 | 客户端 `AppConfig.snapshotBatchLimit=500`（A 股/指数）、`fundSnapshotBatchLimit=100`（基金），超出自动分片；成分股 300 只、自选常规规模均一次请求完成。 |
+| 后续 | 若服务端调整 URL 限制需重测；不要把 10 当作快照上限（历史/估值的 `thscodes` 仍为 ≤10）。 |

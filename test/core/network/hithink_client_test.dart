@@ -71,26 +71,22 @@ void main() {
     );
   });
 
-  test('批量快照：超过 batchCodeLimit 自动拆批', () async {
+  test('批量快照：按 snapshotBatchLimit（500）拆批', () async {
     client = build(
       (options) async => _ok(<String, Object?>{'item': <Object?>[]}),
     );
-    final codes = List<String>.generate(12, (i) => '60000$i.SH');
+    final codes = List<String>.generate(1200, (i) => '60\$i.SH');
 
     await client.fetchQuotes(codes);
 
-    expect(adapter.requests, hasLength(2));
+    expect(adapter.requests, hasLength(3));
     expect(
-      (adapter.requests.first.queryParameters['thscodes'] as String)
-          .split(',')
-          .length,
-      10,
-    );
-    expect(
-      (adapter.requests.last.queryParameters['thscodes'] as String)
-          .split(',')
-          .length,
-      2,
+      adapter.requests
+          .map(
+            (r) => (r.queryParameters['thscodes'] as String).split(',').length,
+          )
+          .toList(),
+      <int>[500, 500, 200],
     );
   });
 

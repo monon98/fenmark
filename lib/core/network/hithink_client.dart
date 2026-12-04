@@ -71,7 +71,7 @@ class HithinkFinanceClient {
     required String endpoint,
   }) async {
     final quotes = <Quote>[];
-    for (final chunk in _chunk(thscodes, AppConfig.batchCodeLimit)) {
+    for (final chunk in _chunk(thscodes, AppConfig.snapshotBatchLimit)) {
       final data = await _getObject(
         endpoint,
         query: {'thscodes': chunk.join(',')},
@@ -234,6 +234,25 @@ class HithinkFinanceClient {
       return null;
     }
     return Quote.fromJson(items.first);
+  }
+
+  /// 基金行情快照（批量）：服务端单次上限 100（超出返回 1003），按上限分片。
+  Future<List<Quote>> fetchFundSnapshots(
+    List<String> thscodes, {
+    int chunkSize = AppConfig.fundSnapshotBatchLimit,
+  }) async {
+    if (thscodes.isEmpty) {
+      return const <Quote>[];
+    }
+    final quotes = <Quote>[];
+    for (final chunk in _chunk(thscodes, chunkSize)) {
+      final data = await _getObject(
+        ApiEndpoints.fundSnapshot,
+        query: {'thscode': chunk.join(',')},
+      );
+      quotes.addAll(_asList(data['item']).map(Quote.fromJson));
+    }
+    return quotes;
   }
 
   /// 指数成分股（`data.item`：thscode / ticker / name）。

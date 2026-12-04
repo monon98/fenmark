@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/numeric.dart';
+import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/index_constituents_provider.dart';
 
@@ -32,6 +35,10 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final async = ref.watch(indexConstituentsProvider(widget.thscode));
+    // 行情是增强信息：加载中/失败都只显示「--」，不影响成分股列表。
+    final quotes = ref
+        .watch(indexConstituentQuotesProvider(widget.thscode))
+        .valueOrNull;
     return Scaffold(
       appBar: AppBar(title: Text('${widget.thscode} 成分股')),
       body: async.when(
@@ -85,6 +92,7 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
                             Divider(color: palette.line, height: 1),
                         itemBuilder: (context, index) {
                           final item = filtered[index];
+                          final quote = quotes?[item.thscode];
                           return ListTile(
                             dense: true,
                             title: Text(
@@ -96,9 +104,32 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
                               item.thscode,
                               style: TextStyle(color: palette.muted),
                             ),
-                            trailing: Icon(
-                              Icons.chevron_right_rounded,
-                              color: palette.muted,
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (quote != null) ...[
+                                  Text(
+                                    Fmt.price(quote.lastPrice),
+                                    style: tabular(
+                                      TextStyle(
+                                        fontSize: 13,
+                                        color: palette.text,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  ChangeBadge(
+                                    change: quote.priceChange,
+                                    pct: quote.priceChangeRatioPct,
+                                    compact: true,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                ],
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: palette.muted,
+                                ),
+                              ],
                             ),
                             onTap: () => context.push('/stock/${item.thscode}'),
                           );

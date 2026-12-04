@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../application/watchlist_providers.dart';
 
@@ -18,6 +19,7 @@ class WatchlistToggleButton extends ConsumerWidget {
     required this.thscode,
     this.name,
     this.compact = false,
+    this.assetType = AssetType.stock,
   });
 
   final String thscode;
@@ -27,6 +29,9 @@ class WatchlistToggleButton extends ConsumerWidget {
 
   /// 是否只显示图标。
   final bool compact;
+
+  /// 标的类别：决定加入哪个类别的分组（A 股 / 指数 / 基金）。
+  final AssetType assetType;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,7 +92,7 @@ class WatchlistToggleButton extends ConsumerWidget {
       if (isAdded) {
         await controller.remove(thscode);
       } else {
-        await controller.add(thscode, name: name);
+        await controller.add(thscode, name: name, category: assetType);
       }
       messenger
         ..hideCurrentSnackBar()

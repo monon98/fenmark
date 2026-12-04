@@ -70,7 +70,7 @@ void main() {
 
     var snapshot = await repository.listWatchlists();
     expect(snapshot.activeId, tech);
-    expect(snapshot.lists.map((list) => list.name), <String>['自选', '科技']);
+    expect(snapshot.lists.map((list) => list.name), <String>['A 股', '科技']);
     expect(snapshot.lists.first.count, 1);
     expect(snapshot.lists.last.count, 1);
 

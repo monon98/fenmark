@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/watchlist_repository.dart';
+import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../application/watchlist_providers.dart';
 
@@ -67,16 +68,26 @@ class WatchlistSwitcher extends ConsumerWidget {
   }
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final category = await _pickCategory(context);
+    if (category == null || !context.mounted) {
+      return;
+    }
     final name = await _promptName(
       context,
-      title: '新建自选分组',
-      hint: '例如：科技、红利、观察仓',
+      title: '新建${_categoryLabel(category)}分组',
+      hint: switch (category) {
+        AssetType.marketIndex => '例如：宽基、行业指数',
+        AssetType.fund => '例如：ETF、主动基金',
+        _ => '例如：科技、红利、观察仓',
+      },
     );
     if (name == null) {
       return;
     }
     try {
-      await ref.read(watchlistListsProvider.notifier).create(name);
+      await ref
+          .read(watchlistListsProvider.notifier)
+          .create(name, category: category);
     } on Object {
       if (!context.mounted) {
         return;
@@ -84,6 +95,44 @@ class WatchlistSwitcher extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('新建分组失败，请重试')));
     }
+  }
+
+  String _categoryLabel(AssetType category) => switch (category) {
+    AssetType.marketIndex => '指数',
+    AssetType.fund => '基金',
+    _ => 'A 股',
+  };
+
+  Future<AssetType?> _pickCategory(BuildContext context) {
+    return showDialog<AssetType>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('选择分组类别'),
+        children: [
+          for (final category in const <AssetType>[
+            AssetType.stock,
+            AssetType.marketIndex,
+            AssetType.fund,
+          ])
+            ListTile(
+              leading: Icon(switch (category) {
+                AssetType.marketIndex => Icons.query_stats_rounded,
+                AssetType.fund => Icons.savings_outlined,
+                _ => Icons.candlestick_chart_outlined,
+              }),
+              title: Text(_categoryLabel(category)),
+              subtitle: Text(
+                category == AssetType.stock
+                    ? 'A 股个股'
+                    : category == AssetType.marketIndex
+                    ? '大盘 / 行业指数'
+                    : '场内 / 场外基金',
+              ),
+              onTap: () => Navigator.of(dialogContext).pop(category),
+            ),
+        ],
+      ),
+    );
   }
 
   /// 长按分组：重命名 / 删除。
