@@ -7,6 +7,7 @@ import '../config/app_config.dart';
 import '../error/app_error.dart';
 import '../models/financial_snapshot.dart';
 import '../models/instrument.dart';
+import '../models/news_article.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
 import 'api_envelope.dart';
@@ -19,6 +20,9 @@ abstract final class ApiEndpoints {
       '/api/a-share/prices/historical-batch';
   static const String aShareValuations = '/api/a-share/valuations/snapshot';
   static const String aShareFinancials = '/api/a-share/financials/indicators';
+  static const String indexConstituents =
+      '/api/a-share-index/constituents/ths-stock-list';
+  static const String newsHotList = '/api/news/topic/hot-list';
   static const String indexSnapshot = '/api/a-share-index/prices/snapshot';
   static const String indexHistorical = '/api/a-share-index/prices/historical';
   static const String tickerSearch = '/api/meta/tickers/search';
@@ -191,6 +195,42 @@ class HithinkFinanceClient {
       'report': data['report'] ?? report,
       'abilities': data['abilities'],
     });
+  }
+
+  /// 指数成分股（`data.item`：thscode / ticker / name）。
+  ///
+  /// 服务端忽略 `limit`，一次返回全部成分（如沪深 300 为 300 条）。
+  Future<List<Instrument>> fetchIndexConstituents(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.indexConstituents,
+      query: {'thscode': thscode},
+    );
+    final result = <Instrument>[];
+    for (final item in _asList(data['item'])) {
+      final code = (item['thscode'] as String?) ?? '';
+      if (code.isEmpty) {
+        continue;
+      }
+      result.add(
+        Instrument(
+          thscode: code,
+          ticker: item['ticker'] as String?,
+          name: (item['name'] as String?) ?? code,
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// 资讯热门列表（`tab_id`：1 要闻 / 2 公司 / 3 市场，实测均可用）。
+  Future<List<NewsArticle>> fetchHotTopics({int tabId = 1}) async {
+    final data = await _getObject(
+      ApiEndpoints.newsHotList,
+      query: {'tab_id': '$tabId'},
+    );
+    return [
+      for (final item in _asList(data['items'])) NewsArticle.fromJson(item),
+    ];
   }
 
   // ---------------------------------------------------------------------------

@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/di/providers.dart';
+import '../core/models/news_article.dart';
+import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/market_page.dart';
+import '../features/news/presentation/news_detail_page.dart';
+import '../features/news/presentation/news_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/search/presentation/search_page.dart';
 import '../features/settings/presentation/settings_page.dart';
@@ -17,7 +21,7 @@ import 'app_shell.dart';
 ///
 /// ```
 /// /onboarding                      首次引导（未配置 Key）
-/// /market · /watchlist · /settings 底部三 Tab（ShellRoute + IndexedStack）
+/// /market · /watchlist · /news · /settings 底部四 Tab（ShellRoute + IndexedStack）
 /// /search                          全局搜索
 /// /settings/token                  更换 API Key
 /// /stock/:thscode                  个股详情
@@ -103,6 +107,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/news',
+                builder: (context, state) => const NewsPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/settings',
                 builder: (context, state) => const SettingsPage(),
               ),
@@ -111,6 +123,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/search', builder: (context, state) => const SearchPage()),
+      GoRoute(
+        path: '/news/detail',
+        pageBuilder: (context, state) {
+          final article = state.extra;
+          if (article is! NewsArticle) {
+            return _detailPage(state, const NewsPage());
+          }
+          return _detailPage(state, NewsDetailPage(article: article));
+        },
+      ),
+      GoRoute(
+        path: '/index/:thscode/constituents',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          IndexConstituentsPage(thscode: state.pathParameters['thscode'] ?? ''),
+        ),
+      ),
       GoRoute(
         path: '/settings/token',
         pageBuilder: (context, state) =>

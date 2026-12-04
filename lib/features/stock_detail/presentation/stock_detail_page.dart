@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/config/market_indices.dart';
+import '../../market/application/index_constituents_provider.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
@@ -97,6 +98,11 @@ class StockDetailPage extends ConsumerWidget {
                 if (valuation != null && valuation.hasAnyMetric) ...[
                   const SizedBox(height: AppSpacing.md),
                   _ValuationCard(valuation: valuation),
+                ],
+                if (detail.instrument?.assetType == AssetType.marketIndex ||
+                    isMarketIndexCode(thscode)) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _ConstituentsCard(thscode: thscode),
                 ],
                 if (detail.instrument?.assetType != AssetType.marketIndex &&
                     !isMarketIndexCode(thscode)) ...[
@@ -242,6 +248,42 @@ class _ValuationCard extends StatelessWidget {
 ///
 /// 单标的接口只有日 K，周/月由仓库层改走批量接口兜底（`docs/api-contract.md` §3.3），
 /// 因此这里只需改查询参数，UI 不感知接口差异。
+/// 指数详情页的「成分股」入口：拉一次数量，点进去看全量列表。
+class _ConstituentsCard extends ConsumerWidget {
+  const _ConstituentsCard({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(indexConstituentsProvider(thscode));
+    final count = async.valueOrNull?.length;
+    return SectionCard(
+      title: '成分股',
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              async.isLoading
+                  ? '正在获取成分股…'
+                  : count == null
+                  ? '成分股暂时获取失败，可稍后重试'
+                  : '共 $count 只成分股，点击查看并搜索',
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          TextButton(
+            onPressed: count == null
+                ? null
+                : () => context.push('/index/$thscode/constituents'),
+            child: const Text('查看全部'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FinancialsSection extends ConsumerWidget {
   const _FinancialsSection({required this.thscode});
 
