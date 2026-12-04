@@ -16,28 +16,28 @@
 
 ## 2. 登记表
 
-### U-1 指数周/月 K 线 —— 未验证（当前按产品约束收敛）
+### U-1 指数周/月 K 线 —— ✅ 已确认不支持（2026-12-04 实测）
 
 | 项 | 内容 |
 | --- | --- |
 | 现象 | 指数详情固定日 K，周期与复权选择器都不展示 |
-| 证据 | `docs/api-contract.md` §3.2：A 股单标的 `historical` 的 `interval`「当前仅支持 `1d`」；§3.5 指数行情只说「字段结构与 A 股一致」，**没有单独列出指数 `interval` 的支持范围**。客户端 `fetchHistory` 实际会原样透传 `interval`，此前未做实测 |
+| 证据 | 实测 `GET /api/a-share-index/prices/historical?thscode=000300.SH&interval=1w`（及 `1mo`）→ `code=1003`，`message="Parameter value out of range: interval (only 1d is supported)"`；`interval=1d` 正常返回 137 根。与 §3.2「单标的 historical 仅支持 1d」一致 |
 | 影响 | 指数只能看日 K，无法看周/月 |
 | 绕过 | 用日 K 观察；周/月需求暂缺 |
-| 后续 | ① 拿真实 Key 请求 `GET /api/a-share-index/prices/historical?interval=1w/1mo` 验收结论：支持则打开指数周期选择，不支持则维持日 K；② **本地聚合方案已评估但暂不实施**——2026-12-04 产品决定：指数周/月只做 API 支持部分，不引入客户端聚合 |
+| 后续 | 维持「指数仅日 K」，不引入客户端聚合（2026-12-04 产品决定：只做 API 支持部分）。若产品坚持要指数周/月，只能重新评估本地聚合 |
 
 ### U-2 指数复权 —— 产品规则（非接口限制）
 
 指数不是可交易证券，复权没有业务含义；详情页隐藏复权下拉，provider 侧强制 `AdjustType.none`。若将来产品要求，再单独评估。
 
-### U-3 分时图 —— 契约未细化（待验证）
+### U-3 分时图 —— ✅ 已确认不可用（2026-12-04 实测）
 
 | 项 | 内容 |
 | --- | --- |
-| 接口 | `GET /api/a-share/high-frequency/intraday`（另见 `/historical`），Availability = 端内专用，客户端可用 |
-| 现状 | `docs/api-contract.md` 未给出参数与响应字段，代码未调用；需要真实 Key 取样后补契约 |
+| 接口 | `GET /api/a-share/high-frequency/intraday`（另见 `/historical`），清单标「端内专用」 |
+| 实测 | `GET .../intraday?thscode=600519.SH` → `code=2004`，`message="该数据为同花顺AI客户端专用…"`；REST + 公开 Key 不可用 |
 | 影响 | 详情页暂无分时折线，只能看日 K 蜡烛 |
-| 后续 | 用真实 Key 取样 → 补 api-contract §3.x → 实现「当日 1 分钟折线 + 均价线」；先落契约再写代码 |
+| 后续 | 需要分时只能接入同花顺 AI 客户端 / 其 SDK，或换数据源；在拿到可用通道前不排期 |
 
 ### U-4 K 线跨区间分页 —— ✅ 已实现（2026-12-04，保留记录）
 
@@ -59,7 +59,8 @@
 | --- | --- |
 | 请求 | `GET https://fuyao.aicubes.cn/api/a-share/prices/snapshot?thscodes=600519.SH` |
 | 结果 | `HTTP 200`，`code=2003`，`message="Invalid or revoked API key"`；把同一 Key 放进 `Authorization: Bearer` 时返回 `code=2003 "Missing X-api-key"` |
-| 结论 | 服务端只认 `X-api-key` 头；本次提供的 Key 被判定为无效/已吊销，**接口能力验证（指数 `1w/1mo`、分时 `intraday`）需换有效 Key 后重跑** |
+| 结论 | 服务端只认 `X-api-key` 头；首个 Key 被判定为无效/已吊销（已换新 Key，探针通过） |
+| 契约核对（新 Key） | 快照 / 单标的日线 / 批量周·月线 / 估值 / 搜索 / 指数快照全部 `code=0`，返回字段与 `api-contract.md` 一致；指数历史仅 `1d`（见 U-1），分时 `code=2004`（见 U-3） |
 | 代码侧动作 | 业务码 2003 统一映射为 `AuthError`（此前会落成 `BusinessError`，UI 不给「检查 API Key」入口） |
 
 ## 3. 与其它文档的关系

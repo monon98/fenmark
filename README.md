@@ -47,6 +47,9 @@ flutter run -d <android-device-id>
 flutter analyze
 dart format --set-exit-if-changed lib test
 flutter test
+
+# 4. 真实接口契约冒烟（Key 只放环境变量，不落盘）
+HITHINK_API_KEY=sk-xxx dart tool/api_contract_check.dart
 ```
 
 首次启动会进入 `/onboarding`，粘贴你在同花顺金融数据平台申请的 API Key；Key 经
@@ -118,8 +121,8 @@ lib/
 
 「不支持 / 做不了」的结论不散落在代码注释里，统一登记在
 [`docs/unsupported-features.md`](docs/unsupported-features.md)：先查接口契约与实测，明确不支持的标注证据；
-没确认的标「未验证」，并写清绕过方案与后续优化。当前主要项：指数仅日 K（周/月未验证）、分时图契约未细化、
-K 线跨区间分页待实现、估值无总市值/流通市值。
+没确认的标「未验证」，并写清绕过方案与后续优化。当前主要项：指数仅日 K（实测 `code=1003`，接口只支持 `1d`）、分时图不可用（实测 `code=2004`，
+仅同花顺 AI 客户端）、估值无总市值/流通市值。
 
 ---
 
