@@ -14,6 +14,7 @@ abstract final class DbTables {
   static const String klines = 'klines';
   static const String cacheMeta = 'cache_meta';
   static const String appSettings = 'app_settings';
+  static const String indexConstituents = 'index_constituents';
 }
 
 /// 本地 SQLite 封装。
@@ -78,6 +79,9 @@ class AppDatabase {
     for (final statement in _schemaV1) {
       batch.execute(statement);
     }
+    for (final statement in _indexConstituentsSchema) {
+      batch.execute(statement);
+    }
     await batch.commit(noResult: true);
   }
 
@@ -97,7 +101,30 @@ class AppDatabase {
         'ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0',
       );
     }
+    // v3 → v4：指数成分股缓存（半年调仓，7 天 TTL）。
+    if (from < 4) {
+      for (final statement in _indexConstituentsSchema) {
+        await db.execute(statement);
+      }
+    }
   }
+
+  /// 指数成分股缓存表：按指数代码整表替换，`updated_at` 记整批写入时间。
+  static const List<String> _indexConstituentsSchema = <String>[
+    '''
+    CREATE TABLE IF NOT EXISTS ${DbTables.indexConstituents} (
+      index_code TEXT NOT NULL,
+      thscode TEXT NOT NULL,
+      ticker TEXT,
+      name TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (index_code, thscode)
+    )
+    ''',
+    'CREATE INDEX IF NOT EXISTS idx_index_constituents_code '
+        'ON ${DbTables.indexConstituents}(index_code)',
+  ];
 
   /// v1 Schema。字段与 `docs/data-model-and-storage.md` §2 一一对应。
   static const List<String> _schemaV1 = <String>[

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../config/app_config.dart';
+import '../data/constituents_repository.dart';
 import '../data/instrument_repository.dart';
 import '../data/quote_repository.dart';
 import '../network/auth_interceptor.dart';
@@ -128,6 +129,13 @@ final quoteRepositoryProvider = Provider<QuoteRepository>(
 
 final instrumentRepositoryProvider = Provider<InstrumentRepository>(
   (ref) => InstrumentRepository(
+    client: ref.watch(hithinkClientProvider),
+    database: ref.watch(appDatabaseProvider),
+  ),
+);
+
+final constituentsRepositoryProvider = Provider<ConstituentsRepository>(
+  (ref) => ConstituentsRepository(
     client: ref.watch(hithinkClientProvider),
     database: ref.watch(appDatabaseProvider),
   ),

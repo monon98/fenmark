@@ -1,15 +1,33 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/data/constituents_repository.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/config/market_clock.dart';
 
 /// 指数成分股（一次全量返回；指数详情页「成分股」入口用）。
+///
+/// 先读 SQLite 缓存：7 天内直接命中；过期先返回旧数据，同时在后台
+/// 静默刷新缓存（下次进入生效）；无缓存时才阻塞请求接口。
 final indexConstituentsProvider = FutureProvider.autoDispose
-    .family<List<Instrument>, String>((ref, thscode) {
-      return ref.watch(hithinkClientProvider).fetchIndexConstituents(thscode);
+    .family<List<Instrument>, String>((ref, thscode) async {
+      final repository = ref.watch(constituentsRepositoryProvider);
+      final cached = await repository.read(thscode);
+      if (cached != null) {
+        if (!cached.isFresh(ConstituentsRepository.ttl)) {
+          unawaited(repository.refreshInBackground(thscode));
+        }
+        return cached.items;
+      }
+      final items = await repository.fetchRemote(thscode);
+      if (items.isNotEmpty) {
+        await repository.write(thscode, items);
+      }
+      return items;
     });
 
 /// 成分股行情快照：复用 `quotes` 缓存表（[QuoteRepository.loadQuotes]）。
