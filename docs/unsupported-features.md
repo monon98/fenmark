@@ -63,6 +63,16 @@
 | 契约核对（新 Key） | 快照 / 单标的日线 / 批量周·月线 / 估值 / 搜索 / 指数快照全部 `code=0`，返回字段与 `api-contract.md` 一致；指数历史仅 `1d`（见 U-1），分时 `code=2004`（见 U-3） |
 | 代码侧动作 | 业务码 2003 统一映射为 `AuthError`（此前会落成 `BusinessError`，UI 不给「检查 API Key」入口） |
 
+### U-7 基金净值区间查询 —— 参数无效（2026-12-04 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 请求 | `GET /api/fund/performance/nav?thscode=510300.SH&start=<30 天前 ms>&end=<now ms>` |
+| 结果 | `code=0`，但无论区间都只返回 1 条（`nav_date/unit_nav/adj_nav`） |
+| 结论 | 服务端不支持区间批量，只能逐日单点取；净值曲线暂不做（成本高、无批量） |
+| 绕过 | 基金详情只展示档案里的 `unit_nav` 与实时快照；若后续要曲线，需按交易日逐点拉取并落库 |
+| 代码侧动作 | `fetchFundProfile/Holdings/Snapshot` 已接入；未实现 nav 批量 |
+
 ## 3. 与其它文档的关系
 
 - 接口事实：`docs/api-contract.md`、`docs/_endpoint_inventory.md`

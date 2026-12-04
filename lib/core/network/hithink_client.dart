@@ -6,6 +6,7 @@ import '../models/valuation.dart';
 import '../config/app_config.dart';
 import '../error/app_error.dart';
 import '../models/financial_snapshot.dart';
+import '../models/fund.dart';
 import '../models/instrument.dart';
 import '../models/news_article.dart';
 import '../models/kline.dart';
@@ -23,6 +24,9 @@ abstract final class ApiEndpoints {
   static const String indexConstituents =
       '/api/a-share-index/constituents/ths-stock-list';
   static const String newsHotList = '/api/news/topic/hot-list';
+  static const String fundProfile = '/api/fund/profile/detail';
+  static const String fundHoldings = '/api/fund/portfolio/holdings';
+  static const String fundSnapshot = '/api/fund/market/snapshot';
   static const String indexSnapshot = '/api/a-share-index/prices/snapshot';
   static const String indexHistorical = '/api/a-share-index/prices/historical';
   static const String tickerSearch = '/api/meta/tickers/search';
@@ -195,6 +199,41 @@ class HithinkFinanceClient {
       'report': data['report'] ?? report,
       'abilities': data['abilities'],
     });
+  }
+
+  /// 基金档案（单只，`data.item[0]`；不存在返回 null）。
+  Future<FundProfile?> fetchFundProfile(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundProfile,
+      query: {'thscode': thscode},
+    );
+    final items = _asList(data['item']);
+    if (items.isEmpty) {
+      return null;
+    }
+    return FundProfile.fromJson(items.first);
+  }
+
+  /// 基金持仓（前十大 + 仓位/集中度）。
+  Future<FundHoldings> fetchFundHoldings(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundHoldings,
+      query: {'thscode': thscode},
+    );
+    return FundHoldings.fromJson(data);
+  }
+
+  /// 基金行情快照（字段与 A 股快照一致）。
+  Future<Quote?> fetchFundSnapshot(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundSnapshot,
+      query: {'thscode': thscode},
+    );
+    final items = _asList(data['item']);
+    if (items.isEmpty) {
+      return null;
+    }
+    return Quote.fromJson(items.first);
   }
 
   /// 指数成分股（`data.item`：thscode / ticker / name）。

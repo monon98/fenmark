@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
+import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/market_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
@@ -151,6 +152,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           StockDetailPage(thscode: state.pathParameters['thscode']!),
         ),
+      ),
+      GoRoute(
+        path: '/fund/:thscode',
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          return _detailPage(
+            state,
+            FundDetailPage(
+              thscode: state.pathParameters['thscode']!,
+              name: extra is String ? extra : null,
+            ),
+          );
+        },
       ),
     ],
   );

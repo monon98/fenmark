@@ -69,6 +69,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void _openDetail(Instrument item) {
     final keyword = item.name.trim().isEmpty ? item.thscode : item.name;
     unawaited(ref.read(recentSearchesProvider.notifier).record(keyword));
+    if (item.assetType == AssetType.fund) {
+      context.push('/fund/${item.thscode}', extra: item.name);
+      return;
+    }
     context.push('/stock/${item.thscode}');
   }
 
