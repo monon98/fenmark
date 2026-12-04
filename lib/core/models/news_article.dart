@@ -13,19 +13,22 @@ class NewsArticle {
     this.propagationChain,
     this.pinLabel,
     this.important = false,
+    this.tabId = 0,
     this.sourceCreatedAt = '',
   });
 
-  factory NewsArticle.fromJson(Map<String, Object?> json) => NewsArticle(
-    id: asString(json['id']) ?? '',
-    title: asString(json['title']) ?? '',
-    url: asString(json['url']) ?? '',
-    type: asString(json['type']) ?? '',
-    propagationChain: asString(json['propagation_chain']),
-    pinLabel: asString(json['pin_label']),
-    important: (asInt(json['important_flag']) ?? 0) != 0,
-    sourceCreatedAt: asString(json['source_created_at']) ?? '',
-  );
+  factory NewsArticle.fromJson(Map<String, Object?> json, {int tabId = 0}) =>
+      NewsArticle(
+        id: asString(json['id']) ?? '',
+        title: asString(json['title']) ?? '',
+        url: asString(json['url']) ?? '',
+        type: asString(json['type']) ?? '',
+        propagationChain: asString(json['propagation_chain']),
+        pinLabel: asString(json['pin_label']),
+        important: (asInt(json['important_flag']) ?? 0) != 0,
+        tabId: tabId,
+        sourceCreatedAt: asString(json['source_created_at']) ?? '',
+      );
 
   final String id;
   final String title;
@@ -36,6 +39,9 @@ class NewsArticle {
   final String? propagationChain;
   final String? pinLabel;
   final bool important;
+
+  /// 来源标签页（1–9，`hot-list` 的 `tab_id`）；合并多标签时用于本地筛选。
+  final int tabId;
 
   /// 服务端原样时间 `yyyy-MM-dd HH:mm:ss`。
   final String sourceCreatedAt;
@@ -49,13 +55,15 @@ class NewsFeedPage {
     required this.hasMore,
   });
 
-  factory NewsFeedPage.fromJson(Map<String, Object?> json) => NewsFeedPage(
-    articles: [
-      for (final item in asMapList(json['items'])) NewsArticle.fromJson(item),
-    ],
-    nextCursor: asString(json['next_cursor']),
-    hasMore: asBool(json['has_more']),
-  );
+  factory NewsFeedPage.fromJson(Map<String, Object?> json, {int tabId = 0}) =>
+      NewsFeedPage(
+        articles: [
+          for (final item in asMapList(json['items']))
+            NewsArticle.fromJson(item, tabId: tabId),
+        ],
+        nextCursor: asString(json['next_cursor']),
+        hasMore: asBool(json['has_more']),
+      );
 
   final List<NewsArticle> articles;
 

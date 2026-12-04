@@ -246,7 +246,7 @@ bool _open(BuildContext context, StockNewsItem item) {
   final encoded = NewsDetailPage.encodedSeqOf(item.url);
   if (encoded == null) return false;
   context.push(
-    '/news/detail',
+    '/news/view',
     extra: NewsArticle(
       id: item.id,
       title: item.title,

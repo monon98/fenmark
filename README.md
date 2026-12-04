@@ -24,7 +24,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 财务指标（最近一期：营收/净利同比、ROE、毛利率、净利率、资产负债率；指数隐藏） | ✅ V1 首块，`financials/indicators` |
-| 资讯 Tab（要闻/公司/市场/快讯，滚动加载；正文站内展开；个股新闻） | ✅ `news/topic/hot-list`(cursor)、`article/detail`、`flash/list`、`stock/timeline-list`；公告列表缺失见 U-9 |
+| 资讯（合并 tab 1–5 + 本地频道过滤；快讯下拉/定时刷新；正文浏览器兜底；个股新闻） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`（首屏 seq 未验证）、`stock/timeline-list`；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
 | 指数成分股（详情页入口 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 基金详情（搜索基金直接进入：净值涨跌、基金公司/经理/成立日/规模、前十大持仓与仓位；`/fund/:thscode`） | ✅ `fund/profile|holdings|market` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |

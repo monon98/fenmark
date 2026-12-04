@@ -86,4 +86,50 @@ void main() {
     expect(page.hasMore, isFalse);
     expect(page.nextCursor, isNull);
   });
+
+  test('资讯：tab_id 透传到 NewsArticle.tabId', () async {
+    final adapter = StubAdapter((options) async {
+      return ResponseBody.fromString(
+        jsonEncode(
+          _ok({
+            'items': [
+              {'id': '1', 'title': 't', 'url': 'https://x/1.shtml'},
+            ],
+            'has_more': false,
+          }),
+        ),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    });
+    final page = await _client(adapter).fetchHotTopics(tabId: 5);
+    expect(page.articles.single.tabId, 5);
+  });
+
+  test('正文：WEB 失败后依次回退 PC', () async {
+    final seen = <String>[];
+    final adapter = StubAdapter((options) async {
+      final clientType = options.queryParameters['client_type'] as String;
+      seen.add(clientType);
+      final payload = clientType == 'PC'
+          ? _ok({'title': '正文标题', 'content': '<p>第一段</p>'})
+          : <String, Object?>{
+              'code': 1002,
+              'message': 'Invalid parameter format',
+            };
+      return ResponseBody.fromString(
+        jsonEncode(payload),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    });
+    final detail = await _client(adapter)
+        .fetchArticleDetailWithFallback('d99f04512552460424c');
+    expect(seen, ['WEB', 'PC']);
+    expect(detail.title, '正文标题');
+  });
 }

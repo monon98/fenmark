@@ -298,7 +298,7 @@ class HithinkFinanceClient {
         if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
       },
     );
-    return NewsFeedPage.fromJson(data);
+    return NewsFeedPage.fromJson(data, tabId: tabId);
   }
 
   /// 资讯正文；`encodedSeq` 来自文章 URL 末段密文（如 `d99f04512552460424c`）。
@@ -313,7 +313,23 @@ class HithinkFinanceClient {
     return NewsArticleDetail.fromJson(data);
   }
 
-  /// 快讯列表；`seq='0'` 取首屏，翻页传上一页最后一条的 seq。
+  /// 资讯正文，依次尝试 WEB → PC → WEB_ENCRYPTED；
+  /// 正文接口只接受新版密文 id（如 `d99f...`），旧版 `c682566591` 会返回 1002。
+  Future<NewsArticleDetail> fetchArticleDetailWithFallback(
+    String encodedSeq,
+  ) async {
+    AppException? first;
+    for (final clientType in const ['WEB', 'PC', 'WEB_ENCRYPTED']) {
+      try {
+        return await fetchArticleDetail(encodedSeq, clientType: clientType);
+      } on AppException catch (error) {
+        first ??= error;
+      }
+    }
+    throw first ?? const AppException(UnknownError());
+  }
+
+  /// 快讯列表；文档写 `seq='0'` 取首屏，但实测 0 返回 `1002`（见 U-10）。
   Future<List<FlashItem>> fetchFlashList({
     int tagId = 21103,
     String seq = '0',

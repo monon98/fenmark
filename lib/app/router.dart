@@ -126,7 +126,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/search', builder: (context, state) => const SearchPage()),
       GoRoute(
-        path: '/news/detail',
+        path: '/news/view',
         pageBuilder: (context, state) {
           final article = state.extra;
           if (article is! NewsArticle) {
