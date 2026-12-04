@@ -30,7 +30,12 @@ class NewsPage extends ConsumerWidget {
       ),
       body: channel == 0
           ? const _FlashList(key: ValueKey<String>('flash'))
-          : const _NewsList(key: ValueKey<String>('hot')),
+          : const Column(
+              children: [
+                _HotFilterBar(),
+                Expanded(child: _NewsList(key: ValueKey<String>('hot'))),
+              ],
+            ),
     );
   }
 
@@ -130,7 +135,14 @@ class _NewsListState extends ConsumerState<_NewsList> {
             onRetry: () => ref.invalidate(newsFeedProvider),
           ),
           data: (feed) {
-            if (feed.articles.isEmpty) {
+            final filter = ref.watch(newsHotFilterProvider);
+            final articles = filter == null
+                ? feed.articles
+                : <NewsArticle>[
+                    for (final article in feed.articles)
+                      if (article.tabId == filter) article,
+                  ];
+            if (articles.isEmpty) {
               return const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看');
             }
             return RefreshIndicator(
@@ -142,22 +154,84 @@ class _NewsListState extends ConsumerState<_NewsList> {
                   horizontal: AppSpacing.page,
                   vertical: AppSpacing.md,
                 ),
-                itemCount: feed.articles.length + 1,
+                itemCount: articles.length + 1,
                 separatorBuilder: (_, _) =>
                     Divider(height: 1, color: palette.line),
                 itemBuilder: (context, index) {
-                  if (index == feed.articles.length) {
+                  if (index == articles.length) {
                     return _ListFooter(
                       loading: ref.read(newsFeedProvider.notifier).loadingMore,
                       hasMore: feed.canLoadMore,
                     );
                   }
-                  return _NewsTile(article: feed.articles[index]);
+                  return _NewsTile(article: articles[index]);
                 },
               ),
             );
           },
         );
+  }
+}
+
+/// 热门话题的栏目过滤条：全部 + 10 个栏目，本地过滤已合并的资讯流。
+class _HotFilterBar extends ConsumerWidget {
+  const _HotFilterBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final selected = ref.watch(newsHotFilterProvider);
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+        children: [
+          _chip(
+            ref,
+            palette,
+            label: '全部',
+            value: null,
+            selected: selected == null,
+          ),
+          for (final tab in kNewsHotTabs)
+            _chip(
+              ref,
+              palette,
+              label: kNewsHotTabLabels[tab] ?? '栏目$tab',
+              value: tab,
+              selected: selected == tab,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(
+    WidgetRef ref,
+    AppPalette palette, {
+    required String label,
+    required int? value,
+    required bool selected,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.xs),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) =>
+            ref.read(newsHotFilterProvider.notifier).state = value,
+        labelStyle: TextStyle(
+          fontSize: 12,
+          color: selected ? palette.brand : palette.muted,
+        ),
+        selectedColor: palette.brandSoft,
+        backgroundColor: palette.panel2,
+        side: BorderSide(color: selected ? palette.brand : palette.line),
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+      ),
+    );
   }
 }
 

@@ -8,6 +8,23 @@ import '../data/news_tab_prefs.dart';
 /// 这里固定 1–10 一次拉首屏后在本地合并去重（官方无「全量」参数）。
 const List<int> kNewsHotTabs = <int>[1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
+/// 栏目名称：官方未公开语义，按实测内容近似命名（10 号栏目实测为空）。
+const Map<int, String> kNewsHotTabLabels = <int, String>{
+  1: '要闻',
+  2: '政策',
+  3: '市场',
+  4: '科技',
+  5: '专题',
+  6: '个股',
+  7: '海外',
+  8: '财报',
+  9: 'IPO',
+  10: '其他',
+};
+
+/// 热门话题的本地栏目过滤：`null` = 全部；只影响展示，不触发额外请求。
+final newsHotFilterProvider = StateProvider<int?>((ref) => null);
+
 /// 资讯页当前频道：0 = 快讯，1 = 热门话题。
 ///
 /// 选择结果写入 [NewsTabPrefs]，下次启动按上次选择初始化。
