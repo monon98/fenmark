@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../app/app_shell.dart';
 import '../../../core/config/app_config.dart';
@@ -37,6 +40,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _testing = false;
 
   /// CSV 导出进行中（写文件是 IO，按钮期间禁止重复点击）。
+  bool _exportingDb = false;
   bool _exporting = false;
 
   /// 上一次测试结果；失败时保留，便于对照重试。
@@ -380,6 +384,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               ),
               Tooltip(
+                message: '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出',
+                child: OutlinedButton.icon(
+                  onPressed: _exportingDb ? null : _exportDatabase,
+                  icon: _exportingDb
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.storage_rounded, size: 18),
+                  label: Text(_exportingDb ? '导出中…' : '导出数据库'),
+                ),
+              ),
+              Tooltip(
                 message: count == 0 ? '暂无自选股' : '删除全部自选',
                 child: OutlinedButton.icon(
                   onPressed: _clearWatchlist,
@@ -392,6 +410,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
     );
+  }
+
+  /// 导出整库：用于备份或拿到电脑上用 SQLite 工具分析。
+  Future<void> _exportDatabase() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exportingDb = true);
+    try {
+      final base = await getApplicationDocumentsDirectory();
+      final path = await ref
+          .read(appDatabaseProvider)
+          .exportTo('${base.path}${Platform.pathSeparator}exports');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('数据库已导出\n$path'),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+    } catch (e) {
+      debugPrint('[settings] export database failed: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('导出数据库失败，请稍后重试')));
+    } finally {
+      if (mounted) {
+        setState(() => _exportingDb = false);
+      }
+    }
   }
 
   Future<void> _exportWatchlist() async {

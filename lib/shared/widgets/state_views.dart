@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'empty_illustration.dart';
+
 import '../../core/error/app_error.dart';
 import '../tokens/tokens.dart';
 
@@ -108,7 +110,10 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: palette.muted),
+            if (icon == Icons.inbox_rounded)
+              const EmptyIllustration()
+            else
+              Icon(icon, size: 40, color: palette.muted),
             const SizedBox(height: AppSpacing.md),
             Text(
               title,

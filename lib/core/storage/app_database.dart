@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -45,6 +47,25 @@ class AppDatabase {
         onUpgrade: _onUpgrade,
       ),
     );
+  }
+
+  /// 把当前库完整导出成一个 SQLite 文件（`VACUUM INTO`，SQLite ≥ 3.27）。
+  ///
+  /// 先写 `.tmp` 再改名，导出中断不会留下半个库；返回导出文件的绝对路径。
+  Future<String> exportTo(String directory) async {
+    final db = await database;
+    await Directory(directory).create(recursive: true);
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final stamp =
+        '${now.year}${two(now.month)}${two(now.day)}_'
+        '${two(now.hour)}${two(now.minute)}';
+    final target = p.join(directory, 'fin_pulse_$stamp.db');
+    final temp = '$target.tmp';
+    final escaped = temp.replaceAll("'", "''");
+    await db.execute("VACUUM INTO '$escaped'");
+    await File(temp).rename(target);
+    return target;
   }
 
   Future<void> close() async {
