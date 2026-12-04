@@ -36,6 +36,23 @@ void main() {
       );
     });
 
+    test('code=2003（Key 无效/吊销）映射为 AuthError', () {
+      expect(
+        () => ApiEnvelope.parse<Map<String, dynamic>>({
+          'code': 2003,
+          'message': 'Invalid or revoked API key',
+          'request_id': 'req-2',
+          'data': null,
+        }, (raw) => Map<String, dynamic>.from(raw as Map)),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.error,
+            'error',
+            isA<AuthError>().having((e) => e.code, 'code', 2003),
+          ),
+        ),
+      );
+    });
     test('空 data 且未允许时抛 EmptyDataError', () {
       expect(
         () => ApiEnvelope.parse<List<dynamic>>({

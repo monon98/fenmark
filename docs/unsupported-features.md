@@ -53,6 +53,15 @@
 
 估值接口只返回 `pe_ttm / pe_mrq / pb_mrq / ps_ttm / pcf_ttm`，没有总市值、流通市值字段；不臆造，估值卡只展示实际返回的 5 个比率。
 
+### U-6 真实 Key 探针记录（2026-12-04）
+
+| 项 | 内容 |
+| --- | --- |
+| 请求 | `GET https://fuyao.aicubes.cn/api/a-share/prices/snapshot?thscodes=600519.SH` |
+| 结果 | `HTTP 200`，`code=2003`，`message="Invalid or revoked API key"`；把同一 Key 放进 `Authorization: Bearer` 时返回 `code=2003 "Missing X-api-key"` |
+| 结论 | 服务端只认 `X-api-key` 头；本次提供的 Key 被判定为无效/已吊销，**接口能力验证（指数 `1w/1mo`、分时 `intraday`）需换有效 Key 后重跑** |
+| 代码侧动作 | 业务码 2003 统一映射为 `AuthError`（此前会落成 `BusinessError`，UI 不给「检查 API Key」入口） |
+
 ## 3. 与其它文档的关系
 
 - 接口事实：`docs/api-contract.md`、`docs/_endpoint_inventory.md`

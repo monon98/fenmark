@@ -62,16 +62,19 @@ class ApiEnvelope<T> {
     final rawData = payload['data'];
 
     if (code != 0) {
-      throw AppException(
-        code == 429
-            ? RateLimitError(requestId: requestId)
-            : BusinessError(
-                code: code,
-                message: message,
-                requestId: requestId,
-                retryableValue: code >= 5000,
-              ),
-      );
+      // 2003 = 服务端判定 Key 无效/被吊销（HTTP 仍 200，见 2026-12-04 探针记录）。
+      // 必须映射成 AuthError，UI 才会给「检查 API Key」入口，而不是当成普通业务错误。
+      final error = code == 2003
+          ? AuthError(requestId: requestId, code: code)
+          : code == 429
+          ? RateLimitError(requestId: requestId)
+          : BusinessError(
+              code: code,
+              message: message,
+              requestId: requestId,
+              retryableValue: code >= 5000,
+            );
+      throw AppException(error);
     }
 
     if (rawData == null && !allowEmptyData) {
