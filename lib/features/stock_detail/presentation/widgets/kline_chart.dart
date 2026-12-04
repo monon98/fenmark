@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/models/quote.dart';
@@ -122,9 +123,33 @@ class KlineChart extends StatelessWidget {
                     rightTitles: const AxisTitles(
                       sideTitles: SideTitles(showTitles: false),
                     ),
-                    // 纵轴不标价格：数值对「看形状」帮助有限，还挤占宽度。
-                    leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
+                    // 纵轴展示刻度值，但两端（最大值/最小值）不标：
+                    // 贴边标签会被裁切，也会把「看形状」的视线挤出去。
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 48,
+                        interval: yInterval,
+                        getTitlesWidget: (value, meta) {
+                          if (!showsAxisLabel(
+                            value,
+                            min: meta.min,
+                            max: meta.max,
+                          )) {
+                            return const SizedBox.shrink();
+                          }
+                          return Text(
+                            Fmt.price(value),
+                            maxLines: 1,
+                            style: tabular(
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: palette.muted,
+                                fontSize: 10,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
@@ -237,34 +262,43 @@ class _VolumeBars extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return BarChart(
-      BarChartData(
-        minY: 0,
-        maxY: maxVolume * 1.15,
-        barTouchData: BarTouchData(enabled: false),
-        gridData: const FlGridData(show: false),
-        borderData: FlBorderData(show: false),
-        titlesData: const FlTitlesData(show: false),
-        barGroups: <BarChartGroupData>[
-          for (var i = 0; i < bars.length; i++)
-            BarChartGroupData(
-              x: i,
-              barRods: <BarChartRodData>[
-                BarChartRodData(
-                  toY: volumes[i],
-                  width: bodyWidth,
-                  color: bars[i].isUp == true ? palette.up : palette.down,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(1),
+    return Padding(
+      // 与蜡烛图纵轴刻度同宽，两图绘图区左右对齐。
+      padding: const EdgeInsets.only(left: 48),
+      child: BarChart(
+        BarChartData(
+          minY: 0,
+          maxY: maxVolume * 1.15,
+          barTouchData: BarTouchData(enabled: false),
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: const FlTitlesData(show: false),
+          barGroups: <BarChartGroupData>[
+            for (var i = 0; i < bars.length; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: <BarChartRodData>[
+                  BarChartRodData(
+                    toY: volumes[i],
+                    width: bodyWidth,
+                    color: bars[i].isUp == true ? palette.up : palette.down,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(1),
+                    ),
                   ),
-                ),
-              ],
-            ),
-        ],
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
 }
+
+/// 坐标轴刻度是否展示：内部刻度显示，最上/最下的边界值隐藏。
+@visibleForTesting
+bool showsAxisLabel(double value, {required double min, required double max}) =>
+    value > min + 1e-6 && value < max - 1e-6;
 
 /// 可横向拖动的 K 线：在已加载区间内平移视窗（每次显示 [window] 根），不重新请求网络。
 ///
