@@ -17,6 +17,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../news/presentation/stock_news_page.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
@@ -116,6 +117,8 @@ class StockDetailPage extends ConsumerWidget {
                     !isMarketIndexCode(thscode)) ...[
                   const SizedBox(height: AppSpacing.md),
                   _FinancialsSection(thscode: thscode),
+                  const SizedBox(height: AppSpacing.md),
+                  StockNewsSection(thscode: thscode),
                 ],
                 const SizedBox(height: AppSpacing.md),
                 _KlineChartSection(

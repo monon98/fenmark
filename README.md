@@ -24,7 +24,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 财务指标（最近一期：营收/净利同比、ROE、毛利率、净利率、资产负债率；指数隐藏） | ✅ V1 首块，`financials/indicators` |
-| 资讯 Tab（要闻/公司/市场三标签，条目进站内详情，可复制原文链接） | ✅ `news/topic/hot-list`；快讯 `flash/list` 缺标签词表，暂缓 |
+| 资讯 Tab（要闻/公司/市场/快讯，滚动加载；正文站内展开；个股新闻） | ✅ `news/topic/hot-list`(cursor)、`article/detail`、`flash/list`、`stock/timeline-list`；公告列表缺失见 U-9 |
 | 指数成分股（详情页入口 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 基金详情（搜索基金直接进入：净值涨跌、基金公司/经理/成立日/规模、前十大持仓与仓位；`/fund/:thscode`） | ✅ `fund/profile|holdings|market` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
@@ -32,7 +32,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
 | 外观（设置 → 外观：主题 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出） | ✅ 133 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出） | ✅ 142 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
 
 **下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
 

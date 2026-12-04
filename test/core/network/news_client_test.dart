@@ -66,6 +66,7 @@ void main() {
               },
               {'id': '1', 'title': '无链接'},
             ],
+            'has_more': false,
           }),
         ),
         200,
@@ -74,12 +75,15 @@ void main() {
         },
       );
     });
-    final items = await _client(adapter).fetchHotTopics(tabId: 2);
+    final page = await _client(adapter).fetchHotTopics(tabId: 2);
+    final items = page.articles;
     expect(items.length, 2);
     expect(items.first.title, '一文看懂新央企');
     expect(items.first.propagationChain, '重组->估值修复');
     expect(items.first.important, isTrue);
     expect(items.last.url, '');
     expect(items.last.important, isFalse);
+    expect(page.hasMore, isFalse);
+    expect(page.nextCursor, isNull);
   });
 }

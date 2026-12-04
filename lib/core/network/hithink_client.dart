@@ -24,6 +24,9 @@ abstract final class ApiEndpoints {
   static const String indexConstituents =
       '/api/a-share-index/constituents/ths-stock-list';
   static const String newsHotList = '/api/news/topic/hot-list';
+  static const String newsArticleDetail = '/api/news/article/detail';
+  static const String newsFlashList = '/api/news/flash/list';
+  static const String newsStockTimeline = '/api/news/stock/timeline-list';
   static const String fundProfile = '/api/fund/profile/detail';
   static const String fundHoldings = '/api/fund/portfolio/holdings';
   static const String fundSnapshot = '/api/fund/market/snapshot';
@@ -281,14 +284,60 @@ class HithinkFinanceClient {
   }
 
   /// 资讯热门列表（`tab_id`：1 要闻 / 2 公司 / 3 市场，实测均可用）。
-  Future<List<NewsArticle>> fetchHotTopics({int tabId = 1}) async {
+  /// 热门资讯一页；`cursor` 为 null 表示首屏（`docs/api-contract.md` §6）。
+  Future<NewsFeedPage> fetchHotTopics({
+    int tabId = 1,
+    String? cursor,
+    int limit = 10,
+  }) async {
     final data = await _getObject(
       ApiEndpoints.newsHotList,
-      query: {'tab_id': '$tabId'},
+      query: {
+        'tab_id': '$tabId',
+        'limit': '$limit',
+        if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+      },
+    );
+    return NewsFeedPage.fromJson(data);
+  }
+
+  /// 资讯正文；`encodedSeq` 来自文章 URL 末段密文（如 `d99f04512552460424c`）。
+  Future<NewsArticleDetail> fetchArticleDetail(
+    String encodedSeq, {
+    String clientType = 'WEB',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.newsArticleDetail,
+      query: {'client_type': clientType, 'encoded_seq': encodedSeq},
+    );
+    return NewsArticleDetail.fromJson(data);
+  }
+
+  /// 快讯列表；`seq='0'` 取首屏，翻页传上一页最后一条的 seq。
+  Future<List<FlashItem>> fetchFlashList({
+    int tagId = 21103,
+    String seq = '0',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.newsFlashList,
+      query: {'tag_id': '$tagId', 'seq': seq},
     );
     return [
-      for (final item in _asList(data['items'])) NewsArticle.fromJson(item),
+      for (final item in _asList(data['items'])) FlashItem.fromJson(item),
     ];
+  }
+
+  /// 个股新闻；首屏 `offset='first'`，翻页用返回的 offset。
+  Future<StockTimelinePage> fetchStockTimeline(
+    String thscode, {
+    String offset = 'first',
+    int size = 20,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.newsStockTimeline,
+      query: {'thscode': thscode, 'offset': offset, 'size': '$size'},
+    );
+    return StockTimelinePage.fromJson(data);
   }
 
   // ---------------------------------------------------------------------------
