@@ -100,7 +100,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 - [ ] `stock_detail_page.dart`：补「同板块/相关标的」占位；涨跌色用 `palette.riseFall`（A 股红涨绿跌，已实现）；补 `Fmt.freshness` 数据时效。
 - [ ] 修复已知编译问题（见 §7「已知遗留」）。
 - [ ] `quote_repository.dart` 增加 `loadValuations()`（PE/PB/市值，接口 `GET /api/a-share/valuations/snapshot`）。
-- **验收**：配置有效 Key 后，市场页 5 个指数 30s 内出数；断网时显示 `StaleNotice` + 缓存数据；详情页从搜索/指数列表进入均正常。
+- **验收**：配置有效 Key 后，市场页 11 个指数 30s 内出数；断网时显示 `StaleNotice` + 缓存数据；详情页从搜索/指数列表进入均正常。
 
 ### B-1 · 搜索 + 自选 CRUD（约 2.5 天）
 

@@ -9,7 +9,13 @@ const List<MarketIndexDef> kMarketIndices = [
   (code: '399001.SZ', name: '深证成指'),
   (code: '399006.SZ', name: '创业板指'),
   (code: '000300.SH', name: '沪深300'),
+  (code: '000016.SH', name: '上证50'),
+  (code: '000905.SH', name: '中证500'),
+  (code: '000852.SH', name: '中证1000'),
   (code: '000688.SH', name: '科创50'),
+  (code: '399673.SZ', name: '创业板50'),
+  (code: '399005.SZ', name: '中小100'),
+  (code: '899050.BJ', name: '北证50'),
 ];
 
 final Set<String> _indexCodes = <String>{
