@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/error/app_error.dart';
@@ -8,6 +9,7 @@ import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../application/news_providers.dart';
+import 'web_page.dart';
 
 /// 资讯详情：用文章 URL 末段密文调 `article/detail`。
 ///
@@ -160,7 +162,14 @@ class _EmptyBody extends StatelessWidget {
           style: textTheme.bodyMedium?.copyWith(color: palette.muted),
         ),
         const SizedBox(height: AppSpacing.md),
-        FilledButton.icon(
+        if (isHttpUrl(url))
+          FilledButton.icon(
+            onPressed: () => context.push('/news/web', extra: url),
+            icon: const Icon(Icons.article_outlined, size: 18),
+            label: const Text('在 App 内阅读原文'),
+          ),
+        if (isHttpUrl(url)) const SizedBox(height: AppSpacing.sm),
+        OutlinedButton.icon(
           onPressed: () => _openInBrowser(context, url),
           icon: const Icon(Icons.open_in_browser_rounded, size: 18),
           label: const Text('在浏览器打开原文'),

@@ -122,7 +122,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 原因 | `hot-list` 是**热门深度专题聚合**接口：条目 `url` 指向 `news.10jqka.com.cn/deep-topic/...` 网页，不是文章；`article/detail` 只接受**资讯页密文 id**（`d99f...shtml` 末段），且需先有资讯页 URL；个股 `timeline-list.jump_url` 是旧版 `c...shtml`，旧 id 传 `encoded_seq` 返回 `1002`。三者之间没有「专题 → 子文章 id」的公开映射。 |
-| 绕过 | 详情页已展示接口原始 `code/message` + 浏览器打开 + 摘要兜底；若必须内嵌正文，只能对专题页/资讯页做 HTML 抓取（WebView 或自建服务端渲染），成本与合规另评。 |
+| 绕过 | 详情页展示接口原始 `code/message` + 摘要兜底；**专题页/旧版文章页已用 WebView 内嵌阅读**（`/news/web`，`webview_flutter`），另保留「浏览器打开」；HTML 抓取方案未采用。 |
 | 后续 | 等端上/官方提供专题子条目 id 或 HTML 渲染接口 |
 
 ### U-11 资讯正文 —— 仅新版密文文章页可展开
@@ -131,6 +131,6 @@
 | --- | --- |
 | 现象 | 点资讯「原文」只能看到标题/摘要；专题与旧版文章页没有站内正文 |
 | 证据 | `hot-list` 的 `url` 全是 `https://news.10jqka.com.cn/deep-topic/topic/dt_...`（`type=DEEP_TOPIC`，无 summary/content 字段）；`timeline-list` 的 `jump_url` 是旧版 `c682566591.shtml`，喂 `article/detail` 返回 `1002 Invalid parameter format`；只有 `/d99f04512552460424c.shtml` 这类新版密文 id 能取到正文 |
-| 影响 | 大部分资讯无法站内阅读全文，需要浏览器打开 |
-| 绕过 | 详情页展示标题/摘要/传播链 + 「在浏览器打开」；正文接口失败时展示 `code/message` 原始原因，不再只给「复制链接」 |
+| 影响 | 接口只对密文文章页给正文；专题/旧版页需网页渲染 |
+| 绕过 | 密文 → `article/detail`；专题/旧版页 → WebView 内嵌（`/news/web`）或浏览器打开；正文接口失败时展示 `code/message` 原始原因 |
 | 后续 | 若拿到新版 id 来源（如快讯 `encoded_url`），可逐步覆盖更多文章 |

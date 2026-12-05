@@ -8,6 +8,7 @@ import '../error/app_error.dart';
 import '../models/financial_snapshot.dart';
 import '../models/fund.dart';
 import '../models/instrument.dart';
+import '../models/json_utils.dart';
 import '../models/news_article.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
@@ -27,6 +28,7 @@ abstract final class ApiEndpoints {
   static const String newsArticleDetail = '/api/news/article/detail';
   static const String newsFlashList = '/api/news/flash/list';
   static const String newsNoticeDetail = '/api/news/notice/detail';
+  static const String newsFlashRefresh = '/api/news/flash/refresh';
   static const String newsStockTimeline = '/api/news/stock/timeline-list';
   static const String fundProfile = '/api/fund/profile/detail';
   static const String fundHoldings = '/api/fund/portfolio/holdings';
@@ -355,6 +357,25 @@ class HithinkFinanceClient {
       query: {'thscode': thscode, 'offset': offset, 'size': '$size'},
     );
     return StockTimelinePage.fromJson(data);
+  }
+
+  /// 快讯增量刷新：从已知最新 seq / 创建时间开始，只返回更新的条目。
+  Future<List<FlashItem>> refreshFlash({
+    required String seq,
+    required int createTimeMs,
+    int tagId = 21103,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.newsFlashRefresh,
+      query: {
+        'tag_id': '$tagId',
+        'seq': seq,
+        'create_time_ms': '$createTimeMs',
+      },
+    );
+    return [
+      for (final item in asMapList(data['items'])) FlashItem.fromJson(item),
+    ];
   }
 
   /// 公告详情与结构化解读；`seq` 为调用方提供的公告序号。

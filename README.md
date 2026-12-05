@@ -24,7 +24,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 财务指标（最近一期：营收/净利同比、ROE、毛利率、净利率、资产负债率；指数隐藏） | ✅ V1 首块，`financials/indicators` |
-| 资讯（快讯 / 热门话题 / 公告三频道、选择记忆；快讯下拉/60s 刷新、卡片配图+标签、`encoded_url` 进入正文；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
+| 资讯（快讯 / 热门话题 / 公告三频道、选择记忆；快讯下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
 | 指数成分股（详情页入口 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 基金详情（搜索基金直接进入：净值涨跌、基金公司/经理/成立日/规模、前十大持仓与仓位；`/fund/:thscode`） | ✅ `fund/profile|holdings|market` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |

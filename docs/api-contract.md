@@ -302,6 +302,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | `GET /api/news/article/detail` | `client_type`(WEB/WEB_ENCRYPTED/PC/PC_LIST)、`encoded_seq` | `title/author/summary/content(HTML)/source/publish_time_ms/is_kuaixun` | `encoded_seq` 来自文章 URL 末段（如 `/d99f04512552460424c.shtml`）；纯数字 id → `1002` |
 | `GET /api/news/flash/list` | `tag_id`（必须真实栏目，如 21103；1/2/100 返回空）、`seq` | `items`（`seq/id/title/encoded_url/summary/tags/type/create_time_ms/pic_url/important_flag`） | 首屏 `seq='0'`，翻页传上一页最后一条 seq；无 `has_more`；`encoded_url` 末段密文可喂 `article/detail` |
 | `GET /api/news/stock/timeline-list` | `thscode`、`offset`、`size` 1–100 | `items / has_more / offset` | 首屏 `offset='first'`，翻页用返回的 offset；数字 offset → `1002` |
+| `GET /api/news/flash/refresh` | `tag_id`、`seq`（已知最新）、`create_time_ms`（须整除 1000） | `items`（同 `flash/list`，仅更新的条目） | 客户端 60s 无感增量，失败静默；重复记录由调用方按 `seq` 去重 |
 | `GET /api/news/notice/detail` | `seq`（仅此参数） | `title/report_period/seq/guid`、`summary{notice_type,items[]}`、`monthly_report_interpretation{notice_type,has_findings,findings[].title/blocks[].sub_title,content_html,summary_html}` | `seq` 只能是外部提供的公告序号（`0/1/快讯 seq` → `3001`）；**没有公开的公告列表端点**（U-9） |
 | `GET /api/news/events/search` | — | — | 端内专用（`2004`） |
 

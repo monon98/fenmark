@@ -10,6 +10,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
+import 'web_page.dart';
 
 /// 资讯页：两个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）与
 /// 热门话题（合并 `hot-list` 的 tab 1–10，本地去重排序）。
@@ -286,7 +287,13 @@ class _NewsTile extends StatelessWidget {
         : '${article.source} · ${article.sourceCreatedAt}';
     return InkWell(
       borderRadius: AppRadius.mdAll,
-      onTap: () => context.push('/news/view', extra: article),
+      onTap: () {
+        if (newsEncodedSeqOf(article.url) != null) {
+          context.push('/news/view', extra: article);
+        } else if (isHttpUrl(article.url)) {
+          context.push('/news/web', extra: article.url);
+        }
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
@@ -415,7 +422,7 @@ class _FlashListState extends ConsumerState<_FlashList> {
     _controller.addListener(_onScroll);
     _timer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted) return;
-      ref.read(flashFeedProvider.notifier).refresh();
+      ref.read(flashFeedProvider.notifier).refreshNewest();
     });
   }
 
@@ -583,9 +590,8 @@ class _FlashTile extends StatelessWidget {
       ],
     );
     return InkWell(
-      onTap: seq == null
-          ? null
-          : () => context.push(
+      onTap: seq != null
+          ? () => context.push(
               '/news/view',
               extra: NewsArticle(
                 id: item.id,
@@ -594,7 +600,10 @@ class _FlashTile extends StatelessWidget {
                 source: item.source,
                 sourceCreatedAt: Fmt.msDateTime(item.createdAtMs),
               ),
-            ),
+            )
+          : (isHttpUrl(item.url)
+                ? () => context.push('/news/web', extra: item.url)
+                : null),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(

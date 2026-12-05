@@ -9,6 +9,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
 import 'news_detail_page.dart';
+import 'web_page.dart';
 
 /// 个股详情页里的「新闻」卡片：最近 3 条 + 查看全部。
 class StockNewsSection extends ConsumerWidget {
@@ -241,10 +242,15 @@ class _StockNewsTileState extends State<_StockNewsTile> {
   }
 }
 
-/// 打开正文；无密文时返回 false（留在列表就地展开摘要）。
+/// 打开正文：密文走 `article/detail`，可加载的 http(s) 链接走 App 内 WebView；
+/// 两者都不满足时返回 false（留在列表就地展开摘要）。
 bool _open(BuildContext context, StockNewsItem item) {
   final encoded = NewsDetailPage.encodedSeqOf(item.url);
-  if (encoded == null) return false;
+  if (encoded == null) {
+    if (!isHttpUrl(item.url)) return false;
+    context.push('/news/web', extra: item.url);
+    return true;
+  }
   context.push(
     '/news/view',
     extra: NewsArticle(

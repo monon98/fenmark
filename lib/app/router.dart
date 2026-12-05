@@ -10,6 +10,7 @@ import '../features/market/presentation/market_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
 import '../features/news/presentation/news_page.dart';
 import '../features/news/presentation/notice_detail_page.dart';
+import '../features/news/presentation/web_page.dart';
 import '../features/news/presentation/stock_news_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/search/presentation/search_page.dart';
@@ -134,6 +135,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               ? extra
               : state.uri.queryParameters['seq'] ?? '';
           return NoticeDetailPage(seq: seq);
+        },
+      ),
+      GoRoute(
+        path: '/news/web',
+        pageBuilder: (context, state) {
+          final extra = state.extra;
+          final url = extra is String
+              ? extra
+              : state.uri.queryParameters['url'] ?? '';
+          final title = state.uri.queryParameters['title'] ?? '原文';
+          return _detailPage(state, WebPage(url: url, title: title));
         },
       ),
       GoRoute(

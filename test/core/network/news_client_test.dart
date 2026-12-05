@@ -19,6 +19,38 @@ HithinkFinanceClient _client(StubAdapter adapter) => HithinkFinanceClient(
 );
 
 void main() {
+  test('快讯增量：透传 tag_id/seq/create_time_ms 并解析 items', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/news/flash/refresh');
+      expect(options.queryParameters['tag_id'], '21103');
+      expect(options.queryParameters['seq'], '9001');
+      expect(options.queryParameters['create_time_ms'], '1760000000000');
+      return ResponseBody.fromString(
+        jsonEncode(
+          _ok({
+            'items': [
+              {
+                'id': 'f9',
+                'seq': '9002',
+                'title': '新快讯',
+                'encoded_url': 'https://x/abc.shtml',
+              },
+            ],
+          }),
+        ),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    });
+    final items = await _client(
+      adapter,
+    ).refreshFlash(seq: '9001', createTimeMs: 1760000000000);
+    expect(items.single.seq, '9002');
+    expect(items.single.title, '新快讯');
+  });
+
   test('成分股：解析 thscode/ticker/name，跳过空代码', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/a-share-index/constituents/ths-stock-list');

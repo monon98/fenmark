@@ -186,7 +186,33 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
     return items;
   }
 
-  /// 定时/下拉刷新：从首屏重新拉取。
+  /// 无感刷新：只拉「已知最新之后」的增量，静默前置到列表，不切 Loading。
+  ///
+  /// 失败静默（保留现有列表），不会把页面打回错误态。
+  Future<void> refreshNewest() async {
+    final current = state.valueOrNull;
+    if (current == null || current.isEmpty) return;
+    final first = current.first;
+    if (first.seq.isEmpty || first.createdAtMs == null) return;
+    final base = first.createdAtMs! - first.createdAtMs! % 1000;
+    try {
+      final fresh = await ref
+          .read(hithinkClientProvider)
+          .refreshFlash(seq: first.seq, createTimeMs: base);
+      if (fresh.isEmpty) return;
+      final known = {for (final item in current) item.seq};
+      final added = <FlashItem>[
+        for (final item in fresh)
+          if (!known.contains(item.seq)) item,
+      ];
+      if (added.isEmpty) return;
+      state = AsyncData([...added, ...current]);
+    } catch (_) {
+      // 无感刷新失败不改状态。
+    }
+  }
+
+  /// 下拉刷新：从首屏重新拉取。
   Future<void> refresh() async {
     _seq = '0';
     _hasMore = true;
