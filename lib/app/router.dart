@@ -16,6 +16,7 @@ import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/search/presentation/search_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/token_edit_page.dart';
+import '../features/stock_detail/presentation/financial_statements_page.dart';
 import '../features/stock_detail/presentation/stock_detail_page.dart';
 import '../features/watchlist/presentation/watchlist_page.dart';
 import '../shared/tokens/tokens.dart';
@@ -169,6 +170,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings/token',
         pageBuilder: (context, state) =>
             _detailPage(state, const TokenEditPage()),
+      ),
+      GoRoute(
+        path: '/stock/:thscode/financials',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          FinancialStatementsPage(thscode: state.pathParameters['thscode']!),
+        ),
       ),
       GoRoute(
         path: '/stock/:thscode/news',

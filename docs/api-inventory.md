@@ -39,10 +39,10 @@
 
 | 能力 | 端点 | 参数 | 状态 |
 |---|---|---|---|
-| 财务指标 | `GET /api/a-share/financials/indicators` | `thscode` + 报告期选项 | ✅ `fetchFinancials`（最近一期） |
-| 利润表 | `/api/a-share/financials/income-statements` | 同上 | ⚪ 未接入 |
-| 资产负债表 | `/api/a-share/financials/balance-sheets` | 同上 | ⚪ 未接入 |
-| 现金流量表 | `/api/a-share/financials/cash-flow-statements` | 同上 | ⚪ 未接入 |
+| 财务指标 | `GET /api/a-share/financials/indicators` | `thscode` + 报告期选项 | ✅ `fetchFinancials`（最近一期；5 组 23 项全展示） |
+| 利润表 | `/api/a-share/financials/income-statements` | `thscode` + `period=annual\|quarterly` | ✅ `fetchIncomeStatement`（最近 4 期） |
+| 资产负债表 | `/api/a-share/financials/balance-sheets` | 同上 | ✅ `fetchBalanceSheet`（最近 4 期） |
+| 现金流量表 | `/api/a-share/financials/cash-flow-statements` | 同上 | ✅ `fetchCashFlowStatement`（最近 4 期） |
 | 三表批量 | `.../income-statements-batch` 等 3 个 | 批量代码 | ⚪ 未接入 |
 
 - 详情页「基本面」Tab 当前拼装：**公司概览**（代码表静态字段：名称/代码/交易所/类型/币种/上市日期）+ **估值** + **财务指标**。

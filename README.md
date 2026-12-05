@@ -23,7 +23,8 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 自选分组（A 股/指数/基金三类，多列表切换/新建/重命名/删除）、排序（拖拽 + 乐观更新）、置顶（schema v2）、清空自选、CSV | ✅ |
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
-| 财务指标（最近一期：营收/净利同比、ROE、毛利率、净利率、资产负债率；指数隐藏；位于详情页「基本面」Tab） | ✅ V1 首块，`financials/indicators` |
+| 财务指标（最近一期，5 组 23 项：成长 / 盈利 / 偿债 / 营运 / 现金流；指数隐藏；位于详情页「基本面」Tab） | ✅ `financials/indicators` 全展示 |
+| 财务报表（利润表 / 资产负债表 / 现金流量表，年报或季报最近 4 期） | ✅ 基本面 Tab「查看完整报表」→ `/stock/:thscode/financials` |
 | 资讯（**默认快讯**；快讯 / 热门话题 / 公告三频道，频道选择与热门栏目 `tab_id` 均记忆；快讯下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
 | 指数成分股（详情页入口 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 基金详情（搜索基金直接进入：净值涨跌、基金公司/经理/成立日/规模、前十大持仓与仓位；`/fund/:thscode`） | ✅ `fund/profile|holdings|market` |
@@ -34,7 +35,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 交互统一（选项一律居中弹框 `OptionField`；筛选胶囊统一 `AppFilterChip`；按钮统一 44 高/圆角/内边距） | ✅ |
 | 网络节流（设置 → 网络节流，默认关：开启后列表封面/配图不自动下载（点按加载）、网页不在 App 内打开；行情/K 线不受影响；`app_settings.throttle_mode`） | ✅ 节流开启时详情页「原文」与快讯/热门链接只提示，不发起请求 |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出 / 节流图片与弹窗选项） | ✅ 188 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项） | ✅ 193 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
 
 **文档怎么找**：先看 [`docs/README.md`](docs/README.md) 的树状索引；接口按资产类别查 [`docs/api-inventory.md`](docs/api-inventory.md)（股票/指数/基金 + 接入状态）。
 

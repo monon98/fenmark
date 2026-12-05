@@ -441,6 +441,15 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | GET | `/api/a-share/high-frequency/historical` | 端内专用 |
 | GET | `/api/a-share/high-frequency/intraday` | 端内专用 |
 
+### 财务报表（三表）
+
+- 参数：`thscode` + `period`（枚举 `annual` / `quarterly`；其它值 → `1002 Invalid parameter format: period (annual / quarterly)`）。
+- 返回 `data.item[]`：每期一条，含 `fiscal_year/fiscal_period/report_date_ms/period_end_ms/currency` 与本表字段；按报告期倒序返回最近 4 期（实测 annual 覆盖 2022–2025、quarterly 为最近 4 个季度）。
+- 利润表：`operating_income/operating_costs/operating_expenses/sales_fee/manage_fee/research_and_development_expenses/operating_profit/interest_expenses/profit_total/income_tax_expense/net_profit/parent_holder_net_profit/basic_eps`（金额单位元；`basic_eps` 为元/股，不按亿/万缩写）。
+- 资产负债表：`assets_total/total_current_assets/non_current_nets_total/cash/accounts_receivable/total_debt/holder_equity_total`。
+- 现金流量表：`act_cash_flow_net/invest_cash_flow_net/financing_cash_flow_net/pay_fixed_assets_etc_cash/pay_dividends_profits_interest_cash/cash_equivalents_net_addition`。
+- 指标接口 `indicators` 按 `ability` 分组返回 5 组 23 项（growth 4 / profitability 5 / solvency 5 / operation 5 / cash-flow 4），客户端已全部展示并做中文映射。
+
 ## fund
 
 | Method | Path | Availability |

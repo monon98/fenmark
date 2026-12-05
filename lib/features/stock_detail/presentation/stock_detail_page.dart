@@ -410,18 +410,50 @@ class _FinancialsSection extends ConsumerWidget {
 
   final String thscode;
 
-  /// 展示的指标：营收/净利同比、ROE、毛利率、净利率、资产负债率。
-  static const List<({String label, String indexId})> _metrics = [
-    (label: '营收同比', indexId: 'calculate_operating_income_yoy_growth_ratio'),
-    (
-      label: '净利同比',
-      indexId: 'calculate_parent_holder_net_profit_yoy_growth_ratio',
+  /// 能力分组的中文名（接口 `ability` 字段）。
+  static const Map<String, String> _abilityLabels = {
+    'growth': '成长性',
+    'profitability': '盈利能力',
+    'solvency': '偿债能力',
+    'operation': '营运能力',
+    'cash-flow': '现金流',
+  };
+
+  /// 指标中文名与单位；`percent=false` 按比率展示，不加 %。
+  static const Map<String, ({String label, bool percent})> _labels = {
+    'calculate_operating_income_yoy_growth_ratio': (
+      label: '营收同比',
+      percent: true,
     ),
-    (label: '加权 ROE', indexId: 'index_weighted_avg_roe'),
-    (label: '毛利率', indexId: 'sale_gross_margin'),
-    (label: '净利率', indexId: 'sale_net_interest_ratio'),
-    (label: '资产负债率', indexId: 'assets_debt_ratio'),
-  ];
+    'calculate_operating_profit_yoy_growth_ratio': (
+      label: '营业利润同比',
+      percent: true,
+    ),
+    'total_assets_growth_ratio': (label: '总资产增速', percent: true),
+    'calculate_parent_holder_net_profit_yoy_growth_ratio': (
+      label: '归母净利同比',
+      percent: true,
+    ),
+    'total_assets_net_ratio': (label: '总资产净利率', percent: true),
+    'index_deduct_weighted_avg_roe': (label: '扣非加权 ROE', percent: true),
+    'sale_gross_margin': (label: '毛利率', percent: true),
+    'sale_net_interest_ratio': (label: '净利率', percent: true),
+    'index_weighted_avg_roe': (label: '加权 ROE', percent: true),
+    'current_ratio': (label: '流动比率', percent: false),
+    'cash_ratio': (label: '现金比率', percent: true),
+    'quick_ratio': (label: '速动比率', percent: false),
+    'earned_interest_multiple': (label: '已获利息倍数', percent: false),
+    'assets_debt_ratio': (label: '资产负债率', percent: true),
+    'total_assets_turnover_ratio': (label: '总资产周转率', percent: false),
+    'inventory_turnover_ratio': (label: '存货周转率', percent: false),
+    'long_term_debt_equity_ratio': (label: '长期负债权益比', percent: false),
+    'current_assets_turnover_ratio': (label: '流动资产周转率', percent: false),
+    'receive_account_turnover_ratio': (label: '应收账款周转率', percent: false),
+    'net_profit_cash_content': (label: '净利润现金含量', percent: true),
+    'cash_operating_index': (label: '现金营运指数', percent: false),
+    'operating_cash_flow_net_divide_income': (label: '经营现金流/营收', percent: true),
+    'cash_meet_invest_ratio': (label: '现金满足投资比', percent: false),
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -444,22 +476,51 @@ class _FinancialsSection extends ConsumerWidget {
             )
           : const SizedBox.shrink();
     }
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     return SectionCard(
       title: '财务指标 · ${snapshot.reportLabel}',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final metric in _metrics)
-            InfoRow(
-              label: metric.label,
-              value: _format(snapshot.value(metric.indexId)),
+          for (final group in snapshot.groups)
+            if (group.metrics.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.sm,
+                  bottom: AppSpacing.xs,
+                ),
+                child: Text(
+                  _abilityLabels[group.ability] ?? group.ability,
+                  style: textTheme.labelMedium?.copyWith(color: palette.muted),
+                ),
+              ),
+              for (final metric in group.metrics)
+                InfoRow(
+                  label: _labels[metric.indexId]?.label ?? metric.indexId,
+                  value: _format(metric.indexId, metric.value),
+                ),
+            ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => context.push('/stock/$thscode/financials'),
+              icon: const Icon(Icons.receipt_long_rounded, size: 16),
+              label: const Text('查看完整报表'),
             ),
+          ),
         ],
       ),
     );
   }
 
-  static String _format(double? value) =>
-      value == null ? '--' : '${value.toStringAsFixed(2)}%';
+  static String _format(String indexId, double? value) {
+    if (value == null) {
+      return '--';
+    }
+    final percent = _labels[indexId]?.percent ?? true;
+    return percent ? '${value.toStringAsFixed(2)}%' : value.toStringAsFixed(2);
+  }
 }
 
 class _KlineChartSection extends ConsumerStatefulWidget {

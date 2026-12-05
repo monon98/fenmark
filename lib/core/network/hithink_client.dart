@@ -6,6 +6,7 @@ import '../models/valuation.dart';
 import '../config/app_config.dart';
 import '../error/app_error.dart';
 import '../models/financial_snapshot.dart';
+import '../models/financial_statement.dart';
 import '../models/fund.dart';
 import '../models/instrument.dart';
 import '../models/json_utils.dart';
@@ -22,6 +23,12 @@ abstract final class ApiEndpoints {
       '/api/a-share/prices/historical-batch';
   static const String aShareValuations = '/api/a-share/valuations/snapshot';
   static const String aShareFinancials = '/api/a-share/financials/indicators';
+  static const String aShareIncomeStatements =
+      '/api/a-share/financials/income-statements';
+  static const String aShareBalanceSheets =
+      '/api/a-share/financials/balance-sheets';
+  static const String aShareCashFlowStatements =
+      '/api/a-share/financials/cash-flow-statements';
   static const String indexConstituents =
       '/api/a-share-index/constituents/ths-stock-list';
   static const String newsHotList = '/api/news/topic/hot-list';
@@ -205,6 +212,56 @@ class HithinkFinanceClient {
       'report': data['report'] ?? report,
       'abilities': data['abilities'],
     });
+  }
+
+  /// 利润表（`period=annual|quarterly`，接口按报告期倒序返回多期）。
+  Future<FinancialStatement> fetchIncomeStatement(
+    String thscode, {
+    StatementPeriod period = StatementPeriod.annual,
+  }) => _fetchStatement(
+    ApiEndpoints.aShareIncomeStatements,
+    thscode,
+    period,
+    incomeStatementFields,
+  );
+
+  /// 资产负债表。
+  Future<FinancialStatement> fetchBalanceSheet(
+    String thscode, {
+    StatementPeriod period = StatementPeriod.annual,
+  }) => _fetchStatement(
+    ApiEndpoints.aShareBalanceSheets,
+    thscode,
+    period,
+    balanceSheetFields,
+  );
+
+  /// 现金流量表。
+  Future<FinancialStatement> fetchCashFlowStatement(
+    String thscode, {
+    StatementPeriod period = StatementPeriod.annual,
+  }) => _fetchStatement(
+    ApiEndpoints.aShareCashFlowStatements,
+    thscode,
+    period,
+    cashFlowStatementFields,
+  );
+
+  Future<FinancialStatement> _fetchStatement(
+    String path,
+    String thscode,
+    StatementPeriod period,
+    List<StatementField> fields,
+  ) async {
+    final data = await _getObject(
+      path,
+      query: {'thscode': thscode, 'period': period.wire},
+    );
+    return FinancialStatement.fromJson(
+      data: data,
+      period: period,
+      fields: fields,
+    );
   }
 
   /// 基金档案（单只，`data.item[0]`；不存在返回 null）。

@@ -6,6 +6,7 @@ import '../../../core/config/market_indices.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/financial_snapshot.dart';
+import '../../../core/models/financial_statement.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
@@ -249,4 +250,38 @@ final stockFinancialsProvider = FutureProvider.autoDispose
         }
       }
       return null;
+    });
+
+/// 报表种类：利润表 / 资产负债表 / 现金流量表。
+enum StatementKind {
+  income('利润表'),
+  balance('资产负债表'),
+  cashFlow('现金流量表');
+
+  const StatementKind(this.label);
+
+  final String label;
+}
+
+/// 财务报表：按 [StatementPeriod] 拉取最近 4 期，切换报表/口径时各请求一次。
+final financialStatementProvider = FutureProvider.autoDispose
+    .family<
+      FinancialStatement,
+      ({String thscode, StatementKind kind, StatementPeriod period})
+    >((ref, arg) {
+      final client = ref.watch(hithinkClientProvider);
+      return switch (arg.kind) {
+        StatementKind.income => client.fetchIncomeStatement(
+          arg.thscode,
+          period: arg.period,
+        ),
+        StatementKind.balance => client.fetchBalanceSheet(
+          arg.thscode,
+          period: arg.period,
+        ),
+        StatementKind.cashFlow => client.fetchCashFlowStatement(
+          arg.thscode,
+          period: arg.period,
+        ),
+      };
     });
