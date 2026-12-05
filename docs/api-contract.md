@@ -296,6 +296,10 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 字段结构与 A 股价格接口一致（`PriceSnapshotItem` / `PriceBarItem`），`thscode` 为指数代码（如 `000300.SH`）。客户端按 `asset_type=a-share-index` 解析名称。
 
+- `historical-batch`：`thscodes`（逗号分隔）+ `interval`（**仅 `1d`**；`1w/1mo` → `1003 Parameter value out of range`）+ `start/end`（毫秒）；返回 `data.item[]{thscode, timestamp, item[]}`，每根字段 `date_ms/open_price/high_price/low_price/close_price/volume/turnover`，无复权。
+- 概念/行业/地域指数（`881xxx.TI`/`885xxx.TI`/`886xxx.TI`）的 `snapshot`、`historical`、`constituents` 均可用，可做板块联动跳转。
+- 个股反查所属指数：`GET /api/a-share-index/constituents/ths-index-list-by-stock?thscode=600519.SH` → `data.item[0].index_list[]{thscode,name,type}`，`type` ∈ `tszs` / `cn_concept` / `industry` / `region`（实测 24 条：14/8/1/1）。
+
 ---
 
 ### 3.6 资讯 `news/*`（2026-12-05 复测）
@@ -449,6 +453,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - 资产负债表：`assets_total/total_current_assets/non_current_nets_total/cash/accounts_receivable/total_debt/holder_equity_total`。
 - 现金流量表：`act_cash_flow_net/invest_cash_flow_net/financing_cash_flow_net/pay_fixed_assets_etc_cash/pay_dividends_profits_interest_cash/cash_equivalents_net_addition`。
 - 指标接口 `indicators` 按 `ability` 分组返回 5 组 23 项（growth 4 / profitability 5 / solvency 5 / operation 5 / cash-flow 4），客户端已全部展示并做中文映射。
+- 批量端点 `...-batch`：`thscodes` **≤10**（11 只 → `1003 maximum 10`）+ `period`，返回 `data.item[]{thscode, item[]}` 嵌套结构；本轮只做单标的，批量留作后续扩展。
 
 ## fund
 

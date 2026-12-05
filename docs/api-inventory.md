@@ -43,7 +43,7 @@
 | 利润表 | `/api/a-share/financials/income-statements` | `thscode` + `period=annual\|quarterly` | ✅ `fetchIncomeStatement`（最近 4 期） |
 | 资产负债表 | `/api/a-share/financials/balance-sheets` | 同上 | ✅ `fetchBalanceSheet`（最近 4 期） |
 | 现金流量表 | `/api/a-share/financials/cash-flow-statements` | 同上 | ✅ `fetchCashFlowStatement`（最近 4 期） |
-| 三表批量 | `.../income-statements-batch` 等 3 个 | 批量代码 | ⚪ 未接入 |
+| 三表批量 | `.../income-statements-batch` 等 3 个 | `thscodes` ≤10 + `period` | 🟡 实测可用（返回 `item[].item[]` 嵌套），本轮不接入、后续扩展 |
 
 - 详情页「基本面」Tab 当前拼装：**公司概览**（代码表静态字段：名称/代码/交易所/类型/币种/上市日期）+ **估值** + **财务指标**。
 - 公司资料（主营/简介）、一致预期：端点清单中**没有**对应公开接口，未验证、未接入；不要按想象补数据。
@@ -75,7 +75,8 @@
 |---|---|---|---|---|
 | 指数快照 | `GET /api/a-share-index/prices/snapshot` | `thscodes` | 与 A 股同一套 500 分片（URL 限制） | ✅ `fetchIndexQuotes` |
 | 指数 K 线 | `GET /api/a-share-index/prices/historical` | `interval=1d`、`start/end` | **只支持日 K**（周/月 ❌ U-1）；无复权 | ✅ `fetchHistory`（指数分支） |
-| 批量指数 K 线 | `GET /api/a-share-index/prices/historical-batch` | `interval=1w/1mo` 不可用 | 见 U-1 | ❌ |
+| 批量指数 K 线 | `GET /api/a-share-index/prices/historical-batch` | `thscodes` + `interval`(**仅 1d**) + `start/end`(毫秒) | ✅ 实测可用（3 指数 × N 根），未接入；1w/1mo → 1003 |
+| 个股反查指数/板块 | `GET /api/a-share-index/constituents/ths-index-list-by-stock` | `thscode` | 返回 `type`：`tszs`/`cn_concept`/`industry`/`region`（实测 24 条） | 🟡 实测可用，未接入 |
 | 成分股 | `GET /api/a-share-index/constituents/ths-stock-list` | 指数代码 | 一次 300 条；仅 `thscode/ticker/name`，行情需另拉快照 | ✅ `fetchIndexConstituents` |
 | 指数目录 | `GET /api/a-share-index/catalog/ths-index-list` | — | — | ⚪ |
 | 新概念 | `GET /api/a-share-index/baseinfo/new-concepts` | — | — | 🟡 |
