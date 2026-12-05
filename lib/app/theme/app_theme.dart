@@ -54,18 +54,39 @@ abstract final class AppTheme {
         backgroundColor: palette.panel2,
         contentTextStyle: TextStyle(color: palette.text),
       ),
+      // 按钮统一：实心/描边同高同圆角，宽度按内容；需要通栏的页面自己包
+      // SizedBox(width: double.infinity)，避免一个按钮意外撑满整行。
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppSpacing.tapTarget),
+          minimumSize: const Size(88, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(88, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          foregroundColor: palette.text,
+          side: BorderSide(color: palette.line),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: palette.brand,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.panel,
+        surfaceTintColor: palette.panel,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: palette.panel,

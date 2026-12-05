@@ -24,16 +24,17 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 首屏骨架屏（市场 / 详情）、页面加载不再整屏 spinner | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 财务指标（最近一期：营收/净利同比、ROE、毛利率、净利率、资产负债率；指数隐藏） | ✅ V1 首块，`financials/indicators` |
-| 资讯（快讯 / 热门话题 / 公告三频道、选择记忆；快讯下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
+| 资讯（**默认快讯**；快讯 / 热门话题 / 公告三频道，频道选择与热门栏目 `tab_id` 均记忆；快讯下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
 | 指数成分股（详情页入口 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 基金详情（搜索基金直接进入：净值涨跌、基金公司/经理/成立日/规模、前十大持仓与仓位；`/fund/:thscode`） | ✅ `fund/profile|holdings|market` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
 | 导出：自选 CSV + 整库 SQLite（`exports/`，VACUUM INTO） | ✅ 路径见 SnackBar；分享面板待接 |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
-| 外观（设置 → 外观：主题弹窗选项 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |
+| 外观（设置 → 外观：主题居中弹框选项 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |
+| 交互统一（选项一律居中弹框 `OptionField`；筛选胶囊统一 `AppFilterChip`；按钮统一 44 高/圆角/内边距） | ✅ |
 | 网络节流（设置 → 网络节流，默认关：开启后列表封面/配图不自动下载（点按加载）、网页不在 App 内打开；行情/K 线不受影响；`app_settings.throttle_mode`） | ✅ 节流开启时详情页「原文」与快讯/热门链接只提示，不发起请求 |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出 / 节流图片与弹窗选项） | ✅ 187 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 库导出 / 节流图片与弹窗选项） | ✅ 188 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
 
 **文档怎么找**：先看 [`docs/README.md`](docs/README.md) 的树状索引。
 

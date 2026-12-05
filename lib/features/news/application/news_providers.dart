@@ -22,8 +22,25 @@ const Map<int, String> kNewsHotTabLabels = <int, String>{
   10: '其他',
 };
 
-/// 热门话题的本地栏目过滤（默认「要闻」= 1）：只影响展示，不触发额外请求。
-final newsHotFilterProvider = StateProvider<int>((ref) => 1);
+/// 热门话题的本地栏目过滤（默认「要闻」= 1）：只影响展示，不触发额外请求；
+/// 选择结果写入 `app_settings.news_hot_tab`，下次进入沿用。
+class NewsHotFilterController extends AsyncNotifier<int> {
+  @override
+  Future<int> build() {
+    return NewsTabPrefs(database: ref.watch(appDatabaseProvider)).readHotTab();
+  }
+
+  Future<void> select(int tab) async {
+    state = AsyncData(tab);
+    await NewsTabPrefs(database: ref.read(appDatabaseProvider))
+        .writeHotTab(tab);
+  }
+}
+
+final newsHotFilterProvider =
+    AsyncNotifierProvider<NewsHotFilterController, int>(
+      NewsHotFilterController.new,
+    );
 
 /// 资讯页当前频道：0 = 快讯，1 = 热门话题。
 ///

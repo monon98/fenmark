@@ -13,9 +13,9 @@ class OptionItem<T> {
   final String? hint;
 }
 
-/// 统一的选择弹窗：底部弹出，单选项 + 勾选。
+/// 统一的选择弹窗：**屏幕居中的对话框**，单选项 + 勾选。
 ///
-/// 设计约定：设置页、K 线筛选等「选项型」选择一律走弹窗，不再用按钮组，
+/// 设计约定：设置页、K 线筛选等「选项型」选择一律走居中弹框，不再用按钮组，
 /// 避免同类控件在不同页面形态不一致（`docs/ui-design-spec.md` 交互约定）。
 Future<T?> showOptionSheet<T>({
   required BuildContext context,
@@ -23,39 +23,29 @@ Future<T?> showOptionSheet<T>({
   required List<OptionItem<T>> items,
   required T? selected,
 }) {
-  final palette = AppPalette.of(context);
-  return showModalBottomSheet<T>(
+  return showDialog<T>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: palette.panel,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
-    builder: (sheetContext) {
-      return SafeArea(
+    builder: (dialogContext) {
+      final palette = AppPalette.of(dialogContext);
+      return Dialog(
+        backgroundColor: palette.panel,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
+            maxWidth: 340,
+            maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.7,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: AppSpacing.sm),
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: palette.line,
-                    borderRadius: AppRadius.pillAll,
-                  ),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,
                   AppSpacing.md,
                   AppSpacing.page,
-                  AppSpacing.xs,
+                  AppSpacing.sm,
                 ),
                 child: Text(
                   title,
@@ -66,13 +56,15 @@ Future<T?> showOptionSheet<T>({
                   ),
                 ),
               ),
+              Divider(height: 1, color: palette.line),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                   children: [
                     for (final item in items)
                       ListTile(
+                        dense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.page,
                         ),
@@ -83,6 +75,9 @@ Future<T?> showOptionSheet<T>({
                                 ? palette.brand
                                 : palette.text,
                             fontSize: 14,
+                            fontWeight: item.value == selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
                           ),
                         ),
                         subtitle: item.hint == null
@@ -101,7 +96,8 @@ Future<T?> showOptionSheet<T>({
                                 color: palette.brand,
                               )
                             : null,
-                        onTap: () => Navigator.of(sheetContext).pop(item.value),
+                        onTap: () =>
+                            Navigator.of(dialogContext).pop(item.value),
                       ),
                   ],
                 ),

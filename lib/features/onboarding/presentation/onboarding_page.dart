@@ -203,15 +203,18 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               Text(_error!, style: TextStyle(color: palette.up, fontSize: 13)),
             ],
             const SizedBox(height: AppSpacing.xl),
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('验证并进入'),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('验证并进入'),
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(

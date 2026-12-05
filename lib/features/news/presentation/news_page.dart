@@ -8,10 +8,12 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
 import '../application/news_providers.dart';
+import '../data/news_tab_prefs.dart';
 import 'web_page.dart';
 
 /// 资讯页：两个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）与
@@ -25,7 +27,8 @@ class NewsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
-    final channel = ref.watch(newsChannelProvider).valueOrNull ?? 1;
+    // 默认快讯；偏好加载完成前也先展示快讯，避免闪一下热门。
+    final channel = ref.watch(newsChannelProvider).valueOrNull ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('资讯'),
@@ -55,52 +58,29 @@ class NewsPage extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         child: Row(
           children: [
-            _channelChip(
-              ref,
-              palette,
+            AppFilterChip(
               label: '快讯',
-              channel: 0,
+              fontSize: 13,
               selected: selected == 0,
+              onTap: () => ref.read(newsChannelProvider.notifier).select(0),
             ),
             const SizedBox(width: AppSpacing.sm),
-            _channelChip(
-              ref,
-              palette,
+            AppFilterChip(
               label: '热门话题',
-              channel: 1,
+              fontSize: 13,
               selected: selected == 1,
+              onTap: () => ref.read(newsChannelProvider.notifier).select(1),
             ),
             const SizedBox(width: AppSpacing.sm),
-            _channelChip(
-              ref,
-              palette,
+            AppFilterChip(
               label: '公告',
-              channel: 2,
+              fontSize: 13,
               selected: selected == 2,
+              onTap: () => ref.read(newsChannelProvider.notifier).select(2),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _channelChip(
-    WidgetRef ref,
-    AppPalette palette, {
-    required String label,
-    required int channel,
-    required bool selected,
-  }) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => ref.read(newsChannelProvider.notifier).select(channel),
-      labelStyle: TextStyle(
-        color: selected ? palette.brand : palette.muted,
-        fontWeight: FontWeight.w600,
-      ),
-      selectedColor: palette.brandSoft,
-      showCheckmark: false,
     );
   }
 }
@@ -148,7 +128,9 @@ class _NewsListState extends ConsumerState<_NewsList> {
             onRetry: () => ref.invalidate(newsFeedProvider),
           ),
           data: (feed) {
-            final filter = ref.watch(newsHotFilterProvider);
+            final filter =
+                ref.watch(newsHotFilterProvider).valueOrNull ??
+                NewsTabPrefs.defaultHotTab;
             final articles = <NewsArticle>[
               for (final article in feed.articles)
                 if (article.tabId == filter) article,
@@ -190,8 +172,9 @@ class _HotFilterBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
-    final selected = ref.watch(newsHotFilterProvider);
+    final selected =
+        ref.watch(newsHotFilterProvider).valueOrNull ??
+        NewsTabPrefs.defaultHotTab;
     return SizedBox(
       height: 40,
       child: ListView(
@@ -199,41 +182,16 @@ class _HotFilterBar extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         children: [
           for (final tab in kNewsHotTabs)
-            _chip(
-              ref,
-              palette,
-              label: kNewsHotTabLabels[tab] ?? '栏目$tab',
-              value: tab,
-              selected: selected == tab,
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: AppFilterChip(
+                label: kNewsHotTabLabels[tab] ?? '栏目$tab',
+                selected: selected == tab,
+                onTap: () =>
+                    ref.read(newsHotFilterProvider.notifier).select(tab),
+              ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _chip(
-    WidgetRef ref,
-    AppPalette palette, {
-    required String label,
-    required int value,
-    required bool selected,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.xs),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) =>
-            ref.read(newsHotFilterProvider.notifier).state = value,
-        labelStyle: TextStyle(
-          fontSize: 12,
-          color: selected ? palette.brand : palette.muted,
-        ),
-        selectedColor: palette.brandSoft,
-        backgroundColor: palette.panel2,
-        side: BorderSide(color: selected ? palette.brand : palette.line),
-        showCheckmark: false,
-        visualDensity: VisualDensity.compact,
       ),
     );
   }

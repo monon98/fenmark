@@ -15,6 +15,7 @@ import '../../../core/models/quote.dart';
 import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -566,7 +567,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               runSpacing: AppSpacing.xs,
               children: [
                 for (final value in KlineInterval.values)
-                  _FilterChip(
+                  AppFilterChip(
                     label: value.label,
                     selected: value == _interval,
                     onTap: () => _selectInterval(value),
@@ -678,51 +679,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
 }
 
 /// 小型筛选 chip：只用于周期（日/周/月）这类一级切换。
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.pillAll,
-      child: AnimatedContainer(
-        duration: AppMotion.short,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: 5,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? palette.brandSoft : palette.panel2,
-          borderRadius: AppRadius.pillAll,
-          border: Border.all(
-            color: selected ? palette.brand : palette.line,
-            width: 1,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.2,
-            color: selected ? palette.brand : palette.textSecondary,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RecentKlineSection extends ConsumerWidget {
   const _RecentKlineSection({required this.thscode});
 

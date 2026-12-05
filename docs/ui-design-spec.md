@@ -222,6 +222,12 @@
 
 ## 6. 状态与交互
 
+### 6.1 选项与按钮的统一约定
+
+- **选项型选择一律居中弹框**（`showOptionSheet` → `Dialog`，圆角 `AppRadius.lg`，最大宽 340、最大高 70%），不再用底部弹层或按钮组；当前值由 `OptionField`（标签 + 值 + chevron）展示。适用：主题、K 线周期范围/复权、自选分组、公告序号输入。
+- **一排可选标签统一用 `AppFilterChip`**（胶囊、选中 brandSoft 底 + brand 描边 + w600），专注资讯频道、热门栏目、K 线日/周/月，避免 ChoiceChip 与自绘 InkWell 混用。
+- **按钮高度统一 44**：`FilledButton`/`OutlinedButton` 最小尺寸 `88×44`、圆角 `AppRadius.md`、水平内边距 `AppSpacing.lg`；通栏主按钮由页面自己包 `SizedBox(width: double.infinity)`，不靠主题的无限宽撑满。`TextButton` 保持 40 高的小号文字按钮。
+
 ### 6.1 加载
 - Skeleton：`panel2` 骨架
 - 动画：`AppMotion.standard`

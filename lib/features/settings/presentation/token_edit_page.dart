@@ -203,15 +203,18 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          FilledButton(
-            onPressed: _submitting ? null : _save,
-            child: _submitting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('验证并保存'),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _submitting ? null : _save,
+              child: _submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('验证并保存'),
+            ),
           ),
         ],
       ),
