@@ -68,6 +68,9 @@ class _BoardViewState extends ConsumerState<_BoardView>
   String _keyword = '';
   IndexSort _sort = IndexSort.changeRatio;
 
+  /// 排序方向：涨跌幅/成交额默认从大到小，名称默认 A→Z。
+  bool _descending = true;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -130,9 +133,11 @@ class _BoardViewState extends ConsumerState<_BoardView>
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: AppFilterChip(
-                        label: sort.label,
+                        // 选中的排序带方向箭头：再点一次切换正序/逆序。
+                        label:
+                            '${sort.label}${_sort == sort ? (_descending ? ' ↓' : ' ↑') : ''}',
                         selected: _sort == sort,
-                        onTap: () => setState(() => _sort = sort),
+                        onTap: () => setState(() => _selectSort(sort)),
                       ),
                     ),
                   const Spacer(),
@@ -206,9 +211,20 @@ class _BoardViewState extends ConsumerState<_BoardView>
     );
   }
 
+  void _selectSort(IndexSort sort) {
+    if (_sort == sort) {
+      _descending = !_descending;
+      return;
+    }
+    _sort = sort;
+    // 名称从小到大更符合查找习惯；数值类默认从大到小（涨幅榜/成交额榜）。
+    _descending = sort != IndexSort.name;
+  }
+
   List<IndexOverviewRow> _sorted(List<IndexOverviewRow> rows) {
     final sorted = [...rows];
     switch (_sort) {
+      // 统一按「小→大」排，方向只由 _descending 决定；空值始终沉底。
       case IndexSort.changeRatio:
         sorted.sort((a, b) {
           final left = a.changeRatioPct;
@@ -219,7 +235,7 @@ class _BoardViewState extends ConsumerState<_BoardView>
           if (right == null) {
             return -1;
           }
-          return right.compareTo(left);
+          return left.compareTo(right);
         });
       case IndexSort.turnover:
         sorted.sort((a, b) {
@@ -231,12 +247,22 @@ class _BoardViewState extends ConsumerState<_BoardView>
           if (right == null) {
             return -1;
           }
-          return right.compareTo(left);
+          return left.compareTo(right);
         });
       case IndexSort.name:
         sorted.sort((a, b) => a.name.compareTo(b.name));
     }
-    return sorted;
+    final withValue = <IndexOverviewRow>[];
+    final withoutValue = <IndexOverviewRow>[];
+    for (final row in sorted) {
+      final missing = switch (_sort) {
+        IndexSort.changeRatio => row.changeRatioPct == null,
+        IndexSort.turnover => row.turnover == null,
+        IndexSort.name => false,
+      };
+      (missing ? withoutValue : withValue).add(row);
+    }
+    return [...(_descending ? withValue.reversed : withValue), ...withoutValue];
   }
 }
 

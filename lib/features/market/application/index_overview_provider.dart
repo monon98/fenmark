@@ -13,7 +13,10 @@ import '../../../core/models/quote.dart';
 enum IndexBoard {
   industry('行业板块', 'industry'),
   concept('概念板块', 'cn_concept'),
-  region('地域板块', 'region');
+  region('地域板块', 'region'),
+
+  /// 同花顺特色指数：昨日成交/资金前十、沪股通成交前十、次新股、增发预案等。
+  tszs('特色指数', 'tszs');
 
   const IndexBoard(this.label, this.tag);
 
