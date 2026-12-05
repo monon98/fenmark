@@ -129,11 +129,12 @@ class StockDetailPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _AreaCard(quote: detail.quote),
           const SizedBox(height: AppSpacing.md),
-          _ConstituentsCard(thscode: thscode),
-          const SizedBox(height: AppSpacing.md),
           _KlineChartSection(thscode: thscode, isIndex: true),
           const SizedBox(height: AppSpacing.md),
           _RecentKlineSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          // 先看走势与最近日 K，再看成分股构成的「板块」。
+          _ConstituentsCard(thscode: thscode),
         ],
       );
     }
@@ -794,15 +795,13 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         message: error is AppException ? error.error.userMessage : '可切回单图或稍后重试',
       ),
       data: (benchmarks) {
-        final count = visible ?? math.min(allBars.length, 120);
-        final start = math.max(0, allBars.length - count);
-        final stockWindow = allBars.sublist(start);
-        if (stockWindow.length < 2) {
+        if (allBars.length < 2) {
           return const EmptyView(title: '暂无对比数据', message: '窗口内没有可用行情');
         }
+        // 交给图表自己按视窗切窗口：拖动/捏合后的 tooltip 也才与横轴一致。
         return KlineCompareChart(
           lines: <CompareLine>[
-            CompareLine(label: '本股', bars: stockWindow, color: palette.brand),
+            CompareLine(label: '本股', bars: allBars, color: palette.brand),
             for (var i = 0; i < kCompareBenchmarks.length; i++)
               if ((benchmarks[kCompareBenchmarks[i].thscode] ?? const <Quote>[])
                   .isNotEmpty)
@@ -816,7 +815,15 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   },
                 ),
           ],
-          volumeBars: stockWindow,
+          volumeBars: allBars,
+          visibleBars: visible,
+          zoomToken: _zoomToken,
+          onZoomChanged: (_) {
+            if (!mounted || _preset == null) {
+              return;
+            }
+            setState(() => _preset = null);
+          },
         );
       },
     );
@@ -861,7 +868,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 周期/图形都用下拉弹框；范围与复权是该周期下的二级筛选。
+          // 一级筛选：周期 → 周期范围（缩放预设），二级筛选：图形 → 复权。
           Row(
             children: [
               if (!widget.isIndex) ...[
@@ -880,23 +887,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                 const SizedBox(width: AppSpacing.sm),
               ],
               Flexible(
-                child: OptionField<KlineViewMode>(
-                  label: '图形',
-                  valueLabel: _viewMode.label,
-                  selected: _viewMode,
-                  items: [
-                    for (final mode in KlineViewMode.values)
-                      OptionItem(value: mode, label: mode.label),
-                  ],
-                  onChanged: (value) => setState(() => _viewMode = value),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Flexible(
                 child: OptionField<KlineRange>(
                   label: '周期范围',
                   valueLabel: preset?.label ?? '自由缩放',
@@ -906,6 +896,23 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                       OptionItem(value: value, label: value.label),
                   ],
                   onChanged: _selectPreset,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Flexible(
+                child: OptionField<KlineViewMode>(
+                  label: '图形',
+                  valueLabel: _viewMode.label,
+                  selected: _viewMode,
+                  items: [
+                    for (final mode in KlineViewMode.values)
+                      OptionItem(value: mode, label: mode.label),
+                  ],
+                  onChanged: (value) => setState(() => _viewMode = value),
                 ),
               ),
               if (!widget.isIndex) ...[

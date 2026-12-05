@@ -55,13 +55,19 @@ class CompareLine {
 /// 与蜡烛图分开实现（不用 fl_chart）：蜡烛图不支持叠加折线，而趋势图只需要
 /// 折线 + 坐标轴，自绘更可控。横轴严格跟随首条线的交易日，基准指数按
 /// 「日期 ≤ 个股日期」的最近一根对齐，周/月 K 也能复用日线基准。
-class KlineCompareChart extends StatelessWidget {
+///
+/// 交互与 [PannableKlineChart] 对齐：双指捏合缩放、单指左右拖动、点按显示
+/// 当天各条线的涨跌幅 tooltip。
+class KlineCompareChart extends StatefulWidget {
   const KlineCompareChart({
     super.key,
     required this.lines,
     this.height = 232,
     this.volumeBars,
     this.volumeHeight = 56,
+    this.visibleBars,
+    this.zoomToken = 0,
+    this.onZoomChanged,
   });
 
   /// 第一条必须是个股/指数本身，其余为基准。
@@ -75,43 +81,223 @@ class KlineCompareChart extends StatelessWidget {
   /// 成交量副图高度。
   final double volumeHeight;
 
+  /// 预设区间的可见根数；null 表示全部可见。
+  final int? visibleBars;
+
+  /// 与 [visibleBars] 配套：值变化时才应用。
+  final int zoomToken;
+
+  /// 用户捏合改变了可见根数（父级据此取消预设高亮）。
+  final ValueChanged<int>? onZoomChanged;
+
+  @override
+  State<KlineCompareChart> createState() => _KlineCompareChartState();
+}
+
+class _KlineCompareChartState extends State<KlineCompareChart> {
+  int? _end;
+  int? _visible;
+  int? _selected;
+  double _width = 1;
+  int _gestureStartVisible = 60;
+
+  static const double _axisLeft = 42;
+  static const double _axisRight = 6;
+  static const int _minVisible = 8;
+
+  List<Quote> get _stockBars => widget.lines.first.bars;
+
+  int _resolveVisible(int total) {
+    final target = _visible ?? total;
+    return target.clamp(math.min(_minVisible, total), total);
+  }
+
+  @override
+  void didUpdateWidget(covariant KlineCompareChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.zoomToken != oldWidget.zoomToken) {
+      _visible = widget.visibleBars;
+      _end = null;
+      _selected = null;
+      return;
+    }
+    // 只有数据本身变了才复位视窗：父级每次重建都会新建 lines 列表，
+    // 若按 identical 判断，用户捏合后的视窗会被立刻打回原样。
+    final newBars = widget.lines.first.bars;
+    final oldBars = oldWidget.lines.first.bars;
+    final changed =
+        newBars.length != oldBars.length ||
+        (newBars.isNotEmpty &&
+            oldBars.isNotEmpty &&
+            (newBars.first.timestamp != oldBars.first.timestamp ||
+                newBars.last.timestamp != oldBars.last.timestamp));
+    if (changed) {
+      _end = null;
+      _visible = widget.visibleBars ?? _visible;
+      _selected = null;
+    }
+  }
+
+  void _onScaleStart(ScaleStartDetails details) {
+    _gestureStartVisible = _resolveVisible(_stockBars.length);
+    if (_selected != null) {
+      setState(() => _selected = null);
+    }
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails details) {
+    final total = _stockBars.length;
+    if (total == 0) {
+      return;
+    }
+    final visible = _resolveVisible(total);
+    final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+    if (details.pointerCount >= 2) {
+      final scaled = (_gestureStartVisible / details.scale).round();
+      final next = scaled.clamp(math.min(_minVisible, total), total).toInt();
+      if (next != visible) {
+        setState(() {
+          _visible = next;
+          _end = (_end ?? total - 1).clamp(next - 1, total - 1).toInt();
+        });
+      }
+      return;
+    }
+    final dx = details.focalPointDelta.dx;
+    if (dx == 0) {
+      return;
+    }
+    // 全宽滑动 ≈ 平移一屏，缩放后手感一致。
+    final barsPerPx = visible / (_width <= 0 ? 1 : _width);
+    final next = (end - dx * barsPerPx).round().clamp(visible - 1, total - 1);
+    if (next != end) {
+      setState(() => _end = next);
+    }
+  }
+
+  void _onScaleEnd(ScaleEndDetails details) {
+    widget.onZoomChanged?.call(_resolveVisible(_stockBars.length));
+  }
+
+  void _selectAt(double dx, int start, int visible) {
+    final plotWidth = _width - _axisLeft - _axisRight;
+    if (plotWidth <= 0) {
+      return;
+    }
+    final offset = ((dx - _axisLeft) / plotWidth * visible).floor();
+    final index = (start + offset).clamp(start, start + visible - 1);
+    setState(() => _selected = _selected == index ? null : index);
+  }
+
+  /// 把基准序列对齐到个股交易日：取「日期 ≤ 个股日期」的最近一根。
+  List<double?> _align(List<Quote> benchmark, List<Quote> stockBars) {
+    final points = <({int ms, double price})>[
+      for (final bar in benchmark)
+        if (bar.timestamp != null && typicalPriceOf(bar) != null)
+          (ms: bar.timestamp!, price: typicalPriceOf(bar)!),
+    ]..sort((a, b) => a.ms.compareTo(b.ms));
+    var pointer = -1;
+    final result = <double?>[];
+    for (final bar in stockBars) {
+      final ms = bar.timestamp;
+      if (ms == null) {
+        result.add(pointer >= 0 ? points[pointer].price : null);
+        continue;
+      }
+      while (pointer + 1 < points.length && points[pointer + 1].ms <= ms) {
+        pointer++;
+      }
+      result.add(pointer >= 0 ? points[pointer].price : null);
+    }
+    return result;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final stockBars = _stockBars;
+    final total = stockBars.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.xs,
-          children: [for (final line in lines) _LegendItem(line: line)],
+          children: [for (final line in widget.lines) _LegendItem(line: line)],
         ),
         const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          height: height,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _ComparePainter(
-              lines: lines,
-              textColor: palette.muted,
-              gridColor: palette.line,
-            ),
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            _width = constraints.maxWidth;
+            if (total < 2) {
+              return const SizedBox.shrink();
+            }
+            final visible = _resolveVisible(total);
+            final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+            final start = end - visible + 1;
+            final windowBars = stockBars.sublist(start, end + 1);
+            final series = <List<double?>>[
+              [for (final bar in stockBars) typicalPriceOf(bar)],
+              for (final line in widget.lines.skip(1))
+                _align(line.bars, stockBars),
+            ];
+            final windows = <List<double?>>[
+              for (final values in series) values.sublist(start, end + 1),
+            ];
+            final selected = _selected == null
+                ? null
+                : (_selected! - start).clamp(0, visible - 1);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onScaleStart: _onScaleStart,
+              onScaleUpdate: _onScaleUpdate,
+              onScaleEnd: _onScaleEnd,
+              onTapUp: (details) =>
+                  _selectAt(details.localPosition.dx, start, visible),
+              child: SizedBox(
+                height: widget.height,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _ComparePainter(
+                    series: windows,
+                    colors: [for (final line in widget.lines) line.color],
+                    labels: [for (final line in widget.lines) line.label],
+                    dates: [for (final bar in windowBars) _dateOf(bar)],
+                    selected: selected,
+                    textColor: palette.muted,
+                    gridColor: palette.line,
+                    surface: palette.panel,
+                    border: palette.line,
+                  ),
+                ),
+              ),
+            );
+          },
         ),
-        if (volumeBars != null && volumeBars!.isNotEmpty) ...[
+        if (widget.volumeBars != null && widget.volumeBars!.isNotEmpty) ...[
           const SizedBox(height: 2),
           SizedBox(
-            height: volumeHeight,
+            height: widget.volumeHeight,
             width: double.infinity,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final slot = constraints.maxWidth / volumeBars!.length;
+                final volume = widget.volumeBars!;
+                final visible = _resolveVisible(total);
+                final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+                final start = math.max(0, end - visible + 1);
+                final window = volume.length <= end
+                    ? volume
+                    : volume.sublist(
+                        math.min(start, volume.length),
+                        math.min(end + 1, volume.length),
+                      );
+                final slot = constraints.maxWidth / window.length;
                 return KlineVolumeBars(
-                  bars: volumeBars!,
+                  bars: window,
                   bodyWidth: slot * 0.55,
                   palette: palette,
                   // 折线图左轴 42，副图对齐。
-                  leftPadding: 42,
+                  leftPadding: _axisLeft,
                 );
               },
             ),
@@ -119,6 +305,11 @@ class KlineCompareChart extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  DateTime? _dateOf(Quote bar) {
+    final ms = bar.timestamp;
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
   }
 }
 
@@ -157,24 +348,29 @@ class _LegendItem extends StatelessWidget {
   }
 }
 
-/// 对齐后的一条折线：横轴下标 = 首条线的第几个交易日。
-class _AlignedLine {
-  _AlignedLine(this.values);
-
-  /// 与首条线等长的代表价序列；`null` 表示该交易日基准还没有数据。
-  final List<double?> values;
-}
-
 class _ComparePainter extends CustomPainter {
   _ComparePainter({
-    required this.lines,
+    required this.series,
+    required this.colors,
+    required this.labels,
+    required this.dates,
+    required this.selected,
     required this.textColor,
     required this.gridColor,
+    required this.surface,
+    required this.border,
   });
 
-  final List<CompareLine> lines;
+  /// 已按窗口切片、并按首条线日期对齐后的代表价序列。
+  final List<List<double?>> series;
+  final List<Color> colors;
+  final List<String> labels;
+  final List<DateTime?> dates;
+  final int? selected;
   final Color textColor;
   final Color gridColor;
+  final Color surface;
+  final Color border;
 
   static const double _leftPad = 42;
   static const double _rightPad = 6;
@@ -183,11 +379,10 @@ class _ComparePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (lines.length < 2 || size.width <= _leftPad + 10) {
+    if (series.length < 2 || size.width <= _leftPad + 10) {
       return;
     }
-    final stock = lines.first;
-    final count = stock.bars.length;
+    final count = series.first.length;
     if (count < 2) {
       return;
     }
@@ -198,20 +393,14 @@ class _ComparePainter extends CustomPainter {
       size.height - _bottomPad,
     );
 
-    final aligned = <_AlignedLine>[
-      _AlignedLine([for (final bar in stock.bars) typicalPriceOf(bar)]),
-      for (final line in lines.skip(1))
-        _AlignedLine(_align(line.bars, stock.bars)),
-    ];
-
     // 统一口径：每条线各自相对窗口首值算涨跌幅（%）。
     final transformed = <List<double?>>[
-      for (final line in aligned) _toChangePct(line.values),
+      for (final line in series) _toChangePct(line),
     ];
     var min = double.infinity;
     var max = double.negativeInfinity;
-    for (final series in transformed) {
-      for (final value in series) {
+    for (final line in transformed) {
+      for (final value in line) {
         if (value == null) {
           continue;
         }
@@ -252,7 +441,7 @@ class _ComparePainter extends CustomPainter {
       ticks.add((count - 1) * i ~/ 3);
     }
     for (final index in ticks.toList()..sort()) {
-      final date = _dateOf(stock.bars[index]);
+      final date = dates.length > index ? dates[index] : null;
       if (date == null) {
         continue;
       }
@@ -267,7 +456,7 @@ class _ComparePainter extends CustomPainter {
     // 折线。
     for (var i = 0; i < transformed.length; i++) {
       final paint = Paint()
-        ..color = lines[i].color
+        ..color = colors[i]
         ..style = PaintingStyle.stroke
         ..strokeWidth = i == 0 ? 1.9 : 1.2
         ..isAntiAlias = true;
@@ -288,29 +477,116 @@ class _ComparePainter extends CustomPainter {
       }
       canvas.drawPath(path, paint);
     }
-  }
 
-  /// 把基准序列对齐到首条线的交易日：取「日期 ≤ 个股日期」的最近一根。
-  List<double?> _align(List<Quote> benchmark, List<Quote> stockBars) {
-    final points = <({int ms, double price})>[
-      for (final bar in benchmark)
-        if (bar.timestamp != null && typicalPriceOf(bar) != null)
-          (ms: bar.timestamp!, price: typicalPriceOf(bar)!),
-    ]..sort((a, b) => a.ms.compareTo(b.ms));
-    var pointer = -1;
-    final result = <double?>[];
-    for (final bar in stockBars) {
-      final ms = bar.timestamp;
-      if (ms == null) {
-        result.add(pointer >= 0 ? points[pointer].price : null);
+    final picked = selected;
+    if (picked == null || picked < 0 || picked >= count) {
+      return;
+    }
+
+    // 选中十字线 + 各线圆点。
+    final cross = Offset(x(picked), plot.top);
+    canvas.drawLine(
+      cross,
+      Offset(cross.dx, plot.bottom),
+      Paint()
+        ..color = textColor.withValues(alpha: 0.45)
+        ..strokeWidth = 1,
+    );
+    for (var i = 0; i < transformed.length; i++) {
+      final value = transformed[i][picked];
+      if (value == null) {
         continue;
       }
-      while (pointer + 1 < points.length && points[pointer + 1].ms <= ms) {
-        pointer++;
-      }
-      result.add(pointer >= 0 ? points[pointer].price : null);
+      canvas.drawCircle(
+        Offset(x(picked), y(value)),
+        2.6,
+        Paint()..color = colors[i],
+      );
     }
-    return result;
+
+    // tooltip：日期 + 每条线的涨跌幅。
+    final date = dates.length > picked ? dates[picked] : null;
+    final header = date == null ? '' : '${date.month}月${date.day}日';
+    final rows = <({String label, String text, Color color})>[
+      for (var i = 0; i < transformed.length; i++)
+        if (transformed[i][picked] != null)
+          (
+            label: labels[i],
+            text:
+                '${transformed[i][picked]! >= 0 ? '+' : ''}${transformed[i][picked]!.toStringAsFixed(2)}%',
+            color: colors[i],
+          ),
+    ];
+    if (rows.isEmpty) {
+      return;
+    }
+    final headerStyle = TextStyle(
+      fontSize: 10,
+      fontWeight: FontWeight.w600,
+      color: textColor.withValues(alpha: 0.9),
+    );
+    final bodyStyle = const TextStyle(fontSize: 10);
+    final layout = <TextPainter>[];
+    var width = 0.0;
+    final headerPainter = TextPainter(
+      text: TextSpan(text: header, style: headerStyle),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    layout.add(headerPainter);
+    width = headerPainter.width;
+    for (final row in rows) {
+      final tp = TextPainter(
+        text: TextSpan(
+          children: [
+            TextSpan(
+              text: '${row.label} ',
+              style: bodyStyle.copyWith(color: textColor),
+            ),
+            TextSpan(
+              text: row.text,
+              style: bodyStyle.copyWith(
+                color: row.color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      layout.add(tp);
+      width = math.max(width, tp.width);
+    }
+    const hPad = 6.0;
+    const vPad = 5.0;
+    const lineHeight = 14.0;
+    final boxWidth = width + hPad * 2;
+    final boxHeight = layout.length * lineHeight + vPad * 2 - (lineHeight - 10);
+    var left = cross.dx + 10;
+    if (left + boxWidth > size.width - 2) {
+      left = cross.dx - 10 - boxWidth;
+    }
+    left = left.clamp(2.0, math.max(2.0, size.width - boxWidth - 2));
+    var top = plot.top + 4;
+    if (top + boxHeight > plot.bottom) {
+      top = plot.bottom - boxHeight;
+    }
+    final box = RRect.fromRectAndRadius(
+      Rect.fromLTWH(left, top, boxWidth, boxHeight),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(box, Paint()..color = surface.withValues(alpha: 0.96));
+    canvas.drawRRect(
+      box,
+      Paint()
+        ..color = border
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    var dy = top + vPad;
+    for (var i = 0; i < layout.length; i++) {
+      layout[i].paint(canvas, Offset(left + hPad, dy));
+      dy += lineHeight;
+    }
   }
 
   List<double?> _toChangePct(List<double?> values) {
@@ -321,12 +597,10 @@ class _ComparePainter extends CustomPainter {
     return [for (final v in values) v == null ? null : (v / first - 1) * 100];
   }
 
-  DateTime? _dateOf(Quote bar) {
-    final ms = bar.timestamp;
-    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
-  }
-
   @override
   bool shouldRepaint(covariant _ComparePainter oldDelegate) =>
-      oldDelegate.lines != lines || oldDelegate.textColor != textColor;
+      oldDelegate.series != series ||
+      oldDelegate.selected != selected ||
+      oldDelegate.textColor != textColor ||
+      oldDelegate.colors != colors;
 }

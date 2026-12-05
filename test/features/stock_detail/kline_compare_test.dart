@@ -2,6 +2,7 @@ import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_compare_chart.dart';
 import 'package:fin_pulse/shared/tokens/app_palette.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,6 +112,70 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('双指捏合缩放趋势图并回调可见根数', (tester) async {
+    final palette = AppPalette.dark;
+    final stock = bars([for (var i = 0.0; i < 100; i++) 10 + i * 0.1]);
+    final benchmark = bars([
+      for (var i = 0.0; i < 100; i++) 100 + i * 0.2,
+    ], thscode: '000300.SH');
+    final zoomed = <int>[];
+    await tester.pumpWidget(
+      wrap(
+        KlineCompareChart(
+          lines: [
+            CompareLine(label: '本股', bars: stock, color: palette.brand),
+            CompareLine(
+              label: '沪深300',
+              bars: benchmark,
+              color: palette.warning,
+            ),
+          ],
+          visibleBars: 60,
+          onZoomChanged: zoomed.add,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Column 在测试里会撑满高度，手势要落在折线图本身（painter 区域）。
+    const center = Offset(200, 150);
+    final left = await tester.startGesture(
+      center - const Offset(50, 0),
+      pointer: 1,
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    final right = await tester.startGesture(
+      center + const Offset(50, 0),
+      pointer: 2,
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    for (var i = 0; i < 8; i++) {
+      await left.moveBy(const Offset(-12, 0));
+      await right.moveBy(const Offset(12, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await left.up();
+    await right.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(zoomed, isNotEmpty);
+    // 张开放大 → 可见根数从 60 变少，但不小于 8。
+    expect(zoomed.last, lessThan(60));
+    expect(zoomed.last, greaterThanOrEqualTo(8));
+  });
+
+  testWidgets('点按趋势图显示当日 tooltip 不抛异常', (tester) async {
+    final palette = AppPalette.dark;
+    await tester.pumpWidget(wrap(KlineCompareChart(lines: lines(palette))));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 150));
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }
