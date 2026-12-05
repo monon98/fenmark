@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/config/market_indices.dart';
 import '../../market/application/index_constituents_provider.dart';
-import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
@@ -367,91 +365,11 @@ class _KlineChartSection extends ConsumerStatefulWidget {
 class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
   AdjustType _adjust = AdjustType.forward;
+  KlineRange _range = KlineRange.oneMonth;
 
   /// 上一次成功渲染的 K 线，用于刷新/切换时「保旧图」而不是闪一下骨架。
   List<Quote>? _lastBars;
   KlineQuery? _lastQuery;
-
-  /// 滑到最早一根后继续右拖时，向更早区间补的数据（升序，拼在查询结果前面）。
-  List<Quote> _olderBars = const [];
-  bool _loadingOlder = false;
-  bool _reachedFloor = false;
-
-  /// 每页回看的自然日跨度，与 provider 首屏窗口一致。
-  static const int _pagingDays = 240;
-
-  void _resetPaging() {
-    _olderBars = const [];
-    _loadingOlder = false;
-    _reachedFloor = false;
-  }
-
-  @override
-  void didUpdateWidget(covariant _KlineChartSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.thscode != widget.thscode) {
-      _resetPaging();
-    }
-  }
-
-  Future<void> _loadEarlier(
-    List<Quote> current,
-    KlineInterval interval,
-    AdjustType adjust,
-  ) async {
-    if (_loadingOlder || _reachedFloor || current.isEmpty) {
-      return;
-    }
-    final earliest = current.first.timestamp;
-    if (earliest == null) {
-      return;
-    }
-    setState(() => _loadingOlder = true);
-    try {
-      final end = DateTime.fromMillisecondsSinceEpoch(earliest)
-          .subtract(const Duration(days: 1));
-      final result = await ref
-          .read(quoteRepositoryProvider)
-          .loadHistory(
-            widget.thscode,
-            start: end.subtract(const Duration(days: _pagingDays)),
-            end: end,
-            ttl: AppConfig.klineTtl,
-            interval: interval,
-            adjust: adjust,
-            isIndex: widget.isIndex,
-          );
-      final known = current.map((bar) => bar.timestamp).toSet();
-      final fresh =
-          result.quotes
-              .where(
-                (bar) =>
-                    bar.timestamp != null && !known.contains(bar.timestamp),
-              )
-              .toList()
-            ..sort((a, b) => a.timestamp!.compareTo(b.timestamp!));
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        if (fresh.isEmpty) {
-          _reachedFloor = true;
-        } else {
-          _olderBars = [...fresh, ..._olderBars];
-          // 服务端历史一般按页返回，明显不足一页时视为已到最早。
-          if (fresh.length < 40) {
-            _reachedFloor = true;
-          }
-        }
-      });
-    } catch (_) {
-      // 静默失败：保留当前视窗，继续右拖会重试。
-    } finally {
-      if (mounted) {
-        setState(() => _loadingOlder = false);
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -459,24 +377,32 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     // 指数强制日 K · 不复权：provider 会兜底，这里保证 key 与请求一致。
     final interval = widget.isIndex ? KlineInterval.day : _interval;
     final adjust = widget.isIndex ? AdjustType.none : _adjust;
-    final query = (thscode: widget.thscode, interval: interval, adjust: adjust);
+    final query = (
+      thscode: widget.thscode,
+      interval: interval,
+      adjust: adjust,
+      range: _range,
+    );
     final async = ref.watch(stockKlineBarsProvider(query));
     final bars = async.valueOrNull;
     if (bars != null) {
       _lastBars = bars;
       _lastQuery = query;
     }
-    final allBars = <Quote>[..._olderBars, ...?bars]
-      ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
+    // 区间视图固定「一屏看全」：图表只画查询结果本身，不做横向分页。
+    final allBars = bars ?? const <Quote>[];
     // 只有同一组筛选条件重新加载时才保留旧图（下拉/自动刷新）；
-    // 切周期/复权展示旧周期数据会误导，交给 AnimatedSwitcher 淡入新结果。
+    // 切周期/复权/区间展示旧数据会误导，交给 AnimatedSwitcher 淡入新结果。
     final holdingOldChart =
         async.isLoading &&
         _lastBars != null &&
         _lastBars!.length >= 2 &&
         _lastQuery == query;
+    final title = widget.isIndex
+        ? '${_range.label} · 日K'
+        : '${_range.label} · ${_interval.label} · ${_adjust.label}';
     return SectionCard(
-      title: widget.isIndex ? '日K' : '${_interval.label} · ${_adjust.label}',
+      title: title,
       trailing: Text(
         '共 ${allBars.length} 根',
         style: Theme.of(context).textTheme.bodySmall
@@ -485,7 +411,20 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final value in KlineRange.values)
+                _FilterChip(
+                  label: value.label,
+                  selected: value == _range,
+                  onTap: () => setState(() => _range = value),
+                ),
+            ],
+          ),
           if (!widget.isIndex) ...[
+            const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
                 Expanded(
@@ -497,31 +436,25 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         _FilterChip(
                           label: value.label,
                           selected: value == _interval,
-                          onTap: () => setState(() {
-                            _interval = value;
-                            _resetPaging();
-                          }),
+                          onTap: () => setState(() => _interval = value),
                         ),
                     ],
                   ),
                 ),
                 _AdjustDropdown(
                   value: _adjust,
-                  onChanged: (value) => setState(() {
-                    _adjust = value;
-                    _resetPaging();
-                  }),
+                  onChanged: (value) => setState(() => _adjust = value),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
           ],
+          const SizedBox(height: AppSpacing.md),
           AnimatedSwitcher(
             duration: AppMotion.standard,
             child: KeyedSubtree(
               // 加载态与带数据的图共用 key 会跳过一次过渡，这里分开。
               key: ValueKey<String>(
-                '${query.interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
+                '${_range.name}-${query.interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
               ),
               child: holdingOldChart
                   ? SizedBox(
@@ -531,7 +464,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         children: [
                           Opacity(
                             opacity: 0.45,
-                            child: PannableKlineChart(bars: _lastBars!),
+                            child: PannableKlineChart(
+                              bars: _lastBars!,
+                              fitAll: true,
+                            ),
                           ),
                           const SizedBox(
                             width: 20,
@@ -555,14 +491,9 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                       data: (bars) => bars.length < 2
                           ? EmptyView(
                               title: '暂无 K 线数据',
-                              message: '${_interval.label}在近 240 天内没有可用行情',
+                              message: '${_range.label}内没有可用行情',
                             )
-                          : PannableKlineChart(
-                              bars: allBars,
-                              loadingEarlier: _loadingOlder,
-                              onLoadEarlier: () =>
-                                  _loadEarlier(allBars, interval, adjust),
-                            ),
+                          : PannableKlineChart(bars: allBars, fitAll: true),
                     ),
             ),
           ),

@@ -82,9 +82,13 @@ class KlineChart extends StatelessWidget {
           height: height,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // 蜡烛体宽：可视宽度均分后取 55%，夹在 2–9 px，防止过密或过粗。
-              final bodyWidth = (constraints.maxWidth / spots.length * 0.55)
-                  .clamp(2.0, 9.0);
+              // 蜡烛体宽：可视宽度均分后取 55%，夹在 9 px 以内；
+              // 长区间（近 3 年约 700+ 根）允许细到 0.5 px，否则会挤成色块。
+              final slot = constraints.maxWidth / spots.length;
+              final bodyWidth = (slot * 0.55)
+                  .clamp(math.min(2.0, slot * 0.85), 9.0)
+                  .toDouble();
+              final lineWidth = slot < 1.5 ? 0.6 : 1.0;
               final chart = CandlestickChart(
                 CandlestickChartData(
                   candlestickSpots: spots,
@@ -97,7 +101,7 @@ class KlineChart extends StatelessWidget {
                       final color = spot.isUp ? palette.up : palette.down;
                       return CandlestickStyle(
                         lineColor: color,
-                        lineWidth: 1,
+                        lineWidth: lineWidth,
                         bodyStrokeColor: color,
                         bodyStrokeWidth: 0,
                         bodyFillColor: color,
@@ -281,7 +285,7 @@ class _VolumeBars extends StatelessWidget {
                   BarChartRodData(
                     toY: volumes[i],
                     width: bodyWidth,
-                    color: bars[i].isUp == true ? palette.up : palette.down,
+                    color: _volumeIsUp(bars[i]) ? palette.up : palette.down,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(1),
                     ),
@@ -293,6 +297,28 @@ class _VolumeBars extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 成交量柱方向：优先用服务端 [Quote.priceChange]；历史 K 线没有该字段时
+/// 退化为「收盘 vs 前收」，再退化为「收盘 vs 今开」，避免整片柱子同色。
+@visibleForTesting
+bool volumeIsUp(Quote bar) => _volumeIsUp(bar);
+
+bool _volumeIsUp(Quote bar) {
+  final change = bar.priceChange;
+  if (change != null && change != 0) {
+    return change > 0;
+  }
+  final price = bar.lastPrice;
+  final prev = bar.prevPrice;
+  if (price != null && prev != null) {
+    return price >= prev;
+  }
+  final open = bar.openPrice;
+  if (price != null && open != null) {
+    return price >= open;
+  }
+  return true;
 }
 
 /// 坐标轴刻度是否展示：内部刻度显示，最上/最下的边界值隐藏。
@@ -313,6 +339,7 @@ class PannableKlineChart extends StatefulWidget {
     this.window = 60,
     this.onLoadEarlier,
     this.loadingEarlier = false,
+    this.fitAll = false,
   });
 
   final List<Quote> bars;
@@ -327,6 +354,9 @@ class PannableKlineChart extends StatefulWidget {
 
   /// 续拉请求进行中：期间不再重复触发，也避免同一手势连发。
   final bool loadingEarlier;
+
+  /// 是否为「区间视图」：整段数据一屏画全，不做视窗平移与续拉。
+  final bool fitAll;
 
   @override
   State<PannableKlineChart> createState() => _PannableKlineChartState();
@@ -380,6 +410,9 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     final total = widget.bars.length;
     if (total == 0) {
       return KlineChart(bars: const [], height: widget.height);
+    }
+    if (widget.fitAll) {
+      return KlineChart(bars: widget.bars, height: widget.height);
     }
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -15,6 +15,25 @@ enum KlineInterval {
       .firstWhere((e) => e.wire == value, orElse: () => KlineInterval.day);
 }
 
+/// K 线展示区间：只决定请求的本地时间窗口，不改变服务端接口。
+///
+/// 服务端 `/api/a-share/prices/historical` 用 `start_date/end_date` 取窗口，
+/// 因此「近 1 月 / 近 1 年」本质上还是同一接口，只是窗口不同。
+enum KlineRange {
+  oneMonth(31, '近1月'),
+  threeMonths(93, '近3月'),
+  sixMonths(186, '近半年'),
+  oneYear(366, '近1年'),
+  threeYears(1096, '近3年');
+
+  const KlineRange(this.days, this.label);
+
+  /// 以自然日表示的回看窗口（不按交易日折算，节假日的空档无影响）。
+  final int days;
+
+  final String label;
+}
+
 /// 复权方式，A 股历史默认前复权。
 enum AdjustType {
   none('none', '不复权'),

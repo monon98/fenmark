@@ -170,6 +170,10 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 ### 3.2 A 股历史 K 线 `GET /api/a-share/prices/historical`
 
+> 客户端按「展示区间」用 `start_date/end_date` 取窗口：近1月/近3月/近半年/近1年/近3年（默认近1月）。
+> 同一接口只换窗口，不换语义；单标的返回升序日 K，图表整段一屏展示，不再做横向分页续拉。
+> 指数端点 `/api/a-share-index/prices/historical` 参数同构，但只支持 `1d`、无复权。
+
 **用途**：个股详情页 K 线图。
 
 **请求参数**

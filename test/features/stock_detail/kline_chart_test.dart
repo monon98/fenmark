@@ -1,4 +1,5 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
+import 'package:fin_pulse/shared/tokens/app_palette.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -86,5 +87,73 @@ void main() {
     await tester.pumpWidget(wrap(KlineChart(bars: sparse)));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('成交量柱按涨跌分色（红涨绿跌）', (tester) async {
+    await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
+    await tester.pumpAndSettle();
+    final chart = tester.widget<BarChart>(find.byType(BarChart));
+    final palette = AppPalette.of(tester.element(find.byType(BarChart)));
+    final rods = [
+      for (final group in chart.data.barGroups) group.barRods.single,
+    ];
+    expect(rods, hasLength(30));
+    for (var i = 0; i < rods.length; i++) {
+      // bars(): 偶数下标收涨、奇数下标收跌。
+      expect(rods[i].color, i.isEven ? palette.up : palette.down);
+    }
+  });
+
+  test('成交量方向：priceChange 优先，其次前收，再次今开', () {
+    expect(
+      volumeIsUp(const Quote(thscode: '600519.SH', priceChange: 1)),
+      isTrue,
+    );
+    expect(
+      volumeIsUp(const Quote(thscode: '600519.SH', priceChange: -1)),
+      isFalse,
+    );
+    // 历史 K 线没有 priceChange：前收比较。
+    expect(
+      volumeIsUp(
+        const Quote(thscode: '600519.SH', lastPrice: 10, prevPrice: 9.5),
+      ),
+      isTrue,
+    );
+    expect(
+      volumeIsUp(
+        const Quote(thscode: '600519.SH', lastPrice: 10, prevPrice: 10.5),
+      ),
+      isFalse,
+    );
+    // 连前收都没有：今开比较；全缺省时按上涨处理（不自造绿色海洋）。
+    expect(
+      volumeIsUp(
+        const Quote(thscode: '600519.SH', lastPrice: 10, openPrice: 9.8),
+      ),
+      isTrue,
+    );
+    expect(volumeIsUp(const Quote(thscode: '600519.SH')), isTrue);
+  });
+
+  testWidgets('区间视图 fitAll 整段一屏画全且不触发续拉', (tester) async {
+    var earlierCalls = 0;
+    await tester.pumpWidget(
+      wrap(
+        PannableKlineChart(
+          bars: bars(120, volume: 1000),
+          fitAll: true,
+          onLoadEarlier: () => earlierCalls++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final handle = tester.ensureSemantics();
+    // 视窗模式只会画 60 根；fitAll 应画全 120 根。
+    expect(find.bySemanticsLabel(RegExp('K 线图，共 120 根')), findsOneWidget);
+    handle.dispose();
+    await tester.drag(find.byType(KlineChart), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(earlierCalls, 0);
   });
 }

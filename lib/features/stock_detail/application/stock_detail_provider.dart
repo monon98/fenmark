@@ -80,7 +80,8 @@ final stockDetailProvider = FutureProvider.autoDispose
 const int _recentKlineCount = 5;
 
 /// 拉取窗口：240 个自然日约 160 个交易日，够画一屏日 K 并覆盖 5 日列表。
-const int _klineWindowDays = 240;
+/// 默认回看窗口由 [KlineRange.oneMonth] 决定；这里只保留注释占位，
+/// 真正窗口统一走 `query.range.days`。
 
 /// 一根「最近日 K」：行情投影 + 上一交易日收盘价（用于计算涨跌）。
 typedef RecentKline = ({Quote bar, double? prevClose});
@@ -112,7 +113,7 @@ final stockValuationProvider = FutureProvider.autoDispose
 ///
 /// 走 [QuoteRepository.loadHistory] 复用其缓存与 stale 降级策略；
 /// 按时间排序后再交给图表，服务端顺序差异不影响 x 轴。
-/// K 线查询参数：代码 + 周期 + 复权。
+/// K 线查询参数：代码 + 周期 + 复权 + 展示区间。
 ///
 /// 用 record 而非类：Dart record 自带结构相等，可直接做 Riverpod family 的 key，
 /// 切换周期时不会因为对象不相等而误命中旧缓存。
@@ -120,6 +121,7 @@ typedef KlineQuery = ({
   String thscode,
   KlineInterval interval,
   AdjustType adjust,
+  KlineRange range,
 });
 
 /// 默认查询：日 K · 前复权（「最近日 K」列表也用它）。
@@ -127,6 +129,7 @@ const KlineQuery defaultKlineQuery = (
   thscode: '',
   interval: KlineInterval.day,
   adjust: AdjustType.forward,
+  range: KlineRange.oneMonth,
 );
 
 final stockKlineBarsProvider = FutureProvider.autoDispose
@@ -148,7 +151,7 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
           .watch(quoteRepositoryProvider)
           .loadHistory(
             query.thscode,
-            start: now.subtract(const Duration(days: _klineWindowDays)),
+            start: now.subtract(Duration(days: query.range.days)),
             end: now,
             ttl: AppConfig.klineTtl,
             interval: params.interval,
@@ -169,6 +172,7 @@ final stockRecentKlinesProvider = FutureProvider.autoDispose
           thscode: thscode,
           interval: defaultKlineQuery.interval,
           adjust: defaultKlineQuery.adjust,
+          range: KlineRange.oneMonth,
         )).future,
       );
       if (bars.isEmpty) {
