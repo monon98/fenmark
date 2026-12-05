@@ -44,9 +44,8 @@ void main() {
         },
       );
     });
-    final items = await _client(
-      adapter,
-    ).refreshFlash(seq: '9001', createTimeMs: 1760000000000);
+    final items = await _client(adapter)
+        .refreshFlash(seq: '9001', createTimeMs: 1760000000000);
     expect(items.single.seq, '9002');
     expect(items.single.title, '新快讯');
   });

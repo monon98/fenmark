@@ -59,12 +59,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(CandlestickChart), const Offset(400, 0));
-    await tester.pumpAndSettle();
+    // 每次拖动约平移 30 根，拖到最早需要 3 次。
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(PannableKlineChart), const Offset(400, 0));
+      await tester.pumpAndSettle();
+    }
     expect(calls, 1);
 
     // 起点已在最早，再拖也不重复请求。
-    await tester.drag(find.byType(CandlestickChart), const Offset(120, 0));
+    await tester.drag(find.byType(PannableKlineChart), const Offset(120, 0));
     await tester.pumpAndSettle();
     expect(calls, 1);
   });
@@ -75,8 +78,10 @@ void main() {
       wrap(PannableKlineChart(bars: bars(120), onLoadEarlier: () => calls++)),
     );
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(CandlestickChart), const Offset(400, 0));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(PannableKlineChart), const Offset(400, 0));
+      await tester.pumpAndSettle();
+    }
     expect(calls, 1);
 
     // 模拟父级把更早的 60 根拼到头部（长度 120 → 180）。
@@ -101,9 +106,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(CandlestickChart), findsOneWidget);
-    // 数据增长后允许再次续拉。
-    await tester.drag(find.byType(CandlestickChart), const Offset(400, 0));
-    await tester.pumpAndSettle();
+    // 数据增长后允许再次续拉（再拖一屏到更早）。
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(PannableKlineChart), const Offset(400, 0));
+      await tester.pumpAndSettle();
+    }
     expect(calls, 2);
   });
 }

@@ -136,24 +136,45 @@ void main() {
     expect(volumeIsUp(const Quote(thscode: '600519.SH')), isTrue);
   });
 
-  testWidgets('区间视图 fitAll 整段一屏画全且不触发续拉', (tester) async {
-    var earlierCalls = 0;
+  testWidgets('预设区间只缩放视窗，不改变数据；捏合缩放回调新根数', (tester) async {
+    var zoomed = 0;
     await tester.pumpWidget(
       wrap(
         PannableKlineChart(
           bars: bars(120, volume: 1000),
-          fitAll: true,
-          onLoadEarlier: () => earlierCalls++,
+          visibleBars: 30,
+          zoomToken: 1,
+          onZoomChanged: (visible) => zoomed = visible,
         ),
       ),
     );
     await tester.pumpAndSettle();
     final handle = tester.ensureSemantics();
-    // 视窗模式只会画 60 根；fitAll 应画全 120 根。
-    expect(find.bySemanticsLabel(RegExp('K 线图，共 120 根')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('K 线图，共 30 根')), findsOneWidget);
     handle.dispose();
-    await tester.drag(find.byType(KlineChart), const Offset(300, 0));
+
+    // 双指张开放大：可见根数应变少。
+    final center = tester.getCenter(find.byType(CandlestickChart));
+    final first = await tester.startGesture(
+      center - const Offset(50, 0),
+      pointer: 1,
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    final second = await tester.startGesture(
+      center + const Offset(50, 0),
+      pointer: 2,
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    for (var step = 0; step < 8; step++) {
+      await first.moveBy(const Offset(-12, 0));
+      await second.moveBy(const Offset(12, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await first.up();
+    await second.up();
     await tester.pumpAndSettle();
-    expect(earlierCalls, 0);
+    expect(tester.takeException(), isNull);
+    expect(zoomed, lessThan(30));
+    expect(zoomed, greaterThanOrEqualTo(8));
   });
 }

@@ -17,12 +17,25 @@ import '../../../../shared/widgets/numeric.dart';
 /// - 蜡烛宽度随可视宽度自适应（`bodyWidth`），横屏/窄屏都不至于糊成一团；
 /// - 颜色遵循 A 股「红涨绿跌」，取自 [AppPalette]，深浅色主题自动跟随。
 class KlineChart extends StatelessWidget {
-  const KlineChart({super.key, required this.bars, this.height = 260});
+  const KlineChart({
+    super.key,
+    required this.bars,
+    this.height = 260,
+    this.interactive = true,
+    this.tooltipIndex,
+  });
 
   /// 按时间升序排列的日 K。
   final List<Quote> bars;
 
   final double height;
+
+  /// 是否启用 fl_chart 内置触摸（点按显示 tooltip）。
+  /// 外层需要自己处理手势时置 false，改用 [tooltipIndex] 驱动 tooltip。
+  final bool interactive;
+
+  /// 非 null 时把内置 tooltip 固定显示在该下标上。
+  final int? tooltipIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +104,12 @@ class KlineChart extends StatelessWidget {
               final lineWidth = slot < 1.5 ? 0.6 : 1.0;
               final chart = CandlestickChart(
                 CandlestickChartData(
+                  showingTooltipIndicators: [
+                    if (tooltipIndex != null &&
+                        tooltipIndex! >= 0 &&
+                        tooltipIndex! < bars.length)
+                      tooltipIndex!,
+                  ],
                   candlestickSpots: spots,
                   minX: -0.5,
                   maxX: spots.length - 0.5,
@@ -190,6 +209,7 @@ class KlineChart extends StatelessWidget {
                     ),
                   ),
                   candlestickTouchData: CandlestickTouchData(
+                    enabled: interactive,
                     touchTooltipData: CandlestickTouchTooltipData(
                       maxContentWidth: 180,
                       tooltipBorderRadius: AppRadius.mdAll,
@@ -326,11 +346,12 @@ bool _volumeIsUp(Quote bar) {
 bool showsAxisLabel(double value, {required double min, required double max}) =>
     value > min + 1e-6 && value < max - 1e-6;
 
-/// 可横向拖动的 K 线：在已加载区间内平移视窗（每次显示 [window] 根），不重新请求网络。
+/// 可缩放、可横向平移的 K 线视窗。
 ///
-/// 只做视窗平移（每次显示 [window] 根），不重新请求网络——
-/// 这解决的是「240 根挤在一屏看不清」。跨区间分页（滑到边缘再拉一年）
-/// 涉及 repository/缓存分页，留到 Wave 3 后续任务，README 已登记。
+/// - 预设区间（近1月/近3月/…）由父级换算成 [visibleBars] + [zoomToken] 传入：
+///   token 变化时把视窗缩放到该区间，但**不重新请求网络**；
+/// - 双指捏合继续缩放（8 根 ~ 全量），捏合后通过 [onZoomChanged] 通知父级取消预设高亮；
+/// - 单指左右拖动平移视窗；滑到最早一根后继续右拖触发 [onLoadEarlier] 续拉更早数据。
 class PannableKlineChart extends StatefulWidget {
   const PannableKlineChart({
     super.key,
@@ -339,14 +360,15 @@ class PannableKlineChart extends StatefulWidget {
     this.window = 60,
     this.onLoadEarlier,
     this.loadingEarlier = false,
-    this.fitAll = false,
+    this.visibleBars,
+    this.zoomToken = 0,
+    this.onZoomChanged,
   });
 
   final List<Quote> bars;
   final double height;
 
-  /// 可视 K 线根数上限；实际根数按屏宽自适应（约 5.5px/根），
-  /// 360dp 屏约 60 根、平板最多 70 根，避免蜡烛挤成一团。
+  /// 未指定 [visibleBars] 时的默认可见根数（也是缩放的初始值）。
   final int window;
 
   /// 视窗滑到最早一根后继续右拖时触发；为空表示不支持续拉。
@@ -355,8 +377,14 @@ class PannableKlineChart extends StatefulWidget {
   /// 续拉请求进行中：期间不再重复触发，也避免同一手势连发。
   final bool loadingEarlier;
 
-  /// 是否为「区间视图」：整段数据一屏画全，不做视窗平移与续拉。
-  final bool fitAll;
+  /// 预设区间的可见根数；null 表示沿用 [window]。
+  final int? visibleBars;
+
+  /// 与 [visibleBars] 配套：值变化时才应用（避免用户捏合后又被父级刷回去）。
+  final int zoomToken;
+
+  /// 用户捏合改变了可见根数（父级据此取消预设高亮）。
+  final ValueChanged<int>? onZoomChanged;
 
   @override
   State<PannableKlineChart> createState() => _PannableKlineChartState();
@@ -366,20 +394,62 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
   /// 视窗最右端在 [widget.bars] 中的下标；null 表示跟随最新一根。
   int? _end;
 
+  /// 当前可见根数；null 表示用默认值。
+  int? _visible;
+
   /// 本次手势是否已经请求过更早数据（数据增长或请求结束后复位）。
   bool _askedEarlier = false;
+
+  /// 手势起点快照，用于缩放时保持基准。
+  int _gestureStartVisible = 60;
+
+  /// 布局宽度，用于把像素位移换算成「根」。
+  double _width = 1;
+
+  /// 点按选中的 bar 下标（绝对值）；拖动/缩放时清空。
+  int? _selectedIndex;
+
+  /// 图表左侧价格轴占位、右侧留白（与 [KlineChart] 内部一致）。
+  static const double _axisLeft = 48;
+  static const double _axisRight = 12;
+
+  /// 缩放下限：再少就没有形态可言了。
+  static const int _minVisible = 8;
+
+  @override
+  void initState() {
+    super.initState();
+    _visible = widget.visibleBars;
+  }
+
+  int _defaultVisible(int total) =>
+      widget.window < total ? widget.window : total;
+
+  int _resolveVisible(int total) {
+    final target = _visible ?? _defaultVisible(total);
+    return target.clamp(math.min(_minVisible, total).clamp(1, total), total);
+  }
 
   @override
   void didUpdateWidget(covariant PannableKlineChart oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.zoomToken != oldWidget.zoomToken) {
+      // 预设区间切换：缩放到目标根数并回到最新一端。
+      _visible = widget.visibleBars;
+      _end = null;
+      _askedEarlier = false;
+      return;
+    }
+    final grew = widget.bars.length > oldWidget.bars.length;
     if (widget.bars.length < oldWidget.bars.length ||
         (widget.bars.length == oldWidget.bars.length &&
             !identical(oldWidget.bars, widget.bars))) {
       // 换周期/复权/刷新：回到最新。
       _end = null;
+      _visible = widget.visibleBars ?? _visible;
       return;
     }
-    if (widget.bars.length > oldWidget.bars.length) {
+    if (grew) {
       // 向头部补了更早的数据：按右端那根的 timestamp 重新定位，视窗不跳。
       final oldEnd = _end ?? oldWidget.bars.length - 1;
       if (oldEnd >= 0 && oldEnd < oldWidget.bars.length) {
@@ -399,10 +469,68 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     }
   }
 
-  /// 按可用宽度估算视窗根数：约 5.5px 一根，夹在 40–[widget.window] 之间。
-  int _windowFor(double width, int total) {
-    final target = (width / 5.5).round().clamp(40, widget.window);
-    return math.min(target, total);
+  void _onScaleStart(ScaleStartDetails details) {
+    _gestureStartVisible = _resolveVisible(widget.bars.length);
+    // 手势内的基准用状态字段而不是 build 捕获值：一次拖动会连续发多帧，
+    // 闭包里的 end 不会随 setState 更新，否则平移会「原地踏步」。
+    if (_selectedIndex != null) {
+      setState(() => _selectedIndex = null);
+    }
+  }
+
+  /// 点按选中最近的 bar：把 x 坐标换算成视窗内下标。
+  void _selectAt(double dx, int start, int visible) {
+    final plotWidth = _width - _axisLeft - _axisRight;
+    if (plotWidth <= 0) {
+      return;
+    }
+    final offset = ((dx - _axisLeft) / plotWidth * visible).floor();
+    final index = (start + offset).clamp(start, start + visible - 1);
+    setState(() {
+      _selectedIndex = _selectedIndex == index ? null : index;
+    });
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails details) {
+    final total = widget.bars.length;
+    if (total == 0) {
+      return;
+    }
+    final visible = _resolveVisible(total);
+    final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+    if (details.pointerCount >= 2) {
+      final scaled = (_gestureStartVisible / details.scale).round();
+      final nextVisible = scaled.clamp(
+        math.min(_minVisible, total).clamp(1, total),
+        total,
+      );
+      if (nextVisible != visible) {
+        setState(() {
+          _visible = nextVisible;
+          _end = (_end ?? total - 1).clamp(nextVisible - 1, total - 1);
+        });
+      }
+      return;
+    }
+    final dx = details.focalPointDelta.dx;
+    if (dx == 0) {
+      return;
+    }
+    // 全宽滑动 ≈ 平移一屏，缩放后手感一致。
+    final barsPerPx = visible / (_width <= 0 ? 1 : _width);
+    final next = (end - dx * barsPerPx).round().clamp(visible - 1, total - 1);
+    if (next != end) {
+      setState(() => _end = next);
+    }
+    final atEarliest = next == visible - 1;
+    if (atEarliest && dx > 0 && !widget.loadingEarlier && !_askedEarlier) {
+      _askedEarlier = true;
+      widget.onLoadEarlier?.call();
+    }
+  }
+
+  void _onScaleEnd(ScaleEndDetails details) {
+    widget.onZoomChanged?.call(_resolveVisible(widget.bars.length));
   }
 
   @override
@@ -411,39 +539,30 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     if (total == 0) {
       return KlineChart(bars: const [], height: widget.height);
     }
-    if (widget.fitAll) {
-      return KlineChart(bars: widget.bars, height: widget.height);
-    }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final window = _windowFor(constraints.maxWidth, total);
-        return _buildWindow(context, window);
+        _width = constraints.maxWidth;
+        final visible = _resolveVisible(total);
+        final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+        final start = end - visible + 1;
+        final windowBars = widget.bars.sublist(start, end + 1);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: _onScaleStart,
+          onScaleUpdate: _onScaleUpdate,
+          onScaleEnd: _onScaleEnd,
+          onTapUp: (details) =>
+              _selectAt(details.localPosition.dx, start, visible),
+          child: KlineChart(
+            bars: windowBars,
+            height: widget.height,
+            interactive: false,
+            tooltipIndex: _selectedIndex == null
+                ? null
+                : _selectedIndex! - start,
+          ),
+        );
       },
-    );
-  }
-
-  Widget _buildWindow(BuildContext context, int window) {
-    final total = widget.bars.length;
-    final end = (_end ?? total - 1).clamp(window - 1, total - 1);
-    final start = end - window + 1;
-    final visible = widget.bars.sublist(start, end + 1);
-    void pan(double dx) {
-      // 约 6px 移动一根 K 线；右拖（dx>0）看更早。
-      final next = (end - dx / 6).round().clamp(window - 1, total - 1);
-      if (next != end) {
-        setState(() => _end = next);
-      }
-      final atEarliest = next == window - 1;
-      if (atEarliest && dx > 0 && !widget.loadingEarlier && !_askedEarlier) {
-        _askedEarlier = true;
-        widget.onLoadEarlier?.call();
-      }
-    }
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragUpdate: (details) => pan(details.delta.dx),
-      child: KlineChart(bars: visible, height: widget.height),
     );
   }
 }

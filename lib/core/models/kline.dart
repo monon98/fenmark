@@ -24,7 +24,9 @@ enum KlineRange {
   threeMonths(93, '近3月'),
   sixMonths(186, '近半年'),
   oneYear(366, '近1年'),
-  threeYears(1096, '近3年');
+  threeYears(1096, '近3年'),
+  fiveYears(1826, '近5年'),
+  tenYears(3650, '近10年');
 
   const KlineRange(this.days, this.label);
 

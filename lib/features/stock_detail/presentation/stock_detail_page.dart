@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,8 @@ import '../../../core/config/market_indices.dart';
 import '../../market/application/index_constituents_provider.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/di/providers.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/valuation.dart';
@@ -362,14 +366,158 @@ class _KlineChartSection extends ConsumerStatefulWidget {
   ConsumerState<_KlineChartSection> createState() => _KlineChartSectionState();
 }
 
+/// 每个周期可选的「预设区间」：只是把视窗缩放到该跨度，不是数据上限，
+/// 继续左拖仍会按页续拉更早。
+List<KlineRange> klinePresetsFor(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => const [
+    KlineRange.oneMonth,
+    KlineRange.threeMonths,
+    KlineRange.sixMonths,
+    KlineRange.oneYear,
+  ],
+  KlineInterval.week => const [
+    KlineRange.sixMonths,
+    KlineRange.oneYear,
+    KlineRange.threeYears,
+    KlineRange.fiveYears,
+  ],
+  KlineInterval.month => const [
+    KlineRange.oneYear,
+    KlineRange.threeYears,
+    KlineRange.fiveYears,
+    KlineRange.tenYears,
+  ],
+};
+
+/// 切周期时的默认缩放：日 K 看近 1 月、周 K 看近半年、月 K 看近 1 年。
+KlineRange klineDefaultPreset(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => KlineRange.oneMonth,
+  KlineInterval.week => KlineRange.sixMonths,
+  KlineInterval.month => KlineRange.oneYear,
+};
+
+/// 续拉一页的自然日跨度：日 K 一页 1 年、周 K 3 年、月 K 10 年。
+int klinePagingDays(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => 366,
+  KlineInterval.week => 1096,
+  KlineInterval.month => 3650,
+};
+
 class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
   AdjustType _adjust = AdjustType.forward;
-  KlineRange _range = KlineRange.oneMonth;
+
+  /// 当前高亮的预设区间；用户捏合缩放后置空（视窗由图表自己维护）。
+  KlineRange? _preset = KlineRange.oneMonth;
+
+  /// 预设切换的令牌：只有它变化时图表才应用新根数，避免捏合后被刷回。
+  int _zoomToken = 0;
 
   /// 上一次成功渲染的 K 线，用于刷新/切换时「保旧图」而不是闪一下骨架。
   List<Quote>? _lastBars;
   KlineQuery? _lastQuery;
+
+  /// 滑到最早一根后继续右拖时，向更早区间补的数据（升序，拼在查询结果前面）。
+  List<Quote> _olderBars = const [];
+  bool _loadingOlder = false;
+  bool _reachedFloor = false;
+
+  void _resetPaging() {
+    _olderBars = const [];
+    _loadingOlder = false;
+    _reachedFloor = false;
+  }
+
+  void _selectPreset(KlineRange value) {
+    setState(() {
+      _preset = value;
+      _zoomToken++;
+      _resetPaging();
+    });
+  }
+
+  void _selectInterval(KlineInterval value) {
+    setState(() {
+      _interval = value;
+      _preset = klineDefaultPreset(value);
+      _zoomToken++;
+      _resetPaging();
+    });
+  }
+
+  Future<void> _loadEarlier(
+    List<Quote> current,
+    KlineInterval interval,
+    AdjustType adjust,
+  ) async {
+    if (_loadingOlder || _reachedFloor || current.isEmpty) {
+      return;
+    }
+    final earliest = current.first.timestamp;
+    if (earliest == null) {
+      return;
+    }
+    setState(() => _loadingOlder = true);
+    try {
+      final end = DateTime.fromMillisecondsSinceEpoch(earliest)
+          .subtract(const Duration(days: 1));
+      final result = await ref
+          .read(quoteRepositoryProvider)
+          .loadHistory(
+            widget.thscode,
+            start: end.subtract(Duration(days: klinePagingDays(interval))),
+            end: end,
+            ttl: AppConfig.klineTtl,
+            interval: interval,
+            adjust: adjust,
+            isIndex: widget.isIndex,
+          );
+      final known = current.map((bar) => bar.timestamp).toSet();
+      final fresh =
+          result.quotes
+              .where(
+                (bar) =>
+                    bar.timestamp != null && !known.contains(bar.timestamp),
+              )
+              .toList()
+            ..sort((a, b) => a.timestamp!.compareTo(b.timestamp!));
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        if (fresh.isEmpty) {
+          _reachedFloor = true;
+        } else {
+          _olderBars = [...fresh, ..._olderBars];
+          // 服务端历史一般按页返回，明显不足一页时视为已到最早。
+          if (fresh.length < 20) {
+            _reachedFloor = true;
+          }
+        }
+      });
+    } catch (_) {
+      // 静默失败：保留当前视窗，继续右拖会重试。
+    } finally {
+      if (mounted) {
+        setState(() => _loadingOlder = false);
+      }
+    }
+  }
+
+  /// 预设区间对应的可见根数：按「最新一根往前 N 个自然日」数交易根。
+  int _visibleForPreset(List<Quote> bars, KlineRange range) {
+    if (bars.length < 2) {
+      return bars.length;
+    }
+    final last = bars.last.timestamp;
+    if (last == null) {
+      return math.min(bars.length, 60);
+    }
+    final cutoff = last - range.days * 86400000;
+    final count = bars.where((bar) => (bar.timestamp ?? 0) >= cutoff).length;
+    // 至少留 2 根，否则极端停牌会退化成一根。
+    return count < 2 ? 2 : math.min(count, bars.length);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -377,32 +525,31 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     // 指数强制日 K · 不复权：provider 会兜底，这里保证 key 与请求一致。
     final interval = widget.isIndex ? KlineInterval.day : _interval;
     final adjust = widget.isIndex ? AdjustType.none : _adjust;
-    final query = (
-      thscode: widget.thscode,
-      interval: interval,
-      adjust: adjust,
-      range: _range,
-    );
+    final query = (thscode: widget.thscode, interval: interval, adjust: adjust);
     final async = ref.watch(stockKlineBarsProvider(query));
     final bars = async.valueOrNull;
     if (bars != null) {
       _lastBars = bars;
       _lastQuery = query;
     }
-    // 区间视图固定「一屏看全」：图表只画查询结果本身，不做横向分页。
-    final allBars = bars ?? const <Quote>[];
+    final allBars = <Quote>[..._olderBars, ...?bars]
+      ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
     // 只有同一组筛选条件重新加载时才保留旧图（下拉/自动刷新）；
-    // 切周期/复权/区间展示旧数据会误导，交给 AnimatedSwitcher 淡入新结果。
+    // 切周期/复权展示旧周期数据会误导，交给 AnimatedSwitcher 淡入新结果。
     final holdingOldChart =
         async.isLoading &&
         _lastBars != null &&
         _lastBars!.length >= 2 &&
         _lastQuery == query;
-    final title = widget.isIndex
-        ? '${_range.label} · 日K'
-        : '${_range.label} · ${_interval.label} · ${_adjust.label}';
+    final preset = _preset;
+    final previewVisible = preset == null
+        ? null
+        : _visibleForPreset(allBars, preset);
+    final presets = klinePresetsFor(interval);
     return SectionCard(
-      title: title,
+      title: widget.isIndex
+          ? '${interval.label} · 日K'
+          : '${interval.label} · ${adjust.label}',
       trailing: Text(
         '共 ${allBars.length} 根',
         style: Theme.of(context).textTheme.bodySmall
@@ -415,11 +562,11 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
-              for (final value in KlineRange.values)
+              for (final value in presets)
                 _FilterChip(
                   label: value.label,
-                  selected: value == _range,
-                  onTap: () => setState(() => _range = value),
+                  selected: value == preset,
+                  onTap: () => _selectPreset(value),
                 ),
             ],
           ),
@@ -436,7 +583,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         _FilterChip(
                           label: value.label,
                           selected: value == _interval,
-                          onTap: () => setState(() => _interval = value),
+                          onTap: () => _selectInterval(value),
                         ),
                     ],
                   ),
@@ -454,7 +601,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
             child: KeyedSubtree(
               // 加载态与带数据的图共用 key 会跳过一次过渡，这里分开。
               key: ValueKey<String>(
-                '${_range.name}-${query.interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
+                '${interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
               ),
               child: holdingOldChart
                   ? SizedBox(
@@ -466,7 +613,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                             opacity: 0.45,
                             child: PannableKlineChart(
                               bars: _lastBars!,
-                              fitAll: true,
+                              visibleBars: previewVisible,
+                              zoomToken: _zoomToken,
                             ),
                           ),
                           const SizedBox(
@@ -491,9 +639,24 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                       data: (bars) => bars.length < 2
                           ? EmptyView(
                               title: '暂无 K 线数据',
-                              message: '${_range.label}内没有可用行情',
+                              message:
+                                  '${preset?.label ?? _interval.label}内没有可用行情',
                             )
-                          : PannableKlineChart(bars: allBars, fitAll: true),
+                          : PannableKlineChart(
+                              bars: allBars,
+                              visibleBars: previewVisible,
+                              zoomToken: _zoomToken,
+                              loadingEarlier: _loadingOlder,
+                              onLoadEarlier: () =>
+                                  _loadEarlier(allBars, interval, adjust),
+                              onZoomChanged: (_) {
+                                if (!mounted || _preset == null) {
+                                  return;
+                                }
+                                // 捏合缩放后取消预设高亮，视窗完全交给图表。
+                                setState(() => _preset = null);
+                              },
+                            ),
                     ),
             ),
           ),

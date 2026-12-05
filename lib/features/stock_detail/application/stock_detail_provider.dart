@@ -79,10 +79,6 @@ final stockDetailProvider = FutureProvider.autoDispose
 /// 详情页列表展示的日 K 根数（K 线图用完整窗口，列表只取最近几根）。
 const int _recentKlineCount = 5;
 
-/// 拉取窗口：240 个自然日约 160 个交易日，够画一屏日 K 并覆盖 5 日列表。
-/// 默认回看窗口由 [KlineRange.oneMonth] 决定；这里只保留注释占位，
-/// 真正窗口统一走 `query.range.days`。
-
 /// 一根「最近日 K」：行情投影 + 上一交易日收盘价（用于计算涨跌）。
 typedef RecentKline = ({Quote bar, double? prevClose});
 
@@ -113,7 +109,10 @@ final stockValuationProvider = FutureProvider.autoDispose
 ///
 /// 走 [QuoteRepository.loadHistory] 复用其缓存与 stale 降级策略；
 /// 按时间排序后再交给图表，服务端顺序差异不影响 x 轴。
-/// K 线查询参数：代码 + 周期 + 复权 + 展示区间。
+/// K 线查询参数：代码 + 周期 + 复权。
+///
+/// 「展示区间」是视窗缩放，不进请求 key：切换近 1 年/近 1 月不应该重新拉数据，
+/// 所以这里只按周期取**该周期最大预设区间**的整段数据，缩放与续拉都在客户端完成。
 ///
 /// 用 record 而非类：Dart record 自带结构相等，可直接做 Riverpod family 的 key，
 /// 切换周期时不会因为对象不相等而误命中旧缓存。
@@ -121,7 +120,6 @@ typedef KlineQuery = ({
   String thscode,
   KlineInterval interval,
   AdjustType adjust,
-  KlineRange range,
 });
 
 /// 默认查询：日 K · 前复权（「最近日 K」列表也用它）。
@@ -129,8 +127,16 @@ const KlineQuery defaultKlineQuery = (
   thscode: '',
   interval: KlineInterval.day,
   adjust: AdjustType.forward,
-  range: KlineRange.oneMonth,
 );
+
+/// 每个周期首次加载的窗口：取该周期「最大预设区间 + 一点余量」。
+/// 日 K 最多看 1 年（260 根内）、周 K 最多 5 年（约 260 根）、月 K 最多 10 年（约 120 根），
+/// 一屏缩放预设全都覆盖，不产生额外请求；继续左拖再按页续拉更早。
+int loadedWindowDays(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => 366,
+  KlineInterval.week => 1826,
+  KlineInterval.month => 3653,
+};
 
 final stockKlineBarsProvider = FutureProvider.autoDispose
     .family<List<Quote>, KlineQuery>((ref, query) async {
@@ -151,7 +157,9 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
           .watch(quoteRepositoryProvider)
           .loadHistory(
             query.thscode,
-            start: now.subtract(Duration(days: query.range.days)),
+            start: now.subtract(
+              Duration(days: loadedWindowDays(params.interval)),
+            ),
             end: now,
             ttl: AppConfig.klineTtl,
             interval: params.interval,
@@ -172,7 +180,6 @@ final stockRecentKlinesProvider = FutureProvider.autoDispose
           thscode: thscode,
           interval: defaultKlineQuery.interval,
           adjust: defaultKlineQuery.adjust,
-          range: KlineRange.oneMonth,
         )).future,
       );
       if (bars.isEmpty) {
