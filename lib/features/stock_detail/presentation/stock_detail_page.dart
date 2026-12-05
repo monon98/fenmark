@@ -181,11 +181,13 @@ class StockDetailPage extends ConsumerWidget {
                   ),
                   children: [
                     _AreaCard(quote: detail.quote),
-                    _SectorLinksCard(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     _KlineChartSection(thscode: thscode, isIndex: false),
                     const SizedBox(height: AppSpacing.md),
                     _RecentKlineSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。
+                    _SectorLinksCard(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     StockNewsSection(thscode: thscode),
                     if (instrument == null) ...[
@@ -641,8 +643,8 @@ KlineRange klineDefaultPreset(KlineInterval interval) => switch (interval) {
 
 /// K 线展示形态：单图（蜡烛）/ 对比图（个股与三条基准的折线叠加）。
 enum KlineViewMode {
-  candle('单图'),
-  compare('对比图');
+  candle('蜡烛图'),
+  compare('市场趋势图');
 
   const KlineViewMode(this.label);
 
@@ -660,11 +662,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
   AdjustType _adjust = AdjustType.forward;
 
-  /// 单图 / 对比图；对比图只对 A 股开放（指数本身就是基准）。
+  /// 蜡烛图 / 市场趋势图。
   KlineViewMode _viewMode = KlineViewMode.candle;
-
-  /// 对比图口径：默认涨跌幅，可切归一化 / 独立缩放。
-  CompareMetric _compareMetric = CompareMetric.changePct;
 
   /// 当前高亮的预设区间；用户捏合缩放后置空（视窗由图表自己维护）。
   KlineRange? _preset = KlineRange.oneMonth;
@@ -697,7 +696,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
 
   void _selectInterval(KlineInterval value) {
     setState(() {
-      _interval = value;
+      _interval = widget.isIndex ? KlineInterval.day : value;
       _preset = klineDefaultPreset(value);
       _zoomToken++;
       _resetPaging();
@@ -817,7 +816,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   },
                 ),
           ],
-          metric: _compareMetric,
           volumeBars: stockWindow,
         );
       },
@@ -863,22 +861,39 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 周期优先：日/周/月先选，范围与复权都是该周期下的二级筛选。
-          if (!widget.isIndex) ...[
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final value in KlineInterval.values)
-                  AppFilterChip(
-                    label: value.label,
-                    selected: value == _interval,
-                    onTap: () => _selectInterval(value),
+          // 周期/图形都用下拉弹框；范围与复权是该周期下的二级筛选。
+          Row(
+            children: [
+              if (!widget.isIndex) ...[
+                Flexible(
+                  child: OptionField<KlineInterval>(
+                    label: '周期',
+                    valueLabel: _interval.label,
+                    selected: _interval,
+                    items: [
+                      for (final value in KlineInterval.values)
+                        OptionItem(value: value, label: value.label),
+                    ],
+                    onChanged: _selectInterval,
                   ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
               ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+              Flexible(
+                child: OptionField<KlineViewMode>(
+                  label: '图形',
+                  valueLabel: _viewMode.label,
+                  selected: _viewMode,
+                  items: [
+                    for (final mode in KlineViewMode.values)
+                      OptionItem(value: mode, label: mode.label),
+                  ],
+                  onChanged: (value) => setState(() => _viewMode = value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
               Flexible(
@@ -910,36 +925,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               ],
             ],
           ),
-          if (!widget.isIndex) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final mode in KlineViewMode.values)
-                  AppFilterChip(
-                    label: mode.label,
-                    selected: mode == _viewMode,
-                    onTap: () => setState(() => _viewMode = mode),
-                  ),
-                if (_viewMode == KlineViewMode.compare)
-                  SizedBox(
-                    width: 170,
-                    child: OptionField<CompareMetric>(
-                      label: '算法',
-                      valueLabel: _compareMetric.label,
-                      selected: _compareMetric,
-                      items: [
-                        for (final metric in CompareMetric.values)
-                          OptionItem(value: metric, label: metric.label),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _compareMetric = value),
-                    ),
-                  ),
-              ],
-            ),
-          ],
           const SizedBox(height: AppSpacing.md),
           AnimatedSwitcher(
             duration: AppMotion.standard,
@@ -948,7 +933,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               key: ValueKey<String>(
                 '${interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
               ),
-              child: _viewMode == KlineViewMode.compare && !widget.isIndex
+              child: _viewMode == KlineViewMode.compare
                   ? _buildCompareChart(palette, allBars, previewVisible)
                   : holdingOldChart
                   ? SizedBox(
@@ -1027,7 +1012,7 @@ class _RecentKlineSection extends ConsumerWidget {
     return SectionCard(
       title: '最近日 K',
       trailing: Text(
-        '近 5 个交易日',
+        '最多 20 个交易日',
         style: textTheme.bodySmall?.copyWith(color: palette.muted),
       ),
       child: async.when(
@@ -1045,7 +1030,20 @@ class _RecentKlineSection extends ConsumerWidget {
             : Column(
                 children: [
                   const _KlineHeaderRow(),
-                  for (final bar in bars.reversed) _KlineRow(bar: bar),
+                  ConstrainedBox(
+                    // 不再把 5 根硬塞进卡片：列表固定在约 4 行高度内滚动。
+                    constraints: const BoxConstraints(maxHeight: 176),
+                    child: Scrollbar(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        children: [
+                          for (final bar in bars.reversed.take(20))
+                            _KlineRow(bar: bar),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
       ),

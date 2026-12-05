@@ -78,8 +78,8 @@ final stockDetailProvider = FutureProvider.autoDispose
       );
     });
 
-/// 详情页列表展示的日 K 根数（K 线图用完整窗口，列表只取最近几根）。
-const int _recentKlineCount = 5;
+/// 详情页「最近日 K」列表展示的根数（卡片内固定高度滚动）。
+const int _recentKlineCount = 20;
 
 /// 一根「最近日 K」：行情投影 + 上一交易日收盘价（用于计算涨跌）。
 typedef RecentKline = ({Quote bar, double? prevClose});
@@ -172,7 +172,7 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
         ..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0));
     });
 
-/// 最近 5 个交易日（升序，最后一行是最近一个交易日）。
+/// 最近 20 个交易日（升序，最后一行是最近一个交易日）。
 ///
 /// 直接复用 [stockKlineBarsProvider] 的结果，额外算出每根的「前收」用于涨跌。
 final stockRecentKlinesProvider = FutureProvider.autoDispose
@@ -227,8 +227,8 @@ List<String> financialReportCandidates(DateTime now) {
 ///
 /// 指数没有财报，直接返回 null；个股按候选报告期依次尝试，失败或空数据继续下一个，
 /// 全部拿不到就返回 null，由页面隐藏整块（与估值块同样的降级策略）。
-final stockFinancialsProvider = FutureProvider.autoDispose
-    .family<FinancialSnapshot?, String>((ref, thscode) async {
+final stockFinancialsProvider =
+    FutureProvider.family<FinancialSnapshot?, String>((ref, thscode) async {
       final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
         [thscode],
       );
@@ -265,8 +265,8 @@ enum StatementKind {
 }
 
 /// 财务报表：按 [StatementPeriod] 拉取最近 4 期，切换报表/口径时各请求一次。
-final financialStatementProvider = FutureProvider.autoDispose
-    .family<
+final financialStatementProvider =
+    FutureProvider.family<
       FinancialStatement,
       ({String thscode, StatementKind kind, StatementPeriod period})
     >((ref, arg) {
@@ -329,10 +329,12 @@ final compareBenchmarksProvider =
 /// 个股所属指数/板块（行业/地域/概念等）。
 ///
 /// 只对 A 股有意义：指数/基金详情页直接返回空，UI 据此隐藏板块卡。
-final stockIndexRefsProvider = FutureProvider.autoDispose
-    .family<List<IndexRef>, String>((ref, thscode) {
-      if (isMarketIndexCode(thscode)) {
-        return Future.value(const <IndexRef>[]);
-      }
-      return ref.watch(hithinkClientProvider).fetchStockIndexList(thscode);
-    });
+final stockIndexRefsProvider = FutureProvider.family<List<IndexRef>, String>((
+  ref,
+  thscode,
+) {
+  if (isMarketIndexCode(thscode)) {
+    return Future.value(const <IndexRef>[]);
+  }
+  return ref.watch(hithinkClientProvider).fetchStockIndexList(thscode);
+});

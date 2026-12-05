@@ -298,7 +298,7 @@ final articleDetailProvider = FutureProvider.autoDispose
 
 /// 个股新闻，offset 逐页累加。
 class StockNewsController
-    extends AutoDisposeFamilyAsyncNotifier<List<StockNewsItem>, String> {
+    extends FamilyAsyncNotifier<List<StockNewsItem>, String> {
   String? _offset;
   bool _hasMore = false;
   bool _loadingMore = false;
@@ -334,7 +334,9 @@ class StockNewsController
   }
 }
 
-final stockNewsProvider = AsyncNotifierProvider.autoDispose
-    .family<StockNewsController, List<StockNewsItem>, String>(
-      StockNewsController.new,
-    );
+final stockNewsProvider =
+    AsyncNotifierProvider.family<
+      StockNewsController,
+      List<StockNewsItem>,
+      String
+    >(StockNewsController.new);

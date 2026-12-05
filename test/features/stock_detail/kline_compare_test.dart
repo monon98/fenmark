@@ -54,15 +54,44 @@ void main() {
     expect(find.byType(CustomPaint), findsWidgets);
   });
 
-  testWidgets('切换算法口径不抛异常', (tester) async {
+  testWidgets('代表价按高开低收 / 4 加权', (tester) async {
     final palette = AppPalette.dark;
-    for (final metric in CompareMetric.values) {
-      await tester.pumpWidget(
-        wrap(KlineCompareChart(lines: lines(palette), metric: metric)),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    }
+    // 首根 10（四价都是 10）；末根四价 20/24/16/20 → 均值 20，涨 100%。
+    final stock = <Quote>[
+      Quote(
+        thscode: '600519.SH',
+        timestamp: DateTime(2026, 9, 1).millisecondsSinceEpoch,
+        openPrice: 10,
+        highPrice: 10,
+        lowPrice: 10,
+        lastPrice: 10,
+      ),
+      Quote(
+        thscode: '600519.SH',
+        timestamp: DateTime(2026, 9, 2).millisecondsSinceEpoch,
+        openPrice: 20,
+        highPrice: 24,
+        lowPrice: 16,
+        lastPrice: 20,
+      ),
+    ];
+    await tester.pumpWidget(
+      wrap(
+        KlineCompareChart(
+          lines: [
+            CompareLine(label: '本股', bars: stock, color: palette.brand),
+            CompareLine(
+              label: '沪深300',
+              bars: bars([100, 101], thscode: '000300.SH'),
+              color: palette.warning,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('+100.00%'), findsOneWidget);
   });
 
   testWidgets('个股不足两根时安全返回', (tester) async {
