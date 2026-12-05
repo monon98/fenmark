@@ -1,6 +1,7 @@
 import 'package:fin_pulse/core/di/providers.dart';
 import 'package:fin_pulse/core/storage/app_database.dart';
 import 'package:fin_pulse/features/settings/application/refresh_prefs.dart';
+import 'package:fin_pulse/features/settings/application/throttle_prefs.dart';
 import 'package:fin_pulse/features/settings/data/settings_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,5 +59,25 @@ void main() {
     final second = createContainer(database);
     addTearDown(second.dispose);
     expect(await second.read(wifiOnlyRefreshProvider.future), isTrue);
+  });
+
+  test('网络节流：默认关闭，切换后写入 app_settings 且重启可读回', () async {
+    final database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    addTearDown(database.close);
+
+    final first = createContainer(database);
+    addTearDown(first.dispose);
+    expect(await first.read(throttleModeProvider.future), isFalse);
+
+    await first.read(throttleModeProvider.notifier).setEnabled(true);
+    final store = SettingsStore(database);
+    expect(await store.readBool(SettingsStore.throttleModeKey), isTrue);
+
+    final second = createContainer(database);
+    addTearDown(second.dispose);
+    expect(await second.read(throttleModeProvider.future), isTrue);
   });
 }

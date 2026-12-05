@@ -12,12 +12,14 @@ import '../../../core/error/app_error.dart';
 import '../../../core/security/redact.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/cache_stats_provider.dart';
 import '../application/color_prefs.dart';
 import '../application/refresh_prefs.dart';
+import '../application/throttle_prefs.dart';
 import '../application/theme_mode_controller.dart';
 import '../data/settings_store.dart';
 import '../data/watchlist_csv.dart';
@@ -135,6 +137,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const SizedBox(height: AppSpacing.md),
           _buildRefreshPolicyCard(palette),
           const SizedBox(height: AppSpacing.md),
+          _buildThrottleCard(palette),
+          const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: '关于',
             child: Column(
@@ -220,8 +224,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// 外观：主题模式（持久化在 `app_settings.theme_mode`）。
   ///
-  /// 用 `SegmentedButton` 而不是下拉：只有三档，一眼可见当前值，
-  /// 也避免设置页出现第二个下拉控件时的样式不一致。
+  /// 选项型设置统一用弹窗（[OptionField]）：设置页不再出现按钮组，
+  /// 也避免与 K 线页的筛选控件形态不一致。
   Widget _buildAppearanceCard(AppPalette palette) {
     final modeAsync = ref.watch(themeModeProvider);
     final mode = modeAsync.valueOrNull ?? ThemeMode.system;
@@ -232,30 +236,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           Text('主题模式', style: TextStyle(color: palette.text, fontSize: 14)),
           const SizedBox(height: AppSpacing.sm),
-          SegmentedButton<ThemeMode>(
-            segments: const <ButtonSegment<ThemeMode>>[
-              ButtonSegment<ThemeMode>(
-                value: ThemeMode.system,
-                label: Text('跟随系统'),
-              ),
-              ButtonSegment<ThemeMode>(
-                value: ThemeMode.light,
-                label: Text('浅色'),
-              ),
-              ButtonSegment<ThemeMode>(
-                value: ThemeMode.dark,
-                label: Text('深色'),
-              ),
+          OptionField<ThemeMode>(
+            label: '主题模式',
+            valueLabel: switch (mode) {
+              ThemeMode.system => '跟随系统',
+              ThemeMode.light => '浅色',
+              ThemeMode.dark => '深色',
+            },
+            selected: mode,
+            enabled: !modeAsync.isLoading,
+            items: const [
+              OptionItem(value: ThemeMode.system, label: '跟随系统'),
+              OptionItem(value: ThemeMode.light, label: '浅色'),
+              OptionItem(value: ThemeMode.dark, label: '深色'),
             ],
-            selected: <ThemeMode>{mode},
-            showSelectedIcon: false,
-            style: const ButtonStyle(
-              visualDensity: VisualDensity.compact,
-              textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
-            ),
-            onSelectionChanged: modeAsync.isLoading
-                ? null
-                : (selection) => _setTheme(selection.first),
+            onChanged: _setTheme,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -335,6 +330,41 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ],
       ),
     );
+  }
+
+  /// 网络节流：默认关闭；开启后列表图片不自动加载、网页入口直接拦截
+  /// （WebView 无法按资源节流，整页不打开最可控）。
+  Widget _buildThrottleCard(AppPalette palette) {
+    final enabled = ref.watch(throttleModeProvider).valueOrNull ?? false;
+    return SectionCard(
+      title: '网络节流',
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: enabled,
+        onChanged: _toggleThrottle,
+        title: Text(
+          '节流模式（默认关闭）',
+          style: TextStyle(color: palette.text, fontSize: 14),
+        ),
+        subtitle: Text(
+          '开启后：资讯/自选列表封面与配图不自动下载（点按单张才加载），'
+          '网页文章不再在 App 内打开。行情与 K 线不受影响。',
+          style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggleThrottle(bool value) async {
+    try {
+      await ref.read(throttleModeProvider.notifier).setEnabled(value);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('保存失败，请稍后重试')));
+    }
   }
 
   Future<void> _toggleWifiOnly(bool value) async {

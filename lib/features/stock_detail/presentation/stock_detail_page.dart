@@ -18,6 +18,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/skeleton.dart';
+import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../news/presentation/stock_news_page.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
@@ -558,43 +559,53 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final value in presets)
-                _FilterChip(
-                  label: value.label,
-                  selected: value == preset,
-                  onTap: () => _selectPreset(value),
-                ),
-            ],
-          ),
+          // 周期优先：日/周/月先选，范围与复权都是该周期下的二级筛选。
           if (!widget.isIndex) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Row(
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
               children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      for (final value in KlineInterval.values)
-                        _FilterChip(
-                          label: value.label,
-                          selected: value == _interval,
-                          onTap: () => _selectInterval(value),
-                        ),
-                    ],
+                for (final value in KlineInterval.values)
+                  _FilterChip(
+                    label: value.label,
+                    selected: value == _interval,
+                    onTap: () => _selectInterval(value),
                   ),
-                ),
-                _AdjustDropdown(
-                  value: _adjust,
-                  onChanged: (value) => setState(() => _adjust = value),
-                ),
               ],
             ),
+            const SizedBox(height: AppSpacing.sm),
           ],
+          Row(
+            children: [
+              Flexible(
+                child: OptionField<KlineRange>(
+                  label: '周期范围',
+                  valueLabel: preset?.label ?? '自由缩放',
+                  selected: preset,
+                  items: [
+                    for (final value in presets)
+                      OptionItem(value: value, label: value.label),
+                  ],
+                  onChanged: _selectPreset,
+                ),
+              ),
+              if (!widget.isIndex) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: OptionField<AdjustType>(
+                    label: '复权',
+                    valueLabel: adjust.label,
+                    selected: adjust,
+                    items: [
+                      for (final value in AdjustType.values)
+                        OptionItem(value: value, label: value.label),
+                    ],
+                    onChanged: (value) => setState(() => _adjust = value),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: AppSpacing.md),
           AnimatedSwitcher(
             duration: AppMotion.standard,
@@ -666,7 +677,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   }
 }
 
-/// 小型筛选 chip：比 ChoiceChip 更紧凑，三组并排也不换行。
+/// 小型筛选 chip：只用于周期（日/周/月）这类一级切换。
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     required this.label,
@@ -707,38 +718,6 @@ class _FilterChip extends StatelessWidget {
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _AdjustDropdown extends StatelessWidget {
-  const _AdjustDropdown({required this.value, required this.onChanged});
-
-  final AdjustType value;
-  final ValueChanged<AdjustType> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<AdjustType>(
-        value: value,
-        isDense: true,
-        borderRadius: AppRadius.smAll,
-        icon: Icon(Icons.expand_more_rounded, size: 18, color: palette.muted),
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: palette.text),
-        dropdownColor: palette.panel,
-        items: <DropdownMenuItem<AdjustType>>[
-          for (final item in AdjustType.values)
-            DropdownMenuItem<AdjustType>(value: item, child: Text(item.label)),
-        ],
-        onChanged: (next) {
-          if (next != null) {
-            onChanged(next);
-          }
-        },
       ),
     );
   }

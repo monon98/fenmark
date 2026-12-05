@@ -5,6 +5,7 @@ import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/name_input_dialog.dart';
+import '../../../../shared/widgets/option_sheet.dart';
 import '../../application/watchlist_providers.dart';
 
 /// 自选分组切换条：横向列表 + 「新建」；长按分组可重命名 / 删除。
@@ -21,49 +22,68 @@ class WatchlistSwitcher extends ConsumerWidget {
     final lists = state.valueOrNull?.lists ?? const <WatchlistSummary>[];
     final activeId = state.valueOrNull?.activeId;
 
+    if (lists.isEmpty) {
+      return SizedBox(
+        height: 44,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: TextButton.icon(
+              onPressed: () => _create(context, ref),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('新建分组'),
+            ),
+          ),
+        ),
+      );
+    }
+    final active = lists.where((list) => list.id == activeId).firstOrNull;
+    final activeLabel = active == null
+        ? '选择分组'
+        : '${active.name}${active.count > 0 ? ' ${active.count}' : ''}';
     return SizedBox(
       height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        children: [
-          for (final list in lists) ...[
-            GestureDetector(
-              onLongPress: () => _showActions(context, ref, list),
-              child: ChoiceChip(
-                label: Text(
-                  list.count > 0 ? '${list.name} ${list.count}' : list.name,
+        child: Row(
+          children: [
+            // 长按分组名管理（重命名 / 删除 / 排序），点按弹窗切换。
+            Expanded(
+              child: GestureDetector(
+                onLongPress: active == null
+                    ? null
+                    : () => _showActions(context, ref, active),
+                child: OptionField<int>(
+                  label: '分组',
+                  valueLabel: activeLabel,
+                  selected: activeId,
+                  items: [
+                    for (final list in lists)
+                      OptionItem<int>(
+                        value: list.id,
+                        label: list.count > 0
+                            ? '${list.name} ${list.count}'
+                            : list.name,
+                        hint: _categoryLabel(list.category),
+                      ),
+                  ],
+                  onChanged: (id) =>
+                      ref.read(watchlistListsProvider.notifier).activate(id),
                 ),
-                selected: list.id == activeId,
-                onSelected: (_) =>
-                    ref.read(watchlistListsProvider.notifier).activate(list.id),
-                labelStyle: TextStyle(
-                  fontSize: 12,
-                  color: list.id == activeId ? palette.brand : palette.text,
-                ),
-                selectedColor: palette.brandSoft,
-                backgroundColor: palette.panel2,
-                side: BorderSide(
-                  color: list.id == activeId ? palette.brand : palette.line,
-                ),
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          ActionChip(
-            avatar: Icon(Icons.add_rounded, size: 16, color: palette.muted),
-            label: Text(
-              '新建',
-              style: TextStyle(fontSize: 12, color: palette.muted),
+            const SizedBox(width: AppSpacing.md),
+            TextButton.icon(
+              onPressed: () => _create(context, ref),
+              icon: Icon(Icons.add_rounded, size: 16, color: palette.muted),
+              label: Text(
+                '新建',
+                style: TextStyle(fontSize: 12, color: palette.muted),
+              ),
             ),
-            backgroundColor: palette.panel2,
-            side: BorderSide(color: palette.line),
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _create(context, ref),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

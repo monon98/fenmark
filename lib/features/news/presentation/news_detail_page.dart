@@ -8,6 +8,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/throttle_guard.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
 
@@ -164,7 +165,10 @@ class _EmptyBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         if (isHttpUrl(url))
           FilledButton.icon(
-            onPressed: () => context.push('/news/web', extra: url),
+            onPressed: () {
+              if (blockWebUnderThrottle(context)) return;
+              context.push('/news/web', extra: url);
+            },
             icon: const Icon(Icons.article_outlined, size: 18),
             label: const Text('在 App 内阅读原文'),
           ),

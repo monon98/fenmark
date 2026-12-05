@@ -9,6 +9,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
 import 'news_detail_page.dart';
+import '../../../shared/widgets/throttle_guard.dart';
 import 'web_page.dart';
 
 /// 个股详情页里的「新闻」卡片：最近 3 条 + 查看全部。
@@ -248,6 +249,7 @@ bool _open(BuildContext context, StockNewsItem item) {
   final encoded = NewsDetailPage.encodedSeqOf(item.url);
   if (encoded == null) {
     if (!isHttpUrl(item.url)) return false;
+    if (blockWebUnderThrottle(context)) return false;
     context.push('/news/web', extra: item.url);
     return true;
   }

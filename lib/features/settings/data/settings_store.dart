@@ -17,6 +17,10 @@ class SettingsStore {
   /// 「仅 Wi-Fi 刷新」开关（存 `'true'` / `'false'`）。
   static const String wifiOnlyRefreshKey = 'wifi_only_refresh';
 
+  /// 「网络节流」开关（存 `'true'` / `'false'`，默认关闭）：
+  /// 列表图片不自动加载；开启时不打开 WebView 网页（避免误触大流量）。
+  static const String throttleModeKey = 'throttle_mode';
+
   /// 外观主题（存 `ThemeMode.name`：`system` / `light` / `dark`）。
   static const String themeModeKey = 'theme_mode';
 

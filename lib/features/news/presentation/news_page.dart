@@ -9,6 +9,8 @@ import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/throttle_guard.dart';
+import '../../../shared/widgets/throttled_image.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
 
@@ -291,7 +293,9 @@ class _NewsTile extends StatelessWidget {
         if (newsEncodedSeqOf(article.url) != null) {
           context.push('/news/view', extra: article);
         } else if (isHttpUrl(article.url)) {
-          context.push('/news/web', extra: article.url);
+          if (!blockWebUnderThrottle(context)) {
+            context.push('/news/web', extra: article.url);
+          }
         }
       },
       child: Padding(
@@ -356,15 +360,11 @@ class _NewsTile extends StatelessWidget {
             ),
             if (article.cover.isNotEmpty) ...[
               const SizedBox(width: AppSpacing.sm),
-              ClipRRect(
+              ThrottledImage(
+                url: article.cover,
+                width: 96,
+                height: 64,
                 borderRadius: AppRadius.mdAll,
-                child: Image.network(
-                  article.cover,
-                  width: 96,
-                  height: 64,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
               ),
             ],
           ],
@@ -602,7 +602,11 @@ class _FlashTile extends StatelessWidget {
               ),
             )
           : (isHttpUrl(item.url)
-                ? () => context.push('/news/web', extra: item.url)
+                ? () {
+                    if (!blockWebUnderThrottle(context)) {
+                      context.push('/news/web', extra: item.url);
+                    }
+                  }
                 : null),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -612,15 +616,11 @@ class _FlashTile extends StatelessWidget {
             Expanded(child: body),
             if (item.picUrl.isNotEmpty) ...[
               const SizedBox(width: AppSpacing.sm),
-              ClipRRect(
+              ThrottledImage(
+                url: item.picUrl,
+                width: 88,
+                height: 64,
                 borderRadius: AppRadius.mdAll,
-                child: Image.network(
-                  item.picUrl,
-                  width: 88,
-                  height: 64,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
               ),
             ],
           ],
