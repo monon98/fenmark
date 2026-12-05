@@ -94,54 +94,160 @@ class StockDetailPage extends ConsumerWidget {
               onRetry: () => _reload(ref),
               onOpenSettings: () => context.push('/settings/token'),
             ),
-            data: (detail) => ListView(
-              padding: const EdgeInsets.all(AppSpacing.page),
+            data: (detail) => _buildBody(context, ref, detail, valuation),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 指数：单列滚动（盘口 → 成分股 → K 线）；A 股：行情 / 基本面 两个 Tab。
+  Widget _buildBody(
+    BuildContext context,
+    WidgetRef ref,
+    StockDetail detail,
+    Valuation? valuation,
+  ) {
+    final instrument = detail.instrument;
+    final isIndex =
+        instrument?.assetType == AssetType.marketIndex ||
+        isMarketIndexCode(thscode);
+    final error = detail.error;
+
+    if (isIndex) {
+      return ListView(
+        padding: const EdgeInsets.all(AppSpacing.page),
+        children: [
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: StaleNotice(error: error, onRetry: () => _reload(ref)),
+            ),
+          _HeaderCard(detail: detail),
+          const SizedBox(height: AppSpacing.md),
+          _AreaCard(quote: detail.quote),
+          const SizedBox(height: AppSpacing.md),
+          _ConstituentsCard(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          _KlineChartSection(thscode: thscode, isIndex: true),
+          const SizedBox(height: AppSpacing.md),
+          _RecentKlineSection(thscode: thscode),
+        ],
+      );
+    }
+
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.sm,
+            ),
+            child: Column(
               children: [
-                if (detail.error != null)
+                if (error != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: StaleNotice(
-                      error: detail.error!,
+                      error: error,
                       onRetry: () => _reload(ref),
                     ),
                   ),
                 _HeaderCard(detail: detail),
-                const SizedBox(height: AppSpacing.md),
-                _AreaCard(quote: detail.quote),
-                if (valuation != null && valuation.hasAnyMetric) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _ValuationCard(valuation: valuation),
-                ],
-                if (detail.instrument?.assetType == AssetType.marketIndex ||
-                    isMarketIndexCode(thscode)) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _ConstituentsCard(thscode: thscode),
-                ],
-                if (detail.instrument?.assetType != AssetType.marketIndex &&
-                    !isMarketIndexCode(thscode)) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _FinancialsSection(thscode: thscode),
-                  const SizedBox(height: AppSpacing.md),
-                  StockNewsSection(thscode: thscode),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                _KlineChartSection(
-                  thscode: thscode,
-                  // 指数不展示周期/复权选择器；代码本身也要能兜底判断。
-                  isIndex:
-                      detail.instrument?.assetType == AssetType.marketIndex ||
-                      isMarketIndexCode(thscode),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _RecentKlineSection(thscode: thscode),
-                if (detail.instrument == null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _HintCard(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
-                ],
               ],
             ),
           ),
-        ),
+          const TabBar(
+            tabs: [
+              Tab(text: '行情'),
+              Tab(text: '基本面'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.md,
+                    AppSpacing.page,
+                    AppSpacing.page,
+                  ),
+                  children: [
+                    _AreaCard(quote: detail.quote),
+                    const SizedBox(height: AppSpacing.md),
+                    _KlineChartSection(thscode: thscode, isIndex: false),
+                    const SizedBox(height: AppSpacing.md),
+                    _RecentKlineSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    StockNewsSection(thscode: thscode),
+                    if (instrument == null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      _HintCard(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
+                    ],
+                  ],
+                ),
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.md,
+                    AppSpacing.page,
+                    AppSpacing.page,
+                  ),
+                  children: [
+                    _ProfileCard(thscode: thscode, instrument: instrument),
+                    const SizedBox(height: AppSpacing.md),
+                    if (valuation != null && valuation.hasAnyMetric)
+                      _ValuationCard(valuation: valuation)
+                    else
+                      const _HintCard(message: '估值数据暂不可用，稍后下拉刷新重试。'),
+                    const SizedBox(height: AppSpacing.md),
+                    _FinancialsSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    const _HintCard(message: '概览与财务数据来自公开接口；缺失项显示「--」，不代表为 0。'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 公司概览：代码表/检索接口能拿到的静态信息 + 名称，不额外发请求。
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({required this.thscode, this.instrument});
+
+  final String thscode;
+  final Instrument? instrument;
+
+  String get _typeLabel {
+    final type = instrument?.assetType;
+    if (type == null) {
+      return 'A 股';
+    }
+    return type.label;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      title: '公司概览',
+      child: Column(
+        children: [
+          InfoRow(label: '名称', value: instrument?.name ?? '--'),
+          InfoRow(label: '代码', value: instrument?.ticker ?? thscode),
+          InfoRow(label: '交易所', value: instrument?.exchange ?? '--'),
+          InfoRow(label: '类型', value: _typeLabel),
+          InfoRow(label: '币种', value: instrument?.currency ?? 'CNY'),
+          InfoRow(label: '上市日期', value: instrument?.listDate ?? '--'),
+        ],
       ),
     );
   }

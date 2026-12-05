@@ -8,6 +8,7 @@
 docs/
 ├── README.md                        本索引：目录树 + 每份文档的一句话说明
 ├── api-contract.md                  同花顺接口契约：端点、参数、字段、实测边界与已知限制
+├── api-inventory.md                 股票/指数/基金 API 梳理（按资产类别归类 + 接入状态）
 ├── _endpoint_inventory.md           端点清单（抓包/文档汇总，供契约核对）
 ├── architecture-spec.md             架构规范：分层、目录、依赖方向、错误模型
 ├── architecture-diagrams.md         架构图与关键链路时序（Mermaid/文本）

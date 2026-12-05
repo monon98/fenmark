@@ -1,0 +1,128 @@
+# 股票 / 指数 / 基金 API 梳理
+
+> 按「资产类别 → 能力」重排同花顺接口。**唯一事实来源**是 [`api-contract.md`](api-contract.md)（参数/字段/实测边界）与 [`_endpoint_inventory.md`](_endpoint_inventory.md)（225 个 GET 端点全量清单）；本页只做归类、状态标注和客户端接线索引。无法支持的场景见 [`unsupported-features.md`](unsupported-features.md)。
+
+## 图例
+
+| 标记 | 含义 |
+|---|---|
+| ✅ 已接入 | 客户端已调用、有测试/实测记录 |
+| ⚪ 公开未接入 | 清单标注「公开」，但客户端尚未使用（参数未逐一实测，接入前先按契约核对） |
+| 🟡 端内专用 | 清单标注「端内专用」，公开 Key 调用返回 `code=2004`，不可用 |
+| ❌ 不可用 | 已实测为硬限制，登记在 `unsupported-features.md`（U-x） |
+
+---
+
+## 1. 股票（A 股）
+
+### 1.1 行情与 K 线
+
+| 能力 | 端点 | 关键参数 | 限制 | 状态 |
+|---|---|---|---|---|
+| 实时快照 | `GET /api/a-share/prices/snapshot` | `thscodes`（逗号）或 `limit/offset` | 批量受 URL ≈8KB 限制：600 个成功、650 个 HTTP 400（非业务码）；客户端按 500 分片 | ✅ `fetchQuotes` |
+| 单标的日 K | `GET /api/a-share/prices/historical` | `thscode`、`interval=1d`、`start/end`(ms)、`adjust` | 单标的仅 `1d`；窗口 ≤10 年；超限 `code=1003` | ✅ `fetchHistory` |
+| 批量 K 线（周/月兜底） | `GET /api/a-share/prices/historical-batch` | `thscodes` ≤10、`interval=1d/1w/1mo`、`start/end`、`adjust` | 批量 ≤10 个代码；窗口 ≤10 自然年 | ✅ `fetchHistoryBatch` |
+
+- 字段：快照 `timestamp + item[]`（`thscode/last_price/price_change/price_change_ratio_pct/open/high/low/prev_price/volume/turnover`）；K 线 `timestamp + item[]`（`date_ms/open/high/low/close/volume/amount` 等，详见契约 §3.2）。
+- 复权：`none / forward / backward`，默认 `forward`；指数无复权（U-2，产品规则）。
+- 分时：❌ 无公开端点（U-3）；盘中高频 🟡 端内专用。
+
+### 1.2 估值
+
+| 能力 | 端点 | 参数 | 状态 |
+|---|---|---|---|
+| 估值快照 | `GET /api/a-share/valuations/snapshot` | `thscodes` ≤10（逗号） | ✅ `fetchValuations` |
+
+字段：`pe_ttm / pe_mrq / pb_mrq / ps_ttm / pcf_ttm`（全可空）。**无总市值/流通市值字段**（U-5），UI 不臆造。
+
+### 1.3 财务
+
+| 能力 | 端点 | 参数 | 状态 |
+|---|---|---|---|
+| 财务指标 | `GET /api/a-share/financials/indicators` | `thscode` + 报告期选项 | ✅ `fetchFinancials`（最近一期） |
+| 利润表 | `/api/a-share/financials/income-statements` | 同上 | ⚪ 未接入 |
+| 资产负债表 | `/api/a-share/financials/balance-sheets` | 同上 | ⚪ 未接入 |
+| 现金流量表 | `/api/a-share/financials/cash-flow-statements` | 同上 | ⚪ 未接入 |
+| 三表批量 | `.../income-statements-batch` 等 3 个 | 批量代码 | ⚪ 未接入 |
+
+- 详情页「基本面」Tab 当前拼装：**公司概览**（代码表静态字段：名称/代码/交易所/类型/币种/上市日期）+ **估值** + **财务指标**。
+- 公司资料（主营/简介）、一致预期：端点清单中**没有**对应公开接口，未验证、未接入；不要按想象补数据。
+
+### 1.4 检索与代码表（股票/指数/基金共用）
+
+| 能力 | 端点 | 参数 | 限制 | 状态 |
+|---|---|---|---|---|
+| 关键词搜索 | `GET /api/meta/tickers/search` | `q`（必填）、`asset_type`、`exchange`、`limit` | `limit` ≤50；非法 `asset_type` → `1003` | ✅ `searchTickers` |
+| 全量代码表 | `GET /api/meta/tickers/list` | `asset_type`、`limit/offset` | `limit` ≤10000；全表 79072 条（8 页） | ⚪（仅排行探索用过） |
+
+`asset_type` 枚举：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`futures`、`options` 等。
+
+### 1.5 其他 A 股能力
+
+| 能力 | 端点 | 状态 |
+|---|---|---|
+| 龙虎榜 / 涨停统计 / 异动 / 热股 | `/api/a-share/special-data/*` | ⚪ 公开未接入（部分 🟡） |
+| 集合竞价 | `/api/a-share/auction/*` | ⚪ |
+| 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | ⚪ |
+| 资金流 | `/api/a-share/capital-flow/*` | 🟡 端内专用 |
+| 高频（分时） | `/api/a-share/high-frequency/*` | 🟡 端内专用 |
+
+---
+
+## 2. 指数
+
+| 能力 | 端点 | 关键参数 | 限制 | 状态 |
+|---|---|---|---|---|
+| 指数快照 | `GET /api/a-share-index/prices/snapshot` | `thscodes` | 与 A 股同一套 500 分片（URL 限制） | ✅ `fetchIndexQuotes` |
+| 指数 K 线 | `GET /api/a-share-index/prices/historical` | `interval=1d`、`start/end` | **只支持日 K**（周/月 ❌ U-1）；无复权 | ✅ `fetchHistory`（指数分支） |
+| 批量指数 K 线 | `GET /api/a-share-index/prices/historical-batch` | `interval=1w/1mo` 不可用 | 见 U-1 | ❌ |
+| 成分股 | `GET /api/a-share-index/constituents/ths-stock-list` | 指数代码 | 一次 300 条；仅 `thscode/ticker/name`，行情需另拉快照 | ✅ `fetchIndexConstituents` |
+| 指数目录 | `GET /api/a-share-index/catalog/ths-index-list` | — | — | ⚪ |
+| 新概念 | `GET /api/a-share-index/baseinfo/new-concepts` | — | — | 🟡 |
+
+指数不展示估值/财务（接口无该能力）；详情页保持单列滚动（盘口 → 成分股 → K 线）。
+
+---
+
+## 3. 基金
+
+| 能力 | 端点 | 限制 | 状态 |
+|---|---|---|---|
+| 基金档案（公司/经理/成立日/规模） | `GET /api/fund/profile/detail` | `thscode`（支持 .OF） | ✅ `fetchFundProfile` |
+| 前十大持仓 | `GET /api/fund/portfolio/holdings` | 报告期可选 | ✅ `fetchFundHoldings` |
+| 净值快照 | `GET /api/fund/market/snapshot` | 单值或逗号；批量 ≤100（超 `1003`） | ✅ `fetchFundSnapshot(s)` |
+| 历史净值 | `GET /api/fund/market/historical` | 参数未逐一实测 | ⚪ |
+| 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上 | ⚪ |
+| 业绩（回报/回撤/指标） | `/api/fund/performance/*` | — | ⚪ |
+| 资产/行业配置、股债历史 | `/api/fund/portfolio/*` | — | ⚪ |
+| 持有人、经理经历/风格 | `/api/fund/holders/*`、`/api/fund/managers/*` | — | ⚪ |
+| 基金财务（三表/指标） | `/api/fund/financials/*` | — | ⚪ |
+| 基金公司 | `GET /api/fund/companies/detail` | — | ⚪ |
+| ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | — | 🟡 端内专用 |
+
+基金没有 K 线（走净值），详情页为独立页面 `/fund/:thscode`，不复用股票双 Tab。
+
+---
+
+## 4. 客户端接线索引
+
+| 能力 | Client 方法（`lib/core/network/hithink_client.dart`） | Repository / Provider |
+|---|---|---|
+| A 股快照 | `fetchQuotes` | `QuoteRepository.loadQuotes` |
+| 指数快照 | `fetchIndexQuotes` | `QuoteRepository.loadQuotes(isIndex: true)` |
+| 单标的 K 线 | `fetchHistory` | `QuoteRepository.loadHistory` |
+| 批量 K 线 | `fetchHistoryBatch` | 周/月兜底 |
+| 估值 | `fetchValuations` | `QuoteRepository.loadValuations` |
+| 财务指标 | `fetchFinancials` | `stockFinancialsProvider` |
+| 成分股 | `fetchIndexConstituents` | `indexConstituentsProvider` |
+| 基金档案/持仓/快照 | `fetchFundProfile/fetchFundHoldings/fetchFundSnapshot(s)` | `fund_providers` |
+
+---
+
+## 5. 硬限制速查
+
+1. 批量代码：历史 K 线 / 估值 ≤10；A 股/指数快照按 500 分片（600 成功、650 HTTP 400，URL ≈8KB）；基金快照 ≤100。
+2. 历史窗口 ≤10 年；单标的 `interval` 仅 `1d`。
+3. 指数周/月 K 线 ❌（U-1）；分时 ❌（U-3）；估值无市值字段（U-5）。
+4. 搜索 `limit` ≤50；代码表 `limit` ≤10000。
+5. 资讯：公告无列表端点（U-9）、正文仅新版密文可展开（U-11）。
