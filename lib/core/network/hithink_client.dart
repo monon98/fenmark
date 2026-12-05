@@ -47,6 +47,8 @@ abstract final class ApiEndpoints {
       '/api/a-share-index/prices/historical-batch';
   static const String indexListByStock =
       '/api/a-share-index/constituents/ths-index-list-by-stock';
+  static const String indexCatalog =
+      '/api/a-share-index/catalog/ths-index-list';
   static const String tickerSearch = '/api/meta/tickers/search';
   static const String tickerList = '/api/meta/tickers/list';
 }
@@ -326,6 +328,35 @@ class HithinkFinanceClient {
   /// 指数成分股（`data.item`：thscode / ticker / name）。
   ///
   /// 服务端忽略 `limit`，一次返回全部成分（如沪深 300 为 300 条）。
+  /// 同花顺指数目录（`/api/a-share-index/catalog/ths-index-list`）。
+  ///
+  /// 实测固定返回 390 条、字段仅 `thscode/name`；`limit/offset/type` 参数会被忽略
+  /// （始终返回同一批），因此不做分页，客户端一次取全量后本地搜索/排序。
+  Future<List<Instrument>> fetchIndexCatalog({
+    String tag = 'cn_concept',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.indexCatalog,
+      query: {'tag': tag},
+    );
+    final result = <Instrument>[];
+    for (final item in _asList(data['item'])) {
+      final code = (item['thscode'] as String?) ?? '';
+      if (code.isEmpty) {
+        continue;
+      }
+      result.add(
+        Instrument(
+          thscode: code,
+          ticker: item['ticker'] as String?,
+          name: (item['name'] as String?) ?? code,
+          assetType: AssetType.marketIndex,
+        ),
+      );
+    }
+    return result;
+  }
+
   /// 指数成分股（一次最多返回 300 条，仅 `thscode/ticker/name`）。
   Future<List<Instrument>> fetchIndexConstituents(String thscode) async {
     final data = await _getObject(

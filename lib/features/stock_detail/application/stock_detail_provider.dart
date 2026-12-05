@@ -137,7 +137,7 @@ const KlineQuery defaultKlineQuery = (
 int loadedWindowDays(KlineInterval interval) => switch (interval) {
   KlineInterval.day => 366,
   KlineInterval.week => 1826,
-  KlineInterval.month => 3653,
+  KlineInterval.month => 3650,
 };
 
 final stockKlineBarsProvider = FutureProvider.autoDispose

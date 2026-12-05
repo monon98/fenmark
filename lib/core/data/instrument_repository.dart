@@ -83,8 +83,14 @@ class InstrumentRepository {
     for (final code in missing) {
       try {
         final ticker = code.split('.').first;
-        final hits = await _client.searchTickers(ticker, limit: 5);
-        final match = hits.where((i) => i.thscode == code).firstOrNull;
+        var hits = await _client.searchTickers(ticker, limit: 5);
+        var match = hits.where((i) => i.thscode == code).firstOrNull;
+        if (match == null) {
+          // 指数/基金常以「纯代码」检索不到（000300 → 000300.OF 场外基金），
+          // 用完整 thscode 再查一次：服务端能按 000300.SH 精确返回指数。
+          hits = await _client.searchTickers(code, limit: 5);
+          match = hits.where((i) => i.thscode == code).firstOrNull;
+        }
         if (match != null) {
           result[code] = match;
           await upsertAll(<Instrument>[match]);

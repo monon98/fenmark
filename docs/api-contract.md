@@ -296,6 +296,10 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 字段结构与 A 股价格接口一致（`PriceSnapshotItem` / `PriceBarItem`），`thscode` 为指数代码（如 `000300.SH`）。客户端按 `asset_type=a-share-index` 解析名称。
 
+- 指数目录：`GET /api/a-share-index/catalog/ths-index-list?tag=...`，`tag` ∈ `cn_concept`（390 条，默认）/ `industry`（320）/ `region`（33）/ `tszs`（105）；非法值 → `1002 Invalid parameter format: tag must be one of ...`。字段仅 `thscode/name`，**无分页**（`limit/offset` 被忽略），客户端按板块一次取全量后本地搜索/排序；最大板块代码拼 URL ≈4.7KB，小于快照 URL 上限，可一次批量取行情。
+- 指数快照的 `data.timestamp` 是**服务器当前时间**、`item[].timestamp` 为 null，价格是**最近交易日收盘**：盘前/休市不更新，客户端详情页标注「最近交易日收盘 · 可能延迟 1 个交易日」。
+- 指数历史 K 线（single/batch）**只支持 `1d`**（`1w/1mo` → `1003 only 1d is supported`），周/月 K 由日线聚合。
+
 - `historical-batch`：`thscodes`（逗号分隔）+ `interval`（**仅 `1d`**；`1w/1mo` → `1003 Parameter value out of range`）+ `start/end`（毫秒）；返回 `data.item[]{thscode, timestamp, item[]}`，每根字段 `date_ms/open_price/high_price/low_price/close_price/volume/turnover`，无复权。
 - 概念/行业/地域指数（`881xxx.TI`/`885xxx.TI`/`886xxx.TI`）的 `snapshot`、`historical`、`constituents` 均可用，可做板块联动跳转。
 - 个股反查所属指数：`GET /api/a-share-index/constituents/ths-index-list-by-stock?thscode=600519.SH` → `data.item[0].index_list[]{thscode,name,type}`，`type` ∈ `tszs` / `cn_concept` / `industry` / `region`（实测 24 条：14/8/1/1）。

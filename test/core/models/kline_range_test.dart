@@ -31,7 +31,7 @@ void main() {
     expect(defaultKlineQuery.adjust, AdjustType.forward);
     expect(loadedWindowDays(KlineInterval.day), 366);
     expect(loadedWindowDays(KlineInterval.week), 1826);
-    expect(loadedWindowDays(KlineInterval.month), 3653);
+    expect(loadedWindowDays(KlineInterval.month), 3650);
   });
 
   test('每个周期有各自的预设区间，且都在首次加载窗口内', () {

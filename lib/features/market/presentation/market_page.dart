@@ -174,6 +174,8 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                       );
                     },
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  _IndexOverviewEntry(onTap: () => context.push('/indices')),
                   const SizedBox(height: AppSpacing.lg),
                   SectionCard(
                     title: '关于数据',
@@ -317,6 +319,34 @@ class _IndexCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 市场页入口：进入指数总览（390 只同花顺指数/板块）。
+class _IndexOverviewEntry extends StatelessWidget {
+  const _IndexOverviewEntry({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.lgAll,
+      child: SectionCard(
+        title: '指数总览',
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          color: palette.textSecondary,
+        ),
+        child: Text(
+          '同花顺 390 只概念/行业指数，含实时行情、搜索与排序。',
+          style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
         ),
       ),
     );

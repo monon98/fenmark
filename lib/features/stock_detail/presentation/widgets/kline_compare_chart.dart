@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/models/quote.dart';
 import '../../../../shared/tokens/tokens.dart';
+import 'kline_chart.dart';
 
 /// 对比图的计算口径。
 enum CompareMetric {
@@ -76,6 +77,8 @@ class KlineCompareChart extends StatelessWidget {
     required this.lines,
     this.metric = CompareMetric.changePct,
     this.height = 232,
+    this.volumeBars,
+    this.volumeHeight = 56,
   });
 
   /// 第一条必须是个股，其余为基准。
@@ -83,6 +86,12 @@ class KlineCompareChart extends StatelessWidget {
 
   final CompareMetric metric;
   final double height;
+
+  /// 个股成交量（与 [lines] 第一条同窗口）；为空则不画副图。
+  final List<Quote>? volumeBars;
+
+  /// 成交量副图高度。
+  final double volumeHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +119,25 @@ class KlineCompareChart extends StatelessWidget {
             ),
           ),
         ),
+        if (volumeBars != null && volumeBars!.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          SizedBox(
+            height: volumeHeight,
+            width: double.infinity,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slot = constraints.maxWidth / volumeBars!.length;
+                return KlineVolumeBars(
+                  bars: volumeBars!,
+                  bodyWidth: slot * 0.55,
+                  palette: palette,
+                  // 折线图左轴 42，副图对齐。
+                  leftPadding: 42,
+                );
+              },
+            ),
+          ),
+        ],
       ],
     );
   }

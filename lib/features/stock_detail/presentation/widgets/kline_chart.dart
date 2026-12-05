@@ -40,6 +40,9 @@ class KlineChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    if (bars.isEmpty) {
+      return SizedBox(height: height);
+    }
 
     // 开盘价缺失时退回收盘价，保证蜡烛至少能画出一个「一字线」。
     double open(Quote bar) => bar.openPrice ?? bar.lastPrice ?? 0;
@@ -247,8 +250,8 @@ class KlineChart extends StatelessWidget {
                   Expanded(flex: 3, child: chart),
                   const SizedBox(height: 2),
                   Expanded(
-                    flex: 1,
-                    child: _VolumeBars(
+                    flex: 2,
+                    child: KlineVolumeBars(
                       bars: bars,
                       bodyWidth: bodyWidth,
                       palette: palette,
@@ -267,16 +270,25 @@ class KlineChart extends StatelessWidget {
 /// 成交量副图：与蜡烛共享横轴下标、同宽柱体，红涨绿跌。
 ///
 /// 不做独立纵轴标签（数值参考意义弱于形状），只有长按提示里给出成交量。
-class _VolumeBars extends StatelessWidget {
-  const _VolumeBars({
+class KlineVolumeBars extends StatelessWidget {
+  const KlineVolumeBars({
+    super.key,
     required this.bars,
     required this.bodyWidth,
     required this.palette,
+    this.leftPadding = 48,
+    this.minWidth = 1.2,
   });
 
   final List<Quote> bars;
   final double bodyWidth;
   final AppPalette palette;
+
+  /// 左侧留白：与上方蜡烛图的纵轴刻度对齐。
+  final double leftPadding;
+
+  /// 柱体最小宽度：长区间下按 0.55 比例会细到看不见，强制至少 1.2px。
+  final double minWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +300,7 @@ class _VolumeBars extends StatelessWidget {
 
     return Padding(
       // 与蜡烛图纵轴刻度同宽，两图绘图区左右对齐。
-      padding: const EdgeInsets.only(left: 48),
+      padding: EdgeInsets.only(left: leftPadding),
       child: BarChart(
         BarChartData(
           minY: 0,
@@ -304,7 +316,7 @@ class _VolumeBars extends StatelessWidget {
                 barRods: <BarChartRodData>[
                   BarChartRodData(
                     toY: volumes[i],
-                    width: bodyWidth,
+                    width: math.max(minWidth, bodyWidth),
                     color: _volumeIsUp(bars[i]) ? palette.up : palette.down,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(1),

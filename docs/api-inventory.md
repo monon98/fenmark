@@ -78,7 +78,7 @@
 | 批量指数 K 线 | `GET /api/a-share-index/prices/historical-batch` | `thscodes` + `interval`(**仅 1d**) + `start/end`(毫秒) | 3 指数一次拉齐；1w/1mo → 1003 | ✅ `fetchIndexHistoryBatch`（K 线对比图基准） |
 | 个股反查指数/板块 | `GET /api/a-share-index/constituents/ths-index-list-by-stock` | `thscode` | 返回 `type`：`tszs`/`cn_concept`/`industry`/`region`（实测 24 条） | ✅ `fetchStockIndexList`（详情页「所属板块」） |
 | 成分股 | `GET /api/a-share-index/constituents/ths-stock-list` | 指数代码 | 一次 300 条；仅 `thscode/ticker/name`，行情需另拉快照 | ✅ `fetchIndexConstituents` |
-| 指数目录 | `GET /api/a-share-index/catalog/ths-index-list` | — | — | ⚪ |
+| 指数目录 | `GET /api/a-share-index/catalog/ths-index-list` | `tag` | `cn_concept` 390 / `industry` 320 / `region` 33 / `tszs` 105；无分页；仅 `thscode/name` | ✅ `fetchIndexCatalog(tag:)`（指数总览三板块 Tab） |
 | 新概念 | `GET /api/a-share-index/baseinfo/new-concepts` | — | — | 🟡 |
 
 指数不展示估值/财务（接口无该能力）；详情页保持单列滚动（盘口 → 成分股 → K 线）。

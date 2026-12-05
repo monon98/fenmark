@@ -6,6 +6,7 @@ import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
+import '../features/market/presentation/index_overview_page.dart';
 import '../features/market/presentation/market_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
 import '../features/news/presentation/news_page.dart';
@@ -158,6 +159,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           }
           return _detailPage(state, NewsDetailPage(article: article));
         },
+      ),
+      GoRoute(
+        path: '/indices',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const IndexOverviewPage()),
       ),
       GoRoute(
         path: '/index/:thscode/constituents',

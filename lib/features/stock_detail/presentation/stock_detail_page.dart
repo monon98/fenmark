@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/market_clock.dart';
 import '../../../core/config/market_indices.dart';
 import '../../market/application/index_constituents_provider.dart';
 import '../../../core/error/app_error.dart';
@@ -124,7 +125,7 @@ class StockDetailPage extends ConsumerWidget {
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: StaleNotice(error: error, onRetry: () => _reload(ref)),
             ),
-          _HeaderCard(detail: detail),
+          _HeaderCard(detail: detail, isIndex: isIndex),
           const SizedBox(height: AppSpacing.md),
           _AreaCard(quote: detail.quote),
           const SizedBox(height: AppSpacing.md),
@@ -158,7 +159,7 @@ class StockDetailPage extends ConsumerWidget {
                       onRetry: () => _reload(ref),
                     ),
                   ),
-                _HeaderCard(detail: detail),
+                _HeaderCard(detail: detail, isIndex: isIndex),
               ],
             ),
           ),
@@ -256,9 +257,10 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _HeaderCard extends StatelessWidget {
-  const _HeaderCard({required this.detail});
+  const _HeaderCard({required this.detail, this.isIndex = false});
 
   final StockDetail detail;
+  final bool isIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +314,15 @@ class _HeaderCard extends StatelessWidget {
             Fmt.freshness(quote?.asOf),
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
+          if (isIndex && !MarketClock.isTrading()) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              // 指数快照的 timestamp 是服务器当前时间，价格却是最近交易日收盘，
+              // 盘前/休市时不标注会让人误以为是实时价。
+              '最近交易日收盘 · 指数行情可能延迟 1 个交易日',
+              style: textTheme.labelSmall?.copyWith(color: palette.muted),
+            ),
+          ],
         ],
       ),
     );
@@ -807,6 +818,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                 ),
           ],
           metric: _compareMetric,
+          volumeBars: stockWindow,
         );
       },
     );

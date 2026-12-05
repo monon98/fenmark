@@ -27,5 +27,21 @@ final Set<String> _indexCodes = <String>{
 /// 不能只靠 `assetType == marketIndex` 判断：搜索接口不保证返回指数标的，
 /// 解析不到名称时会退回 A 股端点，服务端以 `Target not found` 拒绝——
 /// 详情页顶部就会一直挂着一条错误提示。
-bool isMarketIndexCode(String thscode) =>
-    _indexCodes.contains(thscode.toUpperCase());
+bool isMarketIndexCode(String thscode) {
+  final code = thscode.trim().toUpperCase();
+  if (_indexCodes.contains(code)) {
+    return true;
+  }
+  // 同业指数（885/881/882/883）、中证/上证系列（000300.SH）、深证系列（399001.SZ）、
+  // 北证（899050.BJ）：详情页若按股票端点请求，服务端会直接 Target not found。
+  if (code.endsWith('.TI')) {
+    return true;
+  }
+  if (code.endsWith('.SH') && code.startsWith('000')) {
+    return true;
+  }
+  if (code.endsWith('.SZ') && code.startsWith('399')) {
+    return true;
+  }
+  return code.endsWith('.BJ') && code.startsWith('899');
+}
