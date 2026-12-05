@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_shell.dart';
 import '../../../core/config/market_clock.dart';
+import '../../../core/config/market_indices.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/network/network_probe.dart';
 import '../../../core/utils/formatters.dart';
@@ -15,6 +16,7 @@ import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../settings/application/refresh_prefs.dart';
 import '../application/market_controller.dart';
+import '../data/market_index_prefs.dart';
 import '../../../shared/widgets/numeric.dart';
 
 /// 市场页：大盘指数概览（MVP 首屏）。
@@ -123,7 +125,13 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                 children: const [
                   _SkeletonHeader(),
                   SizedBox(height: AppSpacing.md),
-                  SkeletonIndexGrid(),
+                  SkeletonIndexGrid(count: 4),
+                  SizedBox(height: AppSpacing.sm),
+                  SkeletonBox(width: 140, height: 20),
+                  SizedBox(height: AppSpacing.md),
+                  SkeletonBox(width: double.infinity, height: 64),
+                  SizedBox(height: AppSpacing.md),
+                  SkeletonBox(width: double.infinity, height: 96),
                 ],
               ),
               error: (error, _) => ErrorView(
@@ -133,62 +141,84 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                 onRetry: _refresh,
                 onOpenSettings: () => context.push('/settings/token'),
               ),
-              data: (view) => ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.md,
-                  AppSpacing.page,
-                  AppSpacing.xxl,
-                ),
-                children: [
-                  _SectionHeader(
-                    title: '大盘指数',
-                    subtitle: _statusLine(view.asOf),
+              data: (view) {
+                final selected =
+                    ref.watch(marketIndexSelectionProvider).valueOrNull ??
+                    kDefaultMarketIndexCodes;
+                final byCode = <String, MarketIndex>{
+                  for (final item in view.indices) item.thscode: item,
+                };
+                final shown = <MarketIndex>[
+                  for (final code in selected)
+                    if (byCode[code] != null) byCode[code]!,
+                ];
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.md,
+                    AppSpacing.page,
+                    AppSpacing.xxl,
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  if (view.stale && view.error != null)
-                    StaleNotice(error: view.error!, onRetry: _refresh),
-                  // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
-                  // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
-                  // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final cardWidth =
-                          (constraints.maxWidth - AppSpacing.md) / 2;
-                      return Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.md,
-                        children: [
-                          for (final item in view.indices)
-                            SizedBox(
-                              width: cardWidth,
-                              child: _IndexCard(
-                                index: item,
-                                // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
-                                onTap: () =>
-                                    context.push('/stock/${item.thscode}'),
+                  children: [
+                    _SectionHeader(
+                      title: '大盘指数',
+                      subtitle: _statusLine(view.asOf),
+                      onEdit: () => _editIndices(context, ref),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (view.stale && view.error != null)
+                      StaleNotice(error: view.error!, onRetry: _refresh),
+                    // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
+                    // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
+                    // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cardWidth =
+                            (constraints.maxWidth - AppSpacing.md) / 2;
+                        return Wrap(
+                          spacing: AppSpacing.md,
+                          runSpacing: AppSpacing.md,
+                          children: [
+                            for (final item in shown)
+                              SizedBox(
+                                width: cardWidth,
+                                child: _IndexCard(
+                                  index: item,
+                                  // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
+                                  onTap: () =>
+                                      context.push('/stock/${item.thscode}'),
+                                ),
                               ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  _IndexOverviewEntry(onTap: () => context.push('/indices')),
-                  const SizedBox(height: AppSpacing.lg),
-                  SectionCard(
-                    title: '关于数据',
-                    child: Text(
-                      '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
-                      '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: palette.textSecondary,
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => context.push('/indices/broad'),
+                        icon: const Icon(Icons.unfold_more, size: 18),
+                        label: const Text('展开全部大盘指数'),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _IndexOverviewEntry(onTap: () => context.push('/indices')),
+                    const SizedBox(height: AppSpacing.lg),
+                    SectionCard(
+                      title: '关于数据',
+                      child: Text(
+                        '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
+                        '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           if (_refreshing)
@@ -201,6 +231,78 @@ class _MarketPageState extends ConsumerState<MarketPage> {
         ],
       ),
     );
+  }
+
+  /// 编辑首页展示的指数：全量勾选、至少保留 1 个，确定后写入 app_settings。
+  Future<void> _editIndices(BuildContext context, WidgetRef ref) async {
+    final current =
+        ref.read(marketIndexSelectionProvider).valueOrNull ??
+        kDefaultMarketIndexCodes;
+    final picked = <String>{...current};
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('展示哪些指数'),
+            contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+            content: SizedBox(
+              width: 340,
+              height: 420,
+              child: ListView(
+                children: [
+                  for (final index in kMarketIndices)
+                    CheckboxListTile(
+                      dense: true,
+                      value: picked.contains(index.code),
+                      title: Text(index.name),
+                      subtitle: Text(
+                        index.code,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          if (value == true) {
+                            picked.add(index.code);
+                          } else if (picked.length > 1) {
+                            picked.remove(index.code);
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => setState(() {
+                  picked
+                    ..clear()
+                    ..addAll(kDefaultMarketIndexCodes);
+                }),
+                child: const Text('恢复默认'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('确定'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    final ordered = [
+      for (final index in kMarketIndices)
+        if (picked.contains(index.code)) index.code,
+    ];
+    await ref.read(marketIndexSelectionProvider.notifier).setCodes(ordered);
   }
 
   /// 顶部数据时间：`MM-dd HH:mm · 盘中/已收盘`（本地交易时钟，不含节假日日历）。
@@ -228,10 +330,11 @@ class _SkeletonHeader extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, this.subtitle});
+  const _SectionHeader({required this.title, this.subtitle, this.onEdit});
 
   final String title;
   final String? subtitle;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -253,6 +356,15 @@ class _SectionHeader extends StatelessWidget {
             subtitle!,
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
+        if (onEdit != null) ...[
+          const SizedBox(width: AppSpacing.xs),
+          IconButton(
+            onPressed: onEdit,
+            tooltip: '编辑展示的指数',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.tune, size: 18, color: palette.muted),
+          ),
+        ],
       ],
     );
   }

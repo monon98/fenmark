@@ -16,6 +16,29 @@ const List<MarketIndexDef> kMarketIndices = [
   (code: '399673.SZ', name: '创业板50'),
   (code: '399005.SZ', name: '中小100'),
   (code: '899050.BJ', name: '北证50'),
+  (code: '000903.SH', name: '中证100'),
+  (code: '000906.SH', name: '中证800'),
+  (code: '000009.SH', name: '上证380'),
+  (code: '000010.SH', name: '上证180'),
+  (code: '399004.SZ', name: '深证100'),
+  (code: '399101.SZ', name: '中小板综'),
+  (code: '399102.SZ', name: '创业板综'),
+  (code: '000685.SH', name: '科创综指'),
+];
+
+/// 首页默认展示的前 11 个（原有列表），其余可在「编辑」里勾选，或进「展开全部」。
+const List<String> kDefaultMarketIndexCodes = [
+  '000001.SH',
+  '399001.SZ',
+  '399006.SZ',
+  '000300.SH',
+  '000016.SH',
+  '000905.SH',
+  '000852.SH',
+  '000688.SH',
+  '399673.SZ',
+  '399005.SZ',
+  '899050.BJ',
 ];
 
 final Set<String> _indexCodes = <String>{

@@ -1006,14 +1006,12 @@ class _RecentKlineSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final async = ref.watch(stockRecentKlinesProvider(thscode));
     return SectionCard(
       title: '最近日 K',
-      trailing: Text(
-        '最多 20 个交易日',
-        style: textTheme.bodySmall?.copyWith(color: palette.muted),
+      trailing: TextButton(
+        onPressed: () => context.push('/stock/$thscode/daily-k'),
+        child: const Text('查看全部'),
       ),
       child: async.when(
         loading: () => const Padding(

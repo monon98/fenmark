@@ -7,6 +7,7 @@ import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
+import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/market_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
 import '../features/news/presentation/news_page.dart';
@@ -18,6 +19,7 @@ import '../features/search/presentation/search_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/settings/presentation/token_edit_page.dart';
 import '../features/stock_detail/presentation/financial_statements_page.dart';
+import '../features/stock_detail/presentation/daily_klines_page.dart';
 import '../features/stock_detail/presentation/stock_detail_page.dart';
 import '../features/watchlist/presentation/watchlist_page.dart';
 import '../shared/tokens/tokens.dart';
@@ -196,6 +198,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _detailPage(
           state,
           StockDetailPage(thscode: state.pathParameters['thscode']!),
+        ),
+      ),
+      GoRoute(
+        path: '/indices/broad',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const MarketIndicesPage()),
+      ),
+      GoRoute(
+        path: '/stock/:thscode/daily-k',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          DailyKlinesPage(thscode: state.pathParameters['thscode']!),
         ),
       ),
       GoRoute(
