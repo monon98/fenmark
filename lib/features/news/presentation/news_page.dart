@@ -28,14 +28,16 @@ class NewsPage extends ConsumerWidget {
         title: const Text('资讯'),
         bottom: _channelBar(ref, palette, channel),
       ),
-      body: channel == 0
-          ? const _FlashList(key: ValueKey<String>('flash'))
-          : const Column(
-              children: [
-                _HotFilterBar(),
-                Expanded(child: _NewsList(key: ValueKey<String>('hot'))),
-              ],
-            ),
+      body: switch (channel) {
+        0 => const _FlashList(key: ValueKey<String>('flash')),
+        1 => const Column(
+          children: [
+            _HotFilterBar(),
+            Expanded(child: _NewsList(key: ValueKey<String>('hot'))),
+          ],
+        ),
+        _ => const _NoticeEntry(key: ValueKey<String>('notice')),
+      },
     );
   }
 
@@ -63,7 +65,15 @@ class NewsPage extends ConsumerWidget {
               palette,
               label: '热门话题',
               channel: 1,
-              selected: selected != 0,
+              selected: selected == 1,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            _channelChip(
+              ref,
+              palette,
+              label: '公告',
+              channel: 2,
+              selected: selected == 2,
             ),
           ],
         ),
@@ -136,12 +146,10 @@ class _NewsListState extends ConsumerState<_NewsList> {
           ),
           data: (feed) {
             final filter = ref.watch(newsHotFilterProvider);
-            final articles = filter == null
-                ? feed.articles
-                : <NewsArticle>[
-                    for (final article in feed.articles)
-                      if (article.tabId == filter) article,
-                  ];
+            final articles = <NewsArticle>[
+              for (final article in feed.articles)
+                if (article.tabId == filter) article,
+            ];
             if (articles.isEmpty) {
               return const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看');
             }
@@ -187,13 +195,6 @@ class _HotFilterBar extends ConsumerWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         children: [
-          _chip(
-            ref,
-            palette,
-            label: '全部',
-            value: null,
-            selected: selected == null,
-          ),
           for (final tab in kNewsHotTabs)
             _chip(
               ref,
@@ -211,7 +212,7 @@ class _HotFilterBar extends ConsumerWidget {
     WidgetRef ref,
     AppPalette palette, {
     required String label,
-    required int? value,
+    required int value,
     required bool selected,
   }) {
     return Padding(
@@ -280,64 +281,118 @@ class _NewsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final meta = article.source.isEmpty
+        ? article.sourceCreatedAt
+        : '${article.source} · ${article.sourceCreatedAt}';
     return InkWell(
       borderRadius: AppRadius.mdAll,
       onTap: () => context.push('/news/view', extra: article),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              article.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.titleMedium?.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
-            ),
-            if (article.propagationChain != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                article.propagationChain!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(color: palette.brand),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                if (article.pinLabel != null)
-                  Container(
-                    margin: const EdgeInsets.only(right: AppSpacing.sm),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs,
-                      vertical: 1,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    article.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
                     ),
-                    decoration: BoxDecoration(
-                      color: palette.brandSoft,
-                      borderRadius: AppRadius.smAll,
-                    ),
-                    child: Text(
-                      article.pinLabel!,
-                      style: textTheme.labelSmall?.copyWith(
+                  ),
+                  if (article.propagationChain != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      article.propagationChain!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
                         color: palette.brand,
                       ),
                     ),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: [
+                      if (article.pinLabel != null)
+                        _MetaTag(
+                          text: article.pinLabel!,
+                          color: palette.brand,
+                          background: palette.brandSoft,
+                        ),
+                      if (article.important)
+                        _MetaTag(
+                          text: '重要',
+                          color: palette.warning,
+                          background: palette.warning.withValues(alpha: 0.14),
+                        ),
+                      Expanded(
+                        child: Text(
+                          meta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                Expanded(
-                  child: Text(
-                    article.sourceCreatedAt,
-                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
+            if (article.cover.isNotEmpty) ...[
+              const SizedBox(width: AppSpacing.sm),
+              ClipRRect(
+                borderRadius: AppRadius.mdAll,
+                child: Image.network(
+                  article.cover,
+                  width: 96,
+                  height: 64,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MetaTag extends StatelessWidget {
+  const _MetaTag({
+    required this.text,
+    required this.color,
+    required this.background,
+  });
+
+  final String text;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(right: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: 1,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
   }
@@ -447,49 +502,202 @@ class _FlashTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                Fmt.msDateTime(item.createdAtMs),
-                style: textTheme.bodySmall?.copyWith(color: palette.muted),
-              ),
-              if (item.source.isNotEmpty) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Text(
+    final summary = item.displaySummary;
+    final seq = newsEncodedSeqOf(item.url);
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              Fmt.msDateTime(item.createdAtMs),
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+            if (item.source.isNotEmpty) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
                   item.source,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(color: palette.muted),
                 ),
-              ],
-            ],
+              ),
+            ] else
+              const Spacer(),
+            if (item.important)
+              _MetaTag(
+                text: '重要',
+                color: palette.warning,
+                background: palette.warning.withValues(alpha: 0.14),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          item.title,
+          style: textTheme.bodyLarge?.copyWith(
+            color: palette.text,
+            fontWeight: FontWeight.w600,
+            height: 1.5,
           ),
+        ),
+        if (summary.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xs),
           Text(
-            item.title,
-            style: textTheme.bodyLarge?.copyWith(
-              color: palette.text,
-              fontWeight: FontWeight.w600,
-              height: 1.5,
+            summary,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodyMedium?.copyWith(
+              color: palette.muted,
+              height: 1.6,
             ),
           ),
-          if (item.content.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              item.content,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodyMedium?.copyWith(
-                color: palette.muted,
-                height: 1.6,
+        ],
+        if (item.tags.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final tag in item.tags)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: palette.panel2,
+                    borderRadius: AppRadius.smAll,
+                  ),
+                  child: Text(
+                    tag,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+    return InkWell(
+      onTap: seq == null
+          ? null
+          : () => context.push(
+              '/news/view',
+              extra: NewsArticle(
+                id: item.id,
+                title: item.title,
+                url: item.url,
+                source: item.source,
+                sourceCreatedAt: Fmt.msDateTime(item.createdAtMs),
               ),
             ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: body),
+            if (item.picUrl.isNotEmpty) ...[
+              const SizedBox(width: AppSpacing.sm),
+              ClipRRect(
+                borderRadius: AppRadius.mdAll,
+                child: Image.network(
+                  item.picUrl,
+                  width: 88,
+                  height: 64,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _NoticeEntry extends ConsumerStatefulWidget {
+  const _NoticeEntry({super.key});
+
+  @override
+  ConsumerState<_NoticeEntry> createState() => _NoticeEntryState();
+}
+
+class _NoticeEntryState extends ConsumerState<_NoticeEntry> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _open() {
+    final input = _controller.text.trim();
+    if (input.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('请先粘贴公告序号或链接')));
+      return;
+    }
+    final seq =
+        RegExp(r'[?&]seq=([^&]+)').firstMatch(input)?.group(1) ??
+        input.split('/').last;
+    if (seq.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    context.push('/news/notice', extra: seq);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.lg,
+        AppSpacing.page,
+        AppSpacing.xxl,
+      ),
+      children: [
+        Text(
+          '公告解读',
+          style: textTheme.titleLarge?.copyWith(
+            color: palette.text,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          '平台暂未提供公告列表接口（U-9）。可粘贴公告链接或序号，查看公告要点与结构化解读。',
+          style: textTheme.bodyMedium?.copyWith(
+            color: palette.muted,
+            height: 1.6,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        TextField(
+          controller: _controller,
+          textInputAction: TextInputAction.go,
+          onSubmitted: (_) => _open(),
+          decoration: const InputDecoration(
+            labelText: '公告序号或链接',
+            hintText: '如 1224738 或 https://…?seq=1224738',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        FilledButton.icon(
+          onPressed: _open,
+          icon: const Icon(Icons.article_outlined),
+          label: const Text('查看公告解读'),
+        ),
+      ],
     );
   }
 }

@@ -26,6 +26,7 @@ abstract final class ApiEndpoints {
   static const String newsHotList = '/api/news/topic/hot-list';
   static const String newsArticleDetail = '/api/news/article/detail';
   static const String newsFlashList = '/api/news/flash/list';
+  static const String newsNoticeDetail = '/api/news/notice/detail';
   static const String newsStockTimeline = '/api/news/stock/timeline-list';
   static const String fundProfile = '/api/fund/profile/detail';
   static const String fundHoldings = '/api/fund/portfolio/holdings';
@@ -354,6 +355,15 @@ class HithinkFinanceClient {
       query: {'thscode': thscode, 'offset': offset, 'size': '$size'},
     );
     return StockTimelinePage.fromJson(data);
+  }
+
+  /// 公告详情与结构化解读；`seq` 为调用方提供的公告序号。
+  Future<NewsNoticeDetail> fetchNoticeDetail(String seq) async {
+    final data = await _getObject(
+      ApiEndpoints.newsNoticeDetail,
+      query: {'seq': seq},
+    );
+    return NewsNoticeDetail.fromJson(data);
   }
 
   // ---------------------------------------------------------------------------

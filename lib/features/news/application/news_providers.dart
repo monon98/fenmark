@@ -22,8 +22,8 @@ const Map<int, String> kNewsHotTabLabels = <int, String>{
   10: '其他',
 };
 
-/// 热门话题的本地栏目过滤：`null` = 全部；只影响展示，不触发额外请求。
-final newsHotFilterProvider = StateProvider<int?>((ref) => null);
+/// 热门话题的本地栏目过滤（默认「要闻」= 1）：只影响展示，不触发额外请求。
+final newsHotFilterProvider = StateProvider<int>((ref) => 1);
 
 /// 资讯页当前频道：0 = 快讯，1 = 热门话题。
 ///
@@ -237,6 +237,12 @@ final stockDisplayNameProvider = FutureProvider.autoDispose
       } catch (_) {
         return thscode;
       }
+    });
+
+/// 公告详情与解读（需调用方提供公告序号 `seq`）。
+final noticeDetailProvider = FutureProvider.autoDispose
+    .family<NewsNoticeDetail, String>((ref, seq) {
+      return ref.watch(hithinkClientProvider).fetchNoticeDetail(seq);
     });
 
 /// 资讯正文（按 URL 末段密文）。

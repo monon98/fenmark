@@ -45,6 +45,93 @@ void main() {
     expect(item.tags, ['市场']);
   });
 
+  test('NewsArticle：解析封面/来源/置顶与重要标记', () {
+    final article = NewsArticle.fromJson({
+      'id': 'n1',
+      'title': '标题',
+      'url': 'https://x/1.shtml',
+      'cover': '//u.thsi.cn/a.png',
+      'source': '同花顺',
+      'important_flag': 1,
+      'pinned_flag': 1,
+      'pin_label': '置顶',
+      'source_created_at': '2026-12-05 10:00:00',
+    });
+    expect(article.cover, 'https://u.thsi.cn/a.png');
+    expect(article.source, '同花顺');
+    expect(article.important, isTrue);
+    expect(article.pinned, isTrue);
+    expect(article.pinLabel, '置顶');
+  });
+
+  test('FlashItem：解析摘要/类型/配图/重要标记', () {
+    final item = FlashItem.fromJson({
+      'id': 'f2',
+      'seq': '9002',
+      'title': '快讯',
+      'summary': '服务端摘要',
+      'type': 1,
+      'pic_url': '//u.thsi.cn/b.png',
+      'important_flag': 1,
+    });
+    expect(item.summary, '服务端摘要');
+    expect(item.displaySummary, '服务端摘要');
+    expect(item.type, 1);
+    expect(item.picUrl, 'https://u.thsi.cn/b.png');
+    expect(item.important, isTrue);
+  });
+
+  test('newsEncodedSeqOf：新密文可取、旧 c 前缀与专题页返回 null', () {
+    expect(
+      newsEncodedSeqOf(
+        'https://news.10jqka.com.cn/20261205/98b28579147340182ad.shtml',
+      ),
+      '98b28579147340182ad',
+    );
+    expect(
+      newsEncodedSeqOf('https://news.10jqka.com.cn/20240101/c682566591.shtml'),
+      isNull,
+    );
+    expect(
+      newsEncodedSeqOf('https://news.10jqka.com.cn/deep-topic/topic/dt_1'),
+      isNull,
+    );
+  });
+
+  test('NewsNoticeDetail：解析要点与解读发现', () {
+    final detail = NewsNoticeDetail.fromJson({
+      'seq': '1224738',
+      'title': '贵州茅台：2026 半年度业绩预告',
+      'report_period': '2026H1',
+      'summary': {
+        'notice_type': '业绩预告',
+        'items': [
+          {'title': '净利润', 'content': '<p>同比增长 15%</p>'},
+        ],
+      },
+      'monthly_report_interpretation': {
+        'notice_type': '业绩预告',
+        'has_findings': true,
+        'findings': [
+          {
+            'title': '业绩驱动',
+            'blocks': [
+              {'sub_title': '量价', 'content_html': '<p>销量提升</p>'},
+            ],
+          },
+        ],
+        'summary_html': '<p>小结</p>',
+      },
+    });
+    expect(detail.noticeType, '业绩预告');
+    expect(detail.items.single.title, '净利润');
+    expect(detail.items.single.paragraphs, ['同比增长 15%']);
+    expect(detail.findings.single.blocks.single.subTitle, '量价');
+    expect(detail.findings.single.blocks.single.paragraphs, ['销量提升']);
+    expect(detail.summaryParagraphs, ['小结']);
+    expect(detail.reportPeriod, '2026H1');
+  });
+
   test('StockTimelinePage：解析 has_more/offset 与条目', () {
     final page = StockTimelinePage.fromJson({
       'items': [

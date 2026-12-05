@@ -19,14 +19,7 @@ class NewsDetailPage extends ConsumerWidget {
 
   final NewsArticle article;
 
-  static String? encodedSeqOf(String url) {
-    final match = RegExp(r'/([0-9a-zA-Z]{6,})\.shtml').firstMatch(url);
-    final token = match?.group(1);
-    if (token == null || token.isEmpty) return null;
-    // 旧版 `c682566591` 是数字 id，正文接口会返回 1002。
-    if (RegExp(r'^c\d+$').hasMatch(token)) return null;
-    return token;
-  }
+  static String? encodedSeqOf(String url) => newsEncodedSeqOf(url);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
