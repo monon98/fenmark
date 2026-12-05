@@ -8,6 +8,7 @@ import '../error/app_error.dart';
 import '../models/financial_snapshot.dart';
 import '../models/financial_statement.dart';
 import '../models/fund.dart';
+import '../models/index_ref.dart';
 import '../models/instrument.dart';
 import '../models/json_utils.dart';
 import '../models/news_article.dart';
@@ -42,6 +43,10 @@ abstract final class ApiEndpoints {
   static const String fundSnapshot = '/api/fund/market/snapshot';
   static const String indexSnapshot = '/api/a-share-index/prices/snapshot';
   static const String indexHistorical = '/api/a-share-index/prices/historical';
+  static const String indexHistoricalBatch =
+      '/api/a-share-index/prices/historical-batch';
+  static const String indexListByStock =
+      '/api/a-share-index/constituents/ths-index-list-by-stock';
   static const String tickerSearch = '/api/meta/tickers/search';
   static const String tickerList = '/api/meta/tickers/list';
 }
@@ -321,6 +326,7 @@ class HithinkFinanceClient {
   /// 指数成分股（`data.item`：thscode / ticker / name）。
   ///
   /// 服务端忽略 `limit`，一次返回全部成分（如沪深 300 为 300 条）。
+  /// 指数成分股（一次最多返回 300 条，仅 `thscode/ticker/name`）。
   Future<List<Instrument>> fetchIndexConstituents(String thscode) async {
     final data = await _getObject(
       ApiEndpoints.indexConstituents,
@@ -339,6 +345,70 @@ class HithinkFinanceClient {
           name: (item['name'] as String?) ?? code,
         ),
       );
+    }
+    return result;
+  }
+
+  /// 批量指数日 K（`GET /api/a-share-index/prices/historical-batch`）。
+  ///
+  /// 指数批量接口只支持 `interval=1d`（周/月 → `1003`），也没有复权概念；
+  /// 返回里每个指数一组 `item[]`，与 A 股批量结构一致。用于 K 线「对比图」
+  /// 一次性拉沪深300/上证/深证三条基准，避免三次单标的请求。
+  Future<Map<String, List<Kline>>> fetchIndexHistoryBatch(
+    List<String> thscodes, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final result = <String, List<Kline>>{};
+    if (thscodes.isEmpty) {
+      return result;
+    }
+    for (final chunk in _chunk(thscodes, AppConfig.batchCodeLimit)) {
+      final data = await _getObject(
+        ApiEndpoints.indexHistoricalBatch,
+        query: {
+          'thscodes': chunk.join(','),
+          'interval': '1d',
+          // 指数批量接口要求毫秒时间戳，且仅接受 1d。
+          'start': start.millisecondsSinceEpoch,
+          'end': end.millisecondsSinceEpoch,
+        },
+      );
+      for (final group in _asList(data['item'])) {
+        final code = group['thscode'] as String? ?? '';
+        if (code.isEmpty) {
+          continue;
+        }
+        final bars = _mapBars(
+          _asList(group['item'] ?? group['bars']),
+          thscode: code,
+          interval: KlineInterval.day,
+          adjust: AdjustType.none,
+        );
+        result[code] = bars;
+      }
+    }
+    return result;
+  }
+
+  /// 个股所属指数/板块（`ths-index-list-by-stock`）。
+  ///
+  /// 返回体为 `data.item[0].index_list[]`，数量可能较多（实测 600519 有 24 条），
+  /// 由调用方决定展示前几条。
+  Future<List<IndexRef>> fetchStockIndexList(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.indexListByStock,
+      query: {'thscode': thscode},
+    );
+    final result = <IndexRef>[];
+    for (final group in _asList(data['item'])) {
+      for (final item in _asList(group['index_list'])) {
+        final ref = IndexRef.fromJson(item);
+        if (ref.thscode.isEmpty || ref.name.isEmpty) {
+          continue;
+        }
+        result.add(ref);
+      }
     }
     return result;
   }

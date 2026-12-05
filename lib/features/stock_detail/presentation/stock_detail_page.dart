@@ -25,6 +25,7 @@ import '../../news/presentation/stock_news_page.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
+import 'widgets/kline_compare_chart.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -179,6 +180,7 @@ class StockDetailPage extends ConsumerWidget {
                   ),
                   children: [
                     _AreaCard(quote: detail.quote),
+                    _SectorLinksCard(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     _KlineChartSection(thscode: thscode, isIndex: false),
                     const SizedBox(height: AppSpacing.md),
@@ -334,6 +336,67 @@ class _AreaCard extends StatelessWidget {
           InfoRow(label: '成交量', value: Fmt.compact(quote?.volume)),
           InfoRow(label: '成交额', value: Fmt.amount(quote?.turnover)),
         ],
+      ),
+    );
+  }
+}
+
+/// 个股所属板块：行业 / 地域 / 概念（最多 6 个）快速跳转对应指数详情。
+///
+/// 数据一次请求（`ths-index-list-by-stock`）；同为 24 条时 `tszs`（规模指数）
+/// 不属于「板块」语义，不在这里刷屏。
+class _SectorLinksCard extends ConsumerWidget {
+  const _SectorLinksCard({required this.thscode});
+
+  final String thscode;
+
+  /// 概念板块太多，只展示前几个常用入口。
+  static const int _maxConcepts = 6;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(stockIndexRefsProvider(thscode));
+    final refs = async.valueOrNull;
+    if (refs == null || refs.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final industry = refs.where((item) => item.type == 'industry').toList();
+    final region = refs.where((item) => item.type == 'region').toList();
+    final concepts = refs
+        .where((item) => item.type == 'cn_concept')
+        .take(_maxConcepts)
+        .toList();
+    final visible = [...industry, ...region, ...concepts];
+    if (visible.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: SectionCard(
+        title: '所属板块',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final item in visible)
+                  AppFilterChip(
+                    label: '${item.typeLabel} · ${item.name}',
+                    selected: false,
+                    onTap: () => context.push('/stock/${item.thscode}'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              '点击查看对应指数行情；数据来自同花顺指数成分接口。',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppPalette.of(context).muted),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -565,6 +628,16 @@ KlineRange klineDefaultPreset(KlineInterval interval) => switch (interval) {
   KlineInterval.month => KlineRange.oneYear,
 };
 
+/// K 线展示形态：单图（蜡烛）/ 对比图（个股与三条基准的折线叠加）。
+enum KlineViewMode {
+  candle('单图'),
+  compare('对比图');
+
+  const KlineViewMode(this.label);
+
+  final String label;
+}
+
 /// 续拉一页的自然日跨度：日 K 一页 1 年、周 K 3 年、月 K 10 年。
 int klinePagingDays(KlineInterval interval) => switch (interval) {
   KlineInterval.day => 366,
@@ -575,6 +648,12 @@ int klinePagingDays(KlineInterval interval) => switch (interval) {
 class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
   AdjustType _adjust = AdjustType.forward;
+
+  /// 单图 / 对比图；对比图只对 A 股开放（指数本身就是基准）。
+  KlineViewMode _viewMode = KlineViewMode.candle;
+
+  /// 对比图口径：默认涨跌幅，可切归一化 / 独立缩放。
+  CompareMetric _compareMetric = CompareMetric.changePct;
 
   /// 当前高亮的预设区间；用户捏合缩放后置空（视窗由图表自己维护）。
   KlineRange? _preset = KlineRange.oneMonth;
@@ -688,6 +767,51 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     return count < 2 ? 2 : math.min(count, bars.length);
   }
 
+  /// 对比图：个股窗口 + 三条基准，基准按日期对齐到个股交易日。
+  Widget _buildCompareChart(
+    AppPalette palette,
+    List<Quote> allBars,
+    int? visible,
+  ) {
+    final async = ref.watch(compareBenchmarksProvider);
+    return async.when(
+      loading: () => const SizedBox(
+        height: 260,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => EmptyView(
+        title: '对比指数加载失败',
+        message: error is AppException ? error.error.userMessage : '可切回单图或稍后重试',
+      ),
+      data: (benchmarks) {
+        final count = visible ?? math.min(allBars.length, 120);
+        final start = math.max(0, allBars.length - count);
+        final stockWindow = allBars.sublist(start);
+        if (stockWindow.length < 2) {
+          return const EmptyView(title: '暂无对比数据', message: '窗口内没有可用行情');
+        }
+        return KlineCompareChart(
+          lines: <CompareLine>[
+            CompareLine(label: '本股', bars: stockWindow, color: palette.brand),
+            for (var i = 0; i < kCompareBenchmarks.length; i++)
+              if ((benchmarks[kCompareBenchmarks[i].thscode] ?? const <Quote>[])
+                  .isNotEmpty)
+                CompareLine(
+                  label: kCompareBenchmarks[i].label,
+                  bars: benchmarks[kCompareBenchmarks[i].thscode]!,
+                  color: switch (i) {
+                    0 => palette.warning,
+                    1 => palette.info,
+                    _ => palette.muted,
+                  },
+                ),
+          ],
+          metric: _compareMetric,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -774,6 +898,36 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               ],
             ],
           ),
+          if (!widget.isIndex) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final mode in KlineViewMode.values)
+                  AppFilterChip(
+                    label: mode.label,
+                    selected: mode == _viewMode,
+                    onTap: () => setState(() => _viewMode = mode),
+                  ),
+                if (_viewMode == KlineViewMode.compare)
+                  SizedBox(
+                    width: 170,
+                    child: OptionField<CompareMetric>(
+                      label: '算法',
+                      valueLabel: _compareMetric.label,
+                      selected: _compareMetric,
+                      items: [
+                        for (final metric in CompareMetric.values)
+                          OptionItem(value: metric, label: metric.label),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _compareMetric = value),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           AnimatedSwitcher(
             duration: AppMotion.standard,
@@ -782,7 +936,9 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               key: ValueKey<String>(
                 '${interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
               ),
-              child: holdingOldChart
+              child: _viewMode == KlineViewMode.compare && !widget.isIndex
+                  ? _buildCompareChart(palette, allBars, previewVisible)
+                  : holdingOldChart
                   ? SizedBox(
                       height: 260,
                       child: Stack(

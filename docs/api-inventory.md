@@ -75,8 +75,8 @@
 |---|---|---|---|---|
 | 指数快照 | `GET /api/a-share-index/prices/snapshot` | `thscodes` | 与 A 股同一套 500 分片（URL 限制） | ✅ `fetchIndexQuotes` |
 | 指数 K 线 | `GET /api/a-share-index/prices/historical` | `interval=1d`、`start/end` | **只支持日 K**（周/月 ❌ U-1）；无复权 | ✅ `fetchHistory`（指数分支） |
-| 批量指数 K 线 | `GET /api/a-share-index/prices/historical-batch` | `thscodes` + `interval`(**仅 1d**) + `start/end`(毫秒) | ✅ 实测可用（3 指数 × N 根），未接入；1w/1mo → 1003 |
-| 个股反查指数/板块 | `GET /api/a-share-index/constituents/ths-index-list-by-stock` | `thscode` | 返回 `type`：`tszs`/`cn_concept`/`industry`/`region`（实测 24 条） | 🟡 实测可用，未接入 |
+| 批量指数 K 线 | `GET /api/a-share-index/prices/historical-batch` | `thscodes` + `interval`(**仅 1d**) + `start/end`(毫秒) | 3 指数一次拉齐；1w/1mo → 1003 | ✅ `fetchIndexHistoryBatch`（K 线对比图基准） |
+| 个股反查指数/板块 | `GET /api/a-share-index/constituents/ths-index-list-by-stock` | `thscode` | 返回 `type`：`tszs`/`cn_concept`/`industry`/`region`（实测 24 条） | ✅ `fetchStockIndexList`（详情页「所属板块」） |
 | 成分股 | `GET /api/a-share-index/constituents/ths-stock-list` | 指数代码 | 一次 300 条；仅 `thscode/ticker/name`，行情需另拉快照 | ✅ `fetchIndexConstituents` |
 | 指数目录 | `GET /api/a-share-index/catalog/ths-index-list` | — | — | ⚪ |
 | 新概念 | `GET /api/a-share-index/baseinfo/new-concepts` | — | — | 🟡 |
@@ -116,6 +116,8 @@
 | 估值 | `fetchValuations` | `QuoteRepository.loadValuations` |
 | 财务指标 | `fetchFinancials` | `stockFinancialsProvider` |
 | 成分股 | `fetchIndexConstituents` | `indexConstituentsProvider` |
+| 指数批量 K 线 | `fetchIndexHistoryBatch` | `compareBenchmarksProvider`（K 线对比图） |
+| 个股所属指数 | `fetchStockIndexList` | `stockIndexRefsProvider`（详情页「所属板块」） |
 | 基金档案/持仓/快照 | `fetchFundProfile/fetchFundHoldings/fetchFundSnapshot(s)` | `fund_providers` |
 
 ---
@@ -124,6 +126,6 @@
 
 1. 批量代码：历史 K 线 / 估值 ≤10；A 股/指数快照按 500 分片（600 成功、650 HTTP 400，URL ≈8KB）；基金快照 ≤100。
 2. 历史窗口 ≤10 年；单标的 `interval` 仅 `1d`。
-3. 指数周/月 K 线 ❌（U-1）；分时 ❌（U-3）；估值无市值字段（U-5）。
+3. 指数周/月 K 线 ❌（U-1）；指数批量 K 线仅 `1d`；分时 ❌（U-3）；估值无市值字段（U-5）。
 4. 搜索 `limit` ≤50；代码表 `limit` ≤10000。
 5. 资讯：公告无列表端点（U-9）、正文仅新版密文可展开（U-11）。

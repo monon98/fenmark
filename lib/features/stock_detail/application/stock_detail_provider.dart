@@ -7,6 +7,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/financial_snapshot.dart';
 import '../../../core/models/financial_statement.dart';
+import '../../../core/models/index_ref.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
@@ -284,4 +285,54 @@ final financialStatementProvider = FutureProvider.autoDispose
           period: arg.period,
         ),
       };
+    });
+
+/// K 线「对比图」的基准指数（顺序 = 图例顺序）。
+const List<({String thscode, String label})> kCompareBenchmarks = [
+  (thscode: '000300.SH', label: '沪深300'),
+  (thscode: '000001.SH', label: '上证指数'),
+  (thscode: '399001.SH', label: '深证成指'),
+];
+
+/// 三条基准的近 3 年日 K。
+///
+/// 指数批量接口只支持日线，因此对比图统一用日线基准；个股侧可以是周/月 K，
+/// 图表按「日期 ≤ 个股日期」的最近一根基准对齐，避免周 K 日期对不上。
+final compareBenchmarksProvider =
+    FutureProvider.autoDispose<Map<String, List<Quote>>>((ref) async {
+      final now = DateTime.now();
+      final raw = await ref
+          .watch(hithinkClientProvider)
+          .fetchIndexHistoryBatch(
+            [for (final item in kCompareBenchmarks) item.thscode],
+            start: now.subtract(const Duration(days: 1096)),
+            end: now,
+          );
+      return {
+        for (final entry in raw.entries)
+          entry.key: <Quote>[
+            for (final bar in entry.value)
+              Quote(
+                thscode: bar.thscode,
+                timestamp: bar.dateMs,
+                lastPrice: bar.closePrice,
+                openPrice: bar.openPrice,
+                highPrice: bar.highPrice,
+                lowPrice: bar.lowPrice,
+                volume: bar.volume,
+                turnover: bar.turnover,
+              ),
+          ]..sort((a, b) => (a.timestamp ?? 0).compareTo(b.timestamp ?? 0)),
+      };
+    });
+
+/// 个股所属指数/板块（行业/地域/概念等）。
+///
+/// 只对 A 股有意义：指数/基金详情页直接返回空，UI 据此隐藏板块卡。
+final stockIndexRefsProvider = FutureProvider.autoDispose
+    .family<List<IndexRef>, String>((ref, thscode) {
+      if (isMarketIndexCode(thscode)) {
+        return Future.value(const <IndexRef>[]);
+      }
+      return ref.watch(hithinkClientProvider).fetchStockIndexList(thscode);
     });
