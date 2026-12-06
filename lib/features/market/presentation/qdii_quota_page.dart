@@ -19,6 +19,7 @@ class QdiiQuotaPage extends StatelessWidget {
       length: QdiiQuotaListTab.values.length,
       child: Scaffold(
         appBar: AppBar(
+          titleSpacing: 0,
           title: const Text('QDII 额度'),
           bottom: TabBar(
             isScrollable: true,
@@ -69,7 +70,7 @@ class _QuotaTabState extends ConsumerState<_QuotaTab>
       color: palette.brand,
       onRefresh: _refresh,
       child: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingView(message: '正在加载额度数据…'),
         error: (error, _) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.page),

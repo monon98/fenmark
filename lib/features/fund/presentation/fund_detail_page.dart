@@ -56,6 +56,7 @@ class FundDetailPage extends ConsumerWidget {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
+          titleSpacing: 0,
           title: Text(displayName),
           actions: [
             IconButton(

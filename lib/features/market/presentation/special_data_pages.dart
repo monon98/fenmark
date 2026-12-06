@@ -53,7 +53,7 @@ class _MarketSentimentPageState extends ConsumerState<MarketSentimentPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('市场情绪')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('市场情绪')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: refresh,
@@ -107,7 +107,7 @@ class _MarketSentimentPageState extends ConsumerState<MarketSentimentPage> {
                 if (ladder.isLoading)
                   const Padding(
                     padding: EdgeInsets.all(AppSpacing.xxl),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: LoadingView(),
                   )
                 else if (ladder.hasError)
                   Text(
@@ -317,7 +317,7 @@ class _DragonTigerPageState extends ConsumerState<DragonTigerPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('龙虎榜')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('龙虎榜')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: refresh,
@@ -530,7 +530,7 @@ class HotStockPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('热股榜')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('热股榜')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: refresh,
@@ -645,7 +645,7 @@ class AbnormalMonitorPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('异动监控')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('异动监控')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: refresh,
@@ -787,7 +787,7 @@ class _IpoCalendarPageState extends ConsumerState<IpoCalendarPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('新股日历')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('新股日历')),
       body: Column(
         children: [
           Padding(
@@ -996,7 +996,7 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
         : ref.watch(auctionSnapshotProvider(_codes));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('集合竞价')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('集合竞价')),
       body: Column(
         children: [
           Padding(
@@ -1255,10 +1255,7 @@ class _LoadingList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: const [
-        SizedBox(height: 120),
-        Center(child: CircularProgressIndicator()),
-      ],
+      children: const [SizedBox(height: 120), LoadingView()],
     );
   }
 }

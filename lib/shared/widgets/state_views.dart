@@ -5,19 +5,38 @@ import 'empty_illustration.dart';
 import '../../core/error/app_error.dart';
 import '../tokens/tokens.dart';
 
-/// 统一加载态（居中小号进度圈）。
+/// 统一加载态（居中小号进度圈 + 可选说明）。
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key});
+  const LoadingView({super.key, this.message});
+
+  /// 可选的一句说明，例如「正在加载行情…」。
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final text = message;
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(AppSpacing.xxl),
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(strokeWidth: 2.4),
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(strokeWidth: 2.4),
+            ),
+            if (text != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                text,
+                style: TextStyle(
+                  color: AppPalette.of(context).muted,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

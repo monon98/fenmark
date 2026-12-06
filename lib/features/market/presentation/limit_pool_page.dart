@@ -19,6 +19,7 @@ class LimitPoolPage extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          titleSpacing: 0,
           title: const Text('涨跌停池'),
           bottom: const TabBar(
             tabs: [
@@ -106,7 +107,7 @@ class _PoolTabState extends ConsumerState<_PoolTab>
       color: palette.brand,
       onRefresh: _refresh,
       child: switch (ref.watch(provider)) {
-        AsyncLoading() => const Center(child: CircularProgressIndicator()),
+        AsyncLoading() => const LoadingView(message: '正在加载涨跌停数据…'),
         AsyncError(:final error) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.page),
@@ -149,7 +150,7 @@ class _PoolTabState extends ConsumerState<_PoolTab>
             ),
           ],
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const LoadingView(message: '正在加载涨跌停数据…'),
       },
     );
   }

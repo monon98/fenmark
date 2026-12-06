@@ -36,6 +36,7 @@ class IndexOverviewPage extends StatelessWidget {
       length: IndexBoard.values.length,
       child: Scaffold(
         appBar: AppBar(
+          titleSpacing: 0,
           title: const Text('指数总览'),
           bottom: TabBar(
             tabs: [
@@ -86,7 +87,7 @@ class _BoardViewState extends ConsumerState<_BoardView>
     final palette = AppPalette.of(context);
     final async = ref.watch(indexOverviewProvider(widget.board));
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingView(message: '正在加载板块行情…'),
       error: (error, _) => ErrorView(
         error: error is AppException ? error.error : const NetworkError(),
         onRetry: () => ref.invalidate(indexOverviewProvider(widget.board)),

@@ -17,9 +17,9 @@ class FundOfferingsPage extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final offerings = ref.watch(fundOfferingsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('新发基金')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('新发基金')),
       body: offerings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingView(message: '正在加载新发基金…'),
         error: (error, _) => ErrorView(
           error: error is AppException ? error.error : const NetworkError(),
           onRetry: () => ref.invalidate(fundOfferingsProvider),

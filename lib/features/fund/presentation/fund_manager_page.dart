@@ -20,9 +20,12 @@ class FundManagerPage extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final profile = ref.watch(fundManagerProfileProvider(managerId));
     return Scaffold(
-      appBar: AppBar(title: Text(profile.valueOrNull?.name ?? '基金经理')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(profile.valueOrNull?.name ?? '基金经理'),
+      ),
       body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingView(message: '正在加载经理数据…'),
         error: (error, _) => ErrorView(
           error: error is AppException ? error.error : const NetworkError(),
           onRetry: () => ref.invalidate(fundManagerProfileProvider(managerId)),

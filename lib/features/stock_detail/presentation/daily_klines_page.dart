@@ -140,7 +140,7 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title ?? '最近日 K')),
+      appBar: AppBar(titleSpacing: 0, title: Text(widget.title ?? '最近日 K')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: _reload,

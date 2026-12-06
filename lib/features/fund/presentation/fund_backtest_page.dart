@@ -108,7 +108,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
         OptionItem(value: item.code, label: item.name, hint: item.operations),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('基金回测')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('基金回测')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,

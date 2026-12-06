@@ -219,8 +219,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('主题模式', style: TextStyle(color: palette.text, fontSize: 14)),
-          const SizedBox(height: AppSpacing.sm),
           OptionField<ThemeMode>(
             label: '主题模式',
             valueLabel: switch (mode) {

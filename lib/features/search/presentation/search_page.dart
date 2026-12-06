@@ -78,7 +78,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final results = ref.watch(searchResultsProvider(query));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('搜索')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('搜索')),
       body: Column(
         children: [
           Padding(
@@ -99,7 +99,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             child: query.isEmpty
                 ? _RecentSearchesView(onPick: _applyKeyword)
                 : results.when(
-                    loading: () => const LoadingView(),
+                    loading: () => const LoadingView(message: '正在搜索…'),
                     error: (error, _) => ErrorView(
                       error: error is AppException
                           ? error.error
@@ -159,7 +159,7 @@ class _RecentSearchesView extends ConsumerWidget {
         .toList(growable: false);
 
     if (recent.isLoading) {
-      return const LoadingView();
+      return const LoadingView(message: '正在搜索…');
     }
     if (items.isEmpty) {
       return const EmptyView(

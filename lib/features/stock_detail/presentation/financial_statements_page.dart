@@ -31,6 +31,7 @@ class _FinancialStatementsPageState
       length: StatementKind.values.length,
       child: Scaffold(
         appBar: AppBar(
+          titleSpacing: 0,
           title: const Text('财务报表'),
           bottom: TabBar(
             tabs: [

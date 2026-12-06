@@ -114,11 +114,11 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
         ref.watch(stockDisplayNameProvider(widget.thscode)).valueOrNull ??
         widget.thscode;
     return Scaffold(
-      appBar: AppBar(title: Text('$displayName 个股新闻')),
+      appBar: AppBar(titleSpacing: 0, title: Text('$displayName 个股新闻')),
       body: ref
           .watch(stockNewsProvider(widget.thscode))
           .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const LoadingView(message: '正在加载个股新闻…'),
             error: (error, _) => ErrorView(
               error: error is AppError ? error : const NetworkError(),
               onRetry: () => ref.invalidate(stockNewsProvider(widget.thscode)),

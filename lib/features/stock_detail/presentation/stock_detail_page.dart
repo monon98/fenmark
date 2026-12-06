@@ -67,6 +67,7 @@ class StockDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Text(state.valueOrNull?.displayName ?? thscode),
         actions: [
           IconButton(
@@ -792,10 +793,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   ) {
     final async = ref.watch(compareBenchmarksProvider);
     return async.when(
-      loading: () => const SizedBox(
-        height: 260,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const SizedBox(height: 260, child: LoadingView()),
       error: (error, _) => EmptyView(
         title: '对比指数加载失败',
         message: error is AppException ? error.error.userMessage : '可切回单图或稍后重试',
@@ -863,9 +861,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         : _visibleForPreset(allBars, preset);
     final presets = klinePresetsFor(interval);
     return SectionCard(
-      title: widget.isIndex
-          ? '${interval.label} · 日K'
-          : '${interval.label} · ${adjust.label}',
+      title: widget.isIndex ? 'K 线图' : 'K 线图 · ${adjust.label}',
       trailing: Text(
         '共 ${allBars.length} 根',
         style: Theme.of(context).textTheme.bodySmall
@@ -967,10 +963,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                       ),
                     )
                   : async.when(
-                      loading: () => const SizedBox(
-                        height: 260,
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
+                      loading: () =>
+                          const SizedBox(height: 260, child: LoadingView()),
                       error: (error, _) => EmptyView(
                         title: 'K 线加载失败',
                         message: error is AppException
@@ -1025,7 +1019,7 @@ class _RecentKlineSection extends ConsumerWidget {
       child: async.when(
         loading: () => const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-          child: Center(child: CircularProgressIndicator()),
+          child: LoadingView(),
         ),
         // 日K是辅助信息，失败只在区块内提示，不升级为整页错误。
         error: (error, _) => EmptyView(

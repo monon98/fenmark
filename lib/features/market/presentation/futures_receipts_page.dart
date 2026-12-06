@@ -66,7 +66,7 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
     final textTheme = Theme.of(context).textTheme;
     final query = _query;
     return Scaffold(
-      appBar: AppBar(title: const Text('期货仓单')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('期货仓单')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,

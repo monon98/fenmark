@@ -19,9 +19,9 @@ class NoticeDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(noticeDetailProvider(seq));
     return Scaffold(
-      appBar: AppBar(title: const Text('公告解读')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('公告解读')),
       body: detail.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingView(),
         error: (error, _) => ErrorView(
           error: error is AppError ? error : const UnknownError(),
           onRetry: () => ref.invalidate(noticeDetailProvider(seq)),

@@ -225,7 +225,9 @@
 ### 6.1 选项与按钮的统一约定
 
 - **选项型选择一律居中弹框**（`showOptionSheet` → `Dialog`，圆角 `AppRadius.lg`，最大宽 340、最大高 70%），不再用底部弹层或按钮组；当前值由 `OptionField`（标签 + 值 + chevron）展示。适用：主题、K 线周期范围/复权、自选分组、公告序号输入。
-- **一排可选标签统一用 `AppFilterChip`**（胶囊、选中 brandSoft 底 + brand 描边 + w600），专注资讯频道、热门栏目、K 线日/周/月，避免 ChoiceChip 与自绘 InkWell 混用。
+- **一级频道用 `TabBar`，二级筛选用 `AppFilterChip`**：资讯的「快讯/热门话题/公告」、指数总览的板块、基金详情的页签用 TabBar（带 1px 分隔线）；栏目、周期、周期范围等二级筛选才用 `AppFilterChip`（胶囊、选中 brandSoft 底 + brand 描边 + w600），避免 ChoiceChip 与自绘 InkWell 混用。
+- **详情页 AppBar 收紧标题间距**：带返回键的页面统一 `titleSpacing: 0`，标题紧贴返回键；根页面（资讯）保留默认间距。
+- **首屏加载统一 `LoadingView(message)`**：小号进度圈 + 一句说明（如「正在加载行情…」）；有旧数据时不用整页加载态，交给下拉刷新/局部进度条。
 - **按钮按场景分三级**（`lib/shared/widgets/app_button.dart` 的 `AppButton`）：
   1. 主操作 `AppButtonVariant.primary`（Filled）：每屏/每卡最多一个，用于提交/运行/确认；高 44，表单底部用 `expanded: true` 通栏（引导、令牌编辑、回测、仓单查询）。
   2. 次操作 `AppButtonVariant.secondary`（Outlined）：行内并列（导出/清空/重试/测试连接/立即构建），高 40、宽随内容。

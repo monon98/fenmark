@@ -26,9 +26,9 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
       dragonTigerInstitutionProvider((thscode: thscode, date: date)),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('龙虎榜机构详情')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('龙虎榜机构详情')),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingView(),
         error: (error, _) => ErrorView(
           error: error is AppException ? error.error : const UnknownError(),
           onRetry: () => ref.invalidate(
@@ -236,6 +236,7 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
     );
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Text(
           widget.departmentName.isEmpty ? '营业部' : widget.departmentName,
           maxLines: 1,
@@ -303,7 +304,7 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
           history.when(
             loading: () => const Padding(
               padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingView(),
             ),
             error: (error, _) => ErrorView(
               error: error is AppException ? error.error : const UnknownError(),

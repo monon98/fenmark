@@ -42,9 +42,9 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
     );
     final quotes = quotesAsync.valueOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.thscode} 成分股')),
+      appBar: AppBar(titleSpacing: 0, title: Text('${widget.thscode} 成分股')),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingView(),
         error: (error, _) => ErrorView(
           error: error is AppError ? error : const NetworkError(),
           onRetry: () =>

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../shared/widgets/state_views.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
@@ -39,8 +40,8 @@ class NewsDetailPage extends ConsumerWidget {
         .watch(articleDetailProvider(encodedSeq))
         .when(
           loading: () => Scaffold(
-            appBar: AppBar(title: const Text('资讯详情')),
-            body: const Center(child: CircularProgressIndicator()),
+            appBar: AppBar(titleSpacing: 0, title: const Text('资讯详情')),
+            body: const LoadingView(message: '正在加载正文…'),
           ),
           error: (error, _) => _InfoDetail(
             article: article,
@@ -76,6 +77,7 @@ class _ReadableDetail extends StatelessWidget {
     final paragraphs = detail.paragraphs;
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: const Text('资讯详情'),
         actions: [
           IconButton(
@@ -199,7 +201,7 @@ class _InfoDetail extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('资讯详情')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('资讯详情')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [

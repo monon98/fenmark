@@ -138,7 +138,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
     final current = ref.watch(apiTokenControllerProvider).valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('更换 API Key')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('更换 API Key')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [

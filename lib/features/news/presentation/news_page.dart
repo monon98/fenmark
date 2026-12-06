@@ -26,13 +26,15 @@ class NewsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     // 默认快讯；偏好加载完成前也先展示快讯，避免闪一下热门。
     final channel = ref.watch(newsChannelProvider).valueOrNull ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('资讯'),
-        bottom: _channelBar(ref, palette, channel),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: _ChannelTabBar(selected: channel),
+        ),
       ),
       body: switch (channel) {
         0 => const _FlashList(key: ValueKey<String>('flash')),
@@ -46,41 +48,66 @@ class NewsPage extends ConsumerWidget {
       },
     );
   }
+}
 
-  PreferredSizeWidget _channelBar(
-    WidgetRef ref,
-    AppPalette palette,
-    int selected,
-  ) {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(48),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-        child: Row(
-          children: [
-            AppFilterChip(
-              label: '快讯',
-              fontSize: 13,
-              selected: selected == 0,
-              onTap: () => ref.read(newsChannelProvider.notifier).select(0),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            AppFilterChip(
-              label: '热门话题',
-              fontSize: 13,
-              selected: selected == 1,
-              onTap: () => ref.read(newsChannelProvider.notifier).select(1),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            AppFilterChip(
-              label: '公告',
-              fontSize: 13,
-              selected: selected == 2,
-              onTap: () => ref.read(newsChannelProvider.notifier).select(2),
-            ),
-          ],
-        ),
-      ),
+/// 一级频道用 TabBar（快讯/热门话题/公告），与下方内容之间有一条分隔线；
+/// 三个频道内容差异大（列表/合并流/公告入口），不共享 TabBarView 的滚动位置。
+class _ChannelTabBar extends ConsumerStatefulWidget {
+  const _ChannelTabBar({required this.selected});
+
+  final int selected;
+
+  @override
+  ConsumerState<_ChannelTabBar> createState() => _ChannelTabBarState();
+}
+
+class _ChannelTabBarState extends ConsumerState<_ChannelTabBar>
+    with SingleTickerProviderStateMixin {
+  late final TabController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.selected,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChannelTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected != _controller.index) {
+      _controller.index = widget.selected;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return TabBar(
+      controller: _controller,
+      onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
+      labelColor: palette.text,
+      unselectedLabelColor: palette.muted,
+      labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      unselectedLabelStyle: const TextStyle(fontSize: 15),
+      indicatorSize: TabBarIndicatorSize.label,
+      indicatorColor: palette.brand,
+      dividerColor: palette.line,
+      dividerHeight: 1,
+      tabs: const [
+        Tab(text: '快讯'),
+        Tab(text: '热门话题'),
+        Tab(text: '公告'),
+      ],
     );
   }
 }
@@ -122,7 +149,7 @@ class _NewsListState extends ConsumerState<_NewsList> {
     return ref
         .watch(newsFeedProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const LoadingView(message: '正在加载资讯…'),
           error: (error, _) => ErrorView(
             error: error is AppError ? error : const UnknownError(),
             onRetry: () => ref.invalidate(newsFeedProvider),
@@ -175,25 +202,34 @@ class _HotFilterBar extends ConsumerWidget {
     final selected =
         ref.watch(newsHotFilterProvider).valueOrNull ??
         NewsTabPrefs.defaultHotTab;
+    final palette = AppPalette.of(context);
     // 与上方频道栏同一套胶囊高度：不要塞进固定高度的 ListView，
     // 否则子项会被拉伸成 40pt 的「长条按钮」，和频道栏对不上。
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-      child: Row(
-        children: [
-          for (final tab in kNewsHotTabs)
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: AppFilterChip(
-                label: kNewsHotTabLabels[tab] ?? '栏目$tab',
-                selected: selected == tab,
-                onTap: () =>
-                    ref.read(newsHotFilterProvider.notifier).select(tab),
-              ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: Row(
+              children: [
+                for (final tab in kNewsHotTabs)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.xs),
+                    child: AppFilterChip(
+                      label: kNewsHotTabLabels[tab] ?? '栏目$tab',
+                      selected: selected == tab,
+                      onTap: () =>
+                          ref.read(newsHotFilterProvider.notifier).select(tab),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
+          ),
+        ),
+        Divider(height: 1, color: palette.line),
+      ],
     );
   }
 }
@@ -407,7 +443,7 @@ class _FlashListState extends ConsumerState<_FlashList> {
     return ref
         .watch(flashFeedProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const LoadingView(message: '正在加载资讯…'),
           error: (error, _) => RefreshIndicator(
             onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
             child: ListView(

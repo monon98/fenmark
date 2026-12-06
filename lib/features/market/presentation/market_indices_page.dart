@@ -33,17 +33,14 @@ class MarketIndicesPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('全部大盘指数')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('全部大盘指数')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: refresh,
         child: state.when(
           loading: () => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            children: const [
-              SizedBox(height: 120),
-              Center(child: CircularProgressIndicator()),
-            ],
+            children: const [SizedBox(height: 120), LoadingView()],
           ),
           error: (error, _) => ListView(
             physics: const AlwaysScrollableScrollPhysics(),
