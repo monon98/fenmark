@@ -48,4 +48,35 @@ void main() {
     expect(MarketClock.isAfterClose(DateTime(2026, 12, 7, 15, 6)), isTrue);
     expect(MarketClock.isAfterClose(DateTime(2026, 12, 7, 10)), isFalse);
   });
+
+  test('三态：交易中 / 已收盘 / 休市', () {
+    MarketClock.calendar = null;
+    // 交易日盘中。
+    expect(MarketClock.status(DateTime(2026, 12, 7, 10)), MarketStatus.trading);
+    expect(MarketClock.status(DateTime(2026, 12, 7, 10)).label, '交易中');
+    // 交易日盘前、收盘后。
+    expect(
+      MarketClock.status(DateTime(2026, 12, 7, 8, 30)),
+      MarketStatus.closed,
+    );
+    expect(
+      MarketClock.status(DateTime(2026, 12, 7, 15, 30)),
+      MarketStatus.closed,
+    );
+    expect(MarketClock.status(DateTime(2026, 12, 7, 15, 30)).label, '已收盘');
+    // 周末（非开市日）→ 休市。
+    expect(MarketClock.status(DateTime(2026, 12, 5, 10)), MarketStatus.holiday);
+    expect(MarketClock.status(DateTime(2026, 12, 5, 10)).label, '休市');
+  });
+
+  test('三态：日历覆盖的节假日显示休市', () {
+    MarketClock.calendar = TradingCalendar(
+      days: {20261009},
+      start: DateTime(2026, 10, 1),
+      end: DateTime(2026, 10, 31),
+      fetchedAt: DateTime(2026, 10, 1),
+    );
+    expect(MarketClock.status(DateTime(2026, 10, 1, 10)), MarketStatus.holiday);
+    expect(MarketClock.status(DateTime(2026, 10, 9, 10)), MarketStatus.trading);
+  });
 }

@@ -317,12 +317,15 @@ class _HeaderCard extends StatelessWidget {
             Fmt.freshness(quote?.asOf),
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
-          if (isIndex && !MarketClock.isTrading()) ...[
+          if (isIndex && MarketClock.status() != MarketStatus.trading) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
               // 指数快照的 timestamp 是服务器当前时间，价格却是最近交易日收盘，
-              // 盘前/休市时不标注会让人误以为是实时价。
-              '最近交易日收盘 · 指数行情可能延迟 1 个交易日',
+              // 盘前/收盘后/休市时不标注会让人误以为是实时价。
+              switch (MarketClock.status()) {
+                MarketStatus.holiday => '休市 · 指数行情为最近交易日收盘',
+                _ => '最近交易日收盘 · 指数行情可能延迟 1 个交易日',
+              },
               style: textTheme.labelSmall?.copyWith(color: palette.muted),
             ),
           ],

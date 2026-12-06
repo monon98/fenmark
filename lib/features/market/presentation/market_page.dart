@@ -349,10 +349,10 @@ class _MarketPageState extends ConsumerState<MarketPage> {
     await ref.read(marketIndexColumnsProvider.notifier).set(chosenColumns);
   }
 
-  /// 顶部数据时间：`MM-dd HH:mm · 盘中/已收盘`（本地交易时钟，不含节假日日历）。
+  /// 顶部数据时间：`MM-dd HH:mm · 交易中/已收盘/休市`（本地交易时钟 + 接口交易日历）。
   String _statusLine(DateTime? asOf) {
     final time = Fmt.msDateTime(asOf?.millisecondsSinceEpoch);
-    final phase = MarketClock.isTrading() ? '盘中' : '已收盘';
+    final phase = MarketClock.status().label;
     return '$time · $phase';
   }
 }

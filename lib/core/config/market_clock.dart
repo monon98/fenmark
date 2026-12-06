@@ -1,5 +1,16 @@
 import '../calendar/trading_calendar.dart';
 
+/// 交易状态三态，用于界面文案（`交易中 / 已收盘 / 休市`）。
+enum MarketStatus {
+  trading('交易中'),
+  closed('已收盘'),
+  holiday('休市');
+
+  const MarketStatus(this.label);
+
+  final String label;
+}
+
 /// A 股交易时段判定。
 ///
 /// 开市日优先用接口交易日历（[calendar]，由 `TradingCalendarController`
@@ -54,5 +65,17 @@ abstract final class MarketClock {
       return true;
     }
     return _minutesOfDay(now) > _pmClose;
+  }
+
+  /// 三态：交易中 / 已收盘 / 休市。
+  ///
+  /// 节假日与周末（非开市日）显示「休市」；开市日盘中显示「交易中」，
+  /// 盘前与收盘后显示「已收盘」。
+  static MarketStatus status([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    if (!isTradingDay(now)) {
+      return MarketStatus.holiday;
+    }
+    return isTrading(now) ? MarketStatus.trading : MarketStatus.closed;
   }
 }

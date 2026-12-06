@@ -1,4 +1,5 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
+import 'package:fin_pulse/core/config/market_clock.dart';
 import 'package:fin_pulse/core/config/market_indices.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/market/application/market_controller.dart';
@@ -98,7 +99,9 @@ void main() {
   testWidgets('标题、数据时间与编辑图标垂直居中对齐', (tester) async {
     await pumpMarket(tester, size: const Size(1236, 2748));
     final titleY = tester.getCenter(find.text('大盘指数')).dy;
-    final dateY = tester.getCenter(find.textContaining('已收盘')).dy;
+    final dateY = tester
+        .getCenter(find.textContaining(MarketClock.status().label))
+        .dy;
     final iconY = tester.getCenter(find.byIcon(Icons.tune)).dy;
     expect(dateY, closeTo(titleY, 2));
     expect(iconY, closeTo(titleY, 2));

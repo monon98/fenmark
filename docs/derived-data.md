@@ -24,7 +24,7 @@
 | 6 | 同上 `CompareLine.changePct` / `_toChangePct` | 趋势图各线涨跌幅 | 以**当前视窗第一根**的代表价为基准：`(price / base - 1) * 100` | 同 #5 | 接口不提供「相对视窗起点」的涨跌幅 | 缩放/切区间后基准会变（这是需求语义，不是 bug） |
 | 7 | 同上 `_align` / `_ordered` | 个股与基准按日期对齐 | 基准只取 `timestamp <= 个股当日` 的最后一根，再按并集日期补齐 | 个股日 K + 基准指数日 K | 批量接口按各自日期返回，不保证同日齐全 | 停牌日个股沿用上一根；基准缺日该点为空 |
 | 8 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_visibleForPreset` + `klinePresetsFor` | 周期预设（近1月/3月/…）换算成可见根数 | 以最新一根时间往前推 N 个自然日，数出落在窗口内的 K 线根数（至少 2 根） | 已加载的日/周/月 K | 接口只有日期区间，没有「最近 N 天几根」 | 自然日近似交易日；节假日附近根数会略少 |
-| 9 | `lib/core/config/market_clock.dart` `MarketClock.isTrading/isTradingDay` | 「盘中/已收盘」文案与行情缓存 TTL | 交易日历（`calendar/trading-days`，本地缓存） → 未覆盖时回退「周一至周五」+ 09:15–11:30、13:00–15:05 | 服务端交易日历 + 本地时钟 | 接口只给日期列表，不返回交易状态；离线首次启动可能没有日历 | 日历覆盖到的日期含节假日判断；覆盖不到（离线/跨年）回退工作日近似 |
+| 9 | `lib/core/config/market_clock.dart` `MarketClock.status/isTrading/isTradingDay` | 「交易中/已收盘/休市」三态文案与行情缓存 TTL | 交易日历（`calendar/trading-days`，本地缓存） → 未覆盖时回退「周一至周五」+ 09:15–11:30、13:00–15:05 | 服务端交易日历 + 本地时钟 | 接口只给日期列表，不返回交易状态；离线首次启动可能没有日历 | 日历覆盖到的日期含节假日判断；覆盖不到（离线/跨年）回退工作日近似 |
 
 ## 3. 财务/时间类（派生逻辑，非数值换算）
 
