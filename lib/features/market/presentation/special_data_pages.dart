@@ -1,0 +1,1275 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/error/app_error.dart';
+import '../../../core/models/special_market.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/state_views.dart';
+import '../../watchlist/application/watchlist_providers.dart';
+import '../application/special_data_providers.dart';
+
+/// 特色数据页面集合（市场情绪 / 龙虎榜 / 热股 / 异动 / 新股 / 集合竞价）。
+///
+/// 数据都是「当日快照」，页面内统一用 `ref.invalidate` 下拉刷新。
+/// 依赖的接口见 `docs/api-contract.md` 与 `docs/feature-catalog.md`。
+
+AppError _asAppError(Object error) =>
+    error is AppException ? error.error : const UnknownError();
+
+Future<void> _retry(WidgetRef ref, Future<Object?> Function() reload) async {
+  try {
+    await reload();
+  } catch (_) {
+    // 错误由 AsyncValue 呈现，这里只负责结束下拉动画。
+  }
+}
+
+/// 「市场情绪」：涨停统计 + 连板天梯。
+class MarketSentimentPage extends ConsumerStatefulWidget {
+  const MarketSentimentPage({super.key});
+
+  @override
+  ConsumerState<MarketSentimentPage> createState() =>
+      _MarketSentimentPageState();
+}
+
+class _MarketSentimentPageState extends ConsumerState<MarketSentimentPage> {
+  String? _date;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final stats = ref.watch(limitUpStatisticsProvider);
+    final ladder = ref.watch(limitUpLadderProvider);
+
+    Future<void> refresh() async {
+      ref.invalidate(limitUpStatisticsProvider);
+      ref.invalidate(limitUpLadderProvider);
+      await _retry(ref, () => ref.read(limitUpStatisticsProvider.future));
+      await _retry(ref, () => ref.read(limitUpLadderProvider.future));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('市场情绪')),
+      body: RefreshIndicator(
+        color: palette.brand,
+        onRefresh: refresh,
+        child: stats.when(
+          loading: () => const _LoadingList(),
+          error: (error, _) =>
+              _ErrorList(error: _asAppError(error), onRetry: refresh),
+          data: (data) {
+            final dates = ladder.valueOrNull?.dates ?? const <String>[];
+            final date = _date ?? (dates.isNotEmpty ? dates.first : null);
+            final day = ladder.valueOrNull?.days.firstWhere(
+              (item) => item.date == date,
+              orElse: () => const LadderDay(),
+            );
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.md,
+                AppSpacing.page,
+                AppSpacing.xxl,
+              ),
+              children: [
+                _MetricCard(stats: data),
+                const SizedBox(height: AppSpacing.lg),
+                _SectionTitle(
+                  title: '连板层级',
+                  trailing: data.tradeDate.isEmpty ? null : data.tradeDate,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                for (final board in data.pageBoards) _BoardRow(board: board),
+                const SizedBox(height: AppSpacing.lg),
+                const _SectionTitle(title: '连板天梯'),
+                const SizedBox(height: AppSpacing.sm),
+                if (dates.isNotEmpty)
+                  SizedBox(
+                    height: 40,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: dates.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(width: AppSpacing.sm),
+                      itemBuilder: (context, index) => AppFilterChip(
+                        label: dates[index],
+                        selected: dates[index] == date,
+                        onTap: () => setState(() => _date = dates[index]),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.md),
+                if (ladder.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(AppSpacing.xxl),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (ladder.hasError)
+                  Text(
+                    '连板天梯加载失败：${_asAppError(ladder.error!).userMessage}',
+                    style: TextStyle(color: palette.muted),
+                  )
+                else if (day == null || day.nonEmptyBoards.isEmpty)
+                  const EmptyView(title: '当日没有连板股', message: '换个日期看看'),
+                for (final entry in (day ?? const LadderDay()).nonEmptyBoards)
+                  _LadderGroup(entry: entry),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({required this.stats});
+
+  final LimitUpStatistics stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final sealRate = stats.sealRate;
+    final metrics = <(String, String, Color)>[
+      (
+        '封板率',
+        sealRate == null ? '--' : Fmt.percent(sealRate * 100),
+        palette.brand,
+      ),
+      ('涨停', '${stats.limitUpStockCount}', palette.up),
+      ('触板', '${stats.touchedLimitUpStockCount}', palette.warning),
+      ('开板', '${stats.openStockCount}', palette.down),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.panel,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: palette.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '涨停统计',
+            style: textTheme.bodyMedium?.copyWith(
+              color: palette.text,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              for (final (label, value, color) in metrics)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        value,
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoardRow extends StatelessWidget {
+  const _BoardRow({required this.board});
+
+  final BoardLevelStat board;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final rate = board.promotionRate;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 64,
+            child: Text(
+              board.label,
+              style: textTheme.bodyMedium?.copyWith(color: palette.text),
+            ),
+          ),
+          Text(
+            '${board.stockCount} 只',
+            style: textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
+          ),
+          const Spacer(),
+          Text(
+            rate == null ? '—' : '晋级率 ${Fmt.percent(rate * 100)}',
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LadderGroup extends StatelessWidget {
+  const _LadderGroup({required this.entry});
+
+  final MapEntry<String, List<LadderStock>> entry;
+
+  static const _labels = {
+    'two_board': '二板',
+    'three_board': '三板',
+    'four_board': '四板',
+    'five_board': '五板',
+    'six_board': '六板',
+    'seven_over': '七板以上',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${_labels[entry.key] ?? entry.key} · ${entry.value.length} 只',
+            style: textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final stock in entry.value)
+                InkWell(
+                  onTap: () => context.push('/stock/${stock.thscode}'),
+                  borderRadius: AppRadius.smAll,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.panel2,
+                      borderRadius: AppRadius.smAll,
+                    ),
+                    child: Text(
+                      stock.name,
+                      style: textTheme.bodySmall?.copyWith(color: palette.text),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 龙虎榜。
+class DragonTigerPage extends ConsumerStatefulWidget {
+  const DragonTigerPage({super.key});
+
+  @override
+  ConsumerState<DragonTigerPage> createState() => _DragonTigerPageState();
+}
+
+class _DragonTigerPageState extends ConsumerState<DragonTigerPage> {
+  bool _byNet = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final async = ref.watch(dragonTigerListProvider);
+
+    Future<void> refresh() async {
+      ref.invalidate(dragonTigerListProvider);
+      await _retry(ref, () => ref.read(dragonTigerListProvider.future));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('龙虎榜')),
+      body: RefreshIndicator(
+        color: palette.brand,
+        onRefresh: refresh,
+        child: async.when(
+          loading: () => const _LoadingList(),
+          error: (error, _) =>
+              _ErrorList(error: _asAppError(error), onRetry: refresh),
+          data: (data) {
+            final stocks = [...data.stocks]
+              ..sort(
+                _byNet
+                    ? (a, b) => (b.netValue ?? 0).compareTo(a.netValue ?? 0)
+                    : (a, b) => (b.change ?? 0).compareTo(a.change ?? 0),
+              );
+            return ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.md,
+                AppSpacing.page,
+                AppSpacing.xxl,
+              ),
+              itemCount: stocks.length + 2,
+              separatorBuilder: (_, _) =>
+                  Divider(height: 1, color: palette.line),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        Text(
+                          data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                          style: TextStyle(color: palette.muted, fontSize: 12),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          '${data.stockCount} 只',
+                          style: TextStyle(color: palette.muted, fontSize: 12),
+                        ),
+                        const Spacer(),
+                        AppFilterChip(
+                          label: '净买额',
+                          selected: _byNet,
+                          onTap: () => setState(() => _byNet = true),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        AppFilterChip(
+                          label: '涨幅',
+                          selected: !_byNet,
+                          onTap: () => setState(() => _byNet = false),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                if (index == 1) return const SizedBox.shrink();
+                return _DragonTigerRow(stock: stocks[index - 2]);
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _DragonTigerRow extends StatelessWidget {
+  const _DragonTigerRow({required this.stock});
+
+  final DragonTigerStock stock;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final change = stock.change;
+    final color = change == null
+        ? palette.muted
+        : change >= 0
+        ? palette.up
+        : palette.down;
+    return InkWell(
+      onTap: () => context.push('/stock/${stock.thscode}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          stock.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: palette.text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        stock.thscode,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  change == null ? '--' : Fmt.percent(change * 100),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Text(
+                  '净买 ${Fmt.amount(stock.netValue)}',
+                  style: textTheme.bodySmall?.copyWith(color: palette.text),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  '买 ${Fmt.amount(stock.buyValue)}',
+                  style: textTheme.bodySmall?.copyWith(color: palette.up),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Text(
+                  '卖 ${Fmt.amount(stock.sellValue)}',
+                  style: textTheme.bodySmall?.copyWith(color: palette.down),
+                ),
+                const Spacer(),
+                if (stock.hotRank != null)
+                  Text(
+                    '热度 ${stock.hotRank}',
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+              ],
+            ),
+            if (stock.limitReason.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                stock.limitReason,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall?.copyWith(color: palette.muted),
+              ),
+            ],
+            if (stock.concepts.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final concept in stock.concepts.take(3))
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.panel2,
+                        borderRadius: AppRadius.smAll,
+                      ),
+                      child: Text(
+                        concept,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 热股榜。
+class HotStockPage extends ConsumerWidget {
+  const HotStockPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final async = ref.watch(hotStockListProvider);
+
+    Future<void> refresh() async {
+      ref.invalidate(hotStockListProvider);
+      await _retry(ref, () => ref.read(hotStockListProvider.future));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('热股榜')),
+      body: RefreshIndicator(
+        color: palette.brand,
+        onRefresh: refresh,
+        child: async.when(
+          loading: () => const _LoadingList(),
+          error: (error, _) =>
+              _ErrorList(error: _asAppError(error), onRetry: refresh),
+          data: (items) => ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => Divider(height: 1, color: palette.line),
+            itemBuilder: (context, index) => _HotStockRow(stock: items[index]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HotStockRow extends StatelessWidget {
+  const _HotStockRow({required this.stock});
+
+  final HotStock stock;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final arrow = switch (stock.rankTrend) {
+      'up' => '↑${stock.rankChange.abs()}',
+      'down' => '↓${stock.rankChange.abs()}',
+      _ => '—',
+    };
+    final color = switch (stock.rankTrend) {
+      'up' => palette.up,
+      'down' => palette.down,
+      _ => palette.muted,
+    };
+    return InkWell(
+      onTap: () => context.push('/stock/${stock.thscode}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text(
+                '${stock.rank}',
+                style: textTheme.titleMedium?.copyWith(
+                  color: stock.rank <= 3 ? palette.brand : palette.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    stock.name,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    stock.thscode,
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '热度 ${Fmt.compact(stock.heat.toDouble())}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(arrow, style: textTheme.bodySmall?.copyWith(color: color)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 异动监控。
+class AbnormalMonitorPage extends ConsumerWidget {
+  const AbnormalMonitorPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final async = ref.watch(abnormalMonitorProvider);
+
+    Future<void> refresh() async {
+      ref.invalidate(abnormalMonitorProvider);
+      await _retry(ref, () => ref.read(abnormalMonitorProvider.future));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('异动监控')),
+      body: RefreshIndicator(
+        color: palette.brand,
+        onRefresh: refresh,
+        child: async.when(
+          loading: () => const _LoadingList(),
+          error: (error, _) =>
+              _ErrorList(error: _asAppError(error), onRetry: refresh),
+          data: (items) => items.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(height: 120),
+                    EmptyView(title: '暂无监管异动', message: '交易日盘后会更新'),
+                  ],
+                )
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    AppSpacing.xxl,
+                  ),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: palette.line),
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    final textTheme = Theme.of(context).textTheme;
+                    return InkWell(
+                      onTap: () => context.push('/stock/${item.thscode}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.md,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.name,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: palette.text,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    item.thscode,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: palette.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.warning.withValues(
+                                      alpha: 0.16,
+                                    ),
+                                    borderRadius: AppRadius.smAll,
+                                  ),
+                                  child: Text(
+                                    item.monitorLabel.isEmpty
+                                        ? '异动'
+                                        : item.monitorLabel,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: palette.warning,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _rangeText(item),
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: palette.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
+  String _rangeText(AbnormalMonitor item) {
+    final start = item.startDateMs;
+    final end = item.endDateMs;
+    if (start == null || end == null) return '监控区间 --';
+    return '${Fmt.msDateTime(start).split(' ').first} ~ '
+        '${Fmt.msDateTime(end).split(' ').first}';
+  }
+}
+
+/// 新股日历。
+class IpoCalendarPage extends ConsumerStatefulWidget {
+  const IpoCalendarPage({super.key});
+
+  @override
+  ConsumerState<IpoCalendarPage> createState() => _IpoCalendarPageState();
+}
+
+class _IpoCalendarPageState extends ConsumerState<IpoCalendarPage> {
+  String _market = 'sh_sz';
+  String _status = 'upcoming';
+
+  static const _markets = [('sh_sz', '沪深'), ('bj', '北交所')];
+  static const _statuses = [
+    ('upcoming', '待申购'),
+    ('subscribable', '可申购'),
+    ('awaiting_listing', '待上市'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final query = (market: _market, status: _status);
+    final async = ref.watch(ipoCalendarProvider(query));
+
+    Future<void> refresh() async {
+      ref.invalidate(ipoCalendarProvider(query));
+      await _retry(ref, () => ref.read(ipoCalendarProvider(query).future));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('新股日历')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              0,
+            ),
+            child: Row(
+              children: [
+                for (final (value, label) in _markets) ...[
+                  AppFilterChip(
+                    label: label,
+                    selected: _market == value,
+                    onTap: () => setState(() => _market = value),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                const Spacer(),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                for (final (value, label) in _statuses) ...[
+                  AppFilterChip(
+                    label: label,
+                    selected: _status == value,
+                    onTap: () => setState(() => _status = value),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: palette.brand,
+              onRefresh: refresh,
+              child: async.when(
+                loading: () => const _LoadingList(),
+                error: (error, _) =>
+                    _ErrorList(error: _asAppError(error), onRetry: refresh),
+                data: (items) => items.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: const [
+                          SizedBox(height: 96),
+                          EmptyView(title: '该阶段暂无新股', message: '切换市场或发行阶段看看'),
+                        ],
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          AppSpacing.sm,
+                          AppSpacing.page,
+                          AppSpacing.xxl,
+                        ),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: palette.line),
+                        itemBuilder: (context, index) =>
+                            _IpoRow(item: items[index]),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IpoRow extends StatelessWidget {
+  const _IpoRow({required this.item});
+
+  final IpoCalendarItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${item.thscode} · 申购码 ${item.subscriptionCode}',
+                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '申购 ${item.subscriptionDate}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                item.issuePrice == null
+                    ? '发行价 待定'
+                    : '发行价 ${Fmt.price(item.issuePrice)}',
+                style: textTheme.bodySmall?.copyWith(color: palette.muted),
+              ),
+              if (item.listingDate != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '上市 ${item.listingDate}',
+                  style: textTheme.labelSmall?.copyWith(color: palette.up),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 集合竞价：默认拉自选股，也可手动输入代码。
+class AuctionPage extends ConsumerStatefulWidget {
+  const AuctionPage({super.key});
+
+  @override
+  ConsumerState<AuctionPage> createState() => _AuctionPageState();
+}
+
+class _AuctionPageState extends ConsumerState<AuctionPage> {
+  final _controller = TextEditingController();
+  String _codes = '';
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initFromWatchlist();
+  }
+
+  Future<void> _initFromWatchlist() async {
+    final codes = await ref.read(watchlistRepositoryProvider).listCodes();
+    if (!mounted) return;
+    if (codes.isEmpty) {
+      setState(() => _loaded = true);
+      return;
+    }
+    _controller.text = codes.join(',');
+    setState(() {
+      _codes = codes.join(',');
+      _loaded = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _query() async {
+    final codes = [
+      for (final code in _controller.text.split(RegExp(r'[,，\s]+')))
+        if (code.trim().isNotEmpty) code.trim(),
+    ];
+    if (codes.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('请输入至少一个股票代码')));
+      return;
+    }
+    setState(() => _codes = codes.join(','));
+    await _retry(ref, () => ref.read(auctionSnapshotProvider(_codes).future));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final async = _codes.isEmpty
+        ? const AsyncValue<List<AuctionQuote>>.data([])
+        : ref.watch(auctionSnapshotProvider(_codes));
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('集合竞价')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    style: textTheme.bodyMedium,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      hintText: '代码用逗号分隔，如 600519.SH,000001.SZ',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: (_) => _query(),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton(onPressed: _query, child: const Text('查询')),
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: palette.brand,
+              onRefresh: () async {
+                if (_codes.isNotEmpty) {
+                  ref.invalidate(auctionSnapshotProvider(_codes));
+                }
+                await _retry(
+                  ref,
+                  () => _codes.isEmpty
+                      ? Future<void>.value()
+                      : ref.read(auctionSnapshotProvider(_codes).future),
+                );
+              },
+              child: async.when(
+                loading: () => const _LoadingList(),
+                error: (error, _) =>
+                    _ErrorList(error: _asAppError(error), onRetry: _query),
+                data: (items) {
+                  if (!_loaded) {
+                    return const _LoadingList();
+                  }
+                  if (_codes.isEmpty) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 96),
+                        EmptyView(
+                          title: '输入股票代码查看竞价',
+                          message: '默认带出自选股；集合竞价 09:15–09:25 更新',
+                          icon: Icons.gavel_rounded,
+                        ),
+                      ],
+                    );
+                  }
+                  if (items.isEmpty) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 96),
+                        EmptyView(title: '没有竞价数据', message: '非交易时段或代码无效时可能为空'),
+                      ],
+                    );
+                  }
+                  return ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.sm,
+                      AppSpacing.page,
+                      AppSpacing.xxl,
+                    ),
+                    itemCount: items.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox.shrink(),
+                    itemBuilder: (context, index) {
+                      if (index == items.length) {
+                        return Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.lg),
+                          child: Text(
+                            '竞价价为终态（stage=final）；未匹配量正数表示买方占优、负数卖方占优。',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.muted,
+                            ),
+                          ),
+                        );
+                      }
+                      return _AuctionRow(quote: items[index]);
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuctionRow extends StatelessWidget {
+  const _AuctionRow({required this.quote});
+
+  final AuctionQuote quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final pct = quote.auctionPct;
+    final color = pct == null
+        ? palette.muted
+        : (pct >= 0 ? palette.up : palette.down);
+    return InkWell(
+      onTap: () => context.push('/stock/${quote.thscode}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    quote.name,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    quote.thscode,
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: _Cell(
+                value: Fmt.price(quote.auctionPrice),
+                caption: '竞价价',
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: _Cell(
+                value: pct == null ? '--' : Fmt.percent(pct),
+                caption: '竞价涨幅',
+                color: color,
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: _Cell(
+                value: quote.auctionUnmatched == null
+                    ? '--'
+                    : Fmt.compact(quote.auctionUnmatched),
+                caption: '未匹配',
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: _Cell(
+                value: quote.auctionVolumeRatio == null
+                    ? '--'
+                    : quote.auctionVolumeRatio!.toStringAsFixed(2),
+                caption: '量比',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({required this.value, required this.caption, this.color});
+
+  final String value;
+  final String caption;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          value,
+          style: textTheme.bodySmall?.copyWith(
+            color: color ?? palette.text,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          caption,
+          style: textTheme.labelSmall?.copyWith(color: palette.muted),
+        ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 共用小部件
+// -----------------------------------------------------------------------------
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.trailing});
+
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Text(
+          title,
+          style: textTheme.bodyMedium?.copyWith(
+            color: palette.text,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const Spacer(),
+        if (trailing != null)
+          Text(
+            trailing!,
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+      ],
+    );
+  }
+}
+
+class _LoadingList extends StatelessWidget {
+  const _LoadingList();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: const [
+        SizedBox(height: 120),
+        Center(child: CircularProgressIndicator()),
+      ],
+    );
+  }
+}
+
+class _ErrorList extends StatelessWidget {
+  const _ErrorList({required this.error, required this.onRetry});
+
+  final AppError error;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+        ErrorView(error: error, onRetry: onRetry),
+      ],
+    );
+  }
+}

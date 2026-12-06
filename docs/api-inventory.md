@@ -63,8 +63,8 @@
 
 | 能力 | 端点 | 状态 |
 |---|---|---|
-| 龙虎榜 / 涨停统计 / 异动 / 热股 | `/api/a-share/special-data/*` | ⚪ 公开未接入（部分 🟡） |
-| 集合竞价 | `/api/a-share/auction/*` | ⚪ |
+| 龙虎榜 / 涨停统计 / 连板天梯 / 异动 / 热股 | `/api/a-share/special-data/*` | ✅ 已接入（市场 → 市场数据） |
+| 集合竞价 | `/api/a-share/auction/*` | ✅ 已接入（市场 → 集合竞价） |
 | 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | ⚪ |
 | 资金流 | `/api/a-share/capital-flow/*` | 🟡 端内专用 |
 | 高频（分时） | `/api/a-share/high-frequency/*` | 🟡 端内专用 |

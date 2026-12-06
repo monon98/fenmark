@@ -7,6 +7,7 @@ import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
+import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/market_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
@@ -166,6 +167,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/indices',
         pageBuilder: (context, state) =>
             _detailPage(state, const IndexOverviewPage()),
+      ),
+      GoRoute(
+        path: '/sentiment',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const MarketSentimentPage()),
+      ),
+      GoRoute(
+        path: '/dragon-tiger',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const DragonTigerPage()),
+      ),
+      GoRoute(
+        path: '/hot-stocks',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const HotStockPage()),
+      ),
+      GoRoute(
+        path: '/abnormal',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const AbnormalMonitorPage()),
+      ),
+      GoRoute(
+        path: '/ipo-calendar',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const IpoCalendarPage()),
+      ),
+      GoRoute(
+        path: '/auction',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const AuctionPage()),
       ),
       GoRoute(
         path: '/index/:thscode/constituents',

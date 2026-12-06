@@ -1,0 +1,236 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:fin_pulse/core/network/hithink_client.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/stub_adapter.dart';
+
+Map<String, Object?> _ok(Object? data) => <String, Object?>{
+  'code': 0,
+  'message': 'ok',
+  'request_id': 'req-test',
+  'data': data,
+};
+
+HithinkFinanceClient _client(StubAdapter adapter) => HithinkFinanceClient(
+  dio: Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+    ..httpClientAdapter = adapter,
+);
+
+ResponseBody _json(Object? data) => ResponseBody.fromString(
+  jsonEncode(data),
+  200,
+  headers: {
+    Headers.contentTypeHeader: [Headers.jsonContentType],
+  },
+);
+
+void main() {
+  test('涨停统计：封板率、家数与连板层级', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/limit-up-statistics');
+      return _json(
+        _ok({
+          'trade_date': '2026-12-05',
+          'seal_rate': 0.578,
+          'open_stock_count': 27,
+          'limit_up_stock_count': 37,
+          'touched_limit_up_stock_count': 64,
+          'page_boards': [
+            {
+              'board_level': 'two_board',
+              'stock_count': 6,
+              'promotion_rate': 0.3,
+            },
+          ],
+        }),
+      );
+    });
+    final stats = await _client(adapter).fetchLimitUpStatistics();
+    expect(stats.tradeDate, '2026-12-05');
+    expect(stats.sealRate, closeTo(0.578, 1e-9));
+    expect(stats.limitUpStockCount, 37);
+    expect(stats.touchedLimitUpStockCount, 64);
+    expect(stats.pageBoards.single.label, '二板');
+    expect(stats.pageBoards.single.promotionRate, closeTo(0.3, 1e-9));
+  });
+
+  test('连板天梯：按二板→七板以上排序，空组被过滤', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/limit-up-ladder');
+      return _json(
+        _ok({
+          'window': {
+            'length': 30,
+            'date_list': ['2026-12-05', '2026-12-04'],
+          },
+          'item': [
+            {
+              'date': '2026-12-05',
+              'boards': {
+                'three_board': [
+                  {'thscode': '600000.SH', 'name': '浦发银行', 'board_num': 3},
+                ],
+                'two_board': [
+                  {'thscode': '000001.SZ', 'name': '平安银行', 'board_num': 2},
+                ],
+                'seven_over': [],
+              },
+            },
+          ],
+        }),
+      );
+    });
+    final ladder = await _client(adapter).fetchLimitUpLadder();
+    expect(ladder.dates, ['2026-12-05', '2026-12-04']);
+    final day = ladder.days.single;
+    expect(day.nonEmptyBoards.map((e) => e.key), ['two_board', 'three_board']);
+    expect(day.nonEmptyBoards.first.value.single.name, '平安银行');
+  });
+
+  test('龙虎榜：board_type 透传，概念与买卖额解析', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/dragon-tiger-list');
+      expect(options.queryParameters, {'board_type': 'all'});
+      return _json(
+        _ok({
+          'trade_date': '2026-12-05',
+          'board_type': 'all',
+          'stock_count': 76,
+          'stock_items': [
+            {
+              'thscode': '600519.SH',
+              'name': '贵州茅台',
+              'change': 0.1,
+              'net_value': 123456789.0,
+              'buy_value': 200000000.0,
+              'sell_value': 76543211.0,
+              'hot_rank': 3,
+              'limit_reason': '日涨幅偏离值达 7%',
+              'concept_list': [
+                {'name': '白酒'},
+                {'name': '消费'},
+              ],
+            },
+          ],
+        }),
+      );
+    });
+    final list = await _client(adapter).fetchDragonTigerList();
+    expect(list.stockCount, 76);
+    final stock = list.stocks.single;
+    expect(stock.name, '贵州茅台');
+    expect(stock.change, closeTo(0.1, 1e-9));
+    expect(stock.concepts, ['白酒', '消费']);
+    expect(stock.hotRank, 3);
+    expect(stock.netValue, closeTo(123456789, 1e-3));
+  });
+
+  test('热股榜：排名趋势与热度', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/hot-stock-list');
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': '600519.SH',
+              'name': '贵州茅台',
+              'rank': 1,
+              'heat': '482731',
+              'rank_change': 2,
+              'rank_trend': 'up',
+            },
+          ],
+        }),
+      );
+    });
+    final items = await _client(adapter).fetchHotStocks();
+    expect(items.single.rank, 1);
+    expect(items.single.heat, 482731);
+    expect(items.single.rankTrend, 'up');
+    expect(items.single.rankChange, 2);
+  });
+
+  test('异动监控：page/size 分页参数与标签', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/abnormal-monitor-list');
+      expect(options.queryParameters, {'page': '2', 'size': '10'});
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': '300750.SZ',
+              'name': '宁德时代',
+              'start_date_ms': 1764000000000,
+              'end_date_ms': 1764604800000,
+              'monitor_type': 1,
+              'monitor_label': '严重异动',
+            },
+          ],
+          'pagination': {'page': 2, 'size': 10, 'total': 7, 'has_next': false},
+        }),
+      );
+    });
+    final items = await _client(adapter)
+        .fetchAbnormalMonitor(page: 2, size: 10);
+    expect(items.single.monitorLabel, '严重异动');
+    expect(items.single.startDateMs, 1764000000000);
+  });
+
+  test('新股日历：market/status 必填透传，缺失字段容错', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/ipo/calendar-list');
+      expect(options.queryParameters, {'market': 'bj', 'status': 'upcoming'});
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': '920001.BJ',
+              'ticker': '920001',
+              'name': '示例股份',
+              'subscription_code': '920001',
+              'subscription_date': '2026-12-08',
+              'listing_date': null,
+              'issue_price': null,
+            },
+          ],
+        }),
+      );
+    });
+    final items = await _client(adapter)
+        .fetchIpoCalendar(market: 'bj', status: 'upcoming');
+    expect(items.single.name, '示例股份');
+    expect(items.single.listingDate, isNull);
+    expect(items.single.issuePrice, isNull);
+  });
+
+  test('集合竞价：按 100 个代码分片请求', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/auction/snapshot');
+      expect(options.queryParameters['stage'], 'final');
+      final codes = (options.queryParameters['thscodes'] as String).split(',');
+      expect(codes.length, lessThanOrEqualTo(100));
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': codes.first,
+              'auction_price': 10.2,
+              'auction_pct': 0.33,
+              'auction_unmatched': -12000,
+              'auction_volume_ratio': 2.5,
+              'pre_close_price': 10.16,
+            },
+          ],
+        }),
+      );
+    });
+    final quotes = await _client(adapter).fetchAuctionSnapshots([
+      for (var i = 0; i < 150; i++) '600${i.toString().padLeft(3, '0')}.SH',
+    ]);
+    expect(quotes, hasLength(2));
+    expect(quotes.first.auctionPct, closeTo(0.33, 1e-9));
+    expect(quotes.first.auctionUnmatched, -12000);
+  });
+}

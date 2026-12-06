@@ -14,6 +14,7 @@ import '../models/json_utils.dart';
 import '../models/news_article.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
+import '../models/special_market.dart';
 import 'api_envelope.dart';
 
 /// 同花顺金融数据服务端点（`docs/api-contract.md` §3）。
@@ -50,6 +51,17 @@ abstract final class ApiEndpoints {
       '/api/a-share-index/constituents/ths-index-list-by-stock';
   static const String indexCatalog =
       '/api/a-share-index/catalog/ths-index-list';
+  static const String limitUpStatistics =
+      '/api/a-share/special-data/limit-up-statistics';
+  static const String limitUpLadder =
+      '/api/a-share/special-data/limit-up-ladder';
+  static const String dragonTigerList =
+      '/api/a-share/special-data/dragon-tiger-list';
+  static const String hotStockList = '/api/a-share/special-data/hot-stock-list';
+  static const String abnormalMonitorList =
+      '/api/a-share/special-data/abnormal-monitor-list';
+  static const String ipoCalendarList = '/api/a-share/ipo/calendar-list';
+  static const String aShareAuctionSnapshot = '/api/a-share/auction/snapshot';
   static const String tickerSearch = '/api/meta/tickers/search';
   static const String tickerList = '/api/meta/tickers/list';
 }
@@ -441,6 +453,86 @@ class HithinkFinanceClient {
         }
         result.add(ref);
       }
+    }
+    return result;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 特色数据（市场情绪 / 龙虎榜 / 热股 / 异动 / 新股 / 竞价）
+  // ---------------------------------------------------------------------------
+
+  /// 涨停统计（封板率、涨停/触板/开板数、连板层级晋升率）。
+  Future<LimitUpStatistics> fetchLimitUpStatistics() async {
+    final data = await _getObject(ApiEndpoints.limitUpStatistics);
+    return LimitUpStatistics.fromJson(data);
+  }
+
+  /// 连板天梯（最近 30 个交易日，每日按二板~七板以上分组）。
+  Future<LimitUpLadder> fetchLimitUpLadder() async {
+    final data = await _getObject(ApiEndpoints.limitUpLadder);
+    return LimitUpLadder.fromJson(data);
+  }
+
+  /// 龙虎榜（`board_type` 默认 all；接口一次返回当日全部个股）。
+  Future<DragonTigerList> fetchDragonTigerList({
+    String boardType = 'all',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.dragonTigerList,
+      query: {'board_type': boardType},
+    );
+    return DragonTigerList.fromJson(data);
+  }
+
+  /// 热股榜（前 30）。
+  Future<List<HotStock>> fetchHotStocks() async {
+    final data = await _getObject(ApiEndpoints.hotStockList);
+    return [for (final item in _asList(data['item'])) HotStock.fromJson(item)];
+  }
+
+  /// 异动监控（`page/size` 分页，默认第 1 页 30 条）。
+  Future<List<AbnormalMonitor>> fetchAbnormalMonitor({
+    int page = 1,
+    int size = 30,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.abnormalMonitorList,
+      query: {'page': '$page', 'size': '$size'},
+    );
+    return [
+      for (final item in _asList(data['item'])) AbnormalMonitor.fromJson(item),
+    ];
+  }
+
+  /// 新股日历（`market`：sh_sz/bj；`status`：upcoming/subscribable/awaiting_listing）。
+  Future<List<IpoCalendarItem>> fetchIpoCalendar({
+    required String market,
+    required String status,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.ipoCalendarList,
+      query: {'market': market, 'status': status},
+    );
+    return [
+      for (final item in _asList(data['item'])) IpoCalendarItem.fromJson(item),
+    ];
+  }
+
+  /// 集合竞价快照（服务端单次上限 100 个 thscode，按 100 分片）。
+  Future<List<AuctionQuote>> fetchAuctionSnapshots(
+    List<String> thscodes, {
+    String stage = 'final',
+  }) async {
+    if (thscodes.isEmpty) {
+      return const <AuctionQuote>[];
+    }
+    final result = <AuctionQuote>[];
+    for (final chunk in _chunk(thscodes, 100)) {
+      final data = await _getObject(
+        ApiEndpoints.aShareAuctionSnapshot,
+        query: {'thscodes': chunk.join(','), 'stage': stage},
+      );
+      result.addAll(_asList(data['item']).map(AuctionQuote.fromJson));
     }
     return result;
   }

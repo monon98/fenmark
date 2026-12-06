@@ -325,6 +325,20 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | `GET /api/news/notice/detail` | `seq`（仅此参数） | `title/report_period/seq/guid`、`summary{notice_type,items[]}`、`monthly_report_interpretation{notice_type,has_findings,findings[].title/blocks[].sub_title,content_html,summary_html}` | `seq` 只能是外部提供的公告序号（`0/1/快讯 seq` → `3001`）；**没有公开的公告列表端点**（U-9） |
 | `GET /api/news/events/search` | — | — | 端内专用（`2004`） |
 
+### 3.7 市场特色数据 `special-data/*`（2026-12-06 实测）
+
+| 功能 | 端点 | 关键参数 | 返回要点 |
+| --- | --- | --- | --- |
+| 涨停统计 | `GET /api/a-share/special-data/limit-up-statistics` | 无 | `trade_date`、`seal_rate`(0–1)、`limit_up_stock_count`/`touched_limit_up_stock_count`/`open_stock_count`、`page_boards[{board_level,stock_count,promotion_rate}]`、`exact_boards[{board_num,stock_count}]` |
+| 连板天梯 | `GET /api/a-share/special-data/limit-up-ladder` | 无 | `window.date_list`（新→旧 30 日）、`item[{date, boards{two_board..seven_over:[{thscode,name,board_num,seal_nextday,sign_level}]}}]` |
+| 龙虎榜 | `GET /api/a-share/special-data/dragon-tiger-list` | `board_type=all`（实测只认 all） | `trade_date/stock_count`、`stock_items[{thscode,name,change(0.1=+10%),net_value,net_rate,buy_value,sell_value,hot_rank,limit_reason,range_days,concept_list[{name}],hot_money_net_value}]`；当日 84 条/76 只 |
+| 热股榜 | `GET /api/a-share/special-data/hot-stock-list` | 无 | `item[30]{thscode,name,rank,heat(字符串大整数),rank_change,rank_trend(up/down/flat)}` |
+| 异动监控 | `GET /api/a-share/special-data/abnormal-monitor-list` | `page`/`size`（默认 1/30） | `item[{thscode,name,start_date_ms,end_date_ms,monitor_type,monitor_label}]`；`page=2` 实测为空，日期区间参数会被忽略 |
+| 新股日历 | `GET /api/a-share/ipo/calendar-list` | `market`=sh_sz/bj、`status`=upcoming/subscribable/awaiting_listing（均必填） | `item[{thscode,ticker,name,subscription_code,subscription_date,listing_date?,issue_price?}]` |
+| 集合竞价 | `GET /api/a-share/auction/snapshot` | `thscodes`≤100、`stage`=final/live | `item[{thscode,auction_price,auction_pct(0.33=+0.33%),auction_volume,auction_amount,auction_unmatched(正买负卖),auction_volume_ratio,pre_close_price}]` |
+
+约定：以上都是「当日快照」，收盘后到下一交易日开盘前不变；客户端不做跨日缓存，页面下拉时 `invalidate`。
+
 ## 4. 功能 → 接口映射（全模块）
 
 | App 功能 | 模块 | 主要接口 | 说明 |

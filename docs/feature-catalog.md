@@ -17,6 +17,8 @@
 
 ### 2.1 A 股：行情之外的高价值数据（全部公开，已实测）
 
+> **v1 已实现（2026-12-06）**：市场情绪（涨停统计 + 连板天梯）、龙虎榜、热股榜、异动监控、新股日历、集合竞价，入口在市场页「市场数据」，见 `lib/features/market/presentation/special_data_pages.dart`。
+
 | 能力 | 端点 | 实测结果 | 可做功能 |
 |---|---|---|---|
 | 龙虎榜榜单 | `special-data/dragon-tiger-list` | ✅ `stock_items` 76 只：`net_value/net_rate/hot_rank/buy_value/sell_value/concept_list/limit_reason/hot_money_net_value`，`board_type=all` | 龙虎榜页：按净买额/热度排序，标签（概念/上榜原因），点击进个股 |

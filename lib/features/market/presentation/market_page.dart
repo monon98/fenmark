@@ -212,6 +212,8 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     _IndexOverviewEntry(onTap: () => context.push('/indices')),
+                    const SizedBox(height: AppSpacing.md),
+                    const _SpecialDataEntry(),
                     const SizedBox(height: AppSpacing.lg),
                     SectionCard(
                       title: '关于数据',
@@ -484,6 +486,76 @@ class _IndexCard extends StatelessWidget {
 }
 
 /// 市场页入口：进入指数总览（390 只同花顺指数/板块）。
+class _SpecialDataEntry extends StatelessWidget {
+  const _SpecialDataEntry();
+
+  static const _items = <(IconData, String, String, String)>[
+    (
+      Icons.sentiment_satisfied_alt_rounded,
+      '市场情绪',
+      '涨停家数 / 封板率 / 连板天梯',
+      '/sentiment',
+    ),
+    (Icons.leaderboard_rounded, '龙虎榜', '当日上榜个股与净买额', '/dragon-tiger'),
+    (Icons.local_fire_department_rounded, '热股榜', '同花顺热度排名与变化', '/hot-stocks'),
+    (Icons.monitor_heart_rounded, '异动监控', '监管异动与监控区间', '/abnormal'),
+    (Icons.event_available_rounded, '新股日历', '申购 / 上市日期与发行价', '/ipo-calendar'),
+    (Icons.gavel_rounded, '集合竞价', '自选股竞价价与未匹配量', '/auction'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return SectionCard(
+      title: '市场数据',
+      child: Column(
+        children: [
+          for (final (icon, title, subtitle, route) in _items)
+            InkWell(
+              onTap: () => context.push(route),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20, color: palette.brand),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: palette.text,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: palette.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _IndexOverviewEntry extends StatelessWidget {
   const _IndexOverviewEntry({required this.onTap});
 
