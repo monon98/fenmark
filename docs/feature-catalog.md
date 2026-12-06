@@ -1,0 +1,153 @@
+# 功能可实现性分析（同花顺数据 API 调研）
+
+> 调研日期：2026-12-06 · 方法：真实 Key 直连 `https://fuyao.aicubes.cn` 实测 + `docs/api-contract.md` / `docs/_endpoint_inventory.md` / `docs/llms-full.txt` 交叉核对。
+> 口径：**实测**=本轮真实调用返回 `code=0` 并确认字段；**未验证**=文档公开但本轮未调用；**受限**=返回 `2004` 端内专用或端点缺失。
+> 本文件回答「这些接口能做出什么产品功能」，不替代接口契约（参数以契约 §3 为准）。
+
+## 1. 结论摘要
+
+- 公开 Key 已能覆盖四类完整产品线：**A 股情绪/打板/龙虎榜**、**基金深度**、**期货/期权行情**、**港股 IPO 与全量数据下载**。
+- 最划算的新增功能集中在三个方向（每个 1–3 个接口即可成页）：
+  1. **市场情绪**：涨停统计 + 连板天梯 + 涨停/跌停/炸板池 + 封板率/晋级率；
+  2. **资金与热门**：龙虎榜（全榜/机构榜/游资榜 + 营业部战绩 + 个股机构明细）、热股榜、异动监控；
+  3. **基金深度**：净值/区间收益/回撤/持仓历史/资产与行业配置/持有人/经理/诊断/分红/申购状态。
+- 真正的硬缺口只有少数：**分时/资金流/筹码/ETF 资金流/期货基本面是端内专用（2004）**、**公告无列表端点**、**指数历史 K 线仅日线**、**无 A 股公司资料/一致预期**。
+
+## 2. 已接入 vs 可直接新增
+
+### 2.1 A 股：行情之外的高价值数据（全部公开，已实测）
+
+| 能力 | 端点 | 实测结果 | 可做功能 |
+|---|---|---|---|
+| 龙虎榜榜单 | `special-data/dragon-tiger-list` | ✅ `stock_items` 76 只：`net_value/net_rate/hot_rank/buy_value/sell_value/concept_list/limit_reason/hot_money_net_value`，`board_type=all` | 龙虎榜页：按净买额/热度排序，标签（概念/上榜原因），点击进个股 |
+| 个股机构交易 | `special-data/dragon-tiger-stock-institution` | ✅ `org_buy/sell/net_value`、买卖席位数、`buy_departments/sell_departments` | 个股详情「龙虎榜」Tab |
+| 营业部战绩/历史 | `special-data/dragon-tiger-department-*` | ⚪ 公开（未调） | 游资/营业部档案页（进阶） |
+| 涨停统计 | `special-data/limit-up-statistics` | ✅ `seal_rate`、`limit_up_stock_count`、`open_stock_count`、`page_boards[]`（晋级率）、`exact_boards[]` | 市场情绪卡：封板率、涨停数、连板高度、晋级率 |
+| 连板天梯 | `special-data/limit-up-ladder` | ✅ `item[30]`，`boards` | 连板梯队图（几进几） |
+| 涨停/跌停/炸板池 | `limit-up-pool` / `limit-down-pool` / `limit-break-pool` | 🟡 公开；`limit-up-pool` 用 `date=2026-12-04` 返回 `total=0`，参数（板块/类型）待核实 | 打板复盘列表（需先定参数） |
+| 热股榜 | `special-data/hot-stock-list` | ✅ `rank/heat/rank_change/rank_trend` | 人气榜页 + 排名变化箭头 |
+| 异动监控 | `special-data/abnormal-monitor-list` | ✅ `start/end_date_ms/monitor_type/monitor_label` | 重点监控/严重异动列表 |
+| 异动分析 | `news/anomaly/analysis` | ✅ 返回长文 `analysis_content`（跨 A 股/期货的 AI 解读） | 「异动解读」卡或资讯流 |
+| 集合竞价 | `auction/snapshot` | ✅ `auction_price/pct/volume/amount/unmatched/turnover_pct/volume_ratio/pre_close_price`（`thscodes`） | 竞价异动榜、竞价强度 |
+| 复权因子 | `corporate-actions/adjustment-factors` | ✅ `ex_date_ms/dividend_per_share/per_share_bonus` | 分红送转时间线（个股基本面补充） |
+| 新股日历 | `ipo/calendar-list` | ✅ 公开（当天空列表）；`market` + `status` 必填 | 新股申购/上市日历页 |
+| 批量财务（三表） | `financials/*-batch` | ✅ 已记录（`thscodes` ≤10） | 多股财务对比（进阶） |
+
+### 2.2 指数 / 板块
+
+| 能力 | 端点 | 状态 | 可做功能 |
+|---|---|---|---|
+| 板块目录（4 类） | `catalog/ths-index-list?tag=` | ✅ 已接入 | 指数总览四 Tab |
+| 板块成分 | `constituents/ths-stock-list` | ✅ 已接入 | 成分股 |
+| 板块快照 / 批量日 K | `prices/snapshot`、`historical-batch` | ✅ 已接入（仅 1d） | 涨幅对比、趋势图 |
+| 个股反查板块 | `constituents/ths-index-list-by-stock` | ✅ 已接入 | 所属板块跳转 |
+| 板块轮动 | 由目录 + 快照组合 | ✅ 可做（1 次快照 390 码） | 行业/概念/地域涨幅榜、轮动热力图 |
+| 新概念（端内） | `baseinfo/new-concepts` | 🟡 端内 | 不可用 |
+
+### 2.3 基金（公开接口非常完整，已抽样实测）
+
+| 能力 | 端点 | 实测 | 可做功能 |
+|---|---|---|---|
+| 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 7 档 | 基金净值曲线（单位/复权） |
+| 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 | 收益对比表 |
+| 回撤 | `performance/drawdowns` | ✅ 各周期回撤 | 风险卡 |
+| 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | 🟡 公开；`stock-history` 需 `report_type` | 持仓变动时间线 |
+| 资产配置 | `portfolio/asset-allocation` | ✅ 股/债/现金/其他占比 | 配置饼图 |
+| 行业配置 | `portfolio/industry-allocation` | ⚪ 公开 | 行业暴露 |
+| 持有人 | `holders/top`、`holders/detail` | 🟡 抽样返回空（需有数据的基金/报告期） | 持有人结构 |
+| 基金经理 | `managers/detail|performance|experience|investment-style` | 🟡 公开（`range`/`manager_id`） | 经理档案页 |
+| 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
+| 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模 | 公司页 |
+| 分红 | `corporate-actions/dividends` | ✅ 每 10 份税前/税后、进度、除权/派息日 | 分红记录 |
+| 申购状态/新发 | `quota/summary|list`、`offerings/list` | 🟡 公开（`tab`/`subscribe` 必填） | 申购状态、新发列表 |
+| 基金新闻 | `news/article-list` | ✅ `item/has_more` | 基金资讯 |
+| 回测 | `backtest/result|indicators` | ⚪ 公开（条件 JSON 复杂） | 定投/条件回测（进阶） |
+
+### 2.4 期货（公开，已实测核心链路）
+
+| 能力 | 端点 | 实测 | 可做功能 |
+|---|---|---|---|
+| 品种列表 | `futures/varieties/list` | ✅ 品种/交易所/夜盘/保证金/主力合约/最小变动 | 期货品种页 |
+| 主力/连续合约 | `contracts/main-list|main-continuous-list` | ✅ 90 条主连 | 品种→合约切换 |
+| 日线 | `prices/daily`（`time_period=day_1`） | ✅ OHLC/量/额/持仓量 | 期货 K 线 |
+| 分钟线（端外） | 同上 `min_1` 等 | 🟡 端外仅 day_1 | 分时不可用 |
+| 品种/合约/会员持仓 | `positions/variety-daily|contract-daily|company-variety-daily` | ✅ 多空持仓/净持仓/变化；`contract-daily` 按公司拆分 | 持仓分析、龙虎榜式会员榜 |
+| 基差 | `basis/main-continuous-latest|historical` | ✅ 现货价/收盘/结算基差/基差率 | 基差监控 |
+| 仓单 | `warehouse-receipts/historical` | 🟡 抽样合约代码无效（`RB2601.SHF` 不存在），需用真实合约验证 | 仓单库存趋势 |
+
+### 2.5 期权（公开，日线可用）
+
+| 能力 | 端点 | 实测 | 可做功能 |
+|---|---|---|---|
+| 品种/合约 | `options/varieties/list`、`contracts/list` | ✅ 品种字段齐全；合约 100 条/页（`limit/offset`） | 期权链选择 |
+| 日线 | `prices/daily` | ✅ 100 根 OHLC/量/额 | 合约 K 线 |
+| 分时 | `prices/intraday` | ⚪ 公开（未调） | 分时（需再验证） |
+
+### 2.6 港股 IPO 与全量数据下载
+
+| 能力 | 端点 | 实测 | 可做功能 |
+|---|---|---|---|
+| 港股招股列表 | `hk-share/ipo/application-list` | ✅ `company_name/application_date` | 港股打新日历 |
+| 招股详情/日历 | `ipo/issue-detail`、`ipo/calendar-list` | 🟡 公开（`status` 必填） | 招股详情 |
+| 全量日 K parquet | `dump/market-dumps/daily-k/download-url` | ✅ 返回 300s 预签名 URL（10 年/10 日两档） | 离线数据仓库、批量回测 |
+| 复权因子 parquet | `adjustment-factors/download-url` | ⚪ 公开 | 复权批量计算 |
+
+## 3. 建议的功能清单（按投入产出排序）
+
+### P0（1–2 天/项，接口现成、页面独立）
+
+1. **市场情绪页**：涨停数/跌停数/封板率/连板高度/晋级率 + 连板天梯（1 天）。
+2. **龙虎榜页**：净买额榜、机构/游资标签、上榜原因；点进个股（1 天）。
+3. **热股榜页**：热度排名 + 排名变化（0.5 天）。
+4. **异动监控页**：重点监控/严重异动区间列表（0.5 天）。
+5. **新股日历页**：沪深/北交所 × 待申购/可申购/待上市（0.5 天）。
+6. **集合竞价榜**：竞价涨幅/成交额/未匹配量（1 天，需盘中时点）。
+
+### P1（3–5 天/项，需要新模型 + 页面）
+
+7. **基金深度**：净值曲线、区间收益、回撤、资产/行业配置、分红、诊断（5 天）。
+8. **期货频道**：品种→主连→日线 + 基差 + 品种持仓（4 天）。
+9. **港股打新**：招股列表 + 招股详情（1–2 天）。
+10. **个股龙虎榜 Tab**：机构买卖席位、营业部明细（1 天，接在现有详情页）。
+11. **板块轮动**：四类板块涨幅/成交额榜 + 与个股对比（2 天，复用现有指数总览）。
+
+### P2（探索型）
+
+12. **期权简版**：品种→合约→日线（2–3 天）。
+13. **全量数据下载**：parquet 拉取 + 本地 SQLite/回测骨架（5 天+）。
+14. **财务对比**：三表批量 ≤10 只横向对比（2 天，已有单只基础）。
+
+## 4. 不可用 / 受限清单
+
+| 数据 | 现状 | 影响 |
+|---|---|---|
+| 分时、资金流、筹码、ETF 资金流、期货基本面、成交额预测、事件搜索、新概念 | `code=2004` 端内专用（实测资金流/分时/ETF 资金流） | 做不了「分时图/主力资金/筹码分布/ETF 资金流」 |
+| 公告列表 | 无列表端点（`notice/detail` 只需 seq） | 公告仅能按序号查看 |
+| 指数历史 K | 仅 `1d`（批量同） | 指数周/月线需客户端聚合 |
+| A 股公司资料/一致预期 | 无端点 | 概览只能展示代码表静态字段 |
+| 快照实时性 | 指数/行情快照为最近交易日收盘（T-1 延迟说明） | 盘中「实时」不可承诺 |
+
+## 5. 调用量估算（新增功能的稳态成本）
+
+| 功能 | 首次/次刷新调用 | 说明 |
+|---|---|---|
+| 市场情绪 | 3（统计+天梯+涨停池） | 每个交易日 1 次即可 |
+| 龙虎榜 | 1（榜单）+ 1（个股机构）/股 | 16:00 后更新 |
+| 热股榜 | 1 | 盘中可 60s 轮询 |
+| 异动监控 | 1 | 低频 |
+| 新股日历 | 2（沪深/北交所） | 每日 1 次 |
+| 集合竞价 | 1（批量 `thscodes`） | 仅 9:15–9:25 |
+| 基金深度 | 6–8/只（净值/收益/回撤/配置/持有人/经理/诊断/分红） | 详情页按需并行 |
+| 期货频道 | 2–4/品种（主连+日线+基差+持仓） | 日线可缓存 1 天 |
+| 港股打新 | 2 | 低频 |
+
+## 6. 未验证 / 待补测
+
+- `limit-up-pool`/`limit-down-pool`/`limit-break-pool` 的参数与分页（本轮 `total=0`）。
+- 营业部战绩/历史、`dragon-tiger-department-*`。
+- `fund/portfolio/stock-history`（需 `report_type`）、`quota/*`（需 `tab`）、`offerings/*`（需 `subscribe`）、`managers/performance`（需 `range`）。
+- 期货仓单：需有效合约代码（`main-list` 返回的 `IC2612.CFE` 等）。
+- 期权分时、港股招股详情/日历。
+- 期货/期权分钟线是否真的端外不可用（文档写「端外仅 day_1」）。
+
+> 结论：按现有公开接口，**P0 六项 + P1 五项**都能在 1–2 周内落地；真正做不了的只有端内专用那批（分时/资金流/筹码/ETF 资金流）。

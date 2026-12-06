@@ -1,4 +1,5 @@
 # 股票 / 指数 / 基金 API 梳理
+> 想快速看「这些接口能做什么产品功能」，见 [`feature-catalog.md`](feature-catalog.md)。
 
 > 按「资产类别 → 能力」重排同花顺接口。**唯一事实来源**是 [`api-contract.md`](api-contract.md)（参数/字段/实测边界）与 [`_endpoint_inventory.md`](_endpoint_inventory.md)（225 个 GET 端点全量清单）；本页只做归类、状态标注和客户端接线索引。无法支持的场景见 [`unsupported-features.md`](unsupported-features.md)。
 
