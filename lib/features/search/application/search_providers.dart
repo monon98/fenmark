@@ -16,8 +16,28 @@ final searchResultsProvider = FutureProvider.autoDispose
       if (query.isEmpty) {
         return const <Instrument>[];
       }
-      return ref.watch(instrumentRepositoryProvider).search(query, limit: 20);
+      final results = await ref
+          .watch(instrumentRepositoryProvider)
+          .search(query, limit: 20);
+      // 场外基金常以「XX软件A/C」等份额名重复出现，把 A 股/指数/场内基金
+      // 排到前面，减少「看不出是什么」的干扰（稳定排序，同档保持服务端顺序）。
+      final order = <int>[for (var i = 0; i < results.length; i++) i];
+      order.sort((a, b) {
+        final byRank = _assetRank(results[a]).compareTo(_assetRank(results[b]));
+        return byRank != 0 ? byRank : a.compareTo(b);
+      });
+      return [for (final index in order) results[index]];
     });
+
+int _assetRank(Instrument item) => switch (item.sourceAssetType) {
+  'a-share' => 0,
+  'a-share-index' => 1,
+  'fund-etf' => 2,
+  'fund-lof' => 3,
+  'fund-reits' => 4,
+  'fund-otc' => 6,
+  _ => 5,
+};
 
 /// 最近搜索存储（`app_settings` 表）。
 final recentSearchStoreProvider = Provider<RecentSearchStore>(
