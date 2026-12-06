@@ -29,6 +29,7 @@ docs/
 ├── push-probe.md                    推送/轮询探针方案与实测记录
 ├── update-check-feature.md          更新检查功能设计
 ├── unsupported-features.md          不支持/受限能力登记（U-x：现象、证据、绕过）
+├── derived-data.md                  派生数据与手工计算登记（算法、来源、风险、维护约定）
 ├── llms.txt                         同花顺官方 API 文档（精简版，随接口更新）
 └── llms-full.txt                    同花顺官方 API 文档（完整版，随接口更新）
 ```
@@ -42,4 +43,5 @@ docs/
 ## 维护约定
 
 - 接口实测结论写进 `api-contract.md`，无法支持的写进 `unsupported-features.md`（带证据与绕过方案）。
+- 客户端推算/补算的数据必须登记到 `derived-data.md`；新增前先确认方案，能用接口字段就不用本地计算。
 - 新增/改名文档时同步更新本文件的目录树；`llms*.txt` 为外部文档副本，不手改。

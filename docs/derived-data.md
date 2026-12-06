@@ -1,0 +1,48 @@
+# 派生数据与手工计算登记
+
+> 本文件登记项目里**不直接来自接口、由客户端推算出来的数据**。
+> 维护约定见文末，新增/修改派生计算必须同步更新本表。
+
+## 1. 约定（用户要求，自 2026-12-06 起）
+
+1. **优先用接口字段**：需要额外数据时先查 `docs/api-contract.md`、`docs/llms-full.txt`，
+   确认接口是否已直接返回；有字段就不要在客户端算。
+2. **确实要算，先确认方案**：写清楚「算什么、输入是什么、为什么接口没有、误差/风险」，
+   经用户确认后再实现，不允许默默补算。
+3. **实现后登记**：在下表新增一行（位置、用途、算法、降级策略、风险），并补测试。
+4. 涉及涨跌颜色/数值时，接口字段优先顺序保持与下表一致；改顺序视为方案变更，需重新确认。
+
+## 2. 行情类
+
+| # | 位置 | 用途 | 算法 | 输入来源 | 为什么不由接口给 | 风险 / 降级 |
+|---|------|------|------|----------|------------------|-------------|
+| 1 | `lib/features/stock_detail/application/stock_detail_provider.dart` `stockRecentKlinesProvider`（`RecentKline.prevClose`） | 详情页「最近日 K」卡片每根的昨收 | 取同一序列里**更早一根**的 `lastPrice`；第一根为 `null` | `/api/a-share/prices/historical`（日 K） | 历史 K 线返回的 `Quote` 没有 `prev_price` 字段 | 第一根显示 `--`；停牌/缺根时该根 `--`（不猜测） |
+| 2 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_KlineRow` | 卡片内涨跌额/涨跌幅与红绿 | `change = close - prevClose`；`pct = change / prevClose * 100` | 同 #1 | 同 #1 | `prevClose` 为空 → 显示 `--`、颜色取中性 |
+| 3 | `lib/features/stock_detail/presentation/daily_klines_page.dart` `dailyChangePct` | 「最近日 K」全量页每根涨跌幅 | `(close / base - 1) * 100`，`base` 依次取：列表更早一根收盘 → `bar.prevPrice` → 接口 `priceChangeRatioPct` | 日 K 历史 + 快照字段 | 历史接口不带昨收 | 翻页边界那一根可能缺 `base`；`base=0` 不除零，回退接口涨跌幅 |
+| 4 | `lib/features/stock_detail/presentation/widgets/kline_chart.dart` `volumeIsUp` | 成交量柱红/绿 | 依次：`priceChange > 0` → `lastPrice >= prevPrice` → `lastPrice >= openPrice` → 默认涨 | K 线 `Quote` | 成交量接口不返回方向，只能由价格推 | 极端缺字段时可能同色；默认按涨处理 |
+| 5 | `lib/features/stock_detail/presentation/widgets/kline_compare_chart.dart` `typicalPriceOf` | 「市场趋势图」代表价 | 有值的 `open/high/low/close` 求算术平均（用户命名为「高开低收/4 加权」） | 日 K `Quote` | 接口没有代表价字段 | 某日缺字段时按实际有值项平均；全缺则跳过该点 |
+| 6 | 同上 `CompareLine.changePct` / `_toChangePct` | 趋势图各线涨跌幅 | 以**当前视窗第一根**的代表价为基准：`(price / base - 1) * 100` | 同 #5 | 接口不提供「相对视窗起点」的涨跌幅 | 缩放/切区间后基准会变（这是需求语义，不是 bug） |
+| 7 | 同上 `_align` / `_ordered` | 个股与基准按日期对齐 | 基准只取 `timestamp <= 个股当日` 的最后一根，再按并集日期补齐 | 个股日 K + 基准指数日 K | 批量接口按各自日期返回，不保证同日齐全 | 停牌日个股沿用上一根；基准缺日该点为空 |
+| 8 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_visibleForPreset` + `klinePresetsFor` | 周期预设（近1月/3月/…）换算成可见根数 | 以最新一根时间往前推 N 个自然日，数出落在窗口内的 K 线根数（至少 2 根） | 已加载的日/周/月 K | 接口只有日期区间，没有「最近 N 天几根」 | 自然日近似交易日；节假日附近根数会略少 |
+| 9 | `lib/core/config/market_clock.dart` `MarketClock.isTrading` | 「盘中/已收盘」文案 | 本地时间 09:30–11:30、13:00–15:00 判定（周一至周五） | 本地时钟 | 接口不返回交易状态 | **不含节假日日历**：节假日会误判「盘中」 |
+
+## 3. 财务/时间类（派生逻辑，非数值换算）
+
+| # | 位置 | 用途 | 算法 | 风险 |
+|---|------|------|------|------|
+| 10 | `lib/features/stock_detail/application/stock_detail_provider.dart` `financialReportCandidates` | 选择「最近 3 个已过披露日」的报告期 | 按 Q3 10/31、中报 8/31、Q1/年报 4/30 的披露日倒推 | 披露日提前/延后时可能拿不到最新期或重复请求空数据 |
+| 11 | `lib/features/news/presentation/news_page.dart` `newsEncodedSeqOf` | 判断链接能否走 `article/detail` | 正则提取 URL 末段 20 位密文 | 旧版数字 id 直接判不可用（U-11） |
+
+## 4. 展示层单位换算（不是业务计算，仅登记备查）
+
+- `Fmt.compact`：金额按 1e8/1e4 缩写为「亿/万」；`Fmt.price/percent` 的四舍五入。
+- `Fmt.freshness`：按 `asOf` 与本地时间差生成「刚刚 / N 分钟前」。
+- 财务三表 `_format`：`percent=true` 的指标直接拼 `%`（接口已是百分数，**未再乘 100**）。
+
+## 5. 已知的「接口可替代」候选
+
+| 手工计算 | 可替代接口/字段 | 状态 |
+|----------|----------------|------|
+| 日 K 昨收（#1/#2/#3） | 快照 `prev_price`（仅当日）；指数/个股历史接口无昨收字段 | 待接口支持；当前保留补算 |
+| 成交量方向（#4） | 无 | 保留 |
+| 交易状态（#9） | 无 | 保留；后续可加交易日历 |
