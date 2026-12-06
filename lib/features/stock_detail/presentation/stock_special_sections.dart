@@ -1,0 +1,357 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/models/special_market.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/state_views.dart';
+import '../../market/application/dragon_tiger_detail_providers.dart';
+import '../../market/application/special_data_providers.dart';
+
+/// 详情页龙虎榜机构摘要：只留最近一次上榜的一日/三日净买与家数，
+/// 营业部明细、区间细节进 `/dragon-tiger/:thscode` 二级页。
+class StockInstitutionSection extends ConsumerWidget {
+  const StockInstitutionSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(
+      dragonTigerInstitutionProvider((thscode: thscode, date: '')),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: async.when(
+        loading: () => const _SectionLoading(title: '龙虎榜机构'),
+        // 机构榜是增强信息：接口失败时整块隐藏，不影响主盘面。
+        error: (error, _) => const SizedBox.shrink(),
+        data: (detail) => detail.ranges.isEmpty
+            ? const _SectionEmpty(title: '龙虎榜机构', message: '近 60 个交易日无机构上榜记录')
+            : _InstitutionCard(detail: detail),
+      ),
+    );
+  }
+}
+
+class _InstitutionCard extends StatelessWidget {
+  const _InstitutionCard({required this.detail});
+
+  final DragonTigerInstitution detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    // 一日/三日区间都展示：机构席位通常看三日口径，一日用于对照。
+    final ranges = [...detail.ranges]
+      ..sort((a, b) => a.rangeDays.compareTo(b.rangeDays));
+    return SectionCard(
+      title: '龙虎榜机构',
+      trailing: detail.tradeDate.isEmpty
+          ? null
+          : Text(
+              detail.tradeDate,
+              style: textTheme.labelSmall?.copyWith(color: palette.muted),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < ranges.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            _RangeSummary(range: ranges[i]),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => context.push('/dragon-tiger/${detail.thscode}'),
+              child: const Text('完整机构详情'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RangeSummary extends StatelessWidget {
+  const _RangeSummary({required this.range});
+
+  final DragonTigerInstitutionRange range;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final net = range.orgNetValue;
+    final color = net == null
+        ? palette.text
+        : (net >= 0 ? palette.up : palette.down);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 44,
+          child: Text(
+            '${range.rangeDays} 日',
+            style: textTheme.labelSmall?.copyWith(color: palette.muted),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '机构净买 ',
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  ),
+                  Flexible(
+                    child: Text(
+                      Fmt.amount(net),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                '买入 ${Fmt.amount(range.orgBuyValue)} · '
+                '卖出 ${Fmt.amount(range.orgSellValue)} · '
+                '家数 ${range.orgBuyNum ?? '--'} / ${range.orgSellNum ?? '--'}',
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 详情页个股热度排名走势：近 30 日排名折线，排名越小越靠前。
+class StockHotRankTrendSection extends ConsumerWidget {
+  const StockHotRankTrendSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(hotStockRankTrendProvider(thscode));
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: async.when(
+        loading: () => const _SectionLoading(title: '同花顺热榜'),
+        error: (error, _) => const SizedBox.shrink(),
+        data: (trend) => trend.isEmpty
+            ? const _SectionEmpty(title: '同花顺热榜', message: '近 30 日未进入热榜')
+            : _RankTrendCard(trend: trend),
+      ),
+    );
+  }
+}
+
+class _RankTrendCard extends StatelessWidget {
+  const _RankTrendCard({required this.trend});
+
+  final HotStockRankTrend trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final ranks = [for (final point in trend.points) point.rank!];
+    final best = ranks.reduce(math.min);
+    final worst = ranks.reduce(math.max);
+    final latest = trend.latestRank ?? ranks.last;
+    return SectionCard(
+      title: '同花顺热榜',
+      trailing: Text(
+        '近 30 日',
+        style: textTheme.labelSmall?.copyWith(color: palette.muted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '最新排名',
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                '第 $latest 名',
+                style: textTheme.titleMedium?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              // 排名区间随窗口长度变化，窄屏时收缩省略，避免顶破行宽。
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '区间第 $best–$worst 名',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            height: 48,
+            child: CustomPaint(
+              painter: _RankSparkline(points: ranks, color: palette.brand),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                trend.points.first.date,
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+              Text(
+                trend.points.last.date,
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '日线排名走势，未入榜自然日不绘制。',
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 排名折线：纵轴按当窗最小/最大排名归一化，排名越好越靠上。
+class _RankSparkline extends CustomPainter {
+  _RankSparkline({required this.points, required this.color});
+
+  final List<int> points;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty || size.isEmpty) {
+      return;
+    }
+    final minRank = points.reduce(math.min).toDouble();
+    final maxRank = points.reduce(math.max).toDouble();
+    final span = maxRank - minRank;
+    final step = points.length <= 1 ? 0.0 : size.width / (points.length - 1);
+
+    Offset at(int index) {
+      final x = points.length <= 1 ? size.width / 2 : step * index;
+      final ratio = span == 0 ? 0.5 : (points[index] - minRank) / span;
+      // 上下留 5% 边距，避免首尾点被裁掉。
+      return Offset(x, size.height * (0.05 + 0.9 * ratio));
+    }
+
+    final line = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < points.length; i++) {
+      line.lineTo(at(i).dx, at(i).dy);
+    }
+    final fill = Path.from(line)
+      ..lineTo(at(points.length - 1).dx, size.height)
+      ..lineTo(at(0).dx, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawCircle(at(points.length - 1), 3, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RankSparkline oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.points.length != points.length ||
+      !_sameRanks(oldDelegate.points, points);
+
+  bool _sameRanks(List<int> a, List<int> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+class _SectionLoading extends StatelessWidget {
+  const _SectionLoading({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      title: title,
+      child: const SizedBox(
+        height: 44,
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionEmpty extends StatelessWidget {
+  const _SectionEmpty({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      title: title,
+      child: Text(
+        message,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: AppPalette.of(context).muted),
+      ),
+    );
+  }
+}

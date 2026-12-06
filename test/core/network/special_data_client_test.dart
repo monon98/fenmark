@@ -332,4 +332,51 @@ void main() {
     expect(requests[0].queryParameters['limit'], '50');
     expect(requests[2].queryParameters['date'], '2026-12-04');
   });
+
+  test('个股排名走势：按自然日窗口查询，跳过无排名点位', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/hot-stock-rank-trend');
+      expect(options.queryParameters['thscode'], '300034.SZ');
+      expect(options.queryParameters['start_date'], '2026-06-21');
+      expect(options.queryParameters['end_date'], '2026-07-01');
+      return _json(
+        _ok({
+          'timestamp': 1781971200000,
+          'item': [
+            {
+              'thscode': '300034.SZ',
+              'ticker': '300034',
+              'date': '2026-06-21',
+              'date_ms': 1781971200000,
+              'rank': 1740,
+            },
+            {
+              'thscode': '300034.SZ',
+              'ticker': '300034',
+              'date': '2026-06-22',
+              'date_ms': 1782057600000,
+              'rank': null,
+            },
+            {
+              'thscode': '300034.SZ',
+              'ticker': '300034',
+              'date': '2026-06-23',
+              'date_ms': 1782144000000,
+              'rank': 88,
+            },
+          ],
+        }),
+      );
+    });
+
+    final trend = await _client(adapter).fetchHotStockRankTrend(
+      '300034.SZ',
+      start: DateTime(2026, 6, 21),
+      end: DateTime(2026, 7, 1),
+    );
+    expect(trend.points, hasLength(2));
+    expect(trend.points.first.rank, 1740);
+    expect(trend.latestRank, 88);
+    expect(trend.startDateMs, 1781971200000);
+  });
 }

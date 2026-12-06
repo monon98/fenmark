@@ -104,6 +104,8 @@ abstract final class ApiEndpoints {
       '/api/a-share/special-data/skyrocket-list';
   static const String hotStockHistory =
       '/api/a-share/special-data/hot-stock-list-history';
+  static const String hotStockRankTrend =
+      '/api/a-share/special-data/hot-stock-rank-trend';
   static const String abnormalMonitorList =
       '/api/a-share/special-data/abnormal-monitor-list';
   static const String ipoCalendarList = '/api/a-share/ipo/calendar-list';
@@ -968,6 +970,23 @@ class HithinkFinanceClient {
       query: {'date': _ymdDash(date)},
     );
     return HotStockHistory.fromJson(data);
+  }
+
+  /// 个股热榜排名走势（自然日窗口，窗口与日期都须在一年内）。
+  Future<HotStockRankTrend> fetchHotStockRankTrend(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.hotStockRankTrend,
+      query: {
+        'thscode': thscode,
+        'start_date': _ymdDash(start),
+        'end_date': _ymdDash(end),
+      },
+    );
+    return HotStockRankTrend.fromJson(data);
   }
 
   /// 异动监控（`page/size` 分页，默认第 1 页 30 条）。

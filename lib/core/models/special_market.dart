@@ -375,6 +375,44 @@ class HotStockHistory {
   final List<HotStock> items;
 }
 
+/// 个股热榜排名走势（`GET /api/a-share/special-data/hot-stock-rank-trend`）。
+///
+/// 服务端只返回「入榜过」的自然日点位，未入榜日期不补点；`rank` 越小越靠前。
+class HotStockRankTrend {
+  const HotStockRankTrend({this.startDateMs, this.points = const []});
+
+  factory HotStockRankTrend.fromJson(Map<String, Object?> json) =>
+      HotStockRankTrend(
+        startDateMs: asInt(json['timestamp']),
+        points: [
+          for (final item in asMapList(json['item']))
+            if (asInt(item['rank']) != null) HotStockRankPoint.fromJson(item),
+        ],
+      );
+
+  final int? startDateMs;
+  final List<HotStockRankPoint> points;
+
+  bool get isEmpty => points.isEmpty;
+
+  /// 最新一日排名；服务端按日期升序返回，故取最后一点。
+  int? get latestRank => points.isEmpty ? null : points.last.rank;
+}
+
+/// 排名走势的单日点位。
+class HotStockRankPoint {
+  const HotStockRankPoint({this.date = '', this.rank});
+
+  factory HotStockRankPoint.fromJson(Map<String, Object?> json) =>
+      HotStockRankPoint(
+        date: asString(json['date']) ?? '',
+        rank: asInt(json['rank']),
+      );
+
+  final String date;
+  final int? rank;
+}
+
 /// 异动监控（`GET /api/a-share/special-data/abnormal-monitor-list`）。
 class AbnormalMonitor {
   const AbnormalMonitor({

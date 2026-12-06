@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/market_clock.dart';
 import '../../../core/config/market_indices.dart';
+import '../../market/application/dragon_tiger_detail_providers.dart';
 import '../../market/application/index_constituents_provider.dart';
+import '../../market/application/special_data_providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/config/app_config.dart';
@@ -26,6 +28,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../news/presentation/stock_news_page.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
+import 'stock_special_sections.dart';
 import 'widgets/kline_chart.dart';
 import 'widgets/kline_compare_chart.dart';
 
@@ -40,6 +43,26 @@ AssetType _assetTypeOf(Instrument? instrument, String thscode) {
   return isMarketIndexCode(thscode) ? AssetType.marketIndex : AssetType.unknown;
 }
 
+/// 龙虎榜与热榜只覆盖 A 股：指数、基金、期货、外汇不渲染这两个区块。
+bool _isAShareCode(
+  AssetType assetType,
+  String thscode, {
+  required bool isIndex,
+}) {
+  if (isIndex) {
+    return false;
+  }
+  if (assetType == AssetType.stock) {
+    return true;
+  }
+  if (assetType != AssetType.unknown) {
+    return false;
+  }
+  // 类型未知时按代码后缀兜底（搜索接口偶尔拿不到标的档案）。
+  final code = thscode.trim().toUpperCase();
+  return code.endsWith('.SH') || code.endsWith('.SZ') || code.endsWith('.BJ');
+}
+
 class StockDetailPage extends ConsumerWidget {
   const StockDetailPage({super.key, required this.thscode});
 
@@ -51,6 +74,9 @@ class StockDetailPage extends ConsumerWidget {
     // 失效整个 family：周期/复权组合都拿新数据，不必逐个枚举。
     ref.invalidate(stockKlineBarsProvider);
     ref.invalidate(stockRecentKlinesProvider);
+    // 龙虎榜/热榜走势同属「当日数据」，手动刷新时一并取新。
+    ref.invalidate(dragonTigerInstitutionProvider);
+    ref.invalidate(hotStockRankTrendProvider);
     try {
       ref.invalidate(stockDetailProvider(thscode));
       await ref.read(stockDetailProvider(thscode).future);
@@ -116,6 +142,11 @@ class StockDetailPage extends ConsumerWidget {
     final isIndex =
         instrument?.assetType == AssetType.marketIndex ||
         isMarketIndexCode(thscode);
+    final isAShare = _isAShareCode(
+      _assetTypeOf(instrument, thscode),
+      thscode,
+      isIndex: isIndex,
+    );
     final error = detail.error;
 
     if (isIndex) {
@@ -188,6 +219,11 @@ class StockDetailPage extends ConsumerWidget {
                     _KlineChartSection(thscode: thscode, isIndex: false),
                     const SizedBox(height: AppSpacing.md),
                     _RecentKlineSection(thscode: thscode),
+                    // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
+                    if (isAShare) ...[
+                      StockInstitutionSection(thscode: thscode),
+                      StockHotRankTrendSection(thscode: thscode),
+                    ],
                     const SizedBox(height: AppSpacing.md),
                     // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。
                     _SectorLinksCard(thscode: thscode),
