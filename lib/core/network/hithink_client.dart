@@ -38,6 +38,7 @@ abstract final class ApiEndpoints {
   static const String newsNoticeDetail = '/api/news/notice/detail';
   static const String newsFlashRefresh = '/api/news/flash/refresh';
   static const String newsStockTimeline = '/api/news/stock/timeline-list';
+  static const String tradingDays = '/api/a-share/calendar/trading-days';
   static const String fundProfile = '/api/fund/profile/detail';
   static const String fundHoldings = '/api/fund/portfolio/holdings';
   static const String fundSnapshot = '/api/fund/market/snapshot';
@@ -576,9 +577,56 @@ class HithinkFinanceClient {
         .toList(growable: false);
   }
 
+  /// 交易日历（`GET /api/a-share/calendar/trading-days`）。
+  ///
+  /// `start`/`end` 必须成对传入，跨度 ≤ 10 年；省略则服务端返回
+  /// `[今日-1 年, 今日]`。返回的日期已去重升序，且截断到「日」精度。
+  Future<List<DateTime>> fetchTradingDays({
+    DateTime? start,
+    DateTime? end,
+  }) async {
+    if ((start == null) != (end == null)) {
+      throw ArgumentError('start 与 end 必须同时提供或同时省略');
+    }
+    final data = await _getObject(
+      ApiEndpoints.tradingDays,
+      query: {
+        if (start != null && end != null) 'start_date': _ymd(start),
+        if (start != null && end != null) 'end_date': _ymd(end),
+      },
+    );
+    final days = <DateTime>{};
+    for (final item in _asList(data['item'])) {
+      final text = asString(item['date']);
+      if (text != null && text.length == 8) {
+        final year = int.tryParse(text.substring(0, 4));
+        final month = int.tryParse(text.substring(4, 6));
+        final day = int.tryParse(text.substring(6, 8));
+        if (year != null && month != null && day != null) {
+          days.add(DateTime(year, month, day));
+          continue;
+        }
+      }
+      final millis = asInt(item['date_ms']);
+      if (millis != null) {
+        final parsed = DateTime.fromMillisecondsSinceEpoch(millis);
+        days.add(DateTime(parsed.year, parsed.month, parsed.day));
+      }
+    }
+    final sorted = days.toList()..sort();
+    return sorted;
+  }
+
   // ---------------------------------------------------------------------------
   // 内部工具
   // ---------------------------------------------------------------------------
+
+  /// `yyyyMMdd`（交易日历等日期型 query 参数）。
+  String _ymd(DateTime value) {
+    final month = value.month.toString().padLeft(2, '0');
+    final day = value.day.toString().padLeft(2, '0');
+    return '${value.year}$month$day';
+  }
 
   /// 发 GET、拆信封、返回 `data` 对象（非对象结构视为空对象）。
   Future<Map<String, dynamic>> _getObject(

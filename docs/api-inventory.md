@@ -54,6 +54,7 @@
 |---|---|---|---|---|
 | 关键词搜索 | `GET /api/meta/tickers/search` | `q`（必填）、`asset_type`、`exchange`、`limit` | `limit` ≤50；非法 `asset_type` → `1003` | ✅ `searchTickers` |
 | 全量代码表 | `GET /api/meta/tickers/list` | `asset_type`、`limit/offset` | `limit` ≤10000；全表 79072 条（8 页） | ⚪（仅排行探索用过） |
+| 交易日历 | `GET /api/a-share/calendar/trading-days` | `start_date`/`end_date`（成对，yyyyMMdd） | 跨度 ≤10 年；省略 = 近一年；未来日期也返回 | ✅ `fetchTradingDays`（缓存 `trading_days_cache`） |
 
 `asset_type` 枚举：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`futures`、`options` 等。
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_shell.dart';
+import '../../../core/calendar/trading_calendar_provider.dart';
 import '../../../core/config/market_clock.dart';
 import '../../../core/config/market_indices.dart';
 import '../../../core/error/app_error.dart';
@@ -106,6 +107,8 @@ class _MarketPageState extends ConsumerState<MarketPage> {
     final textTheme = Theme.of(context).textTheme;
     final state = ref.watch(marketViewControllerProvider);
     final columns = ref.watch(marketIndexColumnsProvider).valueOrNull ?? 2;
+    // 交易日历异步到达后重绘「盘中/收盘」与自动刷新判定；值本身不需要展示。
+    ref.watch(tradingCalendarProvider);
 
     return Scaffold(
       appBar: const TabAppBar(title: '市场'),

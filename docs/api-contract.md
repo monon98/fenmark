@@ -92,6 +92,13 @@
 - 交易日相关接口以服务端交易日为准；客户端不自行推算交易日，统一调用 `calendar/trading-days` 或由服务端返回。
 - K 线 `date_ms` 为该根 K 线日期，升序排列。
 
+### 1.7 交易日历
+
+- `GET /api/a-share/calendar/trading-days`：返回区间内的交易日（`data.item[]{date:'yyyyMMdd', date_ms}`）。
+- `start_date`/`end_date` 必须成对出现，跨度 ≤ 10 年；省略时服务端返回 `[今日-1 年, 今日]`。
+- 支持未来日期（实测 2027 年区间可返回），可提前缓存。
+- 客户端策略（`lib/core/calendar/trading_calendar.dart`）：启动时拉 `[今天-400 天, 今天+400 天]`，缓存到 `app_settings.trading_days_cache`；3 天过期、或覆盖不到「今天 + 7 天」才刷新。`MarketClock` 用日历判定开市日，未覆盖时回退「周一至周五」近似。
+
 ---
 
 ## 2. 客户端数据模型约定
