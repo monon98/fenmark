@@ -518,6 +518,14 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | GET | `/api/fund/offerings/list` | 公开 |
 | GET | `/api/fund/diagnostics/detail` | 公开 |
 | GET | `/api/fund/corporate-actions/dividends` | 公开 |
+- 基金深度页（`/fund/:thscode` 三 Tab）接入的端点与字段：
+  - `performance/returns`：`item[0]` 的 8 档收益（`return_week/month/tmonth/hyear/year/twoyear/tyear/fyear`）+ 同类均值（`peer_average_*`）+ 排名（`rank_*`，整数）。
+  - `performance/drawdowns`：`item[0]` 的 8 档百分比原值（`week/month/tmonth/hyear/year/twoyear/tyear/fyear`，客户端直接展示，不再 ×100）。
+  - `portfolio/asset-allocation`：`item[]` 多行，部分行四项全 0；客户端取「股票+债券+现金+其他」合计最大的一行展示（属于行的选择，不改数值）。
+  - `portfolio/industry-allocation`：`item[]` 含 `report_period`（如 `2026Q3`）/`industry_name`/`ratio_pct`；客户端取报告期字典序最新的一组、按占比降序前 10。
+  - `diagnostics/detail`：`item[0].dimensions[]` 为 1/3/5 年五维评分（`performance_capability_score`/`anti_risk_score`/`fundamentals_score`/`company_score`/`manager_score`/`integrate_score`，字符串数字，满分 100）。
+- 其它参数（如收益/回撤的时间窗口参数）未逐一实测；历史净值、持有人、经理经历、基金三表、回测仍未接入。
+
 
 ## futures
 

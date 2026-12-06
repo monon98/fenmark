@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
@@ -38,3 +40,61 @@ final fundSnapshotProvider = FutureProvider.autoDispose.family<Quote?, String>((
     rethrow;
   }
 });
+
+/// 基金深度数据在 Tab 之间共享：5 分钟内保留缓存，切 Tab 不重复请求。
+const Duration _fundDeepTtl = Duration(minutes: 5);
+
+Future<T> _keepAlive<T>(Ref ref, Future<T> Function() load) {
+  final link = ref.keepAlive();
+  final timer = Timer(_fundDeepTtl, link.close);
+  ref.onDispose(timer.cancel);
+  return load();
+}
+
+/// 区间收益（8 档 + 同类均值/排名）。
+final fundReturnsProvider = FutureProvider.autoDispose
+    .family<FundReturns, String>(
+      (ref, thscode) => _keepAlive(
+        ref,
+        () => ref.watch(hithinkClientProvider).fetchFundReturns(thscode),
+      ),
+    );
+
+/// 最大回撤（8 档）。
+final fundDrawdownsProvider = FutureProvider.autoDispose
+    .family<FundDrawdowns, String>(
+      (ref, thscode) => _keepAlive(
+        ref,
+        () => ref.watch(hithinkClientProvider).fetchFundDrawdowns(thscode),
+      ),
+    );
+
+/// 资产配置（股/债/现金/其他）。
+final fundAssetAllocationProvider = FutureProvider.autoDispose
+    .family<FundAssetAllocation, String>(
+      (ref, thscode) => _keepAlive(
+        ref,
+        () =>
+            ref.watch(hithinkClientProvider).fetchFundAssetAllocation(thscode),
+      ),
+    );
+
+/// 行业配置（最新报告期 Top10）。
+final fundIndustryAllocationProvider = FutureProvider.autoDispose
+    .family<FundIndustryAllocation, String>(
+      (ref, thscode) => _keepAlive(
+        ref,
+        () => ref
+            .watch(hithinkClientProvider)
+            .fetchFundIndustryAllocation(thscode),
+      ),
+    );
+
+/// 诊断（1/3/5 年五维评分）。
+final fundDiagnosticsProvider = FutureProvider.autoDispose
+    .family<FundDiagnostics, String>(
+      (ref, thscode) => _keepAlive(
+        ref,
+        () => ref.watch(hithinkClientProvider).fetchFundDiagnostics(thscode),
+      ),
+    );

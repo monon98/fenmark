@@ -96,8 +96,13 @@
 | 净值快照 | `GET /api/fund/market/snapshot` | 单值或逗号；批量 ≤100（超 `1003`） | ✅ `fetchFundSnapshot(s)` |
 | 历史净值 | `GET /api/fund/market/historical` | 参数未逐一实测 | ⚪ |
 | 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上 | ⚪ |
-| 业绩（回报/回撤/指标） | `/api/fund/performance/*` | — | ⚪ |
-| 资产/行业配置、股债历史 | `/api/fund/portfolio/*` | — | ⚪ |
+| 区间收益（8 档 + 同类均值/排名） | `GET /api/fund/performance/returns` | `thscode` | ✅ `fetchFundReturns` |
+| 最大回撤（8 档） | `GET /api/fund/performance/drawdowns` | `thscode` | ✅ `fetchFundDrawdowns` |
+| 业绩指标历史 | `GET /api/fund/performance/indicators-historical` | — | ⚪ |
+| 资产配置（股/债/现金/其他） | `GET /api/fund/portfolio/asset-allocation` | `thscode` | ✅ `fetchFundAssetAllocation` |
+| 行业配置（报告期 + 占比） | `GET /api/fund/portfolio/industry-allocation` | `thscode` | ✅ `fetchFundIndustryAllocation` |
+| 股债历史 | `/api/fund/portfolio/stock-history`、`bond-history` | — | ⚪ |
+| 基金诊断（1/3/5 年五维评分） | `GET /api/fund/diagnostics/detail` | `thscode` | ✅ `fetchFundDiagnostics` |
 | 持有人、经理经历/风格 | `/api/fund/holders/*`、`/api/fund/managers/*` | — | ⚪ |
 | 基金财务（三表/指标） | `/api/fund/financials/*` | — | ⚪ |
 | 基金公司 | `GET /api/fund/companies/detail` | — | ⚪ |
@@ -121,6 +126,7 @@
 | 指数批量 K 线 | `fetchIndexHistoryBatch` | `compareBenchmarksProvider`（K 线对比图） |
 | 个股所属指数 | `fetchStockIndexList` | `stockIndexRefsProvider`（详情页「所属板块」） |
 | 基金档案/持仓/快照 | `fetchFundProfile/fetchFundHoldings/fetchFundSnapshot(s)` | `fund_providers` |
+| 基金收益/回撤/配置/诊断 | `fetchFundReturns/fetchFundDrawdowns/fetchFundAssetAllocation/fetchFundIndustryAllocation/fetchFundDiagnostics` | `fund_providers`（详情页三 Tab） |
 
 ---
 

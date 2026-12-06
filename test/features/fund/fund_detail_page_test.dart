@@ -1,50 +1,113 @@
+import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/fund.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/fund/application/fund_providers.dart';
 import 'package:fin_pulse/features/fund/presentation/fund_detail_page.dart';
-import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _thscode = '510300.SH';
+
+Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
+  container: scope,
+  child: MaterialApp(
+    theme: AppTheme.light(),
+    home: const FundDetailPage(thscode: _thscode),
+  ),
+);
+
 void main() {
-  testWidgets('基金详情：展示净值涨跌、档案与持仓，空持仓降级', (tester) async {
-    const thscode = '510300.SH';
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          fundSnapshotProvider(thscode).overrideWith(
-            (ref) async => const Quote(
-              thscode: thscode,
-              lastPrice: 4.077,
-              priceChange: -0.052,
-              priceChangeRatioPct: -1.26,
-            ),
-          ),
-          fundProfileProvider(thscode).overrideWith(
-            (ref) async => const FundProfile(
-              thscode: thscode,
-              name: '沪深300ETF华泰柏瑞',
-              management: '华泰柏瑞基金管理有限公司',
-              managerName: '柳军',
-              scale: 230537631039.82,
-            ),
-          ),
-          fundHoldingsProvider(thscode).overrideWith(
-            (ref) async =>
-                const FundHoldings(stockRatioPct: 97.02, mainIndustry: '均衡'),
-          ),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const FundDetailPage(thscode: thscode),
+  testWidgets('基金详情：三个 Tab 分别展示收益/持仓/诊断', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        fundSnapshotProvider.overrideWith(
+          (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
         ),
-      ),
+        fundProfileProvider.overrideWith(
+          (ref, code) async => const FundProfile(
+            thscode: _thscode,
+            name: '沪深300ETF',
+            management: '华泰柏瑞',
+            managerName: '柳军',
+            scale: 2.36e11,
+          ),
+        ),
+        fundHoldingsProvider.overrideWith(
+          (ref, code) async => const FundHoldings(
+            stockRatioPct: 97.02,
+            mainIndustry: '均衡',
+            items: [
+              FundHolding(thscode: '300308.SZ', name: '中际旭创', ratio: 3.56),
+            ],
+          ),
+        ),
+        fundReturnsProvider.overrideWith(
+          (ref, code) async => const FundReturns(
+            periods: [
+              FundPeriodMetric(
+                label: '近1周',
+                value: -1.41,
+                peerAverage: -0.44,
+                rank: 3741,
+              ),
+              FundPeriodMetric(label: '近1月', value: -2.32),
+            ],
+          ),
+        ),
+        fundDrawdownsProvider.overrideWith(
+          (ref, code) async => const FundDrawdowns(
+            periods: [FundPeriodMetric(label: '近1周', value: 2.64)],
+          ),
+        ),
+        fundAssetAllocationProvider.overrideWith(
+          (ref, code) async =>
+              const FundAssetAllocation(stockPct: 98.13, depositPct: 1.72),
+        ),
+        fundIndustryAllocationProvider.overrideWith(
+          (ref, code) async => const FundIndustryAllocation(
+            reportPeriod: '2026Q3',
+            items: [FundIndustryWeight(name: '通信', ratioPct: 5.69)],
+          ),
+        ),
+        fundDiagnosticsProvider.overrideWith(
+          (ref, code) async => const FundDiagnostics(
+            years: [
+              FundDiagnosticYear(
+                year: '1',
+                performance: 49,
+                antiRisk: 90,
+                integrate: 85,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_app(container));
     await tester.pumpAndSettle();
-    expect(find.text('沪深300ETF华泰柏瑞'), findsWidgets);
-    expect(find.textContaining('-1.26%'), findsOneWidget);
-    expect(find.text('华泰柏瑞基金管理有限公司'), findsOneWidget);
-    expect(find.text('暂无持仓数据'), findsOneWidget);
+
+    // 概览：收益表 + 回撤表。
+    expect(find.text('区间收益'), findsOneWidget);
+    expect(find.text('最大回撤'), findsOneWidget);
+    expect(find.text('近1周'), findsNWidgets(2)); // 收益表 + 回撤表各一行
+    expect(find.text('-1.41%'), findsOneWidget);
+
+    // 持仓 Tab。
+    await tester.tap(find.text('持仓'));
+    await tester.pumpAndSettle();
+    expect(find.text('前十大持仓'), findsOneWidget);
+    expect(find.text('中际旭创'), findsOneWidget);
+    expect(find.text('资产配置'), findsOneWidget);
+    expect(find.text('行业配置'), findsOneWidget);
+    expect(find.text('通信'), findsOneWidget);
+
+    // 评价 Tab。
+    await tester.tap(find.text('评价'));
+    await tester.pumpAndSettle();
+    expect(find.text('基金诊断'), findsOneWidget);
+    expect(find.text('基金档案'), findsOneWidget);
+    expect(find.text('华泰柏瑞'), findsOneWidget);
   });
 }

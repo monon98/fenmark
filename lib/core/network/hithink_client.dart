@@ -43,6 +43,13 @@ abstract final class ApiEndpoints {
   static const String fundProfile = '/api/fund/profile/detail';
   static const String fundHoldings = '/api/fund/portfolio/holdings';
   static const String fundSnapshot = '/api/fund/market/snapshot';
+  static const String fundReturns = '/api/fund/performance/returns';
+  static const String fundDrawdowns = '/api/fund/performance/drawdowns';
+  static const String fundAssetAllocation =
+      '/api/fund/portfolio/asset-allocation';
+  static const String fundIndustryAllocation =
+      '/api/fund/portfolio/industry-allocation';
+  static const String fundDiagnostics = '/api/fund/diagnostics/detail';
   static const String indexSnapshot = '/api/a-share-index/prices/snapshot';
   static const String indexHistorical = '/api/a-share-index/prices/historical';
   static const String indexHistoricalBatch =
@@ -307,6 +314,53 @@ class HithinkFinanceClient {
   }
 
   /// 基金行情快照（字段与 A 股快照一致）。
+  /// 基金区间收益（周/月/3月/半年/1/2/3/5 年 + 同类均值与排名）。
+  Future<FundReturns> fetchFundReturns(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundReturns,
+      query: {'thscode': thscode},
+    );
+    return FundReturns.fromJson(data);
+  }
+
+  /// 基金最大回撤（8 个区间）。
+  Future<FundDrawdowns> fetchFundDrawdowns(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundDrawdowns,
+      query: {'thscode': thscode},
+    );
+    return FundDrawdowns.fromJson(data);
+  }
+
+  /// 基金资产配置（股票/债券/现金/其他）。
+  Future<FundAssetAllocation> fetchFundAssetAllocation(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundAssetAllocation,
+      query: {'thscode': thscode},
+    );
+    return FundAssetAllocation.fromJson(data);
+  }
+
+  /// 基金行业配置（取最新报告期，按占比降序）。
+  Future<FundIndustryAllocation> fetchFundIndustryAllocation(
+    String thscode,
+  ) async {
+    final data = await _getObject(
+      ApiEndpoints.fundIndustryAllocation,
+      query: {'thscode': thscode},
+    );
+    return FundIndustryAllocation.fromJson(data);
+  }
+
+  /// 基金诊断（1/3/5 年五维评分）。
+  Future<FundDiagnostics> fetchFundDiagnostics(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundDiagnostics,
+      query: {'thscode': thscode},
+    );
+    return FundDiagnostics.fromJson(data);
+  }
+
   Future<Quote?> fetchFundSnapshot(String thscode) async {
     final data = await _getObject(
       ApiEndpoints.fundSnapshot,

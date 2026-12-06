@@ -119,3 +119,242 @@ class FundHoldings {
 
   bool get hasData => items.isNotEmpty;
 }
+
+/// 区间指标（收益 / 回撤共用）。
+class FundPeriodMetric {
+  const FundPeriodMetric({
+    required this.label,
+    this.value,
+    this.peerAverage,
+    this.rank,
+  });
+
+  final String label;
+
+  /// 收益或回撤（%，接口原值，已是百分数）。
+  final double? value;
+
+  /// 同类均值（%），仅收益有。
+  final double? peerAverage;
+
+  /// 同类排名（仅收益有）。
+  final int? rank;
+
+  bool get hasValue => value != null;
+}
+
+/// 基金区间收益（`/api/fund/performance/returns`）。
+class FundReturns {
+  const FundReturns({this.periods = const <FundPeriodMetric>[]});
+
+  factory FundReturns.fromJson(Map<String, Object?> json) {
+    final item =
+        asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
+    const specs = <(String, String, String, String, String)>[
+      ('week', '近1周', 'return_week', 'peer_average_week', 'rank_week'),
+      ('month', '近1月', 'return_month', 'peer_average_month', 'rank_month'),
+      ('tmonth', '近3月', 'return_tmonth', 'peer_average_tmonth', 'rank_tmonth'),
+      ('hyear', '近半年', 'return_hyear', 'peer_average_hyear', 'rank_hyear'),
+      ('year', '近1年', 'return_year', 'peer_average_year', 'rank_year'),
+      (
+        'twoyear',
+        '近2年',
+        'return_twoyear',
+        'peer_average_twoyear',
+        'rank_twoyear',
+      ),
+      ('tyear', '近3年', 'return_tyear', 'peer_average_tyear', 'rank_tyear'),
+      ('fyear', '近5年', 'return_fyear', 'peer_average_fyear', 'rank_fyear'),
+    ];
+    return FundReturns(
+      periods: [
+        for (final (_, label, valueKey, peerKey, rankKey) in specs)
+          FundPeriodMetric(
+            label: label,
+            value: asDouble(item[valueKey]),
+            peerAverage: asDouble(item[peerKey]),
+            rank: asInt(item[rankKey]),
+          ),
+      ],
+    );
+  }
+
+  final List<FundPeriodMetric> periods;
+
+  bool get hasData => periods.any((metric) => metric.hasValue);
+}
+
+/// 基金最大回撤（`/api/fund/performance/drawdowns`）。
+class FundDrawdowns {
+  const FundDrawdowns({this.periods = const <FundPeriodMetric>[]});
+
+  factory FundDrawdowns.fromJson(Map<String, Object?> json) {
+    final item =
+        asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
+    const specs = <(String, String)>[
+      ('week', '近1周'),
+      ('month', '近1月'),
+      ('tmonth', '近3月'),
+      ('hyear', '近半年'),
+      ('year', '近1年'),
+      ('twoyear', '近2年'),
+      ('tyear', '近3年'),
+      ('fyear', '近5年'),
+    ];
+    return FundDrawdowns(
+      periods: [
+        for (final (key, label) in specs)
+          FundPeriodMetric(label: label, value: asDouble(item[key])),
+      ],
+    );
+  }
+
+  final List<FundPeriodMetric> periods;
+
+  bool get hasData => periods.any((metric) => metric.hasValue);
+}
+
+/// 基金资产配置（`/api/fund/portfolio/asset-allocation`）。
+class FundAssetAllocation {
+  const FundAssetAllocation({
+    this.stockPct,
+    this.bondPct,
+    this.depositPct,
+    this.otherPct,
+  });
+
+  factory FundAssetAllocation.fromJson(Map<String, Object?> json) {
+    // 接口会返回多行，部分行全为 0；取合计最大的一行作为最新配置。
+    Map<String, Object?> best = const <String, Object?>{};
+    var bestSum = -1.0;
+    for (final item in asMapList(json['item'])) {
+      final sum =
+          (asDouble(item['stock_ratio_pct']) ?? 0) +
+          (asDouble(item['bond_ratio_pct']) ?? 0) +
+          (asDouble(item['deposit_ratio_pct']) ?? 0) +
+          (asDouble(item['other_ratio_pct']) ?? 0);
+      if (sum > bestSum) {
+        bestSum = sum;
+        best = item;
+      }
+    }
+    return FundAssetAllocation(
+      stockPct: asDouble(best['stock_ratio_pct']),
+      bondPct: asDouble(best['bond_ratio_pct']),
+      depositPct: asDouble(best['deposit_ratio_pct']),
+      otherPct: asDouble(best['other_ratio_pct']),
+    );
+  }
+
+  final double? stockPct;
+  final double? bondPct;
+  final double? depositPct;
+  final double? otherPct;
+
+  bool get hasData =>
+      stockPct != null ||
+      bondPct != null ||
+      depositPct != null ||
+      otherPct != null;
+}
+
+/// 行业配置的一项。
+class FundIndustryWeight {
+  const FundIndustryWeight({required this.name, this.ratioPct});
+
+  final String name;
+  final double? ratioPct;
+}
+
+/// 基金行业配置（`/api/fund/portfolio/industry-allocation`），取最新报告期。
+class FundIndustryAllocation {
+  const FundIndustryAllocation({
+    this.reportPeriod,
+    this.items = const <FundIndustryWeight>[],
+  });
+
+  factory FundIndustryAllocation.fromJson(Map<String, Object?> json) {
+    final byPeriod = <String, List<Map<String, Object?>>>{};
+    for (final item in asMapList(json['item'])) {
+      final period = asString(item['report_period']) ?? '';
+      if (period.isEmpty) continue;
+      byPeriod.putIfAbsent(period, () => <Map<String, Object?>>[]).add(item);
+    }
+    if (byPeriod.isEmpty) return const FundIndustryAllocation();
+    // `2026Q3` 这类报告期按字符串比较即可取到最新。
+    final latest = byPeriod.keys.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
+    final rows = byPeriod[latest]!;
+    rows.sort(
+      (a, b) => (asDouble(b['ratio_pct']) ?? 0).compareTo(
+        asDouble(a['ratio_pct']) ?? 0,
+      ),
+    );
+    return FundIndustryAllocation(
+      reportPeriod: latest,
+      items: [
+        for (final row in rows.take(10))
+          FundIndustryWeight(
+            name: asString(row['industry_name']) ?? '--',
+            ratioPct: asDouble(row['ratio_pct']),
+          ),
+      ],
+    );
+  }
+
+  final String? reportPeriod;
+  final List<FundIndustryWeight> items;
+
+  bool get hasData => items.isNotEmpty;
+}
+
+/// 诊断某一年的五维评分。
+class FundDiagnosticYear {
+  const FundDiagnosticYear({
+    required this.year,
+    this.performance,
+    this.antiRisk,
+    this.fundamentals,
+    this.company,
+    this.manager,
+    this.integrate,
+  });
+
+  factory FundDiagnosticYear.fromJson(Map<String, Object?> json) =>
+      FundDiagnosticYear(
+        year: asString(json['year']) ?? '',
+        performance: asDouble(json['performance_capability_score']),
+        antiRisk: asDouble(json['anti_risk_score']),
+        fundamentals: asDouble(json['fundamentals_score']),
+        company: asDouble(json['company_score']),
+        manager: asDouble(json['manager_score']),
+        integrate: asDouble(json['integrate_score']),
+      );
+
+  final String year;
+  final double? performance;
+  final double? antiRisk;
+  final double? fundamentals;
+  final double? company;
+  final double? manager;
+  final double? integrate;
+}
+
+/// 基金诊断（`/api/fund/diagnostics/detail`）。
+class FundDiagnostics {
+  const FundDiagnostics({this.years = const <FundDiagnosticYear>[]});
+
+  factory FundDiagnostics.fromJson(Map<String, Object?> json) {
+    final item =
+        asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
+    return FundDiagnostics(
+      years: [
+        for (final row in asMapList(item['dimensions']))
+          FundDiagnosticYear.fromJson(row),
+      ],
+    );
+  }
+
+  final List<FundDiagnosticYear> years;
+
+  bool get hasData => years.isNotEmpty;
+}

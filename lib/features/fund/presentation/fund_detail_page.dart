@@ -2,73 +2,177 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/fund.dart';
+import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/models/instrument.dart';
 import '../../../shared/tokens/tokens.dart';
-import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/fund_providers.dart';
 
-/// 基金详情：快照涨跌 + 档案 + 前十大持仓。
+/// 基金详情：快照 + 概览（收益/回撤）/ 持仓（十大/资产/行业）/ 评价（诊断/档案）。
 class FundDetailPage extends ConsumerWidget {
   const FundDetailPage({super.key, required this.thscode, this.name});
 
   final String thscode;
   final String? name;
 
+  void _invalidateAll(WidgetRef ref) {
+    ref.invalidate(fundSnapshotProvider(thscode));
+    ref.invalidate(fundProfileProvider(thscode));
+    ref.invalidate(fundHoldingsProvider(thscode));
+    ref.invalidate(fundReturnsProvider(thscode));
+    ref.invalidate(fundDrawdownsProvider(thscode));
+    ref.invalidate(fundAssetAllocationProvider(thscode));
+    ref.invalidate(fundIndustryAllocationProvider(thscode));
+    ref.invalidate(fundDiagnosticsProvider(thscode));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
     final quote = ref.watch(fundSnapshotProvider(thscode));
     final profile = ref.watch(fundProfileProvider(thscode));
-    final holdings = ref.watch(fundHoldingsProvider(thscode));
     final displayName = profile.valueOrNull?.name ?? name ?? thscode;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(displayName),
-        actions: [
-          IconButton(
-            tooltip: '刷新',
-            onPressed: () {
-              ref.invalidate(fundSnapshotProvider(thscode));
-              ref.invalidate(fundProfileProvider(thscode));
-              ref.invalidate(fundHoldingsProvider(thscode));
-            },
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          WatchlistToggleButton(
-            thscode: thscode,
-            name: displayName,
-            compact: true,
-            assetType: AssetType.fund,
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(fundSnapshotProvider(thscode));
-          ref.invalidate(fundProfileProvider(thscode));
-          ref.invalidate(fundHoldingsProvider(thscode));
-        },
-        child: ListView(
-          padding: EdgeInsets.all(AppSpacing.lg),
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            _Header(
-              name: displayName,
-              thscode: thscode,
-              quote: quote,
-              unitNav: profile.valueOrNull?.unitNav,
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(displayName),
+          actions: [
+            IconButton(
+              tooltip: '刷新',
+              onPressed: () => _invalidateAll(ref),
+              icon: const Icon(Icons.refresh_rounded),
             ),
-            SizedBox(height: AppSpacing.md),
-            _ProfileCard(profile: profile),
-            SizedBox(height: AppSpacing.md),
-            _HoldingsCard(holdings: holdings),
+            WatchlistToggleButton(
+              thscode: thscode,
+              name: displayName,
+              compact: true,
+              assetType: AssetType.fund,
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: _Header(
+                name: displayName,
+                thscode: thscode,
+                quote: quote,
+                unitNav: profile.valueOrNull?.unitNav,
+              ),
+            ),
+            TabBar(
+              labelColor: palette.brand,
+              unselectedLabelColor: palette.muted,
+              indicatorColor: palette.brand,
+              dividerColor: palette.line,
+              tabs: const [
+                Tab(text: '概览'),
+                Tab(text: '持仓'),
+                Tab(text: '评价'),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _OverviewTab(
+                    thscode: thscode,
+                    onRefresh: () => _invalidateAll(ref),
+                  ),
+                  _HoldingTab(thscode: thscode),
+                  _RatingTab(thscode: thscode),
+                ],
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _OverviewTab extends ConsumerWidget {
+  const _OverviewTab({required this.thscode, required this.onRefresh});
+
+  final String thscode;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return RefreshIndicator(
+      onRefresh: () async {
+        onRefresh();
+        try {
+          await ref.read(fundReturnsProvider(thscode).future);
+        } catch (_) {
+          // 错误由卡片自身展示。
+        }
+      },
+      child: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _ReturnsCard(returns: ref.watch(fundReturnsProvider(thscode))),
+          const SizedBox(height: AppSpacing.md),
+          _DrawdownsCard(drawdowns: ref.watch(fundDrawdownsProvider(thscode))),
+        ],
+      ),
+    );
+  }
+}
+
+class _HoldingTab extends ConsumerWidget {
+  const _HoldingTab({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        _HoldingsCard(holdings: ref.watch(fundHoldingsProvider(thscode))),
+        const SizedBox(height: AppSpacing.md),
+        _AssetAllocationCard(
+          allocation: ref.watch(fundAssetAllocationProvider(thscode)),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _IndustryCard(
+          industry: ref.watch(fundIndustryAllocationProvider(thscode)),
+        ),
+      ],
+    );
+  }
+}
+
+class _RatingTab extends ConsumerWidget {
+  const _RatingTab({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        _DiagnosticsCard(
+          diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _ProfileCard(profile: ref.watch(fundProfileProvider(thscode))),
+      ],
     );
   }
 }
@@ -106,7 +210,8 @@ class _Header extends StatelessWidget {
       note = '数据时间 --';
     }
     return Container(
-      padding: EdgeInsets.all(AppSpacing.lg),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: palette.panel,
         borderRadius: AppRadius.lgAll,
@@ -136,7 +241,7 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -150,9 +255,9 @@ class _Header extends StatelessWidget {
                 ),
               ),
               if (snapshot != null) ...[
-                SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: AppSpacing.sm),
                 Padding(
-                  padding: EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: ChangeBadge(
                     change: snapshot.priceChange,
                     pct: snapshot.priceChangeRatioPct,
@@ -161,12 +266,376 @@ class _Header extends StatelessWidget {
               ],
             ],
           ),
-          SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.xs),
           Text(note, style: TextStyle(fontSize: 12, color: palette.muted)),
         ],
       ),
     );
   }
+}
+
+class _ReturnsCard extends StatelessWidget {
+  const _ReturnsCard({required this.returns});
+
+  final AsyncValue<FundReturns> returns;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final data = returns.valueOrNull;
+    return SectionCard(
+      title: '区间收益',
+      child: _tableOrPlaceholder(
+        context,
+        isLoading: returns.isLoading,
+        hasData: data?.hasData ?? false,
+        header: const ['周期', '本基金', '同类均值', '排名'],
+        rows: [
+          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
+            [
+              metric.label,
+              _pct(metric.value),
+              _pct(metric.peerAverage),
+              metric.rank == null ? '--' : '${metric.rank}',
+            ],
+        ],
+        palette: palette,
+      ),
+    );
+  }
+
+  static String _pct(double? value) =>
+      value == null ? '--' : Fmt.percent(value);
+}
+
+class _DrawdownsCard extends StatelessWidget {
+  const _DrawdownsCard({required this.drawdowns});
+
+  final AsyncValue<FundDrawdowns> drawdowns;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final data = drawdowns.valueOrNull;
+    return SectionCard(
+      title: '最大回撤',
+      child: _tableOrPlaceholder(
+        context,
+        isLoading: drawdowns.isLoading,
+        hasData: data?.hasData ?? false,
+        header: const ['区间', '回撤'],
+        rows: [
+          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
+            [
+              metric.label,
+              metric.value == null ? '--' : Fmt.percent(metric.value),
+            ],
+        ],
+        palette: palette,
+      ),
+    );
+  }
+}
+
+class _DiagnosticsCard extends StatelessWidget {
+  const _DiagnosticsCard({required this.diagnostics});
+
+  final AsyncValue<FundDiagnostics> diagnostics;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final data = diagnostics.valueOrNull;
+    return SectionCard(
+      title: '基金诊断',
+      child: diagnostics.isLoading
+          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          : !(data?.hasData ?? false)
+          ? Text('暂无诊断数据', style: TextStyle(color: palette.muted))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 36,
+                      child: Text('周期', style: _caption(palette)),
+                    ),
+                    for (final label in const [
+                      '收益',
+                      '抗风险',
+                      '基本面',
+                      '公司',
+                      '经理',
+                      '综合',
+                    ])
+                      Expanded(
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: _caption(palette),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                for (final year in data!.years) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 36,
+                          child: Text(
+                            '${year.year}年',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.text,
+                            ),
+                          ),
+                        ),
+                        for (final score in [
+                          year.performance,
+                          year.antiRisk,
+                          year.fundamentals,
+                          year.company,
+                          year.manager,
+                          year.integrate,
+                        ])
+                          Expanded(
+                            child: Text(
+                              score == null ? '--' : score.toStringAsFixed(0),
+                              textAlign: TextAlign.center,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: score == null
+                                    ? palette.muted
+                                    : palette.text,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (year != data.years.last)
+                    Divider(height: 1, color: palette.line),
+                ],
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '评分来自接口 dimensions（1/3/5 年，满分 100）。',
+                  style: _caption(palette),
+                ),
+              ],
+            ),
+    );
+  }
+
+  static TextStyle _caption(AppPalette palette) =>
+      TextStyle(fontSize: 11, color: palette.muted);
+}
+
+class _AssetAllocationCard extends StatelessWidget {
+  const _AssetAllocationCard({required this.allocation});
+
+  final AsyncValue<FundAssetAllocation> allocation;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final data = allocation.valueOrNull;
+    final items = <(String, double?, Color)>[
+      ('股票', data?.stockPct, palette.brand),
+      ('债券', data?.bondPct, palette.info),
+      ('现金', data?.depositPct, palette.warning),
+      ('其他', data?.otherPct, palette.muted),
+    ];
+    return SectionCard(
+      title: '资产配置',
+      child: allocation.isLoading
+          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          : !(data?.hasData ?? false)
+          ? Text('暂无资产配置数据', style: TextStyle(color: palette.muted))
+          : Column(
+              children: [
+                ClipRRect(
+                  borderRadius: AppRadius.smAll,
+                  child: Row(
+                    children: [
+                      for (final (_, pct, color) in items)
+                        if ((pct ?? 0) > 0)
+                          Expanded(
+                            flex: ((pct ?? 0) * 100).round().clamp(1, 10000),
+                            child: Container(height: 10, color: color),
+                          ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.lg,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final (label, pct, color) in items)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '$label ${pct == null ? '--' : '${pct.toStringAsFixed(2)}%'}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _IndustryCard extends StatelessWidget {
+  const _IndustryCard({required this.industry});
+
+  final AsyncValue<FundIndustryAllocation> industry;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final data = industry.valueOrNull;
+    return SectionCard(
+      title: '行业配置',
+      child: industry.isLoading
+          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          : !(data?.hasData ?? false)
+          ? Text('暂无行业配置数据', style: TextStyle(color: palette.muted))
+          : Column(
+              children: [
+                for (final item in data!.items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 72,
+                          child: Text(
+                            item.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: palette.text, fontSize: 13),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: AppRadius.smAll,
+                            child: LinearProgressIndicator(
+                              value: ((item.ratioPct ?? 0) / 100).clamp(
+                                0.0,
+                                1.0,
+                              ),
+                              minHeight: 6,
+                              backgroundColor: palette.panel2,
+                              color: palette.brand,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        SizedBox(
+                          width: 56,
+                          child: Text(
+                            item.ratioPct == null
+                                ? '--'
+                                : '${item.ratioPct!.toStringAsFixed(2)}%',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              color: palette.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '报告期 ${data.reportPeriod ?? '--'}',
+                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// 表格通用渲染：加载中 / 无数据 / 表头 + 行。
+Widget _tableOrPlaceholder(
+  BuildContext context, {
+  required bool isLoading,
+  required bool hasData,
+  required List<String> header,
+  required List<List<String>> rows,
+  required AppPalette palette,
+}) {
+  if (isLoading) {
+    return Text('加载中…', style: TextStyle(color: palette.muted));
+  }
+  if (!hasData) {
+    return Text('暂无数据', style: TextStyle(color: palette.muted));
+  }
+  final textTheme = Theme.of(context).textTheme;
+  return Column(
+    children: [
+      Row(
+        children: [
+          for (var i = 0; i < header.length; i++)
+            Expanded(
+              flex: i == 0 ? 3 : 3,
+              child: Text(
+                header[i],
+                textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                style: TextStyle(fontSize: 11, color: palette.muted),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      for (final row in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            children: [
+              for (var i = 0; i < row.length; i++)
+                Expanded(
+                  flex: i == 0 ? 3 : 3,
+                  child: Text(
+                    row[i],
+                    textAlign: i == 0 ? TextAlign.start : TextAlign.end,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: i == 0 ? palette.text : palette.textSecondary,
+                      fontWeight: i == 0 ? FontWeight.w500 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 class _ProfileCard extends StatelessWidget {
@@ -237,10 +706,10 @@ class _HoldingsCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.sm),
                 for (final item in data.items)
                   Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
                         Expanded(
@@ -251,32 +720,27 @@ class _HoldingsCard extends StatelessWidget {
                             style: TextStyle(color: palette.text),
                           ),
                         ),
-                        SizedBox(width: AppSpacing.sm),
-                        Text(
-                          item.ratio == null
-                              ? '--'
-                              : '${item.ratio!.toStringAsFixed(2)}%',
-                          style: TextStyle(
-                            color: palette.text,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        SizedBox(width: AppSpacing.md),
-                        SizedBox(
-                          width: 56,
-                          child: Text(
-                            item.changePct == null
-                                ? '--'
-                                : '${item.changePct! >= 0 ? '+' : ''}${item.changePct!.toStringAsFixed(2)}%',
-                            textAlign: TextAlign.right,
+                        if (item.changePct != null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            Fmt.percent(item.changePct),
                             style: TextStyle(
-                              color: item.changePct == null
-                                  ? palette.muted
-                                  : palette.riseFall(item.changePct!),
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                              fontSize: 11,
+                              color: (item.changePct ?? 0) >= 0
+                                  ? palette.up
+                                  : palette.down,
                             ),
+                          ),
+                        ],
+                        const SizedBox(width: AppSpacing.sm),
+                        SizedBox(
+                          width: 64,
+                          child: Text(
+                            item.ratio == null
+                                ? '--'
+                                : '${item.ratio!.toStringAsFixed(2)}%',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(color: palette.textSecondary),
                           ),
                         ),
                       ],
