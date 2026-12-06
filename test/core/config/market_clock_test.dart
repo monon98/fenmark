@@ -79,4 +79,59 @@ void main() {
     expect(MarketClock.status(DateTime(2026, 10, 1, 10)), MarketStatus.holiday);
     expect(MarketClock.status(DateTime(2026, 10, 9, 10)), MarketStatus.trading);
   });
+
+  test('统计日期：盘前/休市取上一交易日，盘中取当天', () {
+    MarketClock.calendar = TradingCalendar(
+      days: {20261204, 20261207},
+      start: DateTime(2026, 12, 1),
+      end: DateTime(2026, 12, 31),
+      fetchedAt: DateTime(2026, 12, 1),
+    );
+
+    // 周一 00:25：未开盘 → 上周五。
+    expect(
+      MarketClock.statisticsDay(DateTime(2026, 12, 7, 0, 25)),
+      DateTime(2026, 12, 4),
+    );
+    // 09:14 仍是盘前。
+    expect(
+      MarketClock.statisticsDay(DateTime(2026, 12, 7, 9, 14)),
+      DateTime(2026, 12, 4),
+    );
+    // 09:15 集合竞价起取当天。
+    expect(
+      MarketClock.statisticsDay(DateTime(2026, 12, 7, 9, 15)),
+      DateTime(2026, 12, 7),
+    );
+    // 收盘后仍是当天。
+    expect(
+      MarketClock.statisticsDay(DateTime(2026, 12, 7, 16)),
+      DateTime(2026, 12, 7),
+    );
+    // 周六 → 周五。
+    expect(
+      MarketClock.statisticsDay(DateTime(2026, 12, 5, 10)),
+      DateTime(2026, 12, 4),
+    );
+    expect(MarketClock.isBeforeOpen(DateTime(2026, 12, 7, 9, 14)), isTrue);
+    expect(MarketClock.isBeforeOpen(DateTime(2026, 12, 7, 9, 15)), isFalse);
+  });
+
+  test('上一交易日跨长假回溯到节前最后交易日', () {
+    MarketClock.calendar = TradingCalendar(
+      days: {20260930, 20261009},
+      start: DateTime(2026, 9, 1),
+      end: DateTime(2026, 10, 31),
+      fetchedAt: DateTime(2026, 9, 30),
+    );
+    // 10-09 是节后首个交易日，盘前应查 09-30。
+    expect(
+      MarketClock.statisticsDay(DateTime(2026, 10, 9, 8, 0)),
+      DateTime(2026, 9, 30),
+    );
+    expect(
+      MarketClock.previousTradingDay(DateTime(2026, 10, 9, 10)),
+      DateTime(2026, 9, 30),
+    );
+  });
 }

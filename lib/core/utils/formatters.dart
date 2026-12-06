@@ -35,6 +35,14 @@ abstract final class Fmt {
     return '$sign${_price.format(value)}%';
   }
 
+  /// 比例（0–100，不带 `+` 号）：`64.79%`，用于封板率、晋级率等。
+  static String ratio(double? value) {
+    if (value == null) {
+      return '--';
+    }
+    return '${_price.format(value)}%';
+  }
+
   /// 成交量：自动换算 万 / 亿（A 股习惯，单位「手」由调用方决定）。
   static String compact(double? value) {
     if (value == null) {

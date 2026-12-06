@@ -56,6 +56,17 @@ void main() {
     expect(stats.pageBoards.single.promotionRate, closeTo(0.3, 1e-9));
   });
 
+  test('涨停统计：显式 date 参数按 yyyy-MM-dd 透传', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/limit-up-statistics');
+      expect(options.queryParameters, {'date': '2026-12-04'});
+      return _json(_ok({'trade_date': '2026-12-04'}));
+    });
+    final stats = await _client(adapter)
+        .fetchLimitUpStatistics(date: DateTime(2026, 12, 4));
+    expect(stats.tradeDate, '2026-12-04');
+  });
+
   test('连板天梯：按二板→七板以上排序，空组被过滤', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/a-share/special-data/limit-up-ladder');

@@ -10,14 +10,23 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/special_data_providers.dart';
+import 'limit_pool_page.dart';
 
-/// 特色数据页面集合（市场情绪 / 龙虎榜 / 热股 / 异动 / 新股 / 集合竞价）。
+/// 特色数据页面集合（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 集合竞价）。
 ///
 /// 数据都是「当日快照」，页面内统一用 `ref.invalidate` 下拉刷新。
 /// 依赖的接口见 `docs/api-contract.md` 与 `docs/feature-catalog.md`。
 
 AppError _asAppError(Object error) =>
     error is AppException ? error.error : const UnknownError();
+
+/// `yyyyMMdd` → `MM-dd`，用于天梯日期标题的紧凑展示。
+String _shortDate(String value) {
+  if (value.length != 8) {
+    return value;
+  }
+  return '${value.substring(4, 6)}-${value.substring(6, 8)}';
+}
 
 Future<void> _retry(WidgetRef ref, Future<Object?> Function() reload) async {
   try {
@@ -27,47 +36,132 @@ Future<void> _retry(WidgetRef ref, Future<Object?> Function() reload) async {
   }
 }
 
-/// 「市场情绪」：涨停统计 + 连板天梯。
-class MarketSentimentPage extends ConsumerStatefulWidget {
-  const MarketSentimentPage({super.key});
-
-  @override
-  ConsumerState<MarketSentimentPage> createState() =>
-      _MarketSentimentPageState();
-}
-
-class _MarketSentimentPageState extends ConsumerState<MarketSentimentPage> {
-  String? _date;
+/// 涨跌停专题：涨停统计 / 连板天梯 / 涨停池 / 跌停池 / 炸板池 合并为一个页面。
+class LimitUpTopicPage extends StatelessWidget {
+  const LimitUpTopicPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 5,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: const Text('涨跌停专题'),
+          bottom: const TabBar(
+            isScrollable: true,
+            // 滚动 TabBar 默认 TabAlignment.startOffset 会留出 52dp 前导空白，
+            // 这里靠左对齐，并与页面 16dp 边距对齐。
+            tabAlignment: TabAlignment.start,
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            tabs: [
+              Tab(text: '统计'),
+              Tab(text: '天梯'),
+              Tab(text: '涨停池'),
+              Tab(text: '跌停池'),
+              Tab(text: '炸板池'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _LimitUpStatsTab(),
+            _LimitUpLadderTab(),
+            LimitPoolTab.up(),
+            LimitPoolTab.down(),
+            LimitPoolTab.breakBoard(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LimitUpStatsTab extends ConsumerWidget {
+  const _LimitUpStatsTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final stats = ref.watch(limitUpStatisticsProvider);
-    final ladder = ref.watch(limitUpLadderProvider);
 
     Future<void> refresh() async {
       ref.invalidate(limitUpStatisticsProvider);
-      ref.invalidate(limitUpLadderProvider);
-      await _retry(ref, () => ref.read(limitUpStatisticsProvider.future));
-      await _retry(ref, () => ref.read(limitUpLadderProvider.future));
+      try {
+        await ref.read(limitUpStatisticsProvider.future);
+      } catch (_) {}
     }
 
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('市场情绪')),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: refresh,
-        child: stats.when(
-          loading: () => const _LoadingList(),
-          error: (error, _) =>
-              _ErrorList(error: _asAppError(error), onRetry: refresh),
-          data: (data) {
-            final dates = ladder.valueOrNull?.dates ?? const <String>[];
-            final date = _date ?? (dates.isNotEmpty ? dates.first : null);
-            final day = ladder.valueOrNull?.days.firstWhere(
-              (item) => item.date == date,
-              orElse: () => const LadderDay(),
-            );
+    return RefreshIndicator(
+      color: palette.brand,
+      onRefresh: refresh,
+      child: stats.when(
+        loading: () => const _LoadingList(),
+        error: (error, _) =>
+            _ErrorList(error: _asAppError(error), onRetry: refresh),
+        data: (data) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
+          children: [
+            _MetricCard(stats: data),
+            const SizedBox(height: AppSpacing.lg),
+            _SectionTitle(
+              title: '连板层级',
+              trailing: data.tradeDate.isEmpty ? null : data.tradeDate,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final board in data.pageBoards) _BoardRow(board: board),
+            if (data.exactBoards.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.lg),
+              const _SectionTitle(title: '精确连板分布'),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final exact in data.exactBoards)
+                    _ExactBoardChip(exact: exact),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LimitUpLadderTab extends ConsumerWidget {
+  const _LimitUpLadderTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final ladder = ref.watch(limitUpLadderProvider);
+
+    Future<void> refresh() async {
+      ref.invalidate(limitUpLadderProvider);
+      try {
+        await ref.read(limitUpLadderProvider.future);
+      } catch (_) {}
+    }
+
+    return RefreshIndicator(
+      color: palette.brand,
+      onRefresh: refresh,
+      child: ladder.when(
+        loading: () => const _LoadingList(),
+        error: (error, _) =>
+            _ErrorList(error: _asAppError(error), onRetry: refresh),
+        data: (data) {
+          // 接口固定返回 30 个交易日：按日期倒序整段滚动，不再用日期按钮切换。
+          final days = [...data.days]..sort((a, b) => b.date.compareTo(a.date));
+          if (days.isEmpty) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
@@ -76,53 +170,57 @@ class _MarketSentimentPageState extends ConsumerState<MarketSentimentPage> {
                 AppSpacing.page,
                 AppSpacing.xxl,
               ),
-              children: [
-                _MetricCard(stats: data),
-                const SizedBox(height: AppSpacing.lg),
-                _SectionTitle(
-                  title: '连板层级',
-                  trailing: data.tradeDate.isEmpty ? null : data.tradeDate,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                for (final board in data.pageBoards) _BoardRow(board: board),
-                const SizedBox(height: AppSpacing.lg),
-                const _SectionTitle(title: '连板天梯'),
-                const SizedBox(height: AppSpacing.sm),
-                if (dates.isNotEmpty)
-                  SizedBox(
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: dates.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(width: AppSpacing.sm),
-                      itemBuilder: (context, index) => AppFilterChip(
-                        label: dates[index],
-                        selected: dates[index] == date,
-                        onTap: () => setState(() => _date = dates[index]),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.md),
-                if (ladder.isLoading)
-                  const Padding(
-                    padding: EdgeInsets.all(AppSpacing.xxl),
-                    child: LoadingView(),
-                  )
-                else if (ladder.hasError)
-                  Text(
-                    '连板天梯加载失败：${_asAppError(ladder.error!).userMessage}',
-                    style: TextStyle(color: palette.muted),
-                  )
-                else if (day == null || day.nonEmptyBoards.isEmpty)
-                  const EmptyView(title: '当日没有连板股', message: '换个日期看看'),
-                for (final entry in (day ?? const LadderDay()).nonEmptyBoards)
-                  _LadderGroup(entry: entry),
-              ],
+              children: const [EmptyView(title: '暂无连板数据', message: '稍后再看')],
             );
-          },
-        ),
+          }
+          return ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            itemCount: days.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
+            itemBuilder: (_, index) => _LadderDaySection(day: days[index]),
+          );
+        },
       ),
+    );
+  }
+}
+
+/// 天梯里的单个交易日：日期标题 + 当天全部连板层级。
+class _LadderDaySection extends StatelessWidget {
+  const _LadderDaySection({required this.day});
+
+  final LadderDay day;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final total = day.nonEmptyBoards.fold<int>(
+      0,
+      (sum, entry) => sum + entry.value.length,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(
+          title: _shortDate(day.date),
+          trailing: total == 0 ? null : '共 $total 只',
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (day.nonEmptyBoards.isEmpty)
+          Text(
+            '当日没有连板股',
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          )
+        else
+          for (final entry in day.nonEmptyBoards) _LadderGroup(entry: entry),
+      ],
     );
   }
 }
@@ -140,7 +238,7 @@ class _MetricCard extends StatelessWidget {
     final metrics = <(String, String, Color)>[
       (
         '封板率',
-        sealRate == null ? '--' : Fmt.percent(sealRate * 100),
+        sealRate == null ? '--' : Fmt.ratio(sealRate * 100),
         palette.brand,
       ),
       ('涨停', '${stats.limitUpStockCount}', palette.up),
@@ -224,10 +322,36 @@ class _BoardRow extends StatelessWidget {
           ),
           const Spacer(),
           Text(
-            rate == null ? '—' : '晋级率 ${Fmt.percent(rate * 100)}',
+            rate == null ? '—' : '晋级率 ${Fmt.ratio(rate * 100)}',
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ExactBoardChip extends StatelessWidget {
+  const _ExactBoardChip({required this.exact});
+
+  final ExactBoardStat exact;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: palette.panel2,
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Text(
+        '${exact.boardNum}连板 · ${exact.stockCount}只',
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: palette.text),
       ),
     );
   }

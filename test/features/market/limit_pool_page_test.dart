@@ -1,7 +1,8 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/special_market.dart';
 import 'package:fin_pulse/features/market/application/limit_pool_providers.dart';
-import 'package:fin_pulse/features/market/presentation/limit_pool_page.dart';
+import 'package:fin_pulse/features/market/application/special_data_providers.dart';
+import 'package:fin_pulse/features/market/presentation/special_data_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,12 @@ void main() {
               size: 50,
             ),
           ),
+          limitUpStatisticsProvider.overrideWith(
+            (ref) async => const LimitUpStatistics(),
+          ),
+          limitUpLadderProvider.overrideWith(
+            (ref) async => const LimitUpLadder(),
+          ),
           limitBreakPoolProvider.overrideWith(
             (ref, page) async => const MarketPoolPage<LimitBreakPoolItem>(
               items: [],
@@ -63,7 +70,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: const LimitPoolPage(),
+          home: const LimitUpTopicPage(),
         ),
       ),
     );
@@ -72,6 +79,8 @@ void main() {
 
   testWidgets('涨停池展示连板/原因/封单，并可翻页', (tester) async {
     await pumpPage(tester);
+    await tester.tap(find.text('涨停池'));
+    await tester.pumpAndSettle();
     expect(find.text('兆易创新'), findsOneWidget);
     expect(find.textContaining('2连板'), findsOneWidget);
     expect(find.textContaining('存储芯片'), findsOneWidget);

@@ -94,7 +94,7 @@ class LimitUpLadder {
   const LimitUpLadder({this.dates = const [], this.days = const []});
 
   factory LimitUpLadder.fromJson(Map<String, Object?> json) {
-    // 接口在 `window.date_list` 给出新→旧的交易日；缺失时退回条目顺序。
+    // `window.date_list` 的返回顺序文档未承诺；缺失时退回条目顺序，统一再排序。
     final window = json['window'];
     final windowDates = window is Map ? window['date_list'] : null;
     final dates = <String>[
@@ -108,6 +108,8 @@ class LimitUpLadder {
           if ((asString(day['date']) ?? '').isNotEmpty) asString(day['date'])!,
       ]);
     }
+    // 按 `yyyyMMdd` 字典序倒序兜底，保证默认选中最新交易日。
+    dates.sort((a, b) => b.compareTo(a));
     return LimitUpLadder(
       dates: dates,
       days: [

@@ -797,8 +797,14 @@ class HithinkFinanceClient {
   // ---------------------------------------------------------------------------
 
   /// 涨停统计（封板率、涨停/触板/开板数、连板层级晋升率）。
-  Future<LimitUpStatistics> fetchLimitUpStatistics() async {
-    final data = await _getObject(ApiEndpoints.limitUpStatistics);
+  ///
+  /// [date] 为交易日（`YYYY-MM-DD`）：接口省略时按「当天或最近交易日」
+  /// 返回，凌晨盘前会拿到当天空数据，业务层应显式传入上一交易日。
+  Future<LimitUpStatistics> fetchLimitUpStatistics({DateTime? date}) async {
+    final data = await _getObject(
+      ApiEndpoints.limitUpStatistics,
+      query: {if (date != null) 'date': _ymdDash(date)},
+    );
     return LimitUpStatistics.fromJson(data);
   }
 
@@ -1176,6 +1182,13 @@ class HithinkFinanceClient {
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');
     return '${value.year}$month$day';
+  }
+
+  /// `yyyy-MM-dd`（特色数据的 `date` 参数）。
+  String _ymdDash(DateTime value) {
+    final month = value.month.toString().padLeft(2, '0');
+    final day = value.day.toString().padLeft(2, '0');
+    return '${value.year}-$month-$day';
   }
 
   /// 发 GET、拆信封、返回 `data` 对象（非对象结构视为空对象）。

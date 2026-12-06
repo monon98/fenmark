@@ -1,20 +1,66 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/calendar/trading_calendar_provider.dart';
+import '../../../core/config/market_clock.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
 
-/// 特色数据（市场情绪 / 龙虎榜 / 热股 / 异动 / 新股 / 竞价）。
+/// 特色数据（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 竞价）。
 ///
 /// 都是「当日快照型」数据，不需要落库；页面离开即释放，下拉刷新/重试时
 /// 由页面 `ref.invalidate` 重新请求。
 
 final limitUpStatisticsProvider = FutureProvider.autoDispose<LimitUpStatistics>(
-  (ref) => ref.watch(hithinkClientProvider).fetchLimitUpStatistics(),
+  (ref) async {
+    // 先等交易日历就绪，节假日也能正确回退到上一交易日（缓存命中时无延迟）。
+    final client = ref.watch(hithinkClientProvider);
+    await ref.watch(tradingCalendarProvider.future);
+    // 显式带交易日：盘前/休市取上一交易日，避免凌晨拿到当天的全 0 数据。
+    return client.fetchLimitUpStatistics(date: MarketClock.statisticsDay());
+  },
 );
 
-final limitUpLadderProvider = FutureProvider.autoDispose<LimitUpLadder>(
-  (ref) => ref.watch(hithinkClientProvider).fetchLimitUpLadder(),
-);
+final limitUpLadderProvider = FutureProvider.autoDispose<LimitUpLadder>((
+  ref,
+) async {
+  final ladder = await ref.watch(hithinkClientProvider).fetchLimitUpLadder();
+  return trimPendingLadderDay(ladder, DateTime.now());
+});
+
+/// 盘前服务端会把「今天」放进天梯窗口，但当天梯队为空；
+/// 裁掉这个空白首日，避免天梯顶部出现一个没有内容的日期。
+LimitUpLadder trimPendingLadderDay(LimitUpLadder ladder, DateTime now) {
+  if (!MarketClock.isBeforeOpen(now)) {
+    return ladder;
+  }
+  final today = _dateKey(now);
+  final days = [
+    for (final day in ladder.days)
+      if (_dateKeyOf(day.date) != today || day.nonEmptyBoards.isNotEmpty) day,
+  ];
+  if (days.length == ladder.days.length) {
+    return ladder;
+  }
+  return LimitUpLadder(
+    dates: [
+      for (final date in ladder.dates)
+        if (_dateKeyOf(date) != today) date,
+    ],
+    days: days,
+  );
+}
+
+String _dateKey(DateTime value) {
+  final month = value.month.toString().padLeft(2, '0');
+  final day = value.day.toString().padLeft(2, '0');
+  return '${value.year}$month$day';
+}
+
+/// 兼容 `20261207` / `2026-12-07` 两种日期写法。
+String _dateKeyOf(String value) {
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  return digits.length >= 8 ? digits.substring(0, 8) : digits;
+}
 
 final dragonTigerListProvider = FutureProvider.autoDispose<DragonTigerList>(
   (ref) => ref.watch(hithinkClientProvider).fetchDragonTigerList(),

@@ -9,50 +9,23 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/limit_pool_providers.dart';
 
-/// 涨跌停池：涨停 / 跌停 / 炸板三个 Tab，按交易日分页展示。
-class LimitPoolPage extends StatelessWidget {
-  const LimitPoolPage({super.key});
+/// 涨跌停池的单个 Tab：涨停 / 跌停 / 炸板，按交易日分页展示。
+enum LimitPoolKind { up, down, breakBoard }
+
+class LimitPoolTab extends ConsumerStatefulWidget {
+  const LimitPoolTab._(this.kind);
+
+  const LimitPoolTab.up() : this._(LimitPoolKind.up);
+  const LimitPoolTab.down() : this._(LimitPoolKind.down);
+  const LimitPoolTab.breakBoard() : this._(LimitPoolKind.breakBoard);
+
+  final LimitPoolKind kind;
 
   @override
-  Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: const Text('涨跌停池'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '涨停池'),
-              Tab(text: '跌停池'),
-              Tab(text: '炸板池'),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [_PoolTab.up(), _PoolTab.down(), _PoolTab.breakBoard()],
-        ),
-      ),
-    );
-  }
+  ConsumerState<LimitPoolTab> createState() => LimitPoolTabState();
 }
 
-enum _PoolKind { up, down, breakBoard }
-
-class _PoolTab extends ConsumerStatefulWidget {
-  const _PoolTab._(this.kind);
-
-  const _PoolTab.up() : this._(_PoolKind.up);
-  const _PoolTab.down() : this._(_PoolKind.down);
-  const _PoolTab.breakBoard() : this._(_PoolKind.breakBoard);
-
-  final _PoolKind kind;
-
-  @override
-  ConsumerState<_PoolTab> createState() => _PoolTabState();
-}
-
-class _PoolTabState extends ConsumerState<_PoolTab>
+class LimitPoolTabState extends ConsumerState<LimitPoolTab>
     with AutomaticKeepAliveClientMixin {
   int _page = 1;
 
@@ -62,13 +35,13 @@ class _PoolTabState extends ConsumerState<_PoolTab>
   Future<void> _refresh() async {
     try {
       switch (widget.kind) {
-        case _PoolKind.up:
+        case LimitPoolKind.up:
           ref.invalidate(limitUpPoolProvider(_page));
           await ref.read(limitUpPoolProvider(_page).future);
-        case _PoolKind.down:
+        case LimitPoolKind.down:
           ref.invalidate(limitDownPoolProvider(_page));
           await ref.read(limitDownPoolProvider(_page).future);
-        case _PoolKind.breakBoard:
+        case LimitPoolKind.breakBoard:
           ref.invalidate(limitBreakPoolProvider(_page));
           await ref.read(limitBreakPoolProvider(_page).future);
       }
@@ -83,15 +56,15 @@ class _PoolTabState extends ConsumerState<_PoolTab>
   Widget build(BuildContext context) {
     super.build(context);
     return switch (widget.kind) {
-      _PoolKind.up => _buildList<LimitUpPoolItem>(
+      LimitPoolKind.up => _buildList<LimitUpPoolItem>(
         provider: limitUpPoolProvider(_page),
         buildRow: (item) => _UpRow(item: item),
       ),
-      _PoolKind.down => _buildList<LimitDownPoolItem>(
+      LimitPoolKind.down => _buildList<LimitDownPoolItem>(
         provider: limitDownPoolProvider(_page),
         buildRow: (item) => _DownRow(item: item),
       ),
-      _PoolKind.breakBoard => _buildList<LimitBreakPoolItem>(
+      LimitPoolKind.breakBoard => _buildList<LimitBreakPoolItem>(
         provider: limitBreakPoolProvider(_page),
         buildRow: (item) => _BreakRow(item: item),
       ),

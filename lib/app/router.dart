@@ -10,7 +10,6 @@ import '../features/fund/presentation/fund_manager_page.dart';
 import '../features/fund/presentation/fund_offerings_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
-import '../features/market/presentation/limit_pool_page.dart';
 import '../features/market/presentation/qdii_quota_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
@@ -170,20 +169,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           return _detailPage(state, NewsDetailPage(article: article));
         },
       ),
+      GoRoute(path: '/limit-pool', redirect: (context, state) => '/limit-up'),
       GoRoute(
-        path: '/limit-pool',
-        builder: (context, state) => const LimitPoolPage(),
+        path: '/limit-up',
+        builder: (context, state) => const LimitUpTopicPage(),
       ),
       GoRoute(
         path: '/indices',
         pageBuilder: (context, state) =>
             _detailPage(state, const IndexOverviewPage()),
       ),
-      GoRoute(
-        path: '/sentiment',
-        pageBuilder: (context, state) =>
-            _detailPage(state, const MarketSentimentPage()),
-      ),
+      GoRoute(path: '/sentiment', redirect: (context, state) => '/limit-up'),
       GoRoute(
         path: '/dragon-tiger',
         pageBuilder: (context, state) =>

@@ -67,6 +67,38 @@ abstract final class MarketClock {
     return _minutesOfDay(now) > _pmClose;
   }
 
+  /// 是否早于当日集合竞价（09:15）。
+  ///
+  /// 纯时间判断，不区分是否交易日：盘前查询当日数据会拿到全 0，
+  /// 调用方应改用 [statisticsDay] 取上一交易日。
+  static bool isBeforeOpen([DateTime? at]) =>
+      _minutesOfDay(at ?? DateTime.now()) < _amOpen;
+
+  /// 上一个交易日（本地零点）；最多回溯 15 天，找不到时返回回溯到的日期。
+  static DateTime previousTradingDay([DateTime? at]) {
+    var day = (at ?? DateTime.now()).subtract(const Duration(days: 1));
+    for (var i = 0; i < 15; i++) {
+      if (isTradingDay(day)) {
+        break;
+      }
+      day = day.subtract(const Duration(days: 1));
+    }
+    return DateTime(day.year, day.month, day.day);
+  }
+
+  /// 统计类接口应查询的交易日。
+  ///
+  /// 盘前（09:15 前）或休市日返回上一交易日，盘中/收盘后返回当天。
+  /// 服务端省略 `date` 时按「当天或最近交易日」处理，凌晨会返回当天的
+  /// 空数据，因此调用方必须显式带上本函数的结果。
+  static DateTime statisticsDay([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    if (!isTradingDay(now) || isBeforeOpen(now)) {
+      return previousTradingDay(now);
+    }
+    return DateTime(now.year, now.month, now.day);
+  }
+
   /// 三态：交易中 / 已收盘 / 休市。
   ///
   /// 节假日与周末（非开市日）显示「休市」；开市日盘中显示「交易中」，
