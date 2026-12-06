@@ -265,7 +265,7 @@ class _ResultTile extends StatelessWidget {
       ),
       onTap: onTap,
       title: Text(
-        item.name,
+        item.name.isEmpty ? item.thscode : item.name,
         style: TextStyle(
           color: palette.text,
           fontSize: 15,
@@ -275,7 +275,9 @@ class _ResultTile extends StatelessWidget {
       subtitle: Padding(
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Text(
-          item.thscode,
+          item.displayCode == item.thscode
+              ? item.thscode
+              : '${item.displayCode} · ${item.exchange ?? '--'}',
           style: TextStyle(color: palette.muted, fontSize: 12),
         ),
       ),
@@ -289,7 +291,7 @@ class _ResultTile extends StatelessWidget {
           borderRadius: AppRadius.smAll,
         ),
         child: Text(
-          item.assetType.label,
+          item.typeLabel,
           style: TextStyle(color: palette.textSecondary, fontSize: 11),
         ),
       ),

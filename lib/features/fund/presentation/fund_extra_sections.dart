@@ -33,6 +33,9 @@ class _FundNavSectionState extends ConsumerState<FundNavSection> {
   bool _price = false;
   String _range = 'year';
 
+  bool get _canPrice =>
+      widget.thscode.endsWith('.SH') || widget.thscode.endsWith('.SZ');
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -83,16 +86,17 @@ class _FundNavSectionState extends ConsumerState<FundNavSection> {
                 onTap: () => setState(() => _price = false),
               ),
               const SizedBox(width: AppSpacing.sm),
-              AppFilterChip(
-                label: '场内价格',
-                selected: _price,
-                onTap: () => setState(() => _price = true),
-              ),
+              if (_canPrice)
+                AppFilterChip(
+                  label: '场内价格',
+                  selected: _price,
+                  onTap: () => setState(() => _price = true),
+                ),
               const Spacer(),
               for (final (range, label) in const [
-                ('6m', '6月'),
+                ('hyear', '6月'),
                 ('year', '1年'),
-                ('3y', '3年'),
+                ('tyear', '3年'),
               ])
                 Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.xs),
@@ -110,6 +114,8 @@ class _FundNavSectionState extends ConsumerState<FundNavSection> {
           const SizedBox(height: AppSpacing.md),
           if (async.isLoading)
             Text('加载中…', style: _mutedStyle(palette))
+          else if (async.hasError)
+            Text('走势加载失败，请稍后重试', style: _mutedStyle(palette))
           else if (bars.length < 2)
             Text('暂无走势数据', style: _mutedStyle(palette))
           else

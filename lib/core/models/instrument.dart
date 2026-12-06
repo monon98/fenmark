@@ -43,6 +43,7 @@ class Instrument {
     this.ticker,
     this.exchange,
     this.assetType = AssetType.stock,
+    this.sourceAssetType,
     this.currency = 'CNY',
     this.listDate,
     this.updatedAt,
@@ -54,6 +55,7 @@ class Instrument {
     name: asString(json['name']) ?? '',
     exchange: asString(json['exchange']),
     assetType: AssetType.fromWire(json['asset_type']),
+    sourceAssetType: asString(json['asset_type']),
     currency: asString(json['currency']) ?? 'CNY',
     listDate: asString(json['list_date']),
     updatedAt: asInt(json['updated_at']),
@@ -66,11 +68,31 @@ class Instrument {
   /// SH / SZ / BJ，其他市场为 `null`。
   final String? exchange;
   final AssetType assetType;
+
+  /// 服务端原始 `asset_type`（如 `fund-etf`），仅用于展示更细的类型；
+  /// 本地缓存后可能为 null。
+  final String? sourceAssetType;
   final String currency;
   final String? listDate;
 
   /// 本地更新时间（毫秒），仅本地表使用。
   final int? updatedAt;
+
+  /// 展示用类型：服务端原始类型优先（ETF/LOF/场外基金/指数…），
+  /// 否则退回 [AssetType.label]。
+  String get typeLabel => switch (sourceAssetType) {
+    'a-share' => 'A股',
+    'a-share-index' => '指数',
+    'fund-etf' => 'ETF',
+    'fund-lof' => 'LOF',
+    'fund-otc' => '场外基金',
+    'fund-reits' => 'REITs',
+    'options' => '期权',
+    'futures' => '期货',
+    'futures-commodity-index' => '商品指数',
+    'bond' => '债券',
+    _ => assetType.label,
+  };
 
   /// 纯代码（无交易所后缀）。
   String get plainTicker => ticker ?? thscode.split('.').first;

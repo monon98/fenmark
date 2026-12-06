@@ -4,6 +4,21 @@ import 'package:fin_pulse/core/models/quote.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Instrument.typeLabel 细分基金/指数类型', () {
+    Instrument of(String raw, {String code = '510300.SH'}) => Instrument.fromJson({
+      'thscode': code,
+      'name': '测试',
+      'asset_type': raw,
+    });
+    expect(of('fund-etf').typeLabel, 'ETF');
+    expect(of('fund-lof').typeLabel, 'LOF');
+    expect(of('fund-otc', code: '012619.OF').typeLabel, '场外基金');
+    expect(of('fund-reits').typeLabel, 'REITs');
+    expect(of('a-share-index', code: '885000.TI').typeLabel, '指数');
+    expect(of('a-share', code: '600519.SH').typeLabel, 'A股');
+    expect(of('unknown-thing').typeLabel, '其他');
+  });
+
   group('Quote.fromJson', () {
     test('解析接口原始字段', () {
       final quote = Quote.fromJson({
