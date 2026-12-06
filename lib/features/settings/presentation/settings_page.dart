@@ -14,6 +14,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/quote_widgets.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/cache_stats_provider.dart';
@@ -74,151 +75,133 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           AppSpacing.xxl,
         ),
         children: [
-          SectionCard(
-            title: 'API Key',
-            trailing: TextButton(
-              onPressed: () => context.push('/settings/token'),
-              child: Text(token == null ? '去配置' : '更换'),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  masked,
-                  style: TextStyle(
-                    color: palette.text,
-                    fontSize: 14,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                InfoRow(
-                  label: '最后校验时间',
-                  value: !_lastCheckLoaded
-                      ? '读取中…'
-                      : _lastCheckAt == null
-                      ? '暂无记录'
-                      : Fmt.fullDateTime(_lastCheckAt),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '仅保存在本机加密存储（flutter_secure_storage），不写入日志、'
-                  '不上传第三方；请求时通过 X-api-key 头透传。',
-                  style: TextStyle(
-                    color: palette.muted,
-                    fontSize: 12,
-                    height: 1.6,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _buildConnectionCard(palette),
-          const SizedBox(height: AppSpacing.md),
+          _groupTitle(context, '账户与连接'),
+          _buildAccountCard(context, palette, token, masked),
+          const SizedBox(height: AppSpacing.lg),
+          _groupTitle(context, '显示与外观'),
           _buildAppearanceCard(palette),
+          const SizedBox(height: AppSpacing.lg),
+          _groupTitle(context, '数据与流量'),
+          _buildRefreshPolicyCard(palette),
           const SizedBox(height: AppSpacing.md),
-          _buildDataManagementCard(palette),
-          _buildLocalIndexCard(palette),
-          const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            title: '数据源',
-            child: Column(
-              children: [
-                InfoRow(label: '接口地址', value: AppConfig.apiBaseUrl),
-                const InfoRow(label: '提供方', value: '同花顺金融数据接口'),
-                const InfoRow(label: '行情缓存', value: '盘中 30s / 盘后 5min'),
-                const InfoRow(label: 'K 线缓存', value: '1 天'),
-              ],
-            ),
-          ),
+          _buildThrottleCard(palette),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: '本地缓存',
             child: _buildCacheBody(context, ref, palette),
           ),
           const SizedBox(height: AppSpacing.md),
-          _buildRefreshPolicyCard(palette),
-          const SizedBox(height: AppSpacing.md),
-          _buildThrottleCard(palette),
-          const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            title: '关于',
-            child: Column(
-              children: [
-                const InfoRow(
-                  label: '版本',
-                  value: '${AppConfig.appVersion} (MVP)',
-                ),
-                const InfoRow(
-                  label: '技术栈',
-                  value: 'Flutter · Riverpod · fl_chart',
-                ),
-                const InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议'),
-              ],
+          _buildLocalIndexCard(palette),
+          const SizedBox(height: AppSpacing.lg),
+          _groupTitle(context, '数据管理'),
+          _buildDataManagementCard(palette),
+          const SizedBox(height: AppSpacing.lg),
+          _groupTitle(context, '关于'),
+          _buildAboutCard(palette),
+        ],
+      ),
+    );
+  }
+
+  Widget _groupTitle(BuildContext context, String title) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.sm),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: palette.muted,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+
+  /// 账户与连接：API Key + 最后校验 + 行内「测试连接」，不再单独占卡。
+  Widget _buildAccountCard(
+    BuildContext context,
+    AppPalette palette,
+    String? token,
+    String masked,
+  ) {
+    final probe = _probe;
+    final resultColor = probe == null
+        ? palette.muted
+        : probe.ok
+        ? palette.down
+        : palette.up;
+    return SectionCard(
+      title: 'API Key',
+      trailing: AppButton(
+        token == null ? '去配置' : '更换',
+        variant: AppButtonVariant.text,
+        onPressed: () => context.push('/settings/token'),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            masked,
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 14,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
+          ),
+          InfoRow(
+            label: '最后校验时间',
+            value: !_lastCheckLoaded
+                ? '读取中…'
+                : _lastCheckAt == null
+                ? '暂无记录'
+                : Fmt.fullDateTime(_lastCheckAt),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              AppButton(
+                _testing ? '正在测试…' : '测试连接',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.network_check_rounded,
+                loading: _testing,
+                onPressed: _testConnection,
+              ),
+              if (probe != null)
+                Text(
+                  probe.ok ? '接口正常 · ${probe.elapsedMs} ms' : probe.message,
+                  style: TextStyle(color: resultColor, fontSize: 12),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '仅存本机加密存储，请求时通过 X-api-key 头透传，不写日志、不上传。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
           ),
         ],
       ),
     );
   }
 
-  /// 连接状态：用最小搜索请求验证当前 Key，结果行内展示（失败不弹全屏）。
-  Widget _buildConnectionCard(AppPalette palette) {
-    final probe = _probe;
-    final Color resultColor = probe == null
-        ? palette.muted
-        : probe.ok
-        ? palette
-              .down // A 股「跌绿」即语义上的成功色，仓库内唯一绿色 token
-        : palette.up;
-
+  /// 关于：数据源、缓存口径、版本与免责合并为页尾一张卡。
+  Widget _buildAboutCard(AppPalette palette) {
     return SectionCard(
-      title: '连接状态',
+      title: '关于',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '调用轻量搜索接口（600519）验证 Key 是否可用；测试不会修改已保存的 Key。',
-            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: _testing ? null : _testConnection,
-            icon: _testing
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.network_check_rounded, size: 18),
-            label: Text(_testing ? '正在测试…' : '测试连接'),
-          ),
-          if (probe != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  probe.ok
-                      ? Icons.check_circle_rounded
-                      : Icons.error_outline_rounded,
-                  size: 16,
-                  color: resultColor,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    probe.ok ? '接口正常 · ${probe.elapsedMs} ms' : probe.message,
-                    style: TextStyle(
-                      color: resultColor,
-                      fontSize: 13,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        children: const [
+          InfoRow(label: '接口地址', value: AppConfig.apiBaseUrl),
+          InfoRow(label: '提供方', value: '同花顺金融数据接口'),
+          InfoRow(label: '行情缓存', value: '盘中 30s / 盘后 5min'),
+          InfoRow(label: 'K 线缓存', value: '1 天'),
+          InfoRow(label: '版本', value: '${AppConfig.appVersion} (MVP)'),
+          InfoRow(label: '技术栈', value: 'Flutter · Riverpod · fl_chart'),
+          InfoRow(label: '隐私', value: 'API Key 仅存本机，不采集个人数据'),
+          InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议'),
         ],
       ),
     );
@@ -436,25 +419,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ],
           Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
+            child: AppButton(
+              building
+                  ? '构建中…'
+                  : builtAt == null
+                  ? '立即构建'
+                  : '重新构建',
+              variant: AppButtonVariant.secondary,
+              icon: Icons.download_for_offline_outlined,
+              loading: building,
               onPressed: building
                   ? null
                   : () =>
                         ref.read(instrumentIndexProvider.notifier).buildIndex(),
-              icon: building
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.download_for_offline_outlined, size: 18),
-              label: Text(
-                building
-                    ? '构建中…'
-                    : builtAt == null
-                    ? '立即构建'
-                    : '重新构建',
-              ),
             ),
           ),
         ],
@@ -482,41 +459,28 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.sm,
             children: [
-              Tooltip(
-                message: count == 0 ? '自选为空，暂无导出的数据' : '导出自选股行情',
-                child: OutlinedButton.icon(
-                  onPressed: exportEmpty ? null : _exportWatchlist,
-                  icon: _exporting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.file_download_outlined, size: 18),
-                  label: Text(_exporting ? '导出中…' : '导出 CSV'),
-                ),
+              AppButton(
+                _exporting ? '导出中…' : '导出 CSV',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.file_download_outlined,
+                loading: _exporting,
+                tooltip: count == 0 ? '自选为空，暂无导出的数据' : '导出自选股行情',
+                onPressed: exportEmpty ? null : _exportWatchlist,
               ),
-              Tooltip(
-                message: '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出',
-                child: OutlinedButton.icon(
-                  onPressed: _exportingDb ? null : _exportDatabase,
-                  icon: _exportingDb
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.storage_rounded, size: 18),
-                  label: Text(_exportingDb ? '导出中…' : '导出数据库'),
-                ),
+              AppButton(
+                _exportingDb ? '导出中…' : '导出数据库',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.storage_rounded,
+                loading: _exportingDb,
+                tooltip: '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出',
+                onPressed: _exportingDb ? null : _exportDatabase,
               ),
-              Tooltip(
-                message: count == 0 ? '暂无自选股' : '删除全部自选',
-                child: OutlinedButton.icon(
-                  onPressed: _clearWatchlist,
-                  icon: const Icon(Icons.playlist_remove_rounded, size: 18),
-                  label: const Text('清空自选'),
-                ),
+              AppButton(
+                '清空自选',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.playlist_remove_rounded,
+                tooltip: count == 0 ? '暂无自选股' : '删除全部自选',
+                onPressed: _clearWatchlist,
               ),
             ],
           ),

@@ -8,6 +8,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/security/api_key_input.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_button.dart';
 
 /// 首次启动引导页：说明如何获取 Key、录入并做一次真实请求验证
 /// （`docs/settings-page-api-token.md` §2.6）。
@@ -203,18 +204,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               Text(_error!, style: TextStyle(color: palette.up, fontSize: 13)),
             ],
             const SizedBox(height: AppSpacing.xl),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('验证并进入'),
-              ),
+            AppButton(
+              '验证并进入',
+              expanded: true,
+              loading: _submitting,
+              onPressed: _submitting ? null : _submit,
             ),
             const SizedBox(height: AppSpacing.md),
             Text(

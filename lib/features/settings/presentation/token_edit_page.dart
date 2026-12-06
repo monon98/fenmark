@@ -8,6 +8,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/security/api_key_input.dart';
 import '../../../core/security/redact.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_button.dart';
 
 /// 更换 API Key 页（`docs/settings-page-api-token.md`）。
 ///
@@ -203,18 +204,11 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _submitting ? null : _save,
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('验证并保存'),
-            ),
+          AppButton(
+            '验证并保存',
+            expanded: true,
+            loading: _submitting,
+            onPressed: _submitting ? null : _save,
           ),
         ],
       ),

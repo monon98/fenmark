@@ -226,7 +226,12 @@
 
 - **选项型选择一律居中弹框**（`showOptionSheet` → `Dialog`，圆角 `AppRadius.lg`，最大宽 340、最大高 70%），不再用底部弹层或按钮组；当前值由 `OptionField`（标签 + 值 + chevron）展示。适用：主题、K 线周期范围/复权、自选分组、公告序号输入。
 - **一排可选标签统一用 `AppFilterChip`**（胶囊、选中 brandSoft 底 + brand 描边 + w600），专注资讯频道、热门栏目、K 线日/周/月，避免 ChoiceChip 与自绘 InkWell 混用。
-- **按钮高度统一 44**：`FilledButton`/`OutlinedButton` 最小尺寸 `88×44`、圆角 `AppRadius.md`、水平内边距 `AppSpacing.lg`；通栏主按钮由页面自己包 `SizedBox(width: double.infinity)`，不靠主题的无限宽撑满。`TextButton` 保持 40 高的小号文字按钮。
+- **按钮按场景分三级**（`lib/shared/widgets/app_button.dart` 的 `AppButton`）：
+  1. 主操作 `AppButtonVariant.primary`（Filled）：每屏/每卡最多一个，用于提交/运行/确认；高 44，表单底部用 `expanded: true` 通栏（引导、令牌编辑、回测、仓单查询）。
+  2. 次操作 `AppButtonVariant.secondary`（Outlined）：行内并列（导出/清空/重试/测试连接/立即构建），高 40、宽随内容。
+  3. 轻操作 `AppButtonVariant.text`（TextButton）：卡头 trailing 与行内跳转（更换/查看全部），高 32。
+- 主题只给最小高度与内边距（`minimumSize: Size(0, 44/40/32)`），**不再固定 88 宽、不再强制统一 15px 字号**；需要通栏必须显式声明，避免按钮意外撑满。
+- `loading: true` 时按钮自带 16px 进度并禁用点击，页面不再手写 spinner。
 
 ### 6.1 加载
 - Skeleton：`panel2` 骨架

@@ -9,6 +9,7 @@ import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
@@ -177,13 +178,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _run,
-                    child: const Text('运行回测'),
-                  ),
-                ),
+                AppButton('运行回测', expanded: true, onPressed: _run),
               ],
             ),
           ),

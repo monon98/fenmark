@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/futures_receipts_provider.dart';
@@ -113,13 +114,7 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _submit,
-                    child: const Text('查询'),
-                  ),
-                ),
+                AppButton('查询', expanded: true, onPressed: _submit),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   '合约必须是上游在库合约；不在库的代码会返回 3001。',
