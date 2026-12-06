@@ -21,6 +21,7 @@ import '../application/color_prefs.dart';
 import '../application/refresh_prefs.dart';
 import '../application/throttle_prefs.dart';
 import '../application/theme_mode_controller.dart';
+import '../application/instrument_index_controller.dart';
 import '../data/settings_store.dart';
 import '../data/watchlist_csv.dart';
 
@@ -117,6 +118,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _buildAppearanceCard(palette),
           const SizedBox(height: AppSpacing.md),
           _buildDataManagementCard(palette),
+          _buildLocalIndexCard(palette),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: '数据源',
@@ -377,6 +379,87 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('保存失败，请稍后重试')));
     }
+  }
+
+  /// 本地全量标的索引：开关 + 构建进度 + 立即重建。
+  ///
+  /// 全量约 79072 条、8 页拉取；构建完成后搜索优先本地模糊匹配，构建中
+  /// 或未开启时搜索继续走接口（见 `searchResultsProvider`）。
+  Widget _buildLocalIndexCard(AppPalette palette) {
+    final async = ref.watch(instrumentIndexProvider);
+    final state = async.valueOrNull;
+    final building = state?.building ?? false;
+    final enabled = state?.enabled ?? false;
+    final builtAt = state?.builtAtMs;
+    final progress = ((state?.progress ?? 0) * 100).clamp(0, 100).round();
+
+    final String status;
+    if (async.isLoading) {
+      status = '读取状态…';
+    } else if (building) {
+      status = '构建中 $progress% · ${state?.count ?? 0} 条';
+    } else if (builtAt != null) {
+      status =
+          '已建立 ${state?.count ?? 0} 条 · '
+          '${Fmt.date(DateTime.fromMillisecondsSinceEpoch(builtAt))}';
+    } else {
+      status = '未建立（搜索仍走接口）';
+    }
+    final error = state?.error;
+
+    return SectionCard(
+      title: '本地全量标的索引',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '把全部 ~79072 个标的（股票/指数/基金…）缓存到本机，搜索时优先本地'
+            '模糊匹配：离线可用、不受接口限流影响。构建约需 1–2 分钟，期间搜索'
+            '仍走接口，完成后自动生效。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: enabled,
+            onChanged: building
+                ? null
+                : (value) => ref
+                      .read(instrumentIndexProvider.notifier)
+                      .setEnabled(value),
+            title: const Text('闲时自动构建（7 天刷新一次）'),
+            subtitle: Text(status),
+          ),
+          if (error != null) ...[
+            Text(error, style: TextStyle(color: palette.up, fontSize: 12)),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: building
+                  ? null
+                  : () =>
+                        ref.read(instrumentIndexProvider.notifier).buildIndex(),
+              icon: building
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.download_for_offline_outlined, size: 18),
+              label: Text(
+                building
+                    ? '构建中…'
+                    : builtAt == null
+                    ? '立即构建'
+                    : '重新构建',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 数据管理：清空自选（二次确认）、导出自选 CSV 到应用文档目录。

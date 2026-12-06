@@ -34,7 +34,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 市场数据（市场页入口 → 市场情绪 / 龙虎榜 / 热股榜 / 异动监控 / 新股日历 / 集合竞价：涨停家数与封板率、连板天梯、净买额与概念、热度排名、监管异动、分市场发行阶段、自选竞价，全部当日快照，下拉刷新） | ✅ 新增 |
 | 新发基金 / 基金经理详情 | ✅ 独立页：`/fund/offerings`、`/fund/managers/:managerId`（市场页「市场数据 → 新发基金」入口） |
 | 指数总览（市场页入口 → 行业/概念/地域/特色四板块 Tab：320/390/33/105 只，名称/代码搜索 + 涨跌幅/成交额/名称排序（可切换正/逆序） + 一次批量快照 + 点进指数详情 + 使用说明/关于数据） | ✅ `catalog/ths-index-list?tag=` + 一次快照 |
-| 基金详情（搜索基金直接进入，三 Tab：概览=区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档 + 净值/场内价格走势 + 历史分红 + 基金资讯；持仓=前十大与仓位、资产配置（股/债/现金/其他）、行业配置 Top10、报告期股票/债券持仓、持有人结构与前十大；评价=1/3/5 年五维诊断 + 同类对比/韧性、基金经理、基金公司、基金财务、指标历史；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
+| 基金详情（搜索基金直接进入，四 Tab：概览=净值/场内价格走势 + 区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档；持仓=前十大与仓位、资产配置（股/债/现金/其他）、行业配置 Top10、报告期股票/债券持仓、持有人结构与前十大；评价=1/3/5 年五维诊断 + 同类对比/韧性、指标历史；资料=档案、基金经理、基金公司、基金财务、历史分红、基金资讯；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
 | 导出：自选 CSV + 整库 SQLite（`exports/`，VACUUM INTO） | ✅ 路径见 SnackBar；分享面板待接 |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
@@ -42,7 +42,8 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 交互统一（选项一律居中弹框 `OptionField`；筛选胶囊统一 `AppFilterChip`；按钮统一 44 高/圆角/内边距） | ✅ |
 | 网络节流（设置 → 网络节流，默认关：开启后列表封面/配图不自动下载（点按加载）、网页不在 App 内打开；行情/K 线不受影响；`app_settings.throttle_mode`） | ✅ 节流开启时详情页「原文」与快讯/热门链接只提示，不发起请求 |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定） | ✅ 238 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引） | ✅ 251 例全绿；行覆盖率 62%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 本地全量标的索引（设置 → 数据管理：开关「闲时自动构建（7 天刷新）」+ 立即构建/重新重建；约 79,072 条，构建中搜索仍走接口，完成后搜索优先本地模糊匹配、离线可用；`app_settings.instrument_index_enabled` / `instrument_index_built_at`） | ✅ 迁移 v5 增 `instruments.source_asset_type`；8 页 × 10000 构建 |
 
 **文档怎么找**：先看 [`docs/README.md`](docs/README.md) 的树状索引；接口按资产类别查 [`docs/api-inventory.md`](docs/api-inventory.md)（股票/指数/基金 + 接入状态）；客户端补算/推算统一登记在 [`docs/derived-data.md`](docs/derived-data.md)（新增派生计算先确认方案，优先用接口字段）。
 

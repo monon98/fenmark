@@ -111,6 +111,7 @@
 | 历史分红 | `GET /api/fund/corporate-actions/dividends` | `thscode` | ✅ `fetchFundDividends` |
 | 新发基金（募集列表） | `GET /api/fund/offerings/list?subscribe=active` | 仅代码/募集起止日，**无名称字段** | ✅ `fetchFundOfferings` |
 | 基金资讯 | `GET /api/fund/news/article-list` | 游标分页（`has_more`） | ✅ `fetchFundNews` |
+| 全量标的表 | `GET /api/meta/tickers/list` | 79072 条、8 页 | ✅ `fetchTickerCatalogPage`（后台构建本地索引） |
 | 持仓报告期列表 | `GET /api/fund/portfolio/{stock,bond}-report-dates` | `report_type=quarter` | ✅ `fetchFundReportDates` |
 | ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | — | 🟡 端内专用 |
 

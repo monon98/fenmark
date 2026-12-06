@@ -983,6 +983,21 @@ class HithinkFinanceClient {
         .toList(growable: false);
   }
 
+  /// 全量标的表的一页（`GET /api/meta/tickers/list`，上限 10000/页）。
+  Future<List<Instrument>> fetchTickerCatalogPage({
+    int limit = 10000,
+    int offset = 0,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.tickerList,
+      query: {'limit': limit, 'offset': offset},
+    );
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _asList(data['item'])
+        .map((item) => Instrument.fromJson(item).copyWith(updatedAt: now))
+        .toList(growable: false);
+  }
+
   /// 交易日历（`GET /api/a-share/calendar/trading-days`）。
   ///
   /// `start`/`end` 必须成对传入，跨度 ≤ 10 年；省略则服务端返回

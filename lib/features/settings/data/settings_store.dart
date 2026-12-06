@@ -104,6 +104,15 @@ class SettingsStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// 读取整数值；无记录或数据损坏时返回 `null`。
+  Future<int?> readInt(String key) async {
+    final raw = await readString(key);
+    return raw == null ? null : int.tryParse(raw);
+  }
+
+  /// 写入整数值（同键覆盖）。
+  Future<void> writeInt(String key, int value) => writeString(key, '$value');
+
   /// 写入最后校验时间（同键覆盖）。仅记录校验成功的时刻。
   Future<void> writeLastTokenCheckAt(DateTime at) async {
     final db = await _database.database;

@@ -13,7 +13,8 @@ import '../application/fund_extra_providers.dart';
 import '../application/fund_providers.dart';
 import 'fund_extra_sections.dart';
 
-/// 基金详情：快照 + 概览（收益/回撤）/ 持仓（十大/资产/行业）/ 评价（诊断/档案）。
+/// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
+/// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
 class FundDetailPage extends ConsumerWidget {
   const FundDetailPage({super.key, required this.thscode, this.name});
 
@@ -51,7 +52,7 @@ class FundDetailPage extends ConsumerWidget {
     final displayName = profile.valueOrNull?.name ?? name ?? thscode;
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(displayName),
@@ -94,6 +95,7 @@ class FundDetailPage extends ConsumerWidget {
                 Tab(text: '概览'),
                 Tab(text: '持仓'),
                 Tab(text: '评价'),
+                Tab(text: '资料'),
               ],
             ),
             Expanded(
@@ -105,6 +107,7 @@ class FundDetailPage extends ConsumerWidget {
                   ),
                   _HoldingTab(thscode: thscode),
                   _RatingTab(thscode: thscode),
+                  _InfoTab(thscode: thscode),
                 ],
               ),
             ),
@@ -141,10 +144,6 @@ class _OverviewTab extends ConsumerWidget {
           _DrawdownsCard(drawdowns: ref.watch(fundDrawdownsProvider(thscode))),
           const SizedBox(height: AppSpacing.md),
           FundNavSection(thscode: thscode),
-          const SizedBox(height: AppSpacing.md),
-          FundDividendsSection(thscode: thscode),
-          const SizedBox(height: AppSpacing.md),
-          FundNewsSection(thscode: thscode),
         ],
       ),
     );
@@ -195,19 +194,40 @@ class _RatingTab extends ConsumerWidget {
           diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
         ),
         const SizedBox(height: AppSpacing.md),
-        _ProfileCard(profile: ref.watch(fundProfileProvider(thscode))),
-        const SizedBox(height: AppSpacing.md),
         FundResilienceSection(
           diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
         ),
         const SizedBox(height: AppSpacing.md),
-        FundManagerSection(profile: ref.watch(fundProfileProvider(thscode))),
+        FundIndicatorHistorySection(thscode: thscode),
+      ],
+    );
+  }
+}
+
+/// 资料：档案、经理、公司、财务、分红、资讯。
+class _InfoTab extends ConsumerWidget {
+  const _InfoTab({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(fundProfileProvider(thscode));
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        _ProfileCard(profile: profile),
         const SizedBox(height: AppSpacing.md),
-        FundCompanySection(profile: ref.watch(fundProfileProvider(thscode))),
+        FundManagerSection(profile: profile),
+        const SizedBox(height: AppSpacing.md),
+        FundCompanySection(profile: profile),
         const SizedBox(height: AppSpacing.md),
         FundFinancialsSection(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
-        FundIndicatorHistorySection(thscode: thscode),
+        FundDividendsSection(thscode: thscode),
+        const SizedBox(height: AppSpacing.md),
+        FundNewsSection(thscode: thscode),
       ],
     );
   }

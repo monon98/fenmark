@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'core/calendar/trading_calendar_provider.dart';
 import 'core/di/providers.dart';
+import 'features/settings/application/instrument_index_controller.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +40,20 @@ void main() {
         })
         .catchError((Object error) {
           debugPrint('[calendar] 加载交易日历失败：$error');
+        }),
+  );
+
+  // 闲时（启动 20 秒后）尝试构建本地全量标的索引：仅当用户开启且已过期时
+  // 才会真正拉取；构建中搜索继续走接口，失败只记日志，不影响使用。
+  unawaited(
+    Future<void>.delayed(const Duration(seconds: 20))
+        .then((_) async {
+          await container
+              .read(instrumentIndexProvider.notifier)
+              .maybeAutoBuild();
+        })
+        .catchError((Object error) {
+          debugPrint('[index] 本地全量标的索引构建失败：$error');
         }),
   );
 

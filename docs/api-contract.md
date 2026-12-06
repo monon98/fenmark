@@ -295,7 +295,10 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | `limit` | query | int | 否 | 最大 10000 | `1000` |
 | `offset` | query | int | 否 | 分页偏移 | `0` |
 
-响应结构同 `TickerItem`。
+响应结构同 `TickerItem`；**不返回 `total`**，客户端循环到 `item.length < limit` 为止。
+
+- 实测：全量 79072 条（a-share 5585 / a-share-index 1431 / options 28218 / fund-etf 1771 / fund-lof 403 / fund-otc 33881 / fund-reits 100），每页 10000 条约 12s → 全量 8 页约 1–2 分钟。
+  - 客户端「设置 → 数据管理 → 本地全量标的索引」后台构建：写 `instruments` 表（v5 起带 `source_asset_type`），完成后搜索优先本地模糊匹配。
 
 ### 3.5 指数行情 `GET /api/a-share-index/prices/snapshot` / `historical` / `historical-batch`
 
@@ -518,7 +521,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | GET | `/api/fund/offerings/list` | 公开 |
 | GET | `/api/fund/diagnostics/detail` | 公开 |
 | GET | `/api/fund/corporate-actions/dividends` | 公开 |
-- 基金深度页（`/fund/:thscode` 三 Tab）接入的端点与字段：
+- 基金深度页（`/fund/:thscode` 四 Tab：概览/持仓/评价/资料）接入的端点与字段：
   - `performance/returns`：`item[0]` 的 8 档收益（`return_week/month/tmonth/hyear/year/twoyear/tyear/fyear`）+ 同类均值（`peer_average_*`）+ 排名（`rank_*`，整数）。
   - `performance/drawdowns`：`item[0]` 的 8 档百分比原值（`week/month/tmonth/hyear/year/twoyear/tyear/fyear`，客户端直接展示，不再 ×100）。
   - `portfolio/asset-allocation`：`item[]` 多行，部分行四项全 0；客户端取「股票+债券+现金+其他」合计最大的一行展示（属于行的选择，不改数值）。

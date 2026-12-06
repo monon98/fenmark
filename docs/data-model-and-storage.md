@@ -26,6 +26,7 @@
 | name | TEXT | NOT NULL | 展示名称 |
 | exchange | TEXT | NULL | SH/SZ/BJ/null |
 | asset_type | TEXT | NOT NULL | 资产类型 |
+| source_asset_type | TEXT | 可空 | 服务端原始类型（v5；`fund-etf`/`fund-lof`/`fund-otc`/`a-share-index` 等，仅用于展示细分标签） |
 | currency | TEXT | NOT NULL | 币种 |
 | list_date | TEXT | NULL | yyyy-MM-dd |
 | end_date | TEXT | NULL | 合约到期日 |

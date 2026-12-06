@@ -108,21 +108,37 @@ class InstrumentRepository {
       return;
     }
     final db = await _database.database;
-    final batch = db.batch();
     final now = DateTime.now().millisecondsSinceEpoch;
-    for (final item in instruments) {
-      batch.insert(DbTables.instruments, <String, Object?>{
-        'thscode': item.thscode,
-        'ticker': item.plainTicker,
-        'name': item.name,
-        'exchange': item.exchange,
-        'asset_type': item.assetType.wire,
-        'currency': item.currency,
-        'list_date': item.listDate,
-        'updated_at': item.updatedAt ?? now,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-    }
-    await batch.commit(noResult: true);
+    // 全量索引一次写入 7 万多行，按 2000 行一批放进同一事务，兼顾速度与内存。
+    await db.transaction((txn) async {
+      for (var start = 0; start < instruments.length; start += 2000) {
+        final end = (start + 2000).clamp(0, instruments.length);
+        final batch = txn.batch();
+        for (final item in instruments.sublist(start, end)) {
+          batch.insert(DbTables.instruments, <String, Object?>{
+            'thscode': item.thscode,
+            'ticker': item.plainTicker,
+            'name': item.name,
+            'exchange': item.exchange,
+            'asset_type': item.assetType.wire,
+            'source_asset_type': item.sourceAssetType,
+            'currency': item.currency,
+            'list_date': item.listDate,
+            'updated_at': item.updatedAt ?? now,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+        await batch.commit(noResult: true);
+      }
+    });
+  }
+
+  /// 本地标的表行数（全量索引构建进度/是否建好）。
+  Future<int> countLocal() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS c FROM ${DbTables.instruments}',
+    );
+    return (rows.first['c'] as int?) ?? 0;
   }
 
   Instrument _fromRow(Map<String, Object?> row) => Instrument(
@@ -131,6 +147,7 @@ class InstrumentRepository {
     name: row['name']! as String,
     exchange: row['exchange'] as String?,
     assetType: AssetType.fromWire(row['asset_type'] as String?),
+    sourceAssetType: row['source_asset_type'] as String?,
     currency: row['currency'] as String? ?? 'CNY',
     listDate: row['list_date'] as String?,
     updatedAt: row['updated_at'] as int?,

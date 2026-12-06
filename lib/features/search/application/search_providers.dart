@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/instrument.dart';
+import '../../settings/application/instrument_index_controller.dart';
 import '../data/recent_search_store.dart';
 
 /// 搜索关键词（空串表示未搜索）。
@@ -16,9 +17,18 @@ final searchResultsProvider = FutureProvider.autoDispose
       if (query.isEmpty) {
         return const <Instrument>[];
       }
-      final results = await ref
-          .watch(instrumentRepositoryProvider)
-          .search(query, limit: 20);
+      final repository = ref.watch(instrumentRepositoryProvider);
+      // 本地全量索引建好后优先本地模糊匹配：离线可用、不受限流影响；
+      // 未建好或本地无命中时继续走接口（接口结果同时写库）。
+      final List<Instrument> results;
+      if (ref.watch(instrumentIndexReadyProvider)) {
+        final local = await repository.searchLocal(query, limit: 20);
+        results = local.isNotEmpty
+            ? local
+            : await repository.search(query, limit: 20);
+      } else {
+        results = await repository.search(query, limit: 20);
+      }
       // 场外基金常以「XX软件A/C」等份额名重复出现，把 A 股/指数/场内基金
       // 排到前面，减少「看不出是什么」的干扰（稳定排序，同档保持服务端顺序）。
       final order = <int>[for (var i = 0; i < results.length; i++) i];

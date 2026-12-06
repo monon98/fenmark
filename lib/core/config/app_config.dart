@@ -44,7 +44,7 @@ abstract final class AppConfig {
   static const int searchLimitMax = 50;
 
   /// 本地数据库版本（`docs/data-model-and-storage.md` §4）。
-  static const int dbVersion = 4;
+  static const int dbVersion = 5;
 
   /// 行情缓存 TTL：交易时段。
   static const Duration quoteTtlTrading = Duration(seconds: 30);

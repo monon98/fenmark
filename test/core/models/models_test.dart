@@ -5,11 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('Instrument.typeLabel 细分基金/指数类型', () {
-    Instrument of(String raw, {String code = '510300.SH'}) => Instrument.fromJson({
-      'thscode': code,
-      'name': '测试',
-      'asset_type': raw,
-    });
+    Instrument of(String raw, {String code = '510300.SH'}) =>
+        Instrument.fromJson({'thscode': code, 'name': '测试', 'asset_type': raw});
     expect(of('fund-etf').typeLabel, 'ETF');
     expect(of('fund-lof').typeLabel, 'LOF');
     expect(of('fund-otc', code: '012619.OF').typeLabel, '场外基金');

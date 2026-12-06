@@ -101,6 +101,12 @@ class AppDatabase {
         'ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0',
       );
     }
+    // v4 → v5：标的表记录服务端原始类型（ETF/LOF/场外基金…），供展示细分标签。
+    if (from < 5) {
+      await db.execute(
+        'ALTER TABLE ${DbTables.instruments} ADD COLUMN source_asset_type TEXT',
+      );
+    }
     // v3 → v4：指数成分股缓存（半年调仓，7 天 TTL）。
     if (from < 4) {
       for (final statement in _indexConstituentsSchema) {
@@ -135,6 +141,7 @@ class AppDatabase {
       name TEXT NOT NULL,
       exchange TEXT,
       asset_type TEXT NOT NULL,
+      source_asset_type TEXT,
       currency TEXT NOT NULL,
       list_date TEXT,
       end_date TEXT,

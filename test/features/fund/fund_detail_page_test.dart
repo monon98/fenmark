@@ -149,6 +149,10 @@ void main() {
     await tester.tap(find.text('评价'));
     await tester.pumpAndSettle();
     expect(find.text('基金诊断'), findsOneWidget);
+
+    // 资料 Tab：档案 / 经理 / 公司。
+    await tester.tap(find.text('资料'));
+    await tester.pumpAndSettle();
     expect(find.text('基金档案'), findsOneWidget);
     expect(find.text('华泰柏瑞'), findsOneWidget);
   });
