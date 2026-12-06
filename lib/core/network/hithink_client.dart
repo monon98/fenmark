@@ -114,6 +114,10 @@ abstract final class ApiEndpoints {
       '/api/a-share/special-data/anomaly-analysis-list';
   static const String anomalyAnalysisStock =
       '/api/a-share/special-data/anomaly-analysis-stock';
+  static const String hkIpoCalendarList = '/api/hk-share/ipo/calendar-list';
+  static const String hkIpoApplicationList =
+      '/api/hk-share/ipo/application-list';
+  static const String hkIpoIssueDetail = '/api/hk-share/ipo/issue-detail';
   static const String dragonTigerInstitution =
       '/api/a-share/special-data/dragon-tiger-stock-institution';
   static const String dragonTigerDepartmentClassic =
@@ -1068,6 +1072,36 @@ class HithinkFinanceClient {
       result.addAll(AnomalyAnalysis.fromJson(data).items);
     }
     return result;
+  }
+
+  /// 港股认购与待上市日历；`status` ∈ subscribable / awaiting_listing。
+  Future<List<HkIpoCalendarItem>> fetchHkIpoCalendar(String status) async {
+    final data = await _getObject(
+      ApiEndpoints.hkIpoCalendarList,
+      query: {'status': status},
+    );
+    return [
+      for (final item in _asList(data['item']))
+        HkIpoCalendarItem.fromJson(item),
+    ];
+  }
+
+  /// 港股递表记录；页码从 1 开始、每页 50 条，总数未知时为 null。
+  Future<HkIpoApplicationPage> fetchHkIpoApplications({int page = 1}) async {
+    final data = await _getObject(
+      ApiEndpoints.hkIpoApplicationList,
+      query: {'page': '$page'},
+    );
+    return HkIpoApplicationPage.fromJson(data);
+  }
+
+  /// 港股新股发行详情：招股价格区间、每手股数与入场费，不代表当前可认购。
+  Future<HkIpoIssueDetail> fetchHkIpoIssueDetail(String issueCode) async {
+    final data = await _getObject(
+      ApiEndpoints.hkIpoIssueDetail,
+      query: {'issue_code': issueCode},
+    );
+    return HkIpoIssueDetail.fromJson(data);
   }
 
   /// 资讯热门列表（`tab_id`：1 要闻 / 2 公司 / 3 市场，实测均可用）。

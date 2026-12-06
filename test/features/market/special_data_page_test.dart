@@ -51,7 +51,7 @@ void main() {
     expect(find.textContaining('热度'), findsNWidgets(2));
   });
 
-  testWidgets('新股日历：空列表展示空态', (tester) async {
+  testWidgets('新股发行与申购：空列表展示空态', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -65,8 +65,56 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('新股日历'), findsOneWidget);
+    expect(find.text('新股发行与申购'), findsOneWidget);
     expect(find.text('该阶段暂无新股'), findsOneWidget);
+  });
+
+  testWidgets('港股新股：认购中/待上市/递表记录三个 Tab', (tester) async {
+    const calendarItems = [
+      HkIpoCalendarItem(
+        issueCode: 'HK6157',
+        name: '瘦西湖文旅',
+        entryFee: 5121.14,
+        subscriptionEndDate: '2026-10-20',
+        issuePriceText: '3.92-5.07',
+        currency: 'HKD',
+      ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          hkIpoCalendarProvider.overrideWith(
+            (ref, status) async => calendarItems,
+          ),
+          hkIpoApplicationProvider.overrideWith(
+            (ref, page) async => HkIpoApplicationPage(
+              items: const [
+                HkIpoApplicationItem(
+                  companyName: 'Pinnacle Marine Holdings Ltd',
+                  applicationDate: '2026-10-08',
+                ),
+              ],
+              page: page,
+              hasNext: false,
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: const HkIpoPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('港股新股'), findsOneWidget);
+    expect(find.text('瘦西湖文旅'), findsOneWidget);
+    expect(find.textContaining('3.92-5.07'), findsOneWidget);
+    expect(find.textContaining('入场费'), findsOneWidget);
+
+    await tester.tap(find.text('递表记录'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Pinnacle'), findsOneWidget);
+    expect(find.text('第 1 页'), findsOneWidget);
+    expect(find.text('上一页'), findsOneWidget);
   });
 
   testWidgets('涨跌停专题：统计含封板率与精确连板分布', (tester) async {

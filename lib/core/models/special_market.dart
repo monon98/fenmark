@@ -1113,3 +1113,121 @@ class AnomalyItem {
   final String thscode;
   final String tagName;
 }
+
+/// 港股新股认购日历（`GET /api/hk-share/ipo/calendar-list`）。
+///
+/// `issue_code` 是发行记录标识；正式证券代码未确定时 `thscode` 为 null。
+class HkIpoCalendarItem {
+  const HkIpoCalendarItem({
+    this.issueCode = '',
+    this.thscode,
+    this.name = '',
+    this.listingDate,
+    this.issuePrice,
+    this.currency,
+    this.subscriptionEndDate,
+    this.entryFee,
+    this.issuePriceText,
+  });
+
+  factory HkIpoCalendarItem.fromJson(Map<String, Object?> json) =>
+      HkIpoCalendarItem(
+        issueCode: asString(json['issue_code']) ?? '',
+        thscode: asString(json['thscode']),
+        name: asString(json['name']) ?? '',
+        listingDate: asString(json['listing_date']),
+        issuePrice: asDouble(json['issue_price']),
+        currency: asString(json['currency']),
+        subscriptionEndDate: asString(json['subscription_end_date']),
+        entryFee: asDouble(json['entry_fee']),
+        issuePriceText: asString(json['issue_price_text']),
+      );
+
+  final String issueCode;
+  final String? thscode;
+  final String name;
+  final String? listingDate;
+  final double? issuePrice;
+  final String? currency;
+  final String? subscriptionEndDate;
+  final double? entryFee;
+  final String? issuePriceText;
+}
+
+/// 港股递表记录分页（`GET /api/hk-share/ipo/application-list`）。
+class HkIpoApplicationPage {
+  const HkIpoApplicationPage({
+    this.items = const [],
+    this.page = 1,
+    this.size = 50,
+    this.total,
+    this.hasNext = false,
+  });
+
+  factory HkIpoApplicationPage.fromJson(Map<String, Object?> json) {
+    final pagination = asMap(json['pagination']);
+    return HkIpoApplicationPage(
+      items: [
+        for (final item in asMapList(json['item']))
+          HkIpoApplicationItem.fromJson(item),
+      ],
+      page: asInt(pagination?['page']) ?? 1,
+      size: asInt(pagination?['size']) ?? 50,
+      total: asInt(pagination?['total']),
+      hasNext: asBool(pagination?['has_next']),
+    );
+  }
+
+  final List<HkIpoApplicationItem> items;
+  final int page;
+  final int size;
+
+  /// 服务端未提供总数时为 null，翻页只看 [hasNext]。
+  final int? total;
+  final bool hasNext;
+}
+
+/// 单条港股递表记录。
+class HkIpoApplicationItem {
+  const HkIpoApplicationItem({this.companyName = '', this.applicationDate});
+
+  factory HkIpoApplicationItem.fromJson(Map<String, Object?> json) =>
+      HkIpoApplicationItem(
+        companyName: asString(json['company_name']) ?? '',
+        applicationDate: asString(json['application_date']),
+      );
+
+  final String companyName;
+  final String? applicationDate;
+}
+
+/// 港股新股发行详情（`GET /api/hk-share/ipo/issue-detail`）。
+class HkIpoIssueDetail {
+  const HkIpoIssueDetail({
+    this.issueCode = '',
+    this.currency = 'HKD',
+    this.issuePriceLower,
+    this.issuePriceUpper,
+    this.lotSize,
+    this.entryFee,
+  });
+
+  factory HkIpoIssueDetail.fromJson(Map<String, Object?> json) {
+    final range = asMap(json['issue_price_range']);
+    return HkIpoIssueDetail(
+      issueCode: asString(json['issue_code']) ?? '',
+      currency: asString(json['currency']) ?? 'HKD',
+      issuePriceLower: asDouble(range?['lower']),
+      issuePriceUpper: asDouble(range?['upper']),
+      lotSize: asInt(json['lot_size']),
+      entryFee: asDouble(json['entry_fee']),
+    );
+  }
+
+  final String issueCode;
+  final String currency;
+  final double? issuePriceLower;
+  final double? issuePriceUpper;
+  final int? lotSize;
+  final double? entryFee;
+}

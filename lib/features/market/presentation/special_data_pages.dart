@@ -1431,7 +1431,7 @@ class _IpoCalendarPageState extends ConsumerState<IpoCalendarPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('新股日历')),
+      appBar: AppBar(titleSpacing: 0, title: const Text('新股发行与申购')),
       body: Column(
         children: [
           Padding(
@@ -1572,6 +1572,446 @@ class _IpoRow extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 港股新股：认购中 / 待上市 / 递表记录。
+class HkIpoPage extends StatelessWidget {
+  const HkIpoPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: const Text('港股新股'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: '认购中'),
+              Tab(text: '待上市'),
+              Tab(text: '递表记录'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _HkIpoCalendarTab(status: 'subscribable'),
+            _HkIpoCalendarTab(status: 'awaiting_listing'),
+            _HkIpoApplicationTab(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HkIpoCalendarTab extends ConsumerWidget {
+  const _HkIpoCalendarTab({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final async = ref.watch(hkIpoCalendarProvider(status));
+
+    Future<void> refresh() async {
+      ref.invalidate(hkIpoCalendarProvider(status));
+      await _retry(ref, () => ref.read(hkIpoCalendarProvider(status).future));
+    }
+
+    return RefreshIndicator(
+      color: palette.brand,
+      onRefresh: refresh,
+      child: async.when(
+        loading: () => const _LoadingList(),
+        error: (error, _) =>
+            _ErrorList(error: _asAppError(error), onRetry: refresh),
+        data: (items) => items.isEmpty
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  const SizedBox(height: 96),
+                  EmptyView(
+                    title: status == 'subscribable'
+                        ? '当前没有可认购的新股'
+                        : '当前没有待上市的港股新股',
+                    message: '港股招股与上市节奏不定期，换到另一个阶段看看',
+                  ),
+                ],
+              )
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.xxl,
+                ),
+                itemCount: items.length,
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, color: palette.line),
+                itemBuilder: (context, index) => _HkIpoRow(item: items[index]),
+              ),
+      ),
+    );
+  }
+}
+
+class _HkIpoRow extends StatelessWidget {
+  const _HkIpoRow({required this.item});
+
+  final HkIpoCalendarItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final priceText =
+        item.issuePriceText != null && item.issuePriceText!.isNotEmpty
+        ? item.issuePriceText!
+        : (item.issuePrice == null ? '待定' : Fmt.price(item.issuePrice));
+    final code = item.thscode == null || item.thscode!.isEmpty
+        ? item.issueCode
+        : '${item.issueCode} · ${item.thscode}';
+    return InkWell(
+      onTap: () => _showHkIpoDetail(context, item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    code,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '招股价 $priceText',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  if (item.entryFee != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '入场费 ${Fmt.price(item.entryFee)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
+                  if (item.subscriptionEndDate != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '截止 ${item.subscriptionEndDate}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
+                  if (item.listingDate != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      '上市 ${item.listingDate}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelSmall?.copyWith(color: palette.up),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _showHkIpoDetail(BuildContext context, HkIpoCalendarItem item) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => _HkIpoDetailSheet(item: item),
+  );
+}
+
+class _HkIpoDetailSheet extends ConsumerWidget {
+  const _HkIpoDetailSheet({required this.item});
+
+  final HkIpoCalendarItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final async = ref.watch(hkIpoIssueDetailProvider(item.issueCode));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        0,
+        AppSpacing.page,
+        AppSpacing.xxl,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.name,
+            style: textTheme.titleMedium?.copyWith(
+              color: palette.text,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${item.issueCode} · ${item.currency ?? 'HKD'}',
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          async.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+              child: Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+            error: (error, _) => Text(
+              '发行详情暂时不可用',
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+            data: (detail) => Column(
+              children: [
+                _HkDetailRow(label: '招股价区间', value: _hkPriceRange(detail)),
+                _HkDetailRow(
+                  label: '每手股数',
+                  value: detail.lotSize == null ? '--' : '${detail.lotSize} 股',
+                ),
+                _HkDetailRow(
+                  label: '入场费',
+                  value: detail.entryFee == null
+                      ? '--'
+                      : Fmt.price(detail.entryFee),
+                ),
+                _HkDetailRow(
+                  label: '截止申购',
+                  value: item.subscriptionEndDate ?? '--',
+                ),
+                _HkDetailRow(label: '上市日期', value: item.listingDate ?? '--'),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '发行详情只表示招股价格区间与费用，不代表当前仍可认购。',
+            style: textTheme.labelSmall?.copyWith(color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _hkPriceRange(HkIpoIssueDetail detail) {
+  final lower = detail.issuePriceLower;
+  final upper = detail.issuePriceUpper;
+  if (lower == null && upper == null) {
+    return '--';
+  }
+  if (lower != null && upper != null) {
+    return '${Fmt.price(lower)} – ${Fmt.price(upper)}';
+  }
+  return Fmt.price(lower ?? upper);
+}
+
+class _HkDetailRow extends StatelessWidget {
+  const _HkDetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: textTheme.bodyMedium?.copyWith(
+              color: palette.text,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HkIpoApplicationTab extends ConsumerStatefulWidget {
+  const _HkIpoApplicationTab();
+
+  @override
+  ConsumerState<_HkIpoApplicationTab> createState() =>
+      _HkIpoApplicationTabState();
+}
+
+class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
+  int _page = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final async = ref.watch(hkIpoApplicationProvider(_page));
+
+    Future<void> refresh() async {
+      ref.invalidate(hkIpoApplicationProvider(_page));
+      await _retry(ref, () => ref.read(hkIpoApplicationProvider(_page).future));
+    }
+
+    return RefreshIndicator(
+      color: palette.brand,
+      onRefresh: refresh,
+      child: async.when(
+        loading: () => const _LoadingList(),
+        error: (error, _) =>
+            _ErrorList(error: _asAppError(error), onRetry: refresh),
+        data: (data) => data.items.isEmpty
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 96),
+                  EmptyView(title: '暂无递表记录', message: '港股公司递交上市申请后会按申请时间展示'),
+                ],
+              )
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.xxl,
+                ),
+                itemCount: data.items.length + 1,
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, color: palette.line),
+                itemBuilder: (context, index) {
+                  if (index == data.items.length) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: _page > 1
+                                ? () => setState(() => _page -= 1)
+                                : null,
+                            child: const Text('上一页'),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                            ),
+                            child: Text(
+                              '第 $_page 页',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: data.hasNext
+                                ? () => setState(() => _page += 1)
+                                : null,
+                            child: const Text('下一页'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final item = data.items[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: palette.text,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          item.applicationDate ?? '--',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }

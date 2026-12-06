@@ -140,3 +140,24 @@ final anomalyAnalysisStockProvider = FutureProvider.autoDispose
       ];
       return ref.watch(hithinkClientProvider).fetchAnomalyAnalysisStock(list);
     });
+
+/// 港股认购与待上市日历；`status` ∈ subscribable / awaiting_listing。
+final hkIpoCalendarProvider = FutureProvider.autoDispose
+    .family<List<HkIpoCalendarItem>, String>(
+      (ref, status) =>
+          ref.watch(hithinkClientProvider).fetchHkIpoCalendar(status),
+    );
+
+/// 港股递表记录（每页 50 条，按页码取）。
+final hkIpoApplicationProvider = FutureProvider.autoDispose
+    .family<HkIpoApplicationPage, int>(
+      (ref, page) =>
+          ref.watch(hithinkClientProvider).fetchHkIpoApplications(page: page),
+    );
+
+/// 港股新股发行详情（招股区间 / 每手 / 入场费）。
+final hkIpoIssueDetailProvider = FutureProvider.autoDispose
+    .family<HkIpoIssueDetail, String>(
+      (ref, issueCode) =>
+          ref.watch(hithinkClientProvider).fetchHkIpoIssueDetail(issueCode),
+    );
