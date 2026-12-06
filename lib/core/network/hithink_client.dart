@@ -104,6 +104,18 @@ abstract final class ApiEndpoints {
       '/api/a-share/special-data/abnormal-monitor-list';
   static const String ipoCalendarList = '/api/a-share/ipo/calendar-list';
   static const String aShareAuctionSnapshot = '/api/a-share/auction/snapshot';
+  static const String dragonTigerInstitution =
+      '/api/a-share/special-data/dragon-tiger-stock-institution';
+  static const String dragonTigerDepartmentClassic =
+      '/api/a-share/special-data/dragon-tiger-department-classic-record';
+  static const String dragonTigerDepartmentHistory =
+      '/api/a-share/special-data/dragon-tiger-department-history';
+  static const String fundBacktestResult = '/api/fund/backtest/result';
+  static const String fundBacktestIndicators = '/api/fund/backtest/indicators';
+  static const String adjustmentFactors =
+      '/api/a-share/corporate-actions/adjustment-factors';
+  static const String futuresWarehouseReceipts =
+      '/api/futures/warehouse-receipts/historical';
   static const String tickerSearch = '/api/meta/tickers/search';
   static const String tickerList = '/api/meta/tickers/list';
 }
@@ -805,6 +817,114 @@ class HithinkFinanceClient {
       query: {'board_type': boardType},
     );
     return DragonTigerList.fromJson(data);
+  }
+
+  /// 个股龙虎榜机构交易详情（`date` 用 `yyyy-MM-dd`；省略取最近交易日）。
+  Future<DragonTigerInstitution> fetchDragonTigerInstitution(
+    String thscode, {
+    String? date,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.dragonTigerInstitution,
+      query: {'thscode': thscode, 'date': ?date},
+    );
+    return DragonTigerInstitution.fromJson(data);
+  }
+
+  /// 营业部经典战绩。
+  Future<DepartmentClassicRecord> fetchDragonTigerDepartmentClassic(
+    String departmentId,
+  ) async {
+    final data = await _getObject(
+      ApiEndpoints.dragonTigerDepartmentClassic,
+      query: {'department_id': departmentId},
+    );
+    return DepartmentClassicRecord.fromJson(data);
+  }
+
+  /// 营业部历史记录（`size` 1–30）。
+  Future<DepartmentHistoryPage> fetchDragonTigerDepartmentHistory(
+    String departmentId, {
+    int page = 1,
+    int size = 30,
+    int? minNetBuyAmount,
+    String sortField = 'trade_date',
+    String sortDir = 'desc',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.dragonTigerDepartmentHistory,
+      query: {
+        'department_id': departmentId,
+        'page': page,
+        'size': size,
+        'min_net_buy_amount': ?minNetBuyAmount,
+        'sort_field': sortField,
+        'sort_dir': sortDir,
+      },
+    );
+    return DepartmentHistoryPage.fromJson(data);
+  }
+
+  /// 基金在线回测（条件用 JSON 编码传入）。
+  Future<FundBacktestResult> fetchFundBacktest({
+    required String thscode,
+    required Map<String, Object?> buyConditions,
+    required Map<String, Object?> sellConditions,
+    String frequency = 'WEEKLY',
+    int maxBuyTimes = 5,
+    num perBuyAmount = 100,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundBacktestResult,
+      query: {
+        'thscode': thscode,
+        'buy_conditions': jsonEncode(buyConditions),
+        'sell_conditions': jsonEncode(sellConditions),
+        'buy_frequency_type': frequency,
+        'max_buy_times': maxBuyTimes,
+        'per_buy_amount': perBuyAmount,
+      },
+    );
+    return FundBacktestResult.fromJson(data);
+  }
+
+  /// 回测可用指标。
+  Future<List<FundBacktestIndicator>> fetchFundBacktestIndicators() async {
+    final data = await _getRaw(ApiEndpoints.fundBacktestIndicators);
+    return [
+      for (final item in _asList(data)) FundBacktestIndicator.fromJson(item),
+    ];
+  }
+
+  /// A 股复权因子事件（单只代码，`from`/`to` 为 `yyyy-MM-dd`）。
+  Future<List<AdjustmentEvent>> fetchAdjustmentFactors(
+    String thscode, {
+    String? from,
+    String? to,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.adjustmentFactors,
+      query: {'thscode': thscode, 'from': ?from, 'to': ?to},
+    );
+    return [
+      for (final item in _asList(data['item'])) AdjustmentEvent.fromJson(item),
+    ];
+  }
+
+  /// 期货历史仓单。
+  Future<List<WarehouseReceiptPoint>> fetchWarehouseReceipts(
+    String thscode, {
+    required String startDate,
+    required String endDate,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.futuresWarehouseReceipts,
+      query: {'thscode': thscode, 'start_date': startDate, 'end_date': endDate},
+    );
+    return [
+      for (final item in _asList(data['item']))
+        WarehouseReceiptPoint.fromJson(item),
+    ];
   }
 
   /// 热股榜（前 30）。

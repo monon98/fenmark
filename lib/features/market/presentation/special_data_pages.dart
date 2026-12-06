@@ -439,6 +439,13 @@ class _DragonTigerRow extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                IconButton(
+                  tooltip: '机构买卖',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.account_balance_rounded, size: 18),
+                  onPressed: () =>
+                      context.push('/dragon-tiger/${stock.thscode}'),
+                ),
               ],
             ),
             const SizedBox(height: 4),

@@ -497,6 +497,7 @@ class _SpecialDataEntry extends StatelessWidget {
       '/sentiment',
     ),
     (Icons.leaderboard_rounded, '龙虎榜', '当日上榜个股与净买额', '/dragon-tiger'),
+    (Icons.warehouse_rounded, '期货仓单', '按合约查历史仓单变化', '/futures/receipts'),
     (Icons.local_fire_department_rounded, '热股榜', '同花顺热度排名与变化', '/hot-stocks'),
     (Icons.monitor_heart_rounded, '异动监控', '监管异动与监控区间', '/abnormal'),
     (Icons.event_available_rounded, '新股日历', '申购 / 上市日期与发行价', '/ipo-calendar'),

@@ -11,6 +11,7 @@ import '../../../core/models/index_ref.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/models/special_market.dart';
 import '../../../core/models/valuation.dart';
 
 /// 个股详情页数据（名称解析 + 行情快照）。
@@ -338,3 +339,9 @@ final stockIndexRefsProvider = FutureProvider.family<List<IndexRef>, String>((
   }
   return ref.watch(hithinkClientProvider).fetchStockIndexList(thscode);
 });
+
+/// A 股复权因子事件（除权除息），基本面 Tab 的「复权事件」卡使用。
+final adjustmentEventsProvider = FutureProvider.autoDispose
+    .family<List<AdjustmentEvent>, String>((ref, thscode) {
+      return ref.watch(hithinkClientProvider).fetchAdjustmentFactors(thscode);
+    });

@@ -66,7 +66,10 @@
 | 龙虎榜 / 涨停统计 / 连板天梯 / 异动 / 热股 | `/api/a-share/special-data/*` | ✅ 已接入（市场 → 市场数据） |
 | 集合竞价 | `/api/a-share/auction/*` | ✅ 已接入（市场 → 集合竞价） |
 | 涨跌停池 | `/api/a-share/special-data/{limit-up,limit-down,limit-break}-pool` | `date_ms` 必填（交易日毫秒，缺省 total=0）、page/size/sort | ✅ `fetchLimitUpPool/fetchLimitDownPool/fetchLimitBreakPool` |
-| 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | ⚪ |
+| 龙虎榜机构详情 | `/api/a-share/special-data/dragon-tiger-stock-institution` | `thscode` + `date=yyyy-MM-dd`（可省略） | ✅ `fetchDragonTigerInstitution`（龙虎榜行「机构买卖」） |
+| 营业部战绩 | `/api/a-share/special-data/dragon-tiger-department-{classic-record,history}` | 经典按 `department_id`；历史 `page/size≤30/min_net_buy_amount` | ✅ `fetchDragonTigerDepartmentClassic/History`（`/department/:id`） |
+| 期货仓单 | `/api/futures/warehouse-receipts/historical` | 只有在库合约可用（`CU2612.SHF` 等）；`start_date/end_date` | ✅ `fetchWarehouseReceipts`（`/futures/receipts`） |
+| 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | 单只代码；仅除权除息事件 | ✅ `fetchAdjustmentFactors`（基本面 Tab「复权事件」） |
 | 资金流 | `/api/a-share/capital-flow/*` | 🟡 端内专用 |
 | 高频（分时） | `/api/a-share/high-frequency/*` | 🟡 端内专用 |
 
@@ -115,7 +118,17 @@
 | 全量标的表 | `GET /api/meta/tickers/list` | 79072 条、8 页 | ✅ `fetchTickerCatalogPage`（后台构建本地索引） |
 | 持仓报告期列表 | `GET /api/fund/portfolio/{stock,bond}-report-dates` | `report_type=quarter` | ✅ `fetchFundReportDates` |
 | ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | — | 🟡 端内专用 |
+| 基金在线回测 | `GET /api/fund/backtest/{result,indicators}` | 条件 JSON；频率仅 WEEKLY/MONTHLY；指标 4 项 | ✅ `fetchFundBacktest/fetchFundBacktestIndicators`（基金详情「在线回测」） |
 | QDII 额度 | `GET /api/fund/quota/{summary,list}` | summary tab 5 类（nazhi100/meigukeji/biaopu/yatai/ouzhou）；list tab 4 类（remen/meiguo/yatai/ouzhou）；金额为原样字符串 | ✅ `fetchQdiiQuotaSummary/fetchQdiiQuotaList` |
+
+### 3.9 港股与期货（补充）
+
+| 能力 | 端点 | 参数 | 状态 |
+|---|---|---|---|
+| 港股新股申购列表 | `GET /api/hk-share/ipo/application-list` | `page`（实测第 1 页 50 条 + `pagination`） | ⚪ 可接，未实现（暂无港股模块） |
+| 期货仓单 | `GET /api/futures/warehouse-receipts/historical` | `thscode` 在库合约 + 日期区间 | ✅ `fetchWarehouseReceipts` |
+
+> 注意：`docs/llms-full.txt` 中没有「招股详情 issue-detail」，只有 `ipo/calendar-list`（A 股）与港股 `application-list`/`calendar-list`；此前 catalog 里的「招股详情」不存在，已从计划里移除。
 
 基金没有 K 线（走净值），详情页为独立页面 `/fund/:thscode`，不复用股票双 Tab。
 

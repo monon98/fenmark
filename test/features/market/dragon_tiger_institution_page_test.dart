@@ -1,0 +1,101 @@
+import 'package:fin_pulse/app/theme/app_theme.dart';
+import 'package:fin_pulse/core/models/special_market.dart';
+import 'package:fin_pulse/features/market/application/dragon_tiger_detail_providers.dart';
+import 'package:fin_pulse/features/market/presentation/dragon_tiger_institution_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('机构详情：区间金额与买卖营业部', (tester) async {
+    const detail = DragonTigerInstitution(
+      thscode: '301052.SZ',
+      tradeDate: '2026-10-12',
+      ranges: [
+        DragonTigerInstitutionRange(
+          rangeDays: 1,
+          orgBuyValue: 100.5,
+          orgSellValue: 20.1,
+          orgNetValue: 80.4,
+          orgNetRate: 5.2,
+          orgBuyNum: 2,
+          orgSellNum: 1,
+          buyDepartments: [DragonTigerDepartment(id: 'THS59', name: '机构专用')],
+          sellDepartments: [
+            DragonTigerDepartment(id: 'T000027098', name: '国泰海通总部'),
+          ],
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerInstitutionProvider.overrideWith(
+            (ref, query) async => detail,
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerInstitutionPage(thscode: '301052.SZ'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 日区间'), findsOneWidget);
+    expect(find.text('2026-10-12'), findsOneWidget);
+    expect(find.text('80'), findsOneWidget);
+    expect(find.text('机构专用'), findsOneWidget);
+    expect(find.text('国泰海通总部'), findsOneWidget);
+  });
+
+  testWidgets('营业部：经典战绩 + 历史分页', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          departmentClassicProvider.overrideWith(
+            (ref, id) async => const DepartmentClassicRecord(
+              departmentId: 'THS59',
+              departmentName: '机构专用',
+              thscode: '603986.SH',
+              stockName: '兆易创新',
+              boardPattern: '存储芯片',
+            ),
+          ),
+          departmentHistoryProvider.overrideWith(
+            (ref, query) async => const DepartmentHistoryPage(
+              items: [
+                DepartmentHistoryItem(
+                  thscode: '600519.SH',
+                  name: '贵州茅台',
+                  tradeDate: '2026-09-18',
+                  netBuyAmount: 12345,
+                  changeRatio: 1.2,
+                ),
+              ],
+              total: 99,
+              pages: 2,
+              page: 1,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DepartmentPage(
+            departmentId: 'THS59',
+            departmentName: '机构专用',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('经典战绩'), findsOneWidget);
+    expect(find.text('兆易创新'), findsOneWidget);
+    expect(find.text('贵州茅台'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('1 / 2'), 200);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('下一页'), findsOneWidget);
+  });
+}

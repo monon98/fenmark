@@ -338,9 +338,32 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | 热股榜 | `GET /api/a-share/special-data/hot-stock-list` | 无 | `item[30]{thscode,name,rank,heat(字符串大整数),rank_change,rank_trend(up/down/flat)}` |
 | 异动监控 | `GET /api/a-share/special-data/abnormal-monitor-list` | `page`/`size`（默认 1/30） | `item[{thscode,name,start_date_ms,end_date_ms,monitor_type,monitor_label}]`；`page=2` 实测为空，日期区间参数会被忽略 |
 | 新股日历 | `GET /api/a-share/ipo/calendar-list` | `market`=sh_sz/bj、`status`=upcoming/subscribable/awaiting_listing（均必填） | `item[{thscode,ticker,name,subscription_code,subscription_date,listing_date?,issue_price?}]` |
+| 涨跌停池 | `GET /api/a-share/special-data/{limit-up,limit-down,limit-break}-pool` | `date_ms`（交易日零点毫秒，**必填**；缺省 `total=0`）、`page`、`size`、`sort_field`、`sort_dir` | `pagination{total,pages,page,size}`、`item[]`（涨停：`limit_up_time/continue_day_text/seal_money`；跌停：`first_limit_time/last_limit_time`；炸板：`open_times/first_seal_time/last_seal_time`） |
+| 龙虎榜机构详情 | `GET /api/a-share/special-data/dragon-tiger-stock-institution` | `thscode`、`date`=`yyyy-MM-dd`（省略取最近交易日） | `range_days` ∈ {1,3}，`org_buy_value/org_sell_value/org_net_value/org_net_rate/org_buy_num/org_sell_num`、`buy_departments[{department_id,department_name}]`、`sell_departments[]` |
+| 营业部战绩 | `GET /api/a-share/special-data/dragon-tiger-department-classic-record` / `.../dragon-tiger-department-history` | 经典：`department_id`；历史：`page`、`size`≤30、`min_net_buy_amount`、`sort_field`、`sort_dir` | 经典：`department_id/department_name/organization_id` + `classic_record{thscode,name,board_pattern}`（**可为 null**）；历史：`pagination{total,pages,page,size}` + `item[]{thscode,name,trade_date,net_buy_amount,rank_type,change_ratio}` |
+| 复权因子 | `GET /api/a-share/corporate-actions/adjustment-factors` | `thscode`（单只，实测 `600519.SH`）、可选 `from`/`to`=`yyyy-MM-dd` | `count` + `item[]{ticker,ex_date_ms,dividend_per_share,per_share_bonus}`（**仅除权除息事件**，不含配股） |
 | 集合竞价 | `GET /api/a-share/auction/snapshot` | `thscodes`≤100、`stage`=final/live | `item[{thscode,auction_price,auction_pct(0.33=+0.33%),auction_volume,auction_amount,auction_unmatched(正买负卖),auction_volume_ratio,pre_close_price}]` |
 
 约定：以上都是「当日快照」，收盘后到下一交易日开盘前不变；客户端不做跨日缓存，页面下拉时 `invalidate`。
+
+### 3.8 基金在线回测 `fund/backtest/*`（2026-12-06 实测）
+
+| 端点 | 参数 | 返回要点 |
+| --- | --- | --- |
+| `GET /api/fund/backtest/result` | `thscode`、`buy_conditions`/`sell_conditions`（JSON：`{indicator_code,operator,value}`）、`buy_frequency_type`（实测仅 `WEEKLY`/`MONTHLY`，`DAILY` → `1002 Invalid parameter format`）、`max_buy_times`、`per_buy_amount` | `start_date/end_date`、`metrics{...}`、`trade_count`、`trades[]{trade_date,type(BUY/SELL),price,amount,shares,profit}`、`curve_points`（形如 `[{"2023-09-08":0.0},...]`） |
+| `GET /api/fund/backtest/indicators` | 无 | `item[]{id,indicator_code,indicator_name,support_operation,description}`（实测 4 项：`rsi_pct`/`donchianChannel`/`positionGain`/`track_index_pettm_fyear_pct`） |
+
+约定：`operator` 只接受 `>`/`<`/`=`；非法组合返回 `5003 Data source unavailable`；指标回测口径由上游口径页解释，客户端只做展示。
+
+### 3.9 期货仓单 `futures/warehouse-receipts/historical`
+
+| 参数 | 说明 |
+| --- | --- |
+| `thscode` | 合约代码（实测 `CU2612.SHF`、`AL2612.SHF`、`RU2612.SHF`、`AU2612.SHF` 可用；`CU2601.SHF` 等不在库合约返回 `3001`） |
+| `start_date`/`end_date` | `yyyy-MM-dd`，区间 ≤ 上游限制（实测 30 天正常） |
+
+返回：`count` + `item[]{date,amount,amount_change,equivalent_lots}`；没有仓单数据的交易日不出现在 item 里。
+
 
 ## 4. 功能 → 接口映射（全模块）
 

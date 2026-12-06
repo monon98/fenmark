@@ -575,3 +575,375 @@ class MarketPoolPage<T> {
   final int size;
   final int? timestampMs;
 }
+
+/// 龙虎榜营业部（机构详情里的买卖席位）。
+class DragonTigerDepartment {
+  const DragonTigerDepartment({this.id = '', this.name = ''});
+
+  factory DragonTigerDepartment.fromJson(Map<String, Object?> json) =>
+      DragonTigerDepartment(
+        id: asString(json['department_id']) ?? '',
+        name: asString(json['name']) ?? '',
+      );
+
+  final String id;
+  final String name;
+}
+
+/// 龙虎榜机构买卖区间（一日/三日）。
+class DragonTigerInstitutionRange {
+  const DragonTigerInstitutionRange({
+    this.rangeDays = 1,
+    this.startDate = '',
+    this.endDate = '',
+    this.orgBuyValue,
+    this.orgSellValue,
+    this.orgNetValue,
+    this.orgBuyNum,
+    this.orgSellNum,
+    this.orgNetRate,
+    this.buyDepartments = const [],
+    this.sellDepartments = const [],
+  });
+
+  factory DragonTigerInstitutionRange.fromJson(Map<String, Object?> json) =>
+      DragonTigerInstitutionRange(
+        rangeDays: asInt(json['range_days']) ?? 1,
+        startDate: asString(json['start_date']) ?? '',
+        endDate: asString(json['end_date']) ?? '',
+        orgBuyValue: asDouble(json['org_buy_value']),
+        orgSellValue: asDouble(json['org_sell_value']),
+        orgNetValue: asDouble(json['org_net_value']),
+        orgBuyNum: asInt(json['org_buy_num']),
+        orgSellNum: asInt(json['org_sell_num']),
+        orgNetRate: asDouble(json['org_net_rate']),
+        buyDepartments: [
+          for (final item in asMapList(json['buy_departments']))
+            if ((asString(item['department_id']) ?? '').isNotEmpty)
+              DragonTigerDepartment.fromJson(item),
+        ],
+        sellDepartments: [
+          for (final item in asMapList(json['sell_departments']))
+            if ((asString(item['department_id']) ?? '').isNotEmpty)
+              DragonTigerDepartment.fromJson(item),
+        ],
+      );
+
+  final int rangeDays;
+  final String startDate;
+  final String endDate;
+  final double? orgBuyValue;
+  final double? orgSellValue;
+  final double? orgNetValue;
+  final int? orgBuyNum;
+  final int? orgSellNum;
+  final double? orgNetRate;
+  final List<DragonTigerDepartment> buyDepartments;
+  final List<DragonTigerDepartment> sellDepartments;
+}
+
+/// 个股机构交易详情（`special-data/dragon-tiger-stock-institution`）。
+class DragonTigerInstitution {
+  const DragonTigerInstitution({
+    this.thscode = '',
+    this.tradeDate = '',
+    this.ranges = const [],
+  });
+
+  factory DragonTigerInstitution.fromJson(Map<String, Object?> json) =>
+      DragonTigerInstitution(
+        thscode: asString(json['thscode']) ?? '',
+        tradeDate: asString(json['trade_date']) ?? '',
+        ranges: [
+          for (final item in asMapList(json['item']))
+            DragonTigerInstitutionRange.fromJson(item),
+        ],
+      );
+
+  final String thscode;
+  final String tradeDate;
+  final List<DragonTigerInstitutionRange> ranges;
+}
+
+/// 营业部经典战绩。
+class DepartmentClassicRecord {
+  const DepartmentClassicRecord({
+    this.departmentId = '',
+    this.departmentName = '',
+    this.organizationId = '',
+    this.thscode,
+    this.stockName,
+    this.boardPattern,
+  });
+
+  factory DepartmentClassicRecord.fromJson(Map<String, Object?> json) {
+    final record = asMap(json['classic_record']);
+    return DepartmentClassicRecord(
+      departmentId: asString(json['department_id']) ?? '',
+      departmentName: asString(json['department_name']) ?? '',
+      organizationId: asString(json['organization_id']) ?? '',
+      thscode: asString(record?['thscode']),
+      stockName: asString(record?['name']),
+      boardPattern: asString(record?['board_pattern']),
+    );
+  }
+
+  final String departmentId;
+  final String departmentName;
+  final String organizationId;
+  final String? thscode;
+  final String? stockName;
+  final String? boardPattern;
+
+  bool get hasRecord => (thscode ?? '').isNotEmpty;
+}
+
+/// 营业部历史一条上榜记录。
+class DepartmentHistoryItem {
+  const DepartmentHistoryItem({
+    this.thscode = '',
+    this.name = '',
+    this.tradeDate = '',
+    this.changeRatio,
+    this.netBuyAmount,
+    this.rankType,
+  });
+
+  factory DepartmentHistoryItem.fromJson(Map<String, Object?> json) =>
+      DepartmentHistoryItem(
+        thscode: asString(json['thscode']) ?? '',
+        name: asString(json['name']) ?? '',
+        tradeDate: asString(json['trade_date']) ?? '',
+        changeRatio: asDouble(json['change_ratio']),
+        netBuyAmount: asDouble(json['net_buy_amount']),
+        rankType: asInt(json['rank_type']),
+      );
+
+  final String thscode;
+  final String name;
+  final String tradeDate;
+  final double? changeRatio;
+  final double? netBuyAmount;
+  final int? rankType;
+}
+
+class DepartmentHistoryPage {
+  const DepartmentHistoryPage({
+    this.items = const [],
+    this.total,
+    this.pages,
+    this.page = 1,
+  });
+
+  factory DepartmentHistoryPage.fromJson(Map<String, Object?> json) {
+    final pagination = asMap(json['pagination']) ?? const <String, Object?>{};
+    return DepartmentHistoryPage(
+      items: [
+        for (final item in asMapList(json['item']))
+          DepartmentHistoryItem.fromJson(item),
+      ],
+      total: asInt(pagination['total']),
+      pages: asInt(pagination['pages']),
+      page: asInt(pagination['page']) ?? 1,
+    );
+  }
+
+  final List<DepartmentHistoryItem> items;
+  final int? total;
+  final int? pages;
+  final int page;
+}
+
+/// 基金回测指标。
+class FundBacktestMetrics {
+  const FundBacktestMetrics({
+    this.strategyReturn,
+    this.fundReturn,
+    this.excessReturn,
+    this.winRate,
+    this.maxDrawdown,
+  });
+
+  factory FundBacktestMetrics.fromJson(Map<String, Object?> json) =>
+      FundBacktestMetrics(
+        strategyReturn: asDouble(json['strategy_return']),
+        fundReturn: asDouble(json['fund_return']),
+        excessReturn: asDouble(json['excess_return']),
+        winRate: asDouble(json['win_rate']),
+        maxDrawdown: asDouble(json['max_drawdown']),
+      );
+
+  final double? strategyReturn;
+  final double? fundReturn;
+  final double? excessReturn;
+  final double? winRate;
+  final double? maxDrawdown;
+}
+
+class FundBacktestTrade {
+  const FundBacktestTrade({
+    this.tradeDate = '',
+    this.type = '',
+    this.price,
+    this.amount,
+    this.shares,
+    this.profit,
+  });
+
+  factory FundBacktestTrade.fromJson(Map<String, Object?> json) =>
+      FundBacktestTrade(
+        tradeDate: asString(json['trade_date']) ?? '',
+        type: asString(json['type']) ?? '',
+        price: asDouble(json['price']),
+        amount: asDouble(json['amount']),
+        shares: asDouble(json['shares']),
+        profit: asDouble(json['profit']),
+      );
+
+  final String tradeDate;
+  final String type;
+  final double? price;
+  final double? amount;
+  final double? shares;
+  final double? profit;
+}
+
+/// 收益曲线点（按日期升序）。
+class FundBacktestPoint {
+  const FundBacktestPoint({required this.date, required this.value});
+
+  final String date;
+  final double value;
+}
+
+class FundBacktestResult {
+  const FundBacktestResult({
+    this.startDate = '',
+    this.endDate = '',
+    this.metrics = const FundBacktestMetrics(),
+    this.tradeCount = 0,
+    this.trades = const [],
+    this.points = const [],
+  });
+
+  factory FundBacktestResult.fromJson(Map<String, Object?> json) =>
+      FundBacktestResult(
+        startDate: asString(json['start_date']) ?? '',
+        endDate: asString(json['end_date']) ?? '',
+        metrics: FundBacktestMetrics.fromJson(
+          asMap(json['metrics']) ?? const <String, Object?>{},
+        ),
+        tradeCount: asInt(json['trade_count']) ?? 0,
+        trades: [
+          for (final item in asMapList(json['trades']))
+            FundBacktestTrade.fromJson(item),
+        ],
+        points: _parseCurve(json['curve_points']),
+      );
+
+  /// 兼容 `[{ '2023-09-08': 0.1 }]` 与 `{ '2023-09-08': 0.1 }` 两种结构。
+  static List<FundBacktestPoint> _parseCurve(Object? raw) {
+    final values = <String, double>{};
+    void add(String date, Object? value) {
+      final v = asDouble(value);
+      if (date.isNotEmpty && v != null) values[date] = v;
+    }
+
+    if (raw is List) {
+      for (final item in raw) {
+        if (item is Map) {
+          for (final entry in item.entries) {
+            add(entry.key.toString(), entry.value);
+          }
+        }
+      }
+    } else if (raw is Map) {
+      for (final entry in raw.entries) {
+        add(entry.key.toString(), entry.value);
+      }
+    }
+    final points = [
+      for (final entry in values.entries)
+        FundBacktestPoint(date: entry.key, value: entry.value),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+    return points;
+  }
+
+  final String startDate;
+  final String endDate;
+  final FundBacktestMetrics metrics;
+  final int tradeCount;
+  final List<FundBacktestTrade> trades;
+  final List<FundBacktestPoint> points;
+}
+
+class FundBacktestIndicator {
+  const FundBacktestIndicator({
+    this.id,
+    this.name = '',
+    this.code = '',
+    this.operations = '',
+    this.description = '',
+  });
+
+  factory FundBacktestIndicator.fromJson(Map<String, Object?> json) =>
+      FundBacktestIndicator(
+        id: asInt(json['id']),
+        name: asString(json['indicator_name']) ?? '',
+        code: asString(json['indicator_code']) ?? '',
+        operations: asString(json['support_operation']) ?? '',
+        description: asString(json['description']) ?? '',
+      );
+
+  final int? id;
+  final String name;
+  final String code;
+  final String operations;
+  final String description;
+}
+
+/// A 股复权因子事件（除权除息）。
+class AdjustmentEvent {
+  const AdjustmentEvent({
+    this.ticker = '',
+    this.exDateMs,
+    this.dividendPerShare,
+    this.perShareBonus,
+  });
+
+  factory AdjustmentEvent.fromJson(Map<String, Object?> json) =>
+      AdjustmentEvent(
+        ticker: asString(json['ticker']) ?? '',
+        exDateMs: asInt(json['ex_date_ms']),
+        dividendPerShare: asDouble(json['dividend_per_share']),
+        perShareBonus: asDouble(json['per_share_bonus']),
+      );
+
+  final String ticker;
+  final int? exDateMs;
+  final double? dividendPerShare;
+  final double? perShareBonus;
+}
+
+/// 期货仓单一个交易日。
+class WarehouseReceiptPoint {
+  const WarehouseReceiptPoint({
+    this.date = '',
+    this.amount,
+    this.amountChange,
+    this.equivalentLots,
+  });
+
+  factory WarehouseReceiptPoint.fromJson(Map<String, Object?> json) =>
+      WarehouseReceiptPoint(
+        date: asString(json['date']) ?? '',
+        amount: asDouble(json['amount']),
+        amountChange: asDouble(json['amount_change']),
+        equivalentLots: asDouble(json['equivalent_lots']),
+      );
+
+  final String date;
+  final double? amount;
+  final double? amountChange;
+  final double? equivalentLots;
+}

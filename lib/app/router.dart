@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
+import '../features/fund/presentation/fund_backtest_page.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/fund/presentation/fund_manager_page.dart';
 import '../features/fund/presentation/fund_offerings_page.dart';
@@ -13,6 +14,8 @@ import '../features/market/presentation/limit_pool_page.dart';
 import '../features/market/presentation/qdii_quota_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
+import '../features/market/presentation/dragon_tiger_institution_page.dart';
+import '../features/market/presentation/futures_receipts_page.dart';
 import '../features/market/presentation/market_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
 import '../features/news/presentation/news_page.dart';
@@ -207,6 +210,31 @@ final routerProvider = Provider<GoRouter>((ref) {
             _detailPage(state, const AuctionPage()),
       ),
       GoRoute(
+        path: '/dragon-tiger/:thscode',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          DragonTigerInstitutionPage(
+            thscode: state.pathParameters['thscode'] ?? '',
+            date: state.uri.queryParameters['date'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/department/:departmentId',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          DepartmentPage(
+            departmentId: state.pathParameters['departmentId'] ?? '',
+            departmentName: state.uri.queryParameters['name'] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/futures/receipts',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const FuturesReceiptsPage()),
+      ),
+      GoRoute(
         path: '/index/:thscode/constituents',
         pageBuilder: (context, state) => _detailPage(
           state,
@@ -249,6 +277,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _detailPage(
           state,
           DailyKlinesPage(thscode: state.pathParameters['thscode']!),
+        ),
+      ),
+      GoRoute(
+        path: '/fund/:thscode/backtest',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          FundBacktestPage(thscode: state.pathParameters['thscode'] ?? ''),
         ),
       ),
       GoRoute(

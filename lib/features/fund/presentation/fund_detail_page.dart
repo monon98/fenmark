@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/models/fund.dart';
 import '../../../core/models/instrument.dart';
@@ -57,6 +58,11 @@ class FundDetailPage extends ConsumerWidget {
         appBar: AppBar(
           title: Text(displayName),
           actions: [
+            IconButton(
+              tooltip: '在线回测',
+              onPressed: () => context.push('/fund/$thscode/backtest'),
+              icon: const Icon(Icons.insights_rounded),
+            ),
             IconButton(
               tooltip: '刷新',
               onPressed: () => _invalidateAll(ref),

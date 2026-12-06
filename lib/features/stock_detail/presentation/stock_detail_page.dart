@@ -13,6 +13,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/models/special_market.dart';
 import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
@@ -213,6 +214,8 @@ class StockDetailPage extends ConsumerWidget {
                       const _HintCard(message: '估值数据暂不可用，稍后下拉刷新重试。'),
                     const SizedBox(height: AppSpacing.md),
                     _FinancialsSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    _AdjustmentEventsSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     const _HintCard(message: '概览与财务数据来自公开接口；缺失项显示「--」，不代表为 0。'),
                   ],
@@ -1153,6 +1156,60 @@ class _HintCard extends StatelessWidget {
         message,
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: palette.textSecondary),
+      ),
+    );
+  }
+}
+
+/// 复权事件（除权除息）：只在有数据时展示，避免空白卡。
+class _AdjustmentEventsSection extends ConsumerWidget {
+  const _AdjustmentEventsSection({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(adjustmentEventsProvider(thscode));
+    final events = async.valueOrNull ?? const <AdjustmentEvent>[];
+    if (async.isLoading || events.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return SectionCard(
+      title: '复权事件（近 20 次）',
+      child: Column(
+        children: [
+          for (var i = 0; i < events.length && i < 20; i++) ...[
+            if (i > 0) Divider(height: 1, color: palette.line),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      Fmt.msDateTime(events[i].exDateMs),
+                      style: textTheme.labelSmall,
+                    ),
+                  ),
+                  Text(
+                    '每股分红 ${Fmt.price(events[i].dividendPerShare)}'
+                    ' · 送股 ${Fmt.price(events[i].perShareBonus)}',
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '除权除息数据来自复权因子事件流；不含配股明细。',
+              style: textTheme.labelSmall?.copyWith(color: palette.muted),
+            ),
+          ),
+        ],
       ),
     );
   }
