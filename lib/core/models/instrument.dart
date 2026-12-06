@@ -8,6 +8,7 @@ enum AssetType {
   bond('bond', '债券'),
   futures('futures', '期货'),
   option('option', '期权'),
+  forex('forex', '外汇'),
   unknown('unknown', '其他');
 
   const AssetType(this.wire, this.label);
@@ -30,6 +31,7 @@ enum AssetType {
     'futures' || 'futures-commodity-index' => AssetType.futures,
     'options' || 'option' => AssetType.option,
     'bond' => AssetType.bond,
+    'forex' => AssetType.forex,
     _ => AssetType.unknown,
   };
 }
@@ -55,7 +57,8 @@ class Instrument {
     name: asString(json['name']) ?? '',
     exchange: asString(json['exchange']),
     assetType: AssetType.fromWire(json['asset_type']),
-    sourceAssetType: asString(json['asset_type']),
+    sourceAssetType:
+        asString(json['source_asset_type']) ?? asString(json['asset_type']),
     currency: asString(json['currency']) ?? 'CNY',
     listDate: asString(json['list_date']),
     updatedAt: asInt(json['updated_at']),
@@ -91,6 +94,7 @@ class Instrument {
     'futures' => '期货',
     'futures-commodity-index' => '商品指数',
     'bond' => '债券',
+    'forex' => '外汇',
     _ => assetType.label,
   };
 
@@ -112,6 +116,7 @@ class Instrument {
     String? name,
     String? exchange,
     AssetType? assetType,
+    String? sourceAssetType,
     String? currency,
     String? listDate,
     int? updatedAt,
@@ -121,6 +126,7 @@ class Instrument {
     name: name ?? this.name,
     exchange: exchange ?? this.exchange,
     assetType: assetType ?? this.assetType,
+    sourceAssetType: sourceAssetType ?? this.sourceAssetType,
     currency: currency ?? this.currency,
     listDate: listDate ?? this.listDate,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -132,6 +138,7 @@ class Instrument {
     'name': name,
     'exchange': exchange,
     'asset_type': assetType.wire,
+    'source_asset_type': sourceAssetType,
     'currency': currency,
     'list_date': listDate,
     'updated_at': updatedAt,
