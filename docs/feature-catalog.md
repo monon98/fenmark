@@ -53,16 +53,16 @@
 | 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 7 档 | 基金净值曲线（单位/复权） |
 | 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 | 收益对比表 |
 | 回撤 | `performance/drawdowns` | ✅ 各周期回撤 | 风险卡 |
-| 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | 🟡 公开；`stock-history` 需 `report_type` | 持仓变动时间线 |
+| 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | ✅ 已接入（先取 `*-report-dates` 再按报告期拉） | 最新报告期持仓 |
 | 资产配置 | `portfolio/asset-allocation` | ✅ 股/债/现金/其他占比 | 配置饼图 |
-| 行业配置 | `portfolio/industry-allocation` | ⚪ 公开 | 行业暴露 |
-| 持有人 | `holders/top`、`holders/detail` | 🟡 抽样返回空（需有数据的基金/报告期） | 持有人结构 |
-| 基金经理 | `managers/detail|performance|experience|investment-style` | 🟡 公开（`range`/`manager_id`） | 经理档案页 |
+| 行业配置 | `portfolio/industry-allocation` | ✅ 已接入（最新报告期 Top10） | 行业暴露 |
+| 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（510300.SH 有数据） | 持有人结构 |
+| 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（经理详情页） | 经理档案页 |
 | 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
-| 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模 | 公司页 |
-| 分红 | `corporate-actions/dividends` | ✅ 每 10 份税前/税后、进度、除权/派息日 | 分红记录 |
-| 申购状态/新发 | `quota/summary|list`、`offerings/list` | 🟡 公开（`tab`/`subscribe` 必填） | 申购状态、新发列表 |
-| 基金新闻 | `news/article-list` | ✅ `item/has_more` | 基金资讯 |
+| 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（评价 Tab 内展示） | 公司页 |
+| 分红 | `corporate-actions/dividends` | ✅ 已接入：每 10 份税前/税后、进度、除权/派息日 | 分红记录 |
+| 申购状态/新发 | `quota/summary|list`、`offerings/list` | ✅ 新发已接入（`subscribe=active`，仅代码/募集期）；申购状态未接入 | 申购状态、新发列表 |
+| 基金新闻 | `news/article-list` | ✅ 已接入（概览 Tab 最多 5 条） | 基金资讯 |
 | 回测 | `backtest/result|indicators` | ⚪ 公开（条件 JSON 复杂） | 定投/条件回测（进阶） |
 
 ### 2.4 期货（公开，已实测核心链路）

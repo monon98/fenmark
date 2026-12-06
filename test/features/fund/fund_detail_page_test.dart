@@ -1,6 +1,9 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/fund.dart';
+import 'package:fin_pulse/core/models/fund_extra.dart';
+import 'package:fin_pulse/core/models/kline.dart';
 import 'package:fin_pulse/core/models/quote.dart';
+import 'package:fin_pulse/features/fund/application/fund_extra_providers.dart';
 import 'package:fin_pulse/features/fund/application/fund_providers.dart';
 import 'package:fin_pulse/features/fund/presentation/fund_detail_page.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +72,45 @@ void main() {
             reportPeriod: '2026Q3',
             items: [FundIndustryWeight(name: '通信', ratioPct: 5.69)],
           ),
+        ),
+        fundNavProvider.overrideWith(
+          (ref, q) async => const FundNavSeries(
+            points: [
+              FundNavPoint(dateMs: 1764547200000, unitNav: 4.08),
+              FundNavPoint(dateMs: 1764633600000, unitNav: 4.12),
+            ],
+          ),
+        ),
+        fundPriceHistoryProvider.overrideWith(
+          (ref, code) async => const <Kline>[],
+        ),
+        fundDividendsProvider.overrideWith(
+          (ref, code) async => const FundDividends(),
+        ),
+        fundNewsProvider.overrideWith(
+          (ref, code) async => const <FundNewsItem>[],
+        ),
+        fundHolderSummaryProvider.overrideWith((ref, code) async => null),
+        fundTopHoldersProvider.overrideWith(
+          (ref, code) async => const <FundTopHolder>[],
+        ),
+        fundReportDatesProvider.overrideWith(
+          (ref, q) async => const <FundReportDate>[],
+        ),
+        fundHoldingHistoryProvider.overrideWith(
+          (ref, q) async => const FundHoldingHistory(),
+        ),
+        fundFinancialsProvider.overrideWith(
+          (ref, code) async => const FundFinancials(),
+        ),
+        fundIncomeStatementProvider.overrideWith(
+          (ref, code) async => const FundStatementSnapshot(),
+        ),
+        fundBalanceSheetProvider.overrideWith(
+          (ref, code) async => const FundStatementSnapshot(),
+        ),
+        fundIndicatorHistoryProvider.overrideWith(
+          (ref, code) async => const FundIndicatorHistory(),
         ),
         fundDiagnosticsProvider.overrideWith(
           (ref, code) async => const FundDiagnostics(

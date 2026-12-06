@@ -524,7 +524,17 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
   - `portfolio/asset-allocation`：`item[]` 多行，部分行四项全 0；客户端取「股票+债券+现金+其他」合计最大的一行展示（属于行的选择，不改数值）。
   - `portfolio/industry-allocation`：`item[]` 含 `report_period`（如 `2026Q3`）/`industry_name`/`ratio_pct`；客户端取报告期字典序最新的一组、按占比降序前 10。
   - `diagnostics/detail`：`item[0].dimensions[]` 为 1/3/5 年五维评分（`performance_capability_score`/`anti_risk_score`/`fundamentals_score`/`company_score`/`manager_score`/`integrate_score`，字符串数字，满分 100）。
-- 其它参数（如收益/回撤的时间窗口参数）未逐一实测；历史净值、持有人、经理经历、基金三表、回测仍未接入。
+- `performance/nav`：`range`（week/month/tmonth/hyear/year/twoyear/tyear/fyear，默认仅 1 条）、`nav_type`（unit/adj，可逗号）；`item[].nav_date` 是**毫秒**，`unit_nav`/`adj_nav`。
+- `market/historical`：仅场内基金、单只、前复权、窗口 ≤5 自然年；`item[]` 含 `date_ms/close_price/volume/turnover`。
+- `corporate-actions/dividends`：`dividend_count/dividend_total` + `item[]{per_ten_cash_before_tax,per_ten_cash_after_tax,progress,ex_dividend_date_ms,...}`。
+- `holders/detail|top`：`ins_position`/`psnl_rate`/`holder_amount`/`avg_holder_share`；`top` 的 `limit` 生效（510300.SH 实测 99 条）。
+- `managers/detail|experience|investment-style|performance`：`manager_id` 来自 `profile/detail` 的 `manager_info[].manager_id`；`performance` 的 `benchmark` 值疑似指数点位，客户端不画。
+- `companies/detail`：`company_id` 来自 `profile/detail`；返回 `company_name/type/established_date_ms/fund_count/scale`。
+- `offerings/list?subscribe=active`：`item[]{thscode,ticker,subscription_start_ms,subscription_end_ms}`，**无名称**。
+- `financials/*`：`indicators` 85 期（季度）；`income-statements`/`balance-sheets` 各返回 11/9 个字段，客户端取最近一期。
+- `portfolio/stock-report-dates|bond-report-dates`：`report_type=quarter`；`stock-history|bond-history` 需 `end_date=yyyy-MM-dd`（取报告期 `end_date_ms` 转换）；ETF 的 `bond-history` 返回空。
+- `news/article-list`：`has_more` + `item[]`；`diagnostics/detail` 另有 `peer_dimensions`（同类平均，`integrate_score` 常 null）与 `resilience/peer_resilience`（`time_type` → hYear/oYear/tYear/fYear）。
+- 仍未接入：`market/historical-batch`、`financials` 批量端点、`backtest/*`、`quota/*`。
 
 
 ## futures

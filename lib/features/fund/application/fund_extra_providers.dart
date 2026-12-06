@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/di/providers.dart';
+import '../../../core/models/fund_extra.dart';
+import '../../../core/models/kline.dart';
+
+/// 基金数据 5 分钟内复用，切 Tab/滚动不重复请求（与 `fund_providers.dart` 同策略）。
+void _keepAlive(Ref ref) {
+  final link = ref.keepAlive();
+  Timer(const Duration(minutes: 5), link.close);
+}
+
+String _isoDate(int millis) {
+  final at = DateTime.fromMillisecondsSinceEpoch(millis);
+  final month = at.month.toString().padLeft(2, '0');
+  final day = at.day.toString().padLeft(2, '0');
+  return '${at.year}-$month-$day';
+}
+
+/// 净值/价格走势的查询参数。
+typedef FundNavQuery = ({String thscode, String range, String navType});
+
+/// 场外基金单位净值序列。
+final fundNavProvider = FutureProvider.autoDispose
+    .family<FundNavSeries, FundNavQuery>((ref, q) {
+      _keepAlive(ref);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundNav(q.thscode, range: q.range, navType: q.navType);
+    });
+
+/// 场内基金前复权日线（最近一年）。
+final fundPriceHistoryProvider = FutureProvider.autoDispose
+    .family<List<Kline>, String>((ref, thscode) {
+      _keepAlive(ref);
+      final now = DateTime.now();
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundPriceHistory(
+            thscode,
+            start: now.subtract(const Duration(days: 366)),
+            end: now,
+          );
+    });
+
+/// 历史分红。
+final fundDividendsProvider = FutureProvider.autoDispose
+    .family<FundDividends, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundDividends(thscode);
+    });
+
+/// 基金公司详情。
+final fundCompanyProvider = FutureProvider.autoDispose
+    .family<FundCompany?, String>((ref, companyId) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundCompany(companyId);
+    });
+
+/// 持有人结构。
+final fundHolderSummaryProvider = FutureProvider.autoDispose
+    .family<FundHolderSummary?, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundHolderSummary(thscode);
+    });
+
+/// 前十大持有人。
+final fundTopHoldersProvider = FutureProvider.autoDispose
+    .family<List<FundTopHolder>, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundTopHolders(thscode);
+    });
+
+/// 基金经理资料。
+final fundManagerProfileProvider = FutureProvider.autoDispose
+    .family<FundManagerProfile?, String>((ref, managerId) {
+      _keepAlive(ref);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundManagerProfile(managerId);
+    });
+
+/// 基金经理经历（代表持仓）。
+final fundManagerExperienceProvider = FutureProvider.autoDispose
+    .family<FundManagerExperience, String>((ref, managerId) {
+      _keepAlive(ref);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundManagerExperience(managerId);
+    });
+
+/// 基金经理风格。
+final fundManagerStyleProvider = FutureProvider.autoDispose
+    .family<FundManagerStyle, String>((ref, managerId) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundManagerStyle(managerId);
+    });
+
+/// 基金经理年度业绩曲线。
+final fundManagerPerformanceProvider = FutureProvider.autoDispose
+    .family<FundManagerPerformance, String>((ref, managerId) {
+      _keepAlive(ref);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundManagerPerformance(managerId);
+    });
+
+/// 正在募集的新发基金。
+final fundOfferingsProvider = FutureProvider.autoDispose<List<FundOffering>>((
+  ref,
+) {
+  _keepAlive(ref);
+  return ref.watch(hithinkClientProvider).fetchFundOfferings();
+});
+
+/// 基金财务指标（按报告期倒序）。
+final fundFinancialsProvider = FutureProvider.autoDispose
+    .family<FundFinancials, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundFinancials(thscode);
+    });
+
+/// 基金利润表（最近一期）。
+final fundIncomeStatementProvider = FutureProvider.autoDispose
+    .family<FundStatementSnapshot, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundIncomeStatement(thscode);
+    });
+
+/// 基金资产负债表（最近一期）。
+final fundBalanceSheetProvider = FutureProvider.autoDispose
+    .family<FundStatementSnapshot, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundBalanceSheet(thscode);
+    });
+
+/// 业绩指标历史（最近 5 年）。
+final fundIndicatorHistoryProvider = FutureProvider.autoDispose
+    .family<FundIndicatorHistory, String>((ref, thscode) {
+      _keepAlive(ref);
+      final now = DateTime.now();
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundIndicatorHistory(
+            thscode,
+            start: now.subtract(const Duration(days: 1826)),
+            end: now,
+          );
+    });
+
+/// 持仓可选报告期。
+typedef FundHoldingKind = ({String thscode, String kind});
+
+final fundReportDatesProvider = FutureProvider.autoDispose
+    .family<List<FundReportDate>, FundHoldingKind>((ref, q) {
+      _keepAlive(ref);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundReportDates(q.thscode, kind: q.kind);
+    });
+
+/// 某个报告期的股票/债券持仓（取最新一期）。
+final fundHoldingHistoryProvider = FutureProvider.autoDispose
+    .family<FundHoldingHistory, FundHoldingKind>((ref, q) async {
+      _keepAlive(ref);
+      final dates = await ref.watch(fundReportDatesProvider(q).future);
+      if (dates.isEmpty) return const FundHoldingHistory();
+      final latest = dates.first;
+      final endMs = latest.endDateMs;
+      if (endMs == null) return const FundHoldingHistory();
+      final client = ref.watch(hithinkClientProvider);
+      final endDate = _isoDate(endMs);
+      return q.kind == 'bond'
+          ? client.fetchFundBondHistory(
+              q.thscode,
+              reportType: 'quarter',
+              endDate: endDate,
+            )
+          : client.fetchFundStockHistory(
+              q.thscode,
+              reportType: 'quarter',
+              endDate: endDate,
+            );
+    });
+
+/// 基金资讯。
+final fundNewsProvider = FutureProvider.autoDispose
+    .family<List<FundNewsItem>, String>((ref, thscode) {
+      _keepAlive(ref);
+      return ref.watch(hithinkClientProvider).fetchFundNews(thscode);
+    });

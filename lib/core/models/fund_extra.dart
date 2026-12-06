@@ -1,0 +1,618 @@
+import 'json_utils.dart';
+
+/// 基金净值点（`/api/fund/performance/nav`）。
+class FundNavPoint {
+  const FundNavPoint({this.dateMs, this.unitNav, this.adjNav});
+
+  factory FundNavPoint.fromJson(Map<String, Object?> json) => FundNavPoint(
+    dateMs: asInt(json['nav_date']),
+    unitNav: asDouble(json['unit_nav']),
+    adjNav: asDouble(json['adj_nav']),
+  );
+
+  final int? dateMs;
+  final double? unitNav;
+  final double? adjNav;
+}
+
+/// 基金净值序列（按日期升序）。
+class FundNavSeries {
+  const FundNavSeries({this.points = const <FundNavPoint>[]});
+
+  factory FundNavSeries.fromJson(Map<String, Object?> json) => FundNavSeries(
+    points: [
+      for (final item in asMapList(json['item']))
+        if (asInt(item['nav_date']) != null) FundNavPoint.fromJson(item),
+    ]..sort((a, b) => (a.dateMs ?? 0).compareTo(b.dateMs ?? 0)),
+  );
+
+  final List<FundNavPoint> points;
+
+  bool get hasData => points.length >= 2;
+}
+
+/// 基金分红记录。
+class FundDividend {
+  const FundDividend({
+    this.perTenBeforeTax,
+    this.perTenAfterTax,
+    this.progress,
+    this.publishDateMs,
+    this.registrationDateMs,
+    this.exDividendDateMs,
+    this.paymentDateMs,
+  });
+
+  factory FundDividend.fromJson(Map<String, Object?> json) => FundDividend(
+    perTenBeforeTax: asDouble(json['per_ten_cash_before_tax']),
+    perTenAfterTax: asDouble(json['per_ten_cash_after_tax']),
+    progress: asString(json['progress']),
+    publishDateMs: asInt(json['publish_date_ms']),
+    registrationDateMs: asInt(json['registration_date_ms']),
+    exDividendDateMs: asInt(json['ex_dividend_date_ms']),
+    paymentDateMs: asInt(json['payment_date_ms']),
+  );
+
+  final double? perTenBeforeTax;
+  final double? perTenAfterTax;
+  final String? progress;
+  final int? publishDateMs;
+  final int? registrationDateMs;
+  final int? exDividendDateMs;
+  final int? paymentDateMs;
+}
+
+/// 分红列表（按除息日倒序）。
+class FundDividends {
+  const FundDividends({this.count = 0, this.total, this.items = const []});
+
+  factory FundDividends.fromJson(Map<String, Object?> json) => FundDividends(
+    count: asInt(json['dividend_count']) ?? 0,
+    total: asDouble(json['dividend_total']),
+    items:
+        [
+          for (final item in asMapList(json['item']))
+            FundDividend.fromJson(item),
+        ]..sort(
+          (a, b) =>
+              (b.exDividendDateMs ?? 0).compareTo(a.exDividendDateMs ?? 0),
+        ),
+  );
+
+  final int count;
+  final double? total;
+  final List<FundDividend> items;
+
+  bool get hasData => items.isNotEmpty;
+}
+
+/// 基金公司详情（`/api/fund/companies/detail`）。
+class FundCompany {
+  const FundCompany({
+    this.id,
+    this.name,
+    this.type,
+    this.establishedDateMs,
+    this.fundCount,
+    this.scale,
+  });
+
+  factory FundCompany.fromJson(Map<String, Object?> json) => FundCompany(
+    id: asString(json['company_id']),
+    name: asString(json['company_name']),
+    type: asString(json['company_type']),
+    establishedDateMs: asInt(json['established_date_ms']),
+    fundCount: asInt(json['fund_count']),
+    scale: asDouble(json['scale']),
+  );
+
+  final String? id;
+  final String? name;
+  final String? type;
+  final int? establishedDateMs;
+  final int? fundCount;
+  final double? scale;
+}
+
+/// 持有人结构（`/api/fund/holders/detail`）。
+class FundHolderSummary {
+  const FundHolderSummary({
+    this.reportDateMs,
+    this.insPositionPct,
+    this.holderAmount,
+    this.avgHolderShare,
+    this.psnlRatePct,
+    this.staffHoldRatePct,
+  });
+
+  factory FundHolderSummary.fromJson(Map<String, Object?> json) =>
+      FundHolderSummary(
+        reportDateMs: asInt(json['report_date_ms']),
+        insPositionPct: asDouble(json['ins_position']),
+        holderAmount: asInt(json['holder_amount']),
+        avgHolderShare: asDouble(json['avg_holder_share']),
+        psnlRatePct: asDouble(json['psnl_rate']),
+        staffHoldRatePct: asDouble(json['mgmt_staff_hold_rate']),
+      );
+
+  final int? reportDateMs;
+
+  /// 机构持仓占比（%）。
+  final double? insPositionPct;
+
+  /// 持有人户数。
+  final int? holderAmount;
+
+  /// 户均持有份额。
+  final double? avgHolderShare;
+
+  /// 个人持有比例（%）。
+  final double? psnlRatePct;
+
+  /// 管理层及员工持有比例（%）。
+  final double? staffHoldRatePct;
+}
+
+/// 前十大持有人。
+class FundTopHolder {
+  const FundTopHolder({
+    this.rank,
+    this.name,
+    this.type,
+    this.holdShare,
+    this.holdRatePct,
+    this.reportDateMs,
+  });
+
+  factory FundTopHolder.fromJson(Map<String, Object?> json) => FundTopHolder(
+    rank: asInt(json['rank']),
+    name: asString(json['holder_name']),
+    type: asString(json['holder_type']),
+    holdShare: asDouble(json['hold_share']),
+    holdRatePct: asDouble(json['hold_rate_pct']),
+    reportDateMs: asInt(json['report_date_ms']),
+  );
+
+  final int? rank;
+  final String? name;
+  final String? type;
+  final double? holdShare;
+  final double? holdRatePct;
+  final int? reportDateMs;
+}
+
+/// 基金经理资料（`/api/fund/managers/detail`）。
+class FundManagerProfile {
+  const FundManagerProfile({
+    this.name,
+    this.companyName,
+    this.resume,
+    this.annualReturnPct,
+    this.maxReturnPct,
+  });
+
+  factory FundManagerProfile.fromJson(Map<String, Object?> json) =>
+      FundManagerProfile(
+        name: asString(json['manager_name']),
+        companyName: asString(json['company_name']),
+        resume: asString(json['resume']),
+        annualReturnPct: asDouble(json['annual_return_pct']),
+        maxReturnPct: asDouble(json['maximum_return_pct']),
+      );
+
+  final String? name;
+  final String? companyName;
+  final String? resume;
+  final double? annualReturnPct;
+  final double? maxReturnPct;
+}
+
+/// 经理重仓股。
+class FundManagerHolding {
+  const FundManagerHolding({this.name, this.code, this.scalePct});
+
+  factory FundManagerHolding.fromJson(Map<String, Object?> json) =>
+      FundManagerHolding(
+        name: asString(json['trade_name']),
+        code: asString(json['trade_code']),
+        scalePct: asDouble(json['scale']),
+      );
+
+  final String? name;
+  final String? code;
+
+  /// 占净值比（%）。
+  final double? scalePct;
+}
+
+/// 经理经历（`/api/fund/managers/experience`）。
+class FundManagerExperience {
+  const FundManagerExperience({this.holdings = const []});
+
+  factory FundManagerExperience.fromJson(Map<String, Object?> json) {
+    final heavy = asMapList(json['heavy_assets']);
+    final stock = heavy.isEmpty
+        ? const <Map<String, Object?>>[]
+        : asMapList(heavy.first['stock']);
+    return FundManagerExperience(
+      holdings: [
+        for (final item in stock.take(5)) FundManagerHolding.fromJson(item),
+      ],
+    );
+  }
+
+  final List<FundManagerHolding> holdings;
+
+  bool get hasData => holdings.isNotEmpty;
+}
+
+/// 经理投资风格（`/api/fund/managers/investment-style`）。
+class FundManagerStyle {
+  const FundManagerStyle({
+    this.representativeFundName,
+    this.investmentIdea,
+    this.totalFundScale,
+  });
+
+  factory FundManagerStyle.fromJson(Map<String, Object?> json) =>
+      FundManagerStyle(
+        representativeFundName: asString(json['representative_fund_name']),
+        investmentIdea: asString(json['investment_idea']),
+        totalFundScale: asDouble(json['total_fund_scale']),
+      );
+
+  final String? representativeFundName;
+  final String? investmentIdea;
+  final double? totalFundScale;
+}
+
+/// 经理业绩点：经理/同类（%）对比。
+class FundManagerPerformancePoint {
+  const FundManagerPerformancePoint({
+    this.dateMs,
+    this.managerPct,
+    this.peerPct,
+  });
+
+  factory FundManagerPerformancePoint.fromJson(Map<String, Object?> json) =>
+      FundManagerPerformancePoint(
+        dateMs: asInt(json['date_ms']),
+        managerPct: asDouble(json['manager_return_pct']),
+        peerPct: asDouble(json['peer_return_pct']),
+      );
+
+  final int? dateMs;
+  final double? managerPct;
+  final double? peerPct;
+}
+
+/// 经理业绩序列。
+class FundManagerPerformance {
+  const FundManagerPerformance({this.points = const []});
+
+  factory FundManagerPerformance.fromJson(Map<String, Object?> json) =>
+      FundManagerPerformance(
+        points: [
+          for (final item in asMapList(json['item']))
+            if (asInt(item['date_ms']) != null)
+              FundManagerPerformancePoint.fromJson(item),
+        ]..sort((a, b) => (a.dateMs ?? 0).compareTo(b.dateMs ?? 0)),
+      );
+
+  final List<FundManagerPerformancePoint> points;
+
+  bool get hasData => points.length >= 2;
+}
+
+/// 新发基金（`/api/fund/offerings/list`）。
+class FundOffering {
+  const FundOffering({
+    required this.thscode,
+    this.ticker,
+    this.startMs,
+    this.endMs,
+  });
+
+  factory FundOffering.fromJson(Map<String, Object?> json) => FundOffering(
+    thscode: asString(json['thscode']) ?? '',
+    ticker: asString(json['ticker']),
+    startMs: asInt(json['subscription_start_ms']),
+    endMs: asInt(json['subscription_end_ms']),
+  );
+
+  final String thscode;
+  final String? ticker;
+  final int? startMs;
+  final int? endMs;
+}
+
+/// 基金财务指标（`/api/fund/financials/indicators`）。
+class FundFinancialPeriod {
+  const FundFinancialPeriod({
+    this.startDateMs,
+    this.endDateMs,
+    this.currentProfit,
+    this.currentIncome,
+    this.shareNav,
+    this.navRate,
+  });
+
+  factory FundFinancialPeriod.fromJson(Map<String, Object?> json) =>
+      FundFinancialPeriod(
+        startDateMs: asInt(json['start_date_ms']),
+        endDateMs: asInt(json['end_date_ms']),
+        currentProfit: asDouble(json['current_profit']),
+        currentIncome: asDouble(json['current_income']),
+        shareNav: asDouble(json['share_nav']),
+        navRate: asDouble(json['nav_rate']),
+      );
+
+  final int? startDateMs;
+  final int? endDateMs;
+  final double? currentProfit;
+  final double? currentIncome;
+  final double? shareNav;
+  final double? navRate;
+}
+
+/// 基金财务指标序列（按报告期倒序，取最近若干期）。
+class FundFinancials {
+  const FundFinancials({this.periods = const []});
+
+  factory FundFinancials.fromJson(Map<String, Object?> json) => FundFinancials(
+    periods: [
+      for (final item in asMapList(json['item']))
+        if (asInt(item['end_date_ms']) != null)
+          FundFinancialPeriod.fromJson(item),
+    ]..sort((a, b) => (b.endDateMs ?? 0).compareTo(a.endDateMs ?? 0)),
+  );
+
+  final List<FundFinancialPeriod> periods;
+
+  bool get hasData => periods.isNotEmpty;
+}
+
+/// 三表的一行（固定字段中文名 + 数值）。
+class FundStatementRow {
+  const FundStatementRow({required this.label, this.value});
+
+  final String label;
+  final double? value;
+}
+
+/// 基金三表快照（取最近一期）。
+class FundStatementSnapshot {
+  const FundStatementSnapshot({this.periodEndMs, this.rows = const []});
+
+  factory FundStatementSnapshot.fromJson(
+    Map<String, Object?> json, {
+    required List<(String, String)> fields,
+  }) {
+    final periods =
+        [
+          for (final item in asMapList(json['item']))
+            if (asInt(item['end_date_ms']) != null) item,
+        ]..sort(
+          (a, b) => (asInt(b['end_date_ms']) ?? 0).compareTo(
+            asInt(a['end_date_ms']) ?? 0,
+          ),
+        );
+    if (periods.isEmpty) return const FundStatementSnapshot();
+    final latest = periods.first;
+    return FundStatementSnapshot(
+      periodEndMs: asInt(latest['end_date_ms']),
+      rows: [
+        for (final (key, label) in fields)
+          FundStatementRow(label: label, value: asDouble(latest[key])),
+      ],
+    );
+  }
+
+  final int? periodEndMs;
+  final List<FundStatementRow> rows;
+
+  bool get hasData => rows.isNotEmpty;
+}
+
+/// 业绩指标历史点（Rsi / 唐奇安通道 / 跟踪指数 PE 五年分位）。
+class FundIndicatorPoint {
+  const FundIndicatorPoint({
+    this.dateMs,
+    this.rsi,
+    this.donchian,
+    this.pePercentile,
+  });
+
+  factory FundIndicatorPoint.fromJson(Map<String, Object?> json) =>
+      FundIndicatorPoint(
+        dateMs: asInt(json['date_ms']),
+        rsi: asDouble(json['rsi_pct']),
+        donchian: asDouble(json['donchian_channel']),
+        pePercentile: asDouble(json['track_index_pe_ttm_five_year_percentile']),
+      );
+
+  final int? dateMs;
+  final double? rsi;
+  final double? donchian;
+  final double? pePercentile;
+}
+
+/// 业绩指标历史序列。
+class FundIndicatorHistory {
+  const FundIndicatorHistory({this.points = const []});
+
+  factory FundIndicatorHistory.fromJson(Map<String, Object?> json) =>
+      FundIndicatorHistory(
+        points: [
+          for (final item in asMapList(json['item']))
+            if (asInt(item['date_ms']) != null)
+              FundIndicatorPoint.fromJson(item),
+        ]..sort((a, b) => (a.dateMs ?? 0).compareTo(b.dateMs ?? 0)),
+      );
+
+  final List<FundIndicatorPoint> points;
+
+  bool get hasData => points.isNotEmpty;
+}
+
+/// 基金定期报告的股票/债券持仓历史条目。
+class FundHoldingHistoryItem {
+  const FundHoldingHistoryItem({
+    this.code,
+    this.name,
+    this.ratioPct,
+    this.marketValue,
+    this.changePct,
+    this.rank,
+  });
+
+  factory FundHoldingHistoryItem.fromJson(Map<String, Object?> json) =>
+      FundHoldingHistoryItem(
+        code: asString(json['thscode']),
+        name: asString(json['name']),
+        ratioPct: asDouble(json['hold_ratio']),
+        marketValue: asDouble(json['market_value']),
+        changePct: asDouble(json['period_increase_pct']),
+        rank: asInt(json['rank']),
+      );
+
+  final String? code;
+  final String? name;
+  final double? ratioPct;
+  final double? marketValue;
+  final double? changePct;
+  final int? rank;
+}
+
+/// 某一报告期的持仓历史。
+class FundHoldingHistory {
+  const FundHoldingHistory({this.items = const []});
+
+  factory FundHoldingHistory.fromJson(Map<String, Object?> json) =>
+      FundHoldingHistory(
+        items: [
+          for (final item in asMapList(json['item']))
+            FundHoldingHistoryItem.fromJson(item),
+        ],
+      );
+
+  final List<FundHoldingHistoryItem> items;
+
+  bool get hasData => items.isNotEmpty;
+}
+
+/// 报告期（`stock-report-dates` / `bond-report-dates`）。
+class FundReportDate {
+  const FundReportDate({
+    this.type,
+    this.typeName,
+    this.startDateMs,
+    this.endDateMs,
+  });
+
+  factory FundReportDate.fromJson(Map<String, Object?> json) => FundReportDate(
+    type: asString(json['report_type']),
+    typeName: asString(json['report_type_name']),
+    startDateMs: asInt(json['start_date_ms']),
+    endDateMs: asInt(json['end_date_ms']),
+  );
+
+  final String? type;
+  final String? typeName;
+  final int? startDateMs;
+  final int? endDateMs;
+}
+
+/// 基金诊断里的同类对比与韧性指标。
+class FundResilience {
+  const FundResilience({
+    this.timeType,
+    this.maxDown,
+    this.sharpe,
+    this.peerSharpe,
+  });
+
+  factory FundResilience.fromJson(
+    Map<String, Object?> json, {
+    required List<Map<String, Object?>> peers,
+  }) {
+    final timeType = asString(json['time_type']);
+    final peer = peers.firstWhere(
+      (item) => asString(item['time_type']) == timeType,
+      orElse: () => const <String, Object?>{},
+    );
+    return FundResilience(
+      timeType: timeType,
+      maxDown: asDouble(json['max_down']),
+      sharpe: asDouble(json['sharpe']),
+      peerSharpe: asDouble(peer['sharpe']),
+    );
+  }
+
+  final String? timeType;
+  final double? maxDown;
+  final double? sharpe;
+  final double? peerSharpe;
+
+  String get label => switch (timeType) {
+    'hYear' => '近半年',
+    'oYear' => '近1年',
+    'tYear' => '近3年',
+    'fYear' => '近5年',
+    _ => timeType ?? '--',
+  };
+}
+
+/// 利润表关键行（接口字段 → 中文名）。
+const List<(String, String)> fundIncomeFields = [
+  ('total_income', '营业总收入'),
+  ('stock_investment_income', '股票投资收益'),
+  ('bond_investment_income', '债券投资收益'),
+  ('dividend_income', '股利收益'),
+  ('interest_income', '利息收入'),
+  ('fair_value_income', '公允价值变动'),
+  ('total_fee', '费用合计'),
+  ('manager_reward', '管理费'),
+  ('custodian_fee', '托管费'),
+  ('total_profit', '利润总额'),
+  ('net_profit', '净利润'),
+];
+
+/// 资产负债表关键行。
+const List<(String, String)> fundBalanceFields = [
+  ('total_assets', '资产总计'),
+  ('bank_deposit', '银行存款'),
+  ('stock_investment', '股票投资'),
+  ('bond_investment', '债券投资'),
+  ('fund_investment', '基金投资'),
+  ('transactional_financial_assets', '交易性金融资产'),
+  ('total_liability', '负债合计'),
+  ('owner_total_equity', '所有者权益合计'),
+  ('liability_and_owner_equity', '负债与权益总计'),
+];
+
+/// 基金资讯条目（`GET /api/fund/news/article-list`）。
+class FundNewsItem {
+  const FundNewsItem({
+    this.id,
+    this.title,
+    this.url,
+    this.source,
+    this.createdAtMs,
+  });
+
+  factory FundNewsItem.fromJson(Map<String, Object?> json) => FundNewsItem(
+    id: asString(json['id']),
+    title: asString(json['title']),
+    url: asString(json['url']) ?? asString(json['jump_url']),
+    source: asString(json['source']) ?? asString(json['author']),
+    createdAtMs:
+        asInt(json['create_time_ms']) ?? asInt(json['publish_time_ms']),
+  );
+
+  final String? id;
+  final String? title;
+  final String? url;
+  final String? source;
+  final int? createdAtMs;
+}

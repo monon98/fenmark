@@ -9,7 +9,9 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
+import '../application/fund_extra_providers.dart';
 import '../application/fund_providers.dart';
+import 'fund_extra_sections.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤）/ 持仓（十大/资产/行业）/ 评价（诊断/档案）。
 class FundDetailPage extends ConsumerWidget {
@@ -27,6 +29,18 @@ class FundDetailPage extends ConsumerWidget {
     ref.invalidate(fundAssetAllocationProvider(thscode));
     ref.invalidate(fundIndustryAllocationProvider(thscode));
     ref.invalidate(fundDiagnosticsProvider(thscode));
+    ref.invalidate(fundNavProvider);
+    ref.invalidate(fundPriceHistoryProvider(thscode));
+    ref.invalidate(fundDividendsProvider(thscode));
+    ref.invalidate(fundNewsProvider(thscode));
+    ref.invalidate(fundHolderSummaryProvider(thscode));
+    ref.invalidate(fundTopHoldersProvider(thscode));
+    ref.invalidate(fundReportDatesProvider);
+    ref.invalidate(fundHoldingHistoryProvider);
+    ref.invalidate(fundFinancialsProvider(thscode));
+    ref.invalidate(fundIncomeStatementProvider(thscode));
+    ref.invalidate(fundBalanceSheetProvider(thscode));
+    ref.invalidate(fundIndicatorHistoryProvider(thscode));
   }
 
   @override
@@ -125,6 +139,12 @@ class _OverviewTab extends ConsumerWidget {
           _ReturnsCard(returns: ref.watch(fundReturnsProvider(thscode))),
           const SizedBox(height: AppSpacing.md),
           _DrawdownsCard(drawdowns: ref.watch(fundDrawdownsProvider(thscode))),
+          const SizedBox(height: AppSpacing.md),
+          FundNavSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundDividendsSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundNewsSection(thscode: thscode),
         ],
       ),
     );
@@ -151,6 +171,10 @@ class _HoldingTab extends ConsumerWidget {
         _IndustryCard(
           industry: ref.watch(fundIndustryAllocationProvider(thscode)),
         ),
+        const SizedBox(height: AppSpacing.md),
+        FundHoldingHistorySection(thscode: thscode),
+        const SizedBox(height: AppSpacing.md),
+        FundHoldersSection(thscode: thscode),
       ],
     );
   }
@@ -172,6 +196,18 @@ class _RatingTab extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         _ProfileCard(profile: ref.watch(fundProfileProvider(thscode))),
+        const SizedBox(height: AppSpacing.md),
+        FundResilienceSection(
+          diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        FundManagerSection(profile: ref.watch(fundProfileProvider(thscode))),
+        const SizedBox(height: AppSpacing.md),
+        FundCompanySection(profile: ref.watch(fundProfileProvider(thscode))),
+        const SizedBox(height: AppSpacing.md),
+        FundFinancialsSection(thscode: thscode),
+        const SizedBox(height: AppSpacing.md),
+        FundIndicatorHistorySection(thscode: thscode),
       ],
     );
   }

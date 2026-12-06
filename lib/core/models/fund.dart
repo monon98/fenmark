@@ -1,3 +1,4 @@
+import 'fund_extra.dart';
 import 'json_utils.dart';
 
 /// 基金经理条目（`manager_info[]`）。
@@ -24,8 +25,10 @@ class FundProfile {
     this.ticker,
     this.name,
     this.estabDateMs,
+    this.companyId,
     this.management,
     this.managerName,
+    this.managerId,
     this.scale,
     this.unitNav,
     this.managers = const <FundManagerEntry>[],
@@ -37,8 +40,14 @@ class FundProfile {
       ticker: asString(json['ticker']),
       name: asString(json['fund_name']),
       estabDateMs: asInt(json['estab_date']),
+      companyId: asString(json['company_id']),
       management: asString(json['mgmt_name']),
       managerName: asString(json['manager_name']),
+      managerId: () {
+        final managers = asMapList(json['manager_info']);
+        if (managers.isEmpty) return null;
+        return asString(managers.first['manager_id']);
+      }(),
       scale: asDouble(json['fund_scale']),
       unitNav: asDouble(json['unit_nav']),
       managers: asMapList(json['manager_info'])
@@ -51,7 +60,9 @@ class FundProfile {
   final String? ticker;
   final String? name;
   final int? estabDateMs;
+  final String? companyId;
   final String? management;
+  final String? managerId;
   final String? managerName;
   final double? scale;
   final double? unitNav;
@@ -341,20 +352,41 @@ class FundDiagnosticYear {
 
 /// 基金诊断（`/api/fund/diagnostics/detail`）。
 class FundDiagnostics {
-  const FundDiagnostics({this.years = const <FundDiagnosticYear>[]});
+  const FundDiagnostics({
+    this.years = const <FundDiagnosticYear>[],
+    this.peerYears = const <FundDiagnosticYear>[],
+    this.resiliences = const <FundResilience>[],
+  });
 
   factory FundDiagnostics.fromJson(Map<String, Object?> json) {
     final item =
         asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
+    final peerRows = asMapList(item['peer_resilience']);
     return FundDiagnostics(
       years: [
         for (final row in asMapList(item['dimensions']))
-          FundDiagnosticYear.fromJson(row),
+          if ((asString(row['year']) ?? '').isNotEmpty)
+            FundDiagnosticYear.fromJson(row),
+      ],
+      peerYears: [
+        for (final row in asMapList(item['peer_dimensions']))
+          if ((asString(row['year']) ?? '').isNotEmpty)
+            FundDiagnosticYear.fromJson(row),
+      ],
+      resiliences: [
+        for (final row in asMapList(item['resilience']))
+          FundResilience.fromJson(row, peers: peerRows),
       ],
     );
   }
 
   final List<FundDiagnosticYear> years;
+
+  /// 同类平均（`peer_dimensions`），用于「本基金 vs 同类」对比。
+  final List<FundDiagnosticYear> peerYears;
+
+  /// 韧性指标（最大回撤 / 夏普，含同类夏普）。
+  final List<FundResilience> resiliences;
 
   bool get hasData => years.isNotEmpty;
 }

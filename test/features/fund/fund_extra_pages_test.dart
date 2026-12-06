@@ -1,0 +1,73 @@
+import 'package:fin_pulse/app/theme/app_theme.dart';
+import 'package:fin_pulse/core/models/fund_extra.dart';
+import 'package:fin_pulse/features/fund/application/fund_extra_providers.dart';
+import 'package:fin_pulse/features/fund/presentation/fund_manager_page.dart';
+import 'package:fin_pulse/features/fund/presentation/fund_offerings_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(ProviderContainer scope, Widget home) => UncontrolledProviderScope(
+  container: scope,
+  child: MaterialApp(theme: AppTheme.light(), home: home),
+);
+
+void main() {
+  testWidgets('新发基金：展示募集期与代码', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        fundOfferingsProvider.overrideWith(
+          (ref) async => const [
+            FundOffering(
+              thscode: '024516.OF',
+              ticker: '024516',
+              startMs: 1764547200000,
+              endMs: 1765502400000,
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_app(container, const FundOfferingsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('024516.OF'), findsOneWidget);
+    expect(find.textContaining('募集期'), findsOneWidget);
+  });
+
+  testWidgets('基金经理：展示姓名、公司与年化回报', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        fundManagerProfileProvider.overrideWith(
+          (ref, id) async => const FundManagerProfile(
+            name: '柳军',
+            companyName: '华泰柏瑞基金',
+            resume: '管理学硕士，多年指数投资经验。',
+            annualReturnPct: 8.5,
+          ),
+        ),
+        fundManagerExperienceProvider.overrideWith(
+          (ref, id) async => const FundManagerExperience(
+            holdings: [FundManagerHolding(name: '中际旭创', scalePct: 3.56)],
+          ),
+        ),
+        fundManagerStyleProvider.overrideWith(
+          (ref, id) async =>
+              const FundManagerStyle(representativeFundName: '沪深300ETF'),
+        ),
+        fundManagerPerformanceProvider.overrideWith(
+          (ref, id) async => const FundManagerPerformance(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      _app(container, const FundManagerPage(managerId: 'H000200384')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('柳军'), findsWidgets);
+    expect(find.text('华泰柏瑞基金'), findsOneWidget);
+    expect(find.text('+8.50%'), findsOneWidget);
+    expect(find.text('中际旭创'), findsOneWidget);
+  });
+}

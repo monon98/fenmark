@@ -8,6 +8,7 @@ import '../error/app_error.dart';
 import '../models/financial_snapshot.dart';
 import '../models/financial_statement.dart';
 import '../models/fund.dart';
+import '../models/fund_extra.dart';
 import '../models/index_ref.dart';
 import '../models/instrument.dart';
 import '../models/json_utils.dart';
@@ -50,6 +51,31 @@ abstract final class ApiEndpoints {
   static const String fundIndustryAllocation =
       '/api/fund/portfolio/industry-allocation';
   static const String fundDiagnostics = '/api/fund/diagnostics/detail';
+  static const String fundNav = '/api/fund/performance/nav';
+  static const String fundPriceHistorical = '/api/fund/market/historical';
+  static const String fundDividends = '/api/fund/corporate-actions/dividends';
+  static const String fundCompany = '/api/fund/companies/detail';
+  static const String fundHolderDetail = '/api/fund/holders/detail';
+  static const String fundHolderTop = '/api/fund/holders/top';
+  static const String fundManagerDetail = '/api/fund/managers/detail';
+  static const String fundManagerExperience = '/api/fund/managers/experience';
+  static const String fundManagerPerformance = '/api/fund/managers/performance';
+  static const String fundManagerStyle = '/api/fund/managers/investment-style';
+  static const String fundOfferings = '/api/fund/offerings/list';
+  static const String fundNews = '/api/fund/news/article-list';
+  static const String fundFinancialIndicators =
+      '/api/fund/financials/indicators';
+  static const String fundIncomeStatement =
+      '/api/fund/financials/income-statements';
+  static const String fundBalanceSheet = '/api/fund/financials/balance-sheets';
+  static const String fundIndicatorsHistorical =
+      '/api/fund/performance/indicators-historical';
+  static const String fundStockHistory = '/api/fund/portfolio/stock-history';
+  static const String fundBondHistory = '/api/fund/portfolio/bond-history';
+  static const String fundStockReportDates =
+      '/api/fund/portfolio/stock-report-dates';
+  static const String fundBondReportDates =
+      '/api/fund/portfolio/bond-report-dates';
   static const String indexSnapshot = '/api/a-share-index/prices/snapshot';
   static const String indexHistorical = '/api/a-share-index/prices/historical';
   static const String indexHistoricalBatch =
@@ -359,6 +385,240 @@ class HithinkFinanceClient {
       query: {'thscode': thscode},
     );
     return FundDiagnostics.fromJson(data);
+  }
+
+  /// 净值序列（单位/复权），`range` 为空时只返回最新一条。
+  Future<FundNavSeries> fetchFundNav(
+    String thscode, {
+    String range = 'year',
+    String navType = 'unit',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundNav,
+      query: {'thscode': thscode, 'range': range, 'nav_type': navType},
+    );
+    return FundNavSeries.fromJson(data);
+  }
+
+  /// 场内 ETF 前复权日线（窗口最长 5 年）。
+  Future<List<Kline>> fetchFundPriceHistory(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundPriceHistorical,
+      query: {
+        'thscode': thscode,
+        'interval': '1d',
+        'start': start.millisecondsSinceEpoch,
+        'end': end.millisecondsSinceEpoch,
+      },
+    );
+    return [for (final item in asMapList(data['item'])) Kline.fromJson(item)];
+  }
+
+  /// 历史分红记录。
+  Future<FundDividends> fetchFundDividends(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundDividends,
+      query: {'thscode': thscode},
+    );
+    return FundDividends.fromJson(data);
+  }
+
+  /// 基金公司详情。
+  Future<FundCompany?> fetchFundCompany(String companyId) async {
+    final data = await _getObject(
+      ApiEndpoints.fundCompany,
+      query: {'company_id': companyId},
+    );
+    final items = asMapList(data['item']);
+    return items.isEmpty ? null : FundCompany.fromJson(items.first);
+  }
+
+  /// 持有人结构。
+  Future<FundHolderSummary?> fetchFundHolderSummary(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundHolderDetail,
+      query: {'thscode': thscode, 'merge_scope': 'all'},
+    );
+    final items = asMapList(data['item']);
+    return items.isEmpty ? null : FundHolderSummary.fromJson(items.first);
+  }
+
+  /// 前十大持有人。
+  Future<List<FundTopHolder>> fetchFundTopHolders(
+    String thscode, {
+    int limit = 10,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundHolderTop,
+      query: {'thscode': thscode, 'limit': limit},
+    );
+    return [
+      for (final item in asMapList(data['item'])) FundTopHolder.fromJson(item),
+    ];
+  }
+
+  Future<FundManagerProfile?> fetchFundManagerProfile(String managerId) async {
+    final data = await _getObject(
+      ApiEndpoints.fundManagerDetail,
+      query: {'manager_id': managerId},
+    );
+    final items = asMapList(data['item']);
+    return items.isEmpty ? null : FundManagerProfile.fromJson(items.first);
+  }
+
+  Future<FundManagerExperience> fetchFundManagerExperience(
+    String managerId,
+  ) async {
+    final data = await _getObject(
+      ApiEndpoints.fundManagerExperience,
+      query: {'manager_id': managerId},
+    );
+    return FundManagerExperience.fromJson(data);
+  }
+
+  Future<FundManagerStyle> fetchFundManagerStyle(String managerId) async {
+    final data = await _getObject(
+      ApiEndpoints.fundManagerStyle,
+      query: {'manager_id': managerId},
+    );
+    return FundManagerStyle.fromJson(data);
+  }
+
+  Future<FundManagerPerformance> fetchFundManagerPerformance(
+    String managerId, {
+    String range = 'year',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundManagerPerformance,
+      query: {'manager_id': managerId, 'range': range},
+    );
+    return FundManagerPerformance.fromJson(data);
+  }
+
+  /// 新发/募集中基金列表。
+  Future<List<FundOffering>> fetchFundOfferings({
+    String subscribe = 'active',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundOfferings,
+      query: {'subscribe': subscribe},
+    );
+    return [
+      for (final item in asMapList(data['item'])) FundOffering.fromJson(item),
+    ];
+  }
+
+  /// 基金资讯（按时间倒序，最多 20 条）。
+  Future<List<FundNewsItem>> fetchFundNews(
+    String thscode, {
+    int limit = 20,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundNews,
+      query: {'thscode': thscode, 'limit': limit},
+    );
+    return [
+      for (final item in asMapList(data['item'])) FundNewsItem.fromJson(item),
+    ];
+  }
+
+  /// 基金财务指标（按报告期倒序）。
+  Future<FundFinancials> fetchFundFinancials(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundFinancialIndicators,
+      query: {'thscode': thscode},
+    );
+    return FundFinancials.fromJson(data);
+  }
+
+  /// 基金利润表（最近一期关键行）。
+  Future<FundStatementSnapshot> fetchFundIncomeStatement(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundIncomeStatement,
+      query: {'thscode': thscode},
+    );
+    return FundStatementSnapshot.fromJson(data, fields: fundIncomeFields);
+  }
+
+  /// 基金资产负债表（最近一期关键行）。
+  Future<FundStatementSnapshot> fetchFundBalanceSheet(String thscode) async {
+    final data = await _getObject(
+      ApiEndpoints.fundBalanceSheet,
+      query: {'thscode': thscode},
+    );
+    return FundStatementSnapshot.fromJson(data, fields: fundBalanceFields);
+  }
+
+  /// 业绩指标历史（Rsi / 唐奇安通道 / 跟踪指数 PE 五年分位）。
+  Future<FundIndicatorHistory> fetchFundIndicatorHistory(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundIndicatorsHistorical,
+      query: {
+        'thscode': thscode,
+        'start': start.millisecondsSinceEpoch,
+        'end': end.millisecondsSinceEpoch,
+      },
+    );
+    return FundIndicatorHistory.fromJson(data);
+  }
+
+  /// 定期报告的股票持仓（`end_date` 取 `yyyy-MM-dd`）。
+  Future<FundHoldingHistory> fetchFundStockHistory(
+    String thscode, {
+    String reportType = 'quarter',
+    required String endDate,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundStockHistory,
+      query: {
+        'thscode': thscode,
+        'report_type': reportType,
+        'end_date': endDate,
+      },
+    );
+    return FundHoldingHistory.fromJson(data);
+  }
+
+  /// 定期报告的债券持仓。
+  Future<FundHoldingHistory> fetchFundBondHistory(
+    String thscode, {
+    String reportType = 'quarter',
+    required String endDate,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundBondHistory,
+      query: {
+        'thscode': thscode,
+        'report_type': reportType,
+        'end_date': endDate,
+      },
+    );
+    return FundHoldingHistory.fromJson(data);
+  }
+
+  /// 股票/债券持仓的可选报告期。
+  Future<List<FundReportDate>> fetchFundReportDates(
+    String thscode, {
+    String kind = 'stock',
+    String reportType = 'quarter',
+  }) async {
+    final data = await _getObject(
+      kind == 'bond'
+          ? ApiEndpoints.fundBondReportDates
+          : ApiEndpoints.fundStockReportDates,
+      query: {'thscode': thscode, 'report_type': reportType},
+    );
+    return [
+      for (final item in asMapList(data['item'])) FundReportDate.fromJson(item),
+    ];
   }
 
   Future<Quote?> fetchFundSnapshot(String thscode) async {

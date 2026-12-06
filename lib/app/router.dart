@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
+import '../features/fund/presentation/fund_manager_page.dart';
+import '../features/fund/presentation/fund_offerings_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
@@ -241,6 +243,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => _detailPage(
           state,
           DailyKlinesPage(thscode: state.pathParameters['thscode']!),
+        ),
+      ),
+      GoRoute(
+        path: '/fund/offerings',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const FundOfferingsPage()),
+      ),
+      GoRoute(
+        path: '/fund/managers/:managerId',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          FundManagerPage(managerId: state.pathParameters['managerId']!),
         ),
       ),
       GoRoute(
