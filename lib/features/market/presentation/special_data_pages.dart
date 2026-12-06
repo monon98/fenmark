@@ -28,6 +28,16 @@ String _shortDate(String value) {
   return '${value.substring(4, 6)}-${value.substring(6, 8)}';
 }
 
+/// `DateTime` → `yyyy-MM-dd`。
+String _ymd(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';
+
+/// 取自然日零点后再减一天，得到「昨天」。
+DateTime _previousDay(DateTime date) =>
+    DateTime(date.year, date.month, date.day).subtract(const Duration(days: 1));
+
 Future<void> _retry(WidgetRef ref, Future<Object?> Function() reload) async {
   try {
     await reload();
@@ -419,90 +429,323 @@ class _LadderGroup extends StatelessWidget {
   }
 }
 
-/// 龙虎榜。
-class DragonTigerPage extends ConsumerStatefulWidget {
+/// 龙虎榜：全部 / 机构榜 / 游资榜。
+class DragonTigerPage extends StatelessWidget {
   const DragonTigerPage({super.key});
 
   @override
-  ConsumerState<DragonTigerPage> createState() => _DragonTigerPageState();
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: const Text('龙虎榜'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: '全部'),
+              Tab(text: '机构榜'),
+              Tab(text: '游资榜'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _DragonTigerStockTab(boardType: 'all'),
+            _DragonTigerStockTab(boardType: 'org', institution: true),
+            _DragonTigerHotMoneyTab(),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _DragonTigerPageState extends ConsumerState<DragonTigerPage> {
+/// 个股榜（全部 / 机构榜共用的股票列表）。
+class _DragonTigerStockTab extends ConsumerStatefulWidget {
+  const _DragonTigerStockTab({
+    required this.boardType,
+    this.institution = false,
+  });
+
+  final String boardType;
+  final bool institution;
+
+  @override
+  ConsumerState<_DragonTigerStockTab> createState() =>
+      _DragonTigerStockTabState();
+}
+
+class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
+    with AutomaticKeepAliveClientMixin {
   bool _byNet = true;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final palette = AppPalette.of(context);
+    final async = ref.watch(dragonTigerListProvider(widget.boardType));
+
+    Future<void> refresh() async {
+      ref.invalidate(dragonTigerListProvider(widget.boardType));
+      await _retry(
+        ref,
+        () => ref.read(dragonTigerListProvider(widget.boardType).future),
+      );
+    }
+
+    return RefreshIndicator(
+      color: palette.brand,
+      onRefresh: refresh,
+      child: async.when(
+        loading: () => const _LoadingList(),
+        error: (error, _) =>
+            _ErrorList(error: _asAppError(error), onRetry: refresh),
+        data: (data) {
+          final stocks = [...data.stocks]
+            ..sort(
+              _byNet
+                  ? widget.institution
+                        ? (a, b) => (b.orgNetValue ?? b.netValue ?? 0)
+                              .compareTo(a.orgNetValue ?? a.netValue ?? 0)
+                        : (a, b) => (b.netValue ?? 0).compareTo(a.netValue ?? 0)
+                  : (a, b) => (b.change ?? 0).compareTo(a.change ?? 0),
+            );
+          if (stocks.isEmpty) {
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                EmptyView(title: '当日暂无上榜个股', message: '交易日盘后更新'),
+              ],
+            );
+          }
+          return ListView.separated(
+            key: PageStorageKey('dragon_tiger_${widget.boardType}'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            itemCount: stocks.length + 2,
+            separatorBuilder: (_, _) => Divider(height: 1, color: palette.line),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Text(
+                        data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                        style: TextStyle(color: palette.muted, fontSize: 12),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        '${data.stockCount} 只',
+                        style: TextStyle(color: palette.muted, fontSize: 12),
+                      ),
+                      const Spacer(),
+                      AppFilterChip(
+                        label: widget.institution ? '机构净买' : '净买额',
+                        selected: _byNet,
+                        onTap: () => setState(() => _byNet = true),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      AppFilterChip(
+                        label: '涨幅',
+                        selected: !_byNet,
+                        onTap: () => setState(() => _byNet = false),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              if (index == 1) return const SizedBox.shrink();
+              return _DragonTigerRow(
+                stock: stocks[index - 2],
+                showOrg: widget.institution,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 游资榜：按游资聚合，展开查看关联个股。
+class _DragonTigerHotMoneyTab extends ConsumerWidget {
+  const _DragonTigerHotMoneyTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final async = ref.watch(dragonTigerListProvider('hot_money'));
+
+    Future<void> refresh() async {
+      ref.invalidate(dragonTigerListProvider('hot_money'));
+      await _retry(
+        ref,
+        () => ref.read(dragonTigerListProvider('hot_money').future),
+      );
+    }
+
+    return RefreshIndicator(
+      color: palette.brand,
+      onRefresh: refresh,
+      child: async.when(
+        loading: () => const _LoadingList(),
+        error: (error, _) =>
+            _ErrorList(error: _asAppError(error), onRetry: refresh),
+        data: (data) {
+          final items = [...data.hotMoneyItems]
+            ..sort((a, b) => (b.buying ?? 0).compareTo(a.buying ?? 0));
+          if (items.isEmpty) {
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [EmptyView(title: '暂无游资上榜', message: '交易日盘后更新')],
+            );
+          }
+          return ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            itemCount: items.length + 1,
+            separatorBuilder: (_, _) => Divider(height: 1, color: palette.line),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Text(
+                        data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                        style: TextStyle(color: palette.muted, fontSize: 12),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        '${items.length} 家游资',
+                        style: TextStyle(color: palette.muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return _HotMoneyTile(item: items[index - 1]);
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HotMoneyTile extends StatelessWidget {
+  const _HotMoneyTile({required this.item});
+
+  final HotMoneyItem item;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final async = ref.watch(dragonTigerListProvider);
-
-    Future<void> refresh() async {
-      ref.invalidate(dragonTigerListProvider);
-      await _retry(ref, () => ref.read(dragonTigerListProvider.future));
-    }
-
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('龙虎榜')),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: refresh,
-        child: async.when(
-          loading: () => const _LoadingList(),
-          error: (error, _) =>
-              _ErrorList(error: _asAppError(error), onRetry: refresh),
-          data: (data) {
-            final stocks = [...data.stocks]
-              ..sort(
-                _byNet
-                    ? (a, b) => (b.netValue ?? 0).compareTo(a.netValue ?? 0)
-                    : (a, b) => (b.change ?? 0).compareTo(a.change ?? 0),
-              );
-            return ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.md,
-                AppSpacing.page,
-                AppSpacing.xxl,
+    final textTheme = Theme.of(context).textTheme;
+    final buying = item.buying;
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                item.name,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              itemCount: stocks.length + 2,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, color: palette.line),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Row(
-                      children: [
-                        Text(
-                          data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
-                          style: TextStyle(color: palette.muted, fontSize: 12),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          '${data.stockCount} 只',
-                          style: TextStyle(color: palette.muted, fontSize: 12),
-                        ),
-                        const Spacer(),
-                        AppFilterChip(
-                          label: '净买额',
-                          selected: _byNet,
-                          onTap: () => setState(() => _byNet = true),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        AppFilterChip(
-                          label: '涨幅',
-                          selected: !_byNet,
-                          onTap: () => setState(() => _byNet = false),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                if (index == 1) return const SizedBox.shrink();
-                return _DragonTigerRow(stock: stocks[index - 2]);
-              },
-            );
-          },
+            ),
+            Text(
+              buying == null ? '--' : Fmt.amount(buying),
+              style: textTheme.bodyMedium?.copyWith(
+                color: (buying ?? 0) >= 0 ? palette.up : palette.down,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        subtitle: Text(
+          '${item.rows.length} 只关联个股',
+          style: textTheme.bodySmall?.copyWith(color: palette.muted),
+        ),
+        children: [for (final row in item.rows) _HotMoneyStockTile(stock: row)],
+      ),
+    );
+  }
+}
+
+class _HotMoneyStockTile extends StatelessWidget {
+  const _HotMoneyStockTile({required this.stock});
+
+  final DragonTigerStock stock;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final change = stock.change;
+    return InkWell(
+      onTap: () => context.push('/stock/${stock.thscode}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    stock.name,
+                    style: textTheme.bodySmall?.copyWith(color: palette.text),
+                  ),
+                  Text(
+                    stock.thscode,
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              change == null ? '--' : Fmt.percent(change * 100),
+              style: textTheme.bodySmall?.copyWith(
+                color: change == null
+                    ? palette.muted
+                    : change >= 0
+                    ? palette.up
+                    : palette.down,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              '净买 ${Fmt.amount(stock.netValue)}',
+              style: textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -510,9 +753,12 @@ class _DragonTigerPageState extends ConsumerState<DragonTigerPage> {
 }
 
 class _DragonTigerRow extends StatelessWidget {
-  const _DragonTigerRow({required this.stock});
+  const _DragonTigerRow({required this.stock, this.showOrg = false});
 
   final DragonTigerStock stock;
+
+  /// 机构榜展示机构净买额。
+  final bool showOrg;
 
   @override
   Widget build(BuildContext context) {
@@ -590,7 +836,12 @@ class _DragonTigerRow extends StatelessWidget {
                   style: textTheme.bodySmall?.copyWith(color: palette.down),
                 ),
                 const Spacer(),
-                if (stock.hotRank != null)
+                if (showOrg && stock.orgNetValue != null)
+                  Text(
+                    '机构净买 ${Fmt.amount(stock.orgNetValue)}',
+                    style: textTheme.bodySmall?.copyWith(color: palette.brand),
+                  )
+                else if (stock.hotRank != null)
                   Text(
                     '热度 ${stock.hotRank}',
                     style: textTheme.bodySmall?.copyWith(color: palette.muted),
@@ -639,41 +890,296 @@ class _DragonTigerRow extends StatelessWidget {
   }
 }
 
-/// 热股榜。
-class HotStockPage extends ConsumerWidget {
+/// 同花顺热榜：飙升榜 / 热股榜 / 历史排行。
+class HotStockPage extends StatelessWidget {
   const HotStockPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: const Text('同花顺热榜'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: '飙升榜'),
+              Tab(text: '热股榜'),
+              Tab(text: '历史排行'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _HotRankTab(skyrocket: true, emptyTitle: '暂无飙升数据'),
+            _HotRankTab(skyrocket: false, emptyTitle: '暂无热股数据'),
+            _HotHistoryTab(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 飙升榜 / 热股榜：同一套榜单 UI，支持日榜与小时榜。
+class _HotRankTab extends ConsumerStatefulWidget {
+  const _HotRankTab({required this.skyrocket, required this.emptyTitle});
+
+  final bool skyrocket;
+  final String emptyTitle;
+
+  @override
+  ConsumerState<_HotRankTab> createState() => _HotRankTabState();
+}
+
+class _HotRankTabState extends ConsumerState<_HotRankTab>
+    with AutomaticKeepAliveClientMixin {
+  HotListPeriod _period = HotListPeriod.day;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
     final palette = AppPalette.of(context);
-    final async = ref.watch(hotStockListProvider);
+    final period = _period;
+    final async = widget.skyrocket
+        ? ref.watch(skyrocketListProvider(period))
+        : ref.watch(hotStockListProvider(period));
 
     Future<void> refresh() async {
-      ref.invalidate(hotStockListProvider);
-      await _retry(ref, () => ref.read(hotStockListProvider.future));
+      if (widget.skyrocket) {
+        ref.invalidate(skyrocketListProvider(period));
+        await _retry(ref, () => ref.read(skyrocketListProvider(period).future));
+      } else {
+        ref.invalidate(hotStockListProvider(period));
+        await _retry(ref, () => ref.read(hotStockListProvider(period).future));
+      }
     }
 
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('热股榜')),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: refresh,
-        child: async.when(
-          loading: () => const _LoadingList(),
-          error: (error, _) =>
-              _ErrorList(error: _asAppError(error), onRetry: refresh),
-          data: (items) => ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.xxl,
-            ),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => Divider(height: 1, color: palette.line),
-            itemBuilder: (context, index) => _HotStockRow(stock: items[index]),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            0,
           ),
+          child: Row(
+            children: [
+              for (final option in HotListPeriod.values) ...[
+                AppFilterChip(
+                  label: option.label,
+                  selected: _period == option,
+                  onTap: () => setState(() => _period = option),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+              ],
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: palette.brand,
+            onRefresh: refresh,
+            child: async.when(
+              loading: () => const _LoadingList(),
+              error: (error, _) =>
+                  _ErrorList(error: _asAppError(error), onRetry: refresh),
+              data: (items) {
+                if (items.isEmpty) {
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      EmptyView(title: widget.emptyTitle, message: '稍后再看'),
+                    ],
+                  );
+                }
+                return ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    AppSpacing.xxl,
+                  ),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: palette.line),
+                  itemBuilder: (context, index) =>
+                      _HotStockRow(stock: items[index]),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 历史排行：按自然日回看，默认昨天。
+class _HotHistoryTab extends ConsumerStatefulWidget {
+  const _HotHistoryTab();
+
+  @override
+  ConsumerState<_HotHistoryTab> createState() => _HotHistoryTabState();
+}
+
+class _HotHistoryTabState extends ConsumerState<_HotHistoryTab>
+    with AutomaticKeepAliveClientMixin {
+  DateTime _date = _previousDay(DateTime.now());
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final date = _date;
+    final async = ref.watch(hotStockHistoryProvider(date));
+
+    Future<void> refresh() async {
+      ref.invalidate(hotStockHistoryProvider(date));
+      await _retry(ref, () => ref.read(hotStockHistoryProvider(date).future));
+    }
+
+    Future<void> pickDate() async {
+      final now = DateTime.now();
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: date,
+        firstDate: _previousDay(now.subtract(const Duration(days: 365))),
+        lastDate: _previousDay(now),
+        helpText: '选择历史热股日期',
+      );
+      if (picked != null) {
+        setState(() => _date = DateTime(picked.year, picked.month, picked.day));
+      }
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            0,
+          ),
+          child: Row(
+            children: [
+              Text(
+                _ymd(date),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                '近一年可查',
+                style: textTheme.bodySmall?.copyWith(color: palette.muted),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: pickDate,
+                icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                label: const Text('选择日期'),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: palette.brand,
+            onRefresh: refresh,
+            child: async.when(
+              loading: () => const _LoadingList(),
+              error: (error, _) =>
+                  _ErrorList(error: _asAppError(error), onRetry: refresh),
+              data: (history) {
+                if (history.items.isEmpty) {
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: const [
+                      EmptyView(title: '该日暂无热股排行', message: '换一天看看'),
+                    ],
+                  );
+                }
+                return ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    AppSpacing.xxl,
+                  ),
+                  itemCount: history.items.length,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: palette.line),
+                  itemBuilder: (context, index) =>
+                      _HotHistoryRow(stock: history.items[index]),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HotHistoryRow extends StatelessWidget {
+  const _HotHistoryRow({required this.stock});
+
+  final HotStock stock;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push('/stock/${stock.thscode}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text(
+                '${stock.rank}',
+                style: textTheme.titleMedium?.copyWith(
+                  color: stock.rank <= 3 ? palette.brand : palette.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    stock.name,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    stock.thscode,
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

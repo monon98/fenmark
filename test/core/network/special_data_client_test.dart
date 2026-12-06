@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:fin_pulse/core/models/special_market.dart';
 import 'package:fin_pulse/core/network/hithink_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -243,5 +244,92 @@ void main() {
     expect(quotes, hasLength(2));
     expect(quotes.first.auctionPct, closeTo(0.33, 1e-9));
     expect(quotes.first.auctionUnmatched, -12000);
+  });
+
+  test('龙虎榜：游资榜解析 hot_money_items', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/dragon-tiger-list');
+      expect(options.queryParameters['board_type'], 'hot_money');
+      return _json(
+        _ok({
+          'trade_date': '2026-12-05',
+          'board_type': 'hot_money',
+          'hot_money_items': [
+            {
+              'name': '章盟主',
+              'buying': 12300000,
+              'rows': [
+                {
+                  'thscode': '600519.SH',
+                  'name': '贵州茅台',
+                  'net_value': 8000000,
+                  'org_net_value': 5000000,
+                  'org_buy_num': 2,
+                },
+              ],
+            },
+          ],
+        }),
+      );
+    });
+    final list = await _client(adapter)
+        .fetchDragonTigerList(boardType: 'hot_money');
+    expect(list.hotMoneyItems.single.name, '章盟主');
+    expect(list.hotMoneyItems.single.buying, 12300000);
+    final row = list.hotMoneyItems.single.rows.single;
+    expect(row.orgNetValue, 5000000);
+    expect(row.orgBuyNum, 2);
+  });
+
+  test('热榜：飙升榜/热股榜 period+limit，历史榜 date 透传', () async {
+    final requests = <Uri>[];
+    final adapter = StubAdapter((options) async {
+      requests.add(options.uri);
+      if (options.path.endsWith('hot-stock-list-history')) {
+        return _json(
+          _ok({
+            'date': '2026-12-04',
+            'item': [
+              {
+                'thscode': '600519.SH',
+                'ticker': '600519',
+                'name': '贵州茅台',
+                'rank': 1,
+              },
+            ],
+          }),
+        );
+      }
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': '600519.SH',
+              'name': '贵州茅台',
+              'rank': 1,
+              'heat': '482731',
+              'rank_change': 2,
+              'rank_trend': 'up',
+            },
+          ],
+        }),
+      );
+    });
+    final client = _client(adapter);
+    final hot = await client.fetchHotStocks(
+      period: HotListPeriod.hour,
+      limit: 50,
+    );
+    final soar = await client.fetchSkyrocketList();
+    final history = await client.fetchHotStockHistory(
+      date: DateTime(2026, 12, 4),
+    );
+    expect(hot.single.heat, 482731);
+    expect(soar.single.rank, 1);
+    expect(history.date, '2026-12-04');
+    expect(history.items.single.name, '贵州茅台');
+    expect(requests[0].queryParameters['period'], 'hour');
+    expect(requests[0].queryParameters['limit'], '50');
+    expect(requests[2].queryParameters['date'], '2026-12-04');
   });
 }

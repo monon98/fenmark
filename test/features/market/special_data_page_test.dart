@@ -28,12 +28,20 @@ void main() {
     ];
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [hotStockListProvider.overrideWith((ref) async => items)],
+        overrides: [
+          hotStockListProvider.overrideWith((ref, period) async => items),
+          skyrocketListProvider.overrideWith(
+            (ref, period) async => const <HotStock>[],
+          ),
+        ],
         child: MaterialApp(theme: AppTheme.light(), home: const HotStockPage()),
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('热股榜'));
+    await tester.pumpAndSettle();
 
+    expect(find.text('同花顺热榜'), findsOneWidget);
     expect(find.text('热股榜'), findsOneWidget);
     expect(find.text('贵州茅台'), findsOneWidget);
     expect(find.text('宁德时代'), findsOneWidget);
@@ -142,5 +150,75 @@ void main() {
     expect(find.text('12-04'), findsOneWidget);
     expect(find.text('共 1 只'), findsNWidgets(2));
     expect(find.text('贵州茅台'), findsOneWidget);
+  });
+
+  testWidgets('龙虎榜：游资榜按游资聚合并展示关联个股', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerListProvider.overrideWith((ref, boardType) async {
+            if (boardType == 'hot_money') {
+              return const DragonTigerList(
+                tradeDate: '2026-12-05',
+                boardType: 'hot_money',
+                hotMoneyItems: [
+                  HotMoneyItem(
+                    name: '章盟主',
+                    buying: 12300000,
+                    rows: [
+                      DragonTigerStock(
+                        thscode: '600519.SH',
+                        name: '贵州茅台',
+                        netValue: 8000000,
+                        change: 0.1,
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return const DragonTigerList(tradeDate: '2026-12-05');
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('游资榜'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('章盟主'), findsOneWidget);
+    expect(find.text('1 只关联个股'), findsOneWidget);
+  });
+
+  testWidgets('同花顺热榜：历史排行默认最近可查日并渲染排名', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          skyrocketListProvider.overrideWith(
+            (ref, period) async => const <HotStock>[],
+          ),
+          hotStockListProvider.overrideWith(
+            (ref, period) async => const <HotStock>[],
+          ),
+          hotStockHistoryProvider.overrideWith(
+            (ref, date) async => const HotStockHistory(
+              date: '2026-12-05',
+              items: [HotStock(thscode: '600519.SH', name: '贵州茅台', rank: 1)],
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: const HotStockPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('历史排行'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('贵州茅台'), findsOneWidget);
+    expect(find.text('选择日期'), findsOneWidget);
   });
 }

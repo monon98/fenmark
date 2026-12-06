@@ -100,6 +100,10 @@ abstract final class ApiEndpoints {
   static const String dragonTigerList =
       '/api/a-share/special-data/dragon-tiger-list';
   static const String hotStockList = '/api/a-share/special-data/hot-stock-list';
+  static const String skyrocketList =
+      '/api/a-share/special-data/skyrocket-list';
+  static const String hotStockHistory =
+      '/api/a-share/special-data/hot-stock-list-history';
   static const String abnormalMonitorList =
       '/api/a-share/special-data/abnormal-monitor-list';
   static const String ipoCalendarList = '/api/a-share/ipo/calendar-list';
@@ -933,10 +937,37 @@ class HithinkFinanceClient {
     ];
   }
 
-  /// 热股榜（前 30）。
-  Future<List<HotStock>> fetchHotStocks() async {
-    final data = await _getObject(ApiEndpoints.hotStockList);
+  /// 热股榜（`period` 日榜/小时榜，`limit` 1–100，默认 30 只）。
+  Future<List<HotStock>> fetchHotStocks({
+    HotListPeriod period = HotListPeriod.day,
+    int limit = 30,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.hotStockList,
+      query: {'period': period.wire, 'limit': '$limit'},
+    );
     return [for (final item in _asList(data['item'])) HotStock.fromJson(item)];
+  }
+
+  /// 飙升榜（参数与热股榜一致）。
+  Future<List<HotStock>> fetchSkyrocketList({
+    HotListPeriod period = HotListPeriod.day,
+    int limit = 30,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.skyrocketList,
+      query: {'period': period.wire, 'limit': '$limit'},
+    );
+    return [for (final item in _asList(data['item'])) HotStock.fromJson(item)];
+  }
+
+  /// 历史热股排行（`date` 必填，`yyyy-MM-dd`，一年内）。
+  Future<HotStockHistory> fetchHotStockHistory({required DateTime date}) async {
+    final data = await _getObject(
+      ApiEndpoints.hotStockHistory,
+      query: {'date': _ymdDash(date)},
+    );
+    return HotStockHistory.fromJson(data);
   }
 
   /// 异动监控（`page/size` 分页，默认第 1 页 30 条）。

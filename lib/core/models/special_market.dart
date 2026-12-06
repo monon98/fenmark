@@ -201,6 +201,11 @@ class DragonTigerStock {
     this.limitReason = '',
     this.rangeDays = 1,
     this.hotMoneyNetValue,
+    this.orgNetValue,
+    this.orgNetRate,
+    this.orgBuyNum,
+    this.orgSellNum,
+    this.amount,
   });
 
   factory DragonTigerStock.fromJson(Map<String, Object?> json) {
@@ -221,6 +226,11 @@ class DragonTigerStock {
       limitReason: asString(json['limit_reason']) ?? '',
       rangeDays: asInt(json['range_days']) ?? 1,
       hotMoneyNetValue: asDouble(json['hot_money_net_value']),
+      orgNetValue: asDouble(json['org_net_value']),
+      orgNetRate: asDouble(json['org_net_rate']),
+      orgBuyNum: asInt(json['org_buy_num']),
+      orgSellNum: asInt(json['org_sell_num']),
+      amount: asDouble(json['amount']),
     );
   }
 
@@ -238,6 +248,15 @@ class DragonTigerStock {
   final String limitReason;
   final int rangeDays;
   final double? hotMoneyNetValue;
+
+  /// 机构净买额（`board_type=org` 或游资 rows 内提供）。
+  final double? orgNetValue;
+  final double? orgNetRate;
+  final int? orgBuyNum;
+  final int? orgSellNum;
+
+  /// 成交额。
+  final double? amount;
 }
 
 /// 龙虎榜榜单。
@@ -247,6 +266,7 @@ class DragonTigerList {
     this.boardType = 'all',
     this.stockCount = 0,
     this.stocks = const [],
+    this.hotMoneyItems = const [],
   });
 
   factory DragonTigerList.fromJson(Map<String, Object?> json) {
@@ -258,6 +278,10 @@ class DragonTigerList {
         for (final item in asMapList(json['stock_items']))
           DragonTigerStock.fromJson(item),
       ],
+      hotMoneyItems: [
+        for (final item in asMapList(json['hot_money_items']))
+          HotMoneyItem.fromJson(item),
+      ],
     );
   }
 
@@ -265,6 +289,29 @@ class DragonTigerList {
   final String boardType;
   final int stockCount;
   final List<DragonTigerStock> stocks;
+
+  /// `board_type=hot_money` 时按游资聚合的条目。
+  final List<HotMoneyItem> hotMoneyItems;
+}
+
+/// 龙虎榜游资条目（`hot_money_items[]`）：按游资聚合，[rows] 为关联个股。
+class HotMoneyItem {
+  const HotMoneyItem({this.name = '', this.buying, this.rows = const []});
+
+  factory HotMoneyItem.fromJson(Map<String, Object?> json) => HotMoneyItem(
+    name: asString(json['name']) ?? '',
+    buying: asDouble(json['buying']),
+    rows: [
+      for (final item in asMapList(json['rows']))
+        DragonTigerStock.fromJson(item),
+    ],
+  );
+
+  final String name;
+
+  /// 游资席位净买入额。
+  final double? buying;
+  final List<DragonTigerStock> rows;
 }
 
 /// 热股榜条目（`GET /api/a-share/special-data/hot-stock-list`）。
@@ -297,6 +344,35 @@ class HotStock {
   /// 排名变化：正数为上升（名次前进）。
   final int rankChange;
   final String rankTrend;
+}
+
+/// 热榜周期：日榜 / 小时榜。
+enum HotListPeriod {
+  day('day', '日榜'),
+  hour('hour', '小时榜');
+
+  const HotListPeriod(this.wire, this.label);
+
+  final String wire;
+  final String label;
+}
+
+/// 历史热股排行（`GET /api/a-share/special-data/hot-stock-list-history`）。
+///
+/// 历史条目只返回 `thscode/ticker/name/rank`，没有热度字段。
+class HotStockHistory {
+  const HotStockHistory({this.date = '', this.items = const []});
+
+  factory HotStockHistory.fromJson(Map<String, Object?> json) =>
+      HotStockHistory(
+        date: asString(json['date']) ?? '',
+        items: [
+          for (final item in asMapList(json['item'])) HotStock.fromJson(item),
+        ],
+      );
+
+  final String date;
+  final List<HotStock> items;
 }
 
 /// 异动监控（`GET /api/a-share/special-data/abnormal-monitor-list`）。

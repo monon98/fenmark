@@ -62,13 +62,34 @@ String _dateKeyOf(String value) {
   return digits.length >= 8 ? digits.substring(0, 8) : digits;
 }
 
-final dragonTigerListProvider = FutureProvider.autoDispose<DragonTigerList>(
-  (ref) => ref.watch(hithinkClientProvider).fetchDragonTigerList(),
-);
+/// 龙虎榜：`all` 全部 / `org` 机构榜 / `hot_money` 游资榜。
+final dragonTigerListProvider = FutureProvider.autoDispose
+    .family<DragonTigerList, String>(
+      (ref, boardType) => ref
+          .watch(hithinkClientProvider)
+          .fetchDragonTigerList(boardType: boardType),
+    );
 
-final hotStockListProvider = FutureProvider.autoDispose<List<HotStock>>(
-  (ref) => ref.watch(hithinkClientProvider).fetchHotStocks(),
-);
+/// 同花顺热股榜（日榜/小时榜）。
+final hotStockListProvider = FutureProvider.autoDispose
+    .family<List<HotStock>, HotListPeriod>(
+      (ref, period) =>
+          ref.watch(hithinkClientProvider).fetchHotStocks(period: period),
+    );
+
+/// 同花顺飙升榜（日榜/小时榜）。
+final skyrocketListProvider = FutureProvider.autoDispose
+    .family<List<HotStock>, HotListPeriod>(
+      (ref, period) =>
+          ref.watch(hithinkClientProvider).fetchSkyrocketList(period: period),
+    );
+
+/// 历史热股排行（按自然日查询，返回该日榜单）。
+final hotStockHistoryProvider = FutureProvider.autoDispose
+    .family<HotStockHistory, DateTime>(
+      (ref, date) =>
+          ref.watch(hithinkClientProvider).fetchHotStockHistory(date: date),
+    );
 
 final abnormalMonitorProvider =
     FutureProvider.autoDispose<List<AbnormalMonitor>>(
