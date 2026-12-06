@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
@@ -9,6 +10,7 @@ import '../models/financial_snapshot.dart';
 import '../models/financial_statement.dart';
 import '../models/fund.dart';
 import '../models/fund_extra.dart';
+import '../models/fund_quota.dart';
 import '../models/index_ref.dart';
 import '../models/instrument.dart';
 import '../models/json_utils.dart';
@@ -44,6 +46,8 @@ abstract final class ApiEndpoints {
   static const String fundProfile = '/api/fund/profile/detail';
   static const String fundHoldings = '/api/fund/portfolio/holdings';
   static const String fundSnapshot = '/api/fund/market/snapshot';
+  static const String fundQuotaSummary = '/api/fund/quota/summary';
+  static const String fundQuotaList = '/api/fund/quota/list';
   static const String fundReturns = '/api/fund/performance/returns';
   static const String fundDrawdowns = '/api/fund/performance/drawdowns';
   static const String fundAssetAllocation =
@@ -86,6 +90,11 @@ abstract final class ApiEndpoints {
       '/api/a-share-index/catalog/ths-index-list';
   static const String limitUpStatistics =
       '/api/a-share/special-data/limit-up-statistics';
+  static const String limitUpPool = '/api/a-share/special-data/limit-up-pool';
+  static const String limitDownPool =
+      '/api/a-share/special-data/limit-down-pool';
+  static const String limitBreakPool =
+      '/api/a-share/special-data/limit-break-pool';
   static const String limitUpLadder =
       '/api/a-share/special-data/limit-up-ladder';
   static const String dragonTigerList =
@@ -1164,6 +1173,124 @@ class HithinkFinanceClient {
   Iterable<List<T>> _chunk<T>(List<T> items, int size) sync* {
     for (var i = 0; i < items.length; i += size) {
       yield items.sublist(i, i + size > items.length ? items.length : i + size);
+    }
+  }
+
+  /// 涨停股票池（`GET /api/a-share/special-data/limit-up-pool`）。
+  Future<MarketPoolPage<LimitUpPoolItem>> fetchLimitUpPool({
+    int? dateMs,
+    int page = 1,
+    int size = 50,
+    String sortField = 'limit_up_time',
+    String sortDir = 'desc',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.limitUpPool,
+      query: {
+        'date_ms': ?dateMs,
+        'page': page,
+        'size': size,
+        'sort_field': sortField,
+        'sort_dir': sortDir,
+      },
+    );
+    return MarketPoolPage.fromJson(data, LimitUpPoolItem.fromJson);
+  }
+
+  /// 跌停股票池（`GET /api/a-share/special-data/limit-down-pool`）。
+  Future<MarketPoolPage<LimitDownPoolItem>> fetchLimitDownPool({
+    int? dateMs,
+    int page = 1,
+    int size = 50,
+    String sortField = 'last_limit_time',
+    String sortDir = 'desc',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.limitDownPool,
+      query: {
+        'date_ms': ?dateMs,
+        'page': page,
+        'size': size,
+        'sort_field': sortField,
+        'sort_dir': sortDir,
+      },
+    );
+    return MarketPoolPage.fromJson(data, LimitDownPoolItem.fromJson);
+  }
+
+  /// 炸板股票池（`GET /api/a-share/special-data/limit-break-pool`）。
+  Future<MarketPoolPage<LimitBreakPoolItem>> fetchLimitBreakPool({
+    int? dateMs,
+    int page = 1,
+    int size = 50,
+    String sortField = 'price_change_ratio_pct',
+    String sortDir = 'desc',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.limitBreakPool,
+      query: {
+        'date_ms': ?dateMs,
+        'page': page,
+        'size': size,
+        'sort_field': sortField,
+        'sort_dir': sortDir,
+      },
+    );
+    return MarketPoolPage.fromJson(data, LimitBreakPoolItem.fromJson);
+  }
+
+  /// QDII 额度汇总（`tab` 为单个分类，如 `nazhi100`）。
+  Future<List<QdiiQuotaSummary>> fetchQdiiQuotaSummary(
+    List<String> tabs,
+  ) async {
+    final items = _asList(
+      await _getRaw(
+        ApiEndpoints.fundQuotaSummary,
+        query: {'tab': jsonEncode(tabs)},
+      ),
+    );
+    return [for (final item in items) QdiiQuotaSummary.fromJson(item)];
+  }
+
+  /// QDII 额度列表（`data[].sub_tab[].fund_list[]`）。
+  Future<List<QdiiQuotaGroup>> fetchQdiiQuotaList(
+    String tab, {
+    bool buy = false,
+  }) async {
+    final items = _asList(
+      await _getRaw(
+        ApiEndpoints.fundQuotaList,
+        query: {
+          'tab': jsonEncode([tab]),
+          if (buy) 'buy': 'true',
+        },
+      ),
+    );
+    return [
+      for (final item in items)
+        for (final sub in asMapList(item['sub_tab']))
+          QdiiQuotaGroup.fromJson(sub),
+    ];
+  }
+
+  /// 取信封里的 `data` 原始值（可能是 List，`_getObject` 只处理对象）。
+  Future<Object?> _getRaw(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final response = await _dio.get<Object?>(
+        path,
+        queryParameters: query,
+        options: Options(responseType: ResponseType.json),
+      );
+      final envelope = ApiEnvelope.parse<Object?>(
+        response.data,
+        (raw) => raw,
+        allowEmptyData: true,
+      );
+      return envelope.data;
+    } on DioException catch (e) {
+      throw AppException(_mapDioException(e), e.stackTrace);
+    } on TimeoutException {
+      throw AppException(const NetworkError(isTimeout: true));
     }
   }
 }

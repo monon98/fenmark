@@ -65,6 +65,7 @@
 |---|---|---|
 | 龙虎榜 / 涨停统计 / 连板天梯 / 异动 / 热股 | `/api/a-share/special-data/*` | ✅ 已接入（市场 → 市场数据） |
 | 集合竞价 | `/api/a-share/auction/*` | ✅ 已接入（市场 → 集合竞价） |
+| 涨跌停池 | `/api/a-share/special-data/{limit-up,limit-down,limit-break}-pool` | `date_ms` 必填（交易日毫秒，缺省 total=0）、page/size/sort | ✅ `fetchLimitUpPool/fetchLimitDownPool/fetchLimitBreakPool` |
 | 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | ⚪ |
 | 资金流 | `/api/a-share/capital-flow/*` | 🟡 端内专用 |
 | 高频（分时） | `/api/a-share/high-frequency/*` | 🟡 端内专用 |
@@ -114,6 +115,7 @@
 | 全量标的表 | `GET /api/meta/tickers/list` | 79072 条、8 页 | ✅ `fetchTickerCatalogPage`（后台构建本地索引） |
 | 持仓报告期列表 | `GET /api/fund/portfolio/{stock,bond}-report-dates` | `report_type=quarter` | ✅ `fetchFundReportDates` |
 | ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | — | 🟡 端内专用 |
+| QDII 额度 | `GET /api/fund/quota/{summary,list}` | summary tab 5 类（nazhi100/meigukeji/biaopu/yatai/ouzhou）；list tab 4 类（remen/meiguo/yatai/ouzhou）；金额为原样字符串 | ✅ `fetchQdiiQuotaSummary/fetchQdiiQuotaList` |
 
 基金没有 K 线（走净值），详情页为独立页面 `/fund/:thscode`，不复用股票双 Tab。
 

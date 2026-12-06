@@ -9,6 +9,8 @@ import '../features/fund/presentation/fund_manager_page.dart';
 import '../features/fund/presentation/fund_offerings_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
+import '../features/market/presentation/limit_pool_page.dart';
+import '../features/market/presentation/qdii_quota_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/market_page.dart';
@@ -166,6 +168,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/limit-pool',
+        builder: (context, state) => const LimitPoolPage(),
+      ),
+      GoRoute(
         path: '/indices',
         pageBuilder: (context, state) =>
             _detailPage(state, const IndexOverviewPage()),
@@ -244,6 +250,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           DailyKlinesPage(thscode: state.pathParameters['thscode']!),
         ),
+      ),
+      GoRoute(
+        path: '/fund/qdii-quota',
+        builder: (context, state) => const QdiiQuotaPage(),
       ),
       GoRoute(
         path: '/fund/offerings',

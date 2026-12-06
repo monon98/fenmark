@@ -501,7 +501,14 @@ class _SpecialDataEntry extends StatelessWidget {
     (Icons.monitor_heart_rounded, '异动监控', '监管异动与监控区间', '/abnormal'),
     (Icons.event_available_rounded, '新股日历', '申购 / 上市日期与发行价', '/ipo-calendar'),
     (Icons.gavel_rounded, '集合竞价', '自选股竞价价与未匹配量', '/auction'),
+    (
+      Icons.vertical_align_bottom_rounded,
+      '涨跌停池',
+      '涨停 / 跌停 / 炸板（按日分页）',
+      '/limit-pool',
+    ),
     (Icons.fiber_new_rounded, '新发基金', '当前正在募集的基金', '/fund/offerings'),
+    (Icons.public_rounded, 'QDII 额度', '纳指/标普等分类额度与限额基金', '/fund/qdii-quota'),
   ];
 
   @override

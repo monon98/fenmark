@@ -412,3 +412,166 @@ class AuctionQuote {
   final double? lastPrice;
   final double? floatMarketCap;
 }
+
+/// 涨停股票池条目（`/api/a-share/special-data/limit-up-pool`）。
+class LimitUpPoolItem {
+  const LimitUpPoolItem({
+    required this.thscode,
+    required this.ticker,
+    required this.name,
+    this.lastPrice,
+    this.changePct,
+    this.limitUpTime = '',
+    this.limitUpReason,
+    this.continueDayText = '',
+    this.continueDayCnt,
+    this.sealMoney,
+    this.maxSealMoney,
+    this.openTimes,
+    this.isSt = false,
+    this.isNew = false,
+  });
+
+  factory LimitUpPoolItem.fromJson(Map<String, Object?> json) =>
+      LimitUpPoolItem(
+        thscode: asString(json['thscode']) ?? '',
+        ticker: asString(json['ticker']) ?? '',
+        name: asString(json['name']) ?? '',
+        lastPrice: asDouble(json['last_price']),
+        changePct: asDouble(json['price_change_ratio_pct']),
+        limitUpTime: asString(json['limit_up_time']) ?? '',
+        limitUpReason: asString(json['limit_up_reason']),
+        continueDayText: asString(json['continue_day_text']) ?? '',
+        continueDayCnt: asInt(json['continue_day_cnt']),
+        sealMoney: asDouble(json['seal_money']),
+        maxSealMoney: asDouble(json['max_seal_money']),
+        openTimes: asInt(json['open_times']),
+        isSt: asBool(json['is_st']),
+        isNew: asBool(json['is_new']),
+      );
+
+  final String thscode;
+  final String ticker;
+  final String name;
+  final double? lastPrice;
+  final double? changePct;
+  final String limitUpTime;
+  final String? limitUpReason;
+  final String continueDayText;
+  final int? continueDayCnt;
+  final double? sealMoney;
+  final double? maxSealMoney;
+  final int? openTimes;
+  final bool isSt;
+  final bool isNew;
+}
+
+/// 跌停股票池条目（`/api/a-share/special-data/limit-down-pool`）。
+class LimitDownPoolItem {
+  const LimitDownPoolItem({
+    required this.thscode,
+    required this.ticker,
+    required this.name,
+    this.lastPrice,
+    this.changePct,
+    this.firstLimitTime = '',
+    this.lastLimitTime = '',
+    this.turnoverRatioPct,
+  });
+
+  factory LimitDownPoolItem.fromJson(Map<String, Object?> json) =>
+      LimitDownPoolItem(
+        thscode: asString(json['thscode']) ?? '',
+        ticker: asString(json['ticker']) ?? '',
+        name: asString(json['name']) ?? '',
+        lastPrice: asDouble(json['last_price']),
+        changePct: asDouble(json['price_change_ratio_pct']),
+        firstLimitTime: asString(json['first_limit_time']) ?? '',
+        lastLimitTime: asString(json['last_limit_time']) ?? '',
+        turnoverRatioPct: asDouble(json['turnover_ratio_pct']),
+      );
+
+  final String thscode;
+  final String ticker;
+  final String name;
+  final double? lastPrice;
+  final double? changePct;
+  final String firstLimitTime;
+  final String lastLimitTime;
+  final double? turnoverRatioPct;
+}
+
+/// 炸板股票池条目（`/api/a-share/special-data/limit-break-pool`）。
+class LimitBreakPoolItem {
+  const LimitBreakPoolItem({
+    required this.thscode,
+    required this.ticker,
+    required this.name,
+    this.lastPrice,
+    this.changePct,
+    this.openTimes,
+    this.firstSealTime,
+    this.lastSealTime,
+    this.turnoverRatioPct,
+    this.turnover,
+  });
+
+  factory LimitBreakPoolItem.fromJson(Map<String, Object?> json) =>
+      LimitBreakPoolItem(
+        thscode: asString(json['thscode']) ?? '',
+        ticker: asString(json['ticker']) ?? '',
+        name: asString(json['name']) ?? '',
+        lastPrice: asDouble(json['last_price']),
+        changePct: asDouble(json['price_change_ratio_pct']),
+        openTimes: asInt(json['open_times']),
+        firstSealTime: asString(json['first_seal_time']),
+        lastSealTime: asString(json['last_seal_time']),
+        turnoverRatioPct: asDouble(json['turnover_ratio_pct']),
+        turnover: asDouble(json['turnover']),
+      );
+
+  final String thscode;
+  final String ticker;
+  final String name;
+  final double? lastPrice;
+  final double? changePct;
+  final int? openTimes;
+  final String? firstSealTime;
+  final String? lastSealTime;
+  final double? turnoverRatioPct;
+  final double? turnover;
+}
+
+/// 股票池分页外壳（三个池共用 pagination 结构）。
+class MarketPoolPage<T> {
+  const MarketPoolPage({
+    required this.items,
+    required this.total,
+    required this.pages,
+    required this.page,
+    required this.size,
+    this.timestampMs,
+  });
+
+  factory MarketPoolPage.fromJson(
+    Map<String, Object?> json,
+    T Function(Map<String, Object?> item) decode,
+  ) {
+    final pagination = asMap(json['pagination']);
+    return MarketPoolPage(
+      items: [for (final item in asMapList(json['item'])) decode(item)],
+      total: asInt(pagination?['total']) ?? 0,
+      pages: asInt(pagination?['pages']) ?? 0,
+      page: asInt(pagination?['page']) ?? 1,
+      size: asInt(pagination?['size']) ?? 0,
+      timestampMs: asInt(json['timestamp']),
+    );
+  }
+
+  final List<T> items;
+  final int total;
+  final int pages;
+  final int page;
+  final int size;
+  final int? timestampMs;
+}

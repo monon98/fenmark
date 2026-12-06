@@ -43,6 +43,12 @@ bool asBool(Object? value, {bool fallback = false}) {
   return fallback;
 }
 
+/// 宽松取对象：非 Map 返回 null。
+Map<String, Object?>? asMap(Object? value) {
+  if (value is Map) return Map<String, Object?>.from(value);
+  return null;
+}
+
 /// 取 Map 里第一个非空值（兼容 `item` / `list` / `records` 等键名差异）。
 List<Map<String, dynamic>> asMapList(Object? value) {
   if (value is List) {

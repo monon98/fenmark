@@ -537,7 +537,9 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `financials/*`：`indicators` 85 期（季度）；`income-statements`/`balance-sheets` 各返回 11/9 个字段，客户端取最近一期。
 - `portfolio/stock-report-dates|bond-report-dates`：`report_type=quarter`；`stock-history|bond-history` 需 `end_date=yyyy-MM-dd`（取报告期 `end_date_ms` 转换）；ETF 的 `bond-history` 返回空。
 - `news/article-list`：`has_more` + `item[]`；`diagnostics/detail` 另有 `peer_dimensions`（同类平均，`integrate_score` 常 null）与 `resilience/peer_resilience`（`time_type` → hYear/oYear/tYear/fYear）。
-- 仍未接入：`market/historical-batch`、`financials` 批量端点、`backtest/*`、`quota/*`。
+- 涨跌停池（`special-data/limit-up-pool|limit-down-pool|limit-break-pool`）：`date_ms` **必填**（交易日零点毫秒；缺省时 `pagination.total=0`），另有 `page/size/sort_field/sort_dir`；`sort_field` 实测可用 `limit_up_time`/`last_limit_time`/`price_change_ratio_pct`；`item[]` 见 `special_market.dart`。
+- QDII 额度（`quota/summary|list`）：两套 `tab` 枚举不同——`summary` 用 `nazhi100/meigukeji/biaopu/yatai/ouzhou`（可一次传 5 个，返回 5 条汇总），`list` 用 **`remen/meiguo/yatai/ouzhou`**（传其它值返回空数组）；`list` 的 `item[].sub_tab[].fund_list[]` 是分组结构，客户端已展开；`buy=true` 过滤可购；字段均为上游原样字符串。
+- 仍未接入：`market/historical-batch`、`financials` 批量端点、`backtest/*`。
 
 
 ## futures
