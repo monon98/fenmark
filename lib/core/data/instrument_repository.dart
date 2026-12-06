@@ -59,7 +59,11 @@ class InstrumentRepository {
       limit: limit,
       // 常量字面量而非占位符：sqflite 会把 orderBy 里的 `?` 也计入绑定参数，
       // 只传 where 参数会报 "Expected 4 parameters, got 3"。
-      orderBy: "CASE WHEN asset_type = 'stock' THEN 0 ELSE 1 END, ticker ASC",
+      orderBy:
+          "CASE source_asset_type WHEN 'a-share' THEN 0 "
+          "WHEN 'a-share-index' THEN 1 WHEN 'fund-etf' THEN 2 "
+          "WHEN 'fund-lof' THEN 3 WHEN 'fund-reits' THEN 4 "
+          "WHEN 'fund-otc' THEN 6 ELSE 5 END, ticker ASC",
     );
     return rows.map(_fromRow).toList(growable: false);
   }
