@@ -355,3 +355,277 @@ class _SectionEmpty extends StatelessWidget {
     );
   }
 }
+
+/// 集合竞价卡片：用终态快照（`stage=final`）展示当次竞价的价、额与量比。
+/// 停牌或数据未就绪时全部为 null，此时整块隐藏。
+class StockAuctionSection extends ConsumerWidget {
+  const StockAuctionSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(auctionSnapshotProvider(thscode));
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: async.when(
+        loading: () => const _SectionLoading(title: '集合竞价'),
+        error: (error, _) => const SizedBox.shrink(),
+        data: (quotes) {
+          AuctionQuote? quote;
+          for (final item in quotes) {
+            if (item.thscode.toUpperCase() == thscode.toUpperCase()) {
+              quote = item;
+              break;
+            }
+          }
+          quote ??= quotes.isEmpty ? null : quotes.first;
+          if (quote == null || quote.auctionPrice == null) {
+            return const SizedBox.shrink();
+          }
+          return _AuctionCard(quote: quote);
+        },
+      ),
+    );
+  }
+}
+
+class _AuctionCard extends StatelessWidget {
+  const _AuctionCard({required this.quote});
+
+  final AuctionQuote quote;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final pct = quote.auctionPct;
+    final pctColor = pct == null
+        ? palette.muted
+        : (pct >= 0 ? palette.up : palette.down);
+    return SectionCard(
+      title: '集合竞价',
+      trailing: Text(
+        '09:15–09:25',
+        style: textTheme.labelSmall?.copyWith(color: palette.muted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                Fmt.price(quote.auctionPrice),
+                style: textTheme.titleLarge?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                pct == null ? '--' : Fmt.percent(pct),
+                style: textTheme.titleSmall?.copyWith(color: pctColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.xxl,
+            runSpacing: AppSpacing.md,
+            children: [
+              _AuctionMetric(
+                label: '竞价额',
+                value: Fmt.amount(quote.auctionAmount),
+              ),
+              _AuctionMetric(
+                label: '量比',
+                value: quote.auctionVolumeRatio == null
+                    ? '--'
+                    : quote.auctionVolumeRatio!.toStringAsFixed(2),
+              ),
+              _AuctionMetric(
+                label: '未匹配',
+                value: _signedCompact(quote.auctionUnmatched),
+              ),
+              _AuctionMetric(
+                label: '竞价换手',
+                value: Fmt.ratio(quote.auctionTurnoverPct),
+              ),
+              _AuctionMetric(
+                label: '昨日成交比',
+                value: Fmt.ratio(quote.auctionYesterdayRatioPct),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 未匹配量：正数买方占优、负数卖方占优，需要显式带符号。
+String _signedCompact(double? value) {
+  if (value == null) {
+    return '--';
+  }
+  final sign = value > 0 ? '+' : '';
+  return '$sign${Fmt.compact(value)}';
+}
+
+class _AuctionMetric extends StatelessWidget {
+  const _AuctionMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: textTheme.bodyMedium?.copyWith(
+            color: palette.text,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: textTheme.labelSmall?.copyWith(color: palette.muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// 个股异动解读：当日该股的异动标签、原因与关键词；当日无异动时整块隐藏。
+class StockAnomalySection extends ConsumerWidget {
+  const StockAnomalySection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(anomalyAnalysisStockProvider(thscode));
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: async.when(
+        loading: () => const _SectionLoading(title: '异动解读'),
+        error: (error, _) => const SizedBox.shrink(),
+        data: (items) => items.isEmpty
+            ? const SizedBox.shrink()
+            : _AnomalyReasonCard(items: items),
+      ),
+    );
+  }
+}
+
+class _AnomalyReasonCard extends StatelessWidget {
+  const _AnomalyReasonCard({required this.items});
+
+  final List<AnomalyItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return SectionCard(
+      title: '异动解读',
+      trailing: Text(
+        '${items.length} 条',
+        style: textTheme.labelSmall?.copyWith(color: palette.muted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) Divider(color: palette.line, height: AppSpacing.lg),
+            _AnomalyReasonRow(item: items[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AnomalyReasonRow extends StatelessWidget {
+  const _AnomalyReasonRow({required this.item});
+
+  final AnomalyItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final keywords = item.keywordList.join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _AnomalyTag(label: item.tagName),
+            if (keywords.isNotEmpty) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  keywords,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          item.analysisContent,
+          style: textTheme.bodySmall?.copyWith(
+            color: palette.textSecondary,
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnomalyTag extends StatelessWidget {
+  const _AnomalyTag({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final color = label.contains('跌')
+        ? palette.down
+        : (label.contains('涨') || label.contains('拉升')
+              ? palette.up
+              : palette.brand);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}

@@ -77,6 +77,9 @@ class StockDetailPage extends ConsumerWidget {
     // 龙虎榜/热榜走势同属「当日数据」，手动刷新时一并取新。
     ref.invalidate(dragonTigerInstitutionProvider);
     ref.invalidate(hotStockRankTrendProvider);
+    // 集合竞价与当日异动解读同理：整族失效，避免逐个代码枚举。
+    ref.invalidate(auctionSnapshotProvider);
+    ref.invalidate(anomalyAnalysisStockProvider);
     try {
       ref.invalidate(stockDetailProvider(thscode));
       await ref.read(stockDetailProvider(thscode).future);
@@ -215,6 +218,8 @@ class StockDetailPage extends ConsumerWidget {
                   ),
                   children: [
                     _AreaCard(quote: detail.quote),
+                    // 集合竞价看当次开盘前的价与额；非 A 股没有该数据。
+                    if (isAShare) StockAuctionSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     _KlineChartSection(thscode: thscode, isIndex: false),
                     const SizedBox(height: AppSpacing.md),
@@ -223,6 +228,7 @@ class StockDetailPage extends ConsumerWidget {
                     if (isAShare) ...[
                       StockInstitutionSection(thscode: thscode),
                       StockHotRankTrendSection(thscode: thscode),
+                      StockAnomalySection(thscode: thscode),
                     ],
                     const SizedBox(height: AppSpacing.md),
                     // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。

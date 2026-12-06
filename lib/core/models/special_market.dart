@@ -1063,3 +1063,53 @@ class WarehouseReceiptPoint {
   final double? amountChange;
   final double? equivalentLots;
 }
+
+/// 个股异动原因（`GET /api/a-share/special-data/anomaly-analysis-list|stock`）。
+///
+/// 接口只返回当日快照；`tag_name` 是服务端给的展示名（涨停 / 大涨 / 快速拉升…）。
+class AnomalyAnalysis {
+  const AnomalyAnalysis({this.timestamp, this.items = const []});
+
+  factory AnomalyAnalysis.fromJson(Map<String, Object?> json) =>
+      AnomalyAnalysis(
+        timestamp: asInt(json['timestamp']),
+        items: [
+          for (final item in asMapList(json['item']))
+            AnomalyItem.fromJson(item),
+        ],
+      );
+
+  /// 数据时间戳，毫秒级 Unix 时间戳。
+  final int? timestamp;
+  final List<AnomalyItem> items;
+
+  bool get isEmpty => items.isEmpty;
+}
+
+/// 单条个股异动原因。
+class AnomalyItem {
+  const AnomalyItem({
+    this.stockName = '',
+    this.analysisContent = '',
+    this.keywordList = const [],
+    this.thscode = '',
+    this.tagName = '',
+  });
+
+  factory AnomalyItem.fromJson(Map<String, Object?> json) => AnomalyItem(
+    stockName: asString(json['stock_name']) ?? '',
+    analysisContent: asString(json['analysis_content']) ?? '',
+    keywordList: [
+      for (final keyword in (json['keyword_list'] as List? ?? const []))
+        if (keyword is String && keyword.isNotEmpty) keyword,
+    ],
+    thscode: asString(json['thscode']) ?? '',
+    tagName: asString(json['tag_name']) ?? '',
+  );
+
+  final String stockName;
+  final String analysisContent;
+  final List<String> keywordList;
+  final String thscode;
+  final String tagName;
+}

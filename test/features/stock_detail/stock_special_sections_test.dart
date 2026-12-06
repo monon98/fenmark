@@ -168,4 +168,78 @@ void main() {
     expect(find.text('龙虎榜机构'), findsOneWidget);
     expect(find.text('同花顺热榜'), findsOneWidget);
   });
+
+  testWidgets('详情页集合竞价：竞价价、涨幅与量比', (tester) async {
+    const quote = AuctionQuote(
+      thscode: '600519.SH',
+      name: '贵州茅台',
+      auctionPrice: 1421,
+      auctionPct: 0.35,
+      auctionAmount: 17904600,
+      auctionVolumeRatio: 1.12,
+      auctionUnmatched: 800,
+      auctionTurnoverPct: 0.01,
+      auctionYesterdayRatioPct: 82.4,
+    );
+    await tester.pumpWidget(
+      _wrap(const StockAuctionSection(thscode: '600519.SH'), [
+        auctionSnapshotProvider.overrideWith(
+          (ref, codes) async => const [quote],
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('集合竞价'), findsOneWidget);
+    expect(find.text('1,421.00'), findsOneWidget);
+    expect(find.text('+0.35%'), findsOneWidget);
+    expect(find.text('1.12'), findsOneWidget);
+    expect(find.text('+800'), findsOneWidget);
+    expect(find.text('82.40%'), findsOneWidget);
+  });
+
+  testWidgets('详情页集合竞价：接口无该股数据时整块隐藏', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const StockAuctionSection(thscode: '600519.SH'), [
+        auctionSnapshotProvider.overrideWith((ref, codes) async => const []),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('集合竞价'), findsNothing);
+  });
+
+  testWidgets('详情页异动解读：标签、关键词与原因', (tester) async {
+    const items = [
+      AnomalyItem(
+        stockName: '贵州茅台',
+        analysisContent: '白酒板块走强带动股价异动。',
+        keywordList: ['白酒', '消费'],
+        thscode: '600519.SH',
+        tagName: '大涨',
+      ),
+    ];
+    await tester.pumpWidget(
+      _wrap(const StockAnomalySection(thscode: '600519.SH'), [
+        anomalyAnalysisStockProvider.overrideWith((ref, codes) async => items),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('异动解读'), findsOneWidget);
+    expect(find.text('大涨'), findsOneWidget);
+    expect(find.text('白酒 · 消费'), findsOneWidget);
+    expect(find.text('白酒板块走强带动股价异动。'), findsOneWidget);
+  });
+
+  testWidgets('详情页异动解读：当日无异动时整块隐藏', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const StockAnomalySection(thscode: '600519.SH'), [
+        anomalyAnalysisStockProvider.overrideWith(
+          (ref, codes) async => const [],
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('异动解读'), findsNothing);
+  });
 }

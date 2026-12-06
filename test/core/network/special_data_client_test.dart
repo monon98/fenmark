@@ -379,4 +379,92 @@ void main() {
     expect(trend.latestRank, 88);
     expect(trend.startDateMs, 1781971200000);
   });
+
+  test('个股异动解读：按股票批量查询并解析标签与关键词', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/anomaly-analysis-stock');
+      expect(options.queryParameters['thscodes'], '600519.SH,000001.SZ');
+      return _json(
+        _ok({
+          'timestamp': 1786000000000,
+          'item': [
+            {
+              'stock_name': '贵州茅台',
+              'analysis_content': '白酒板块走强带动股价异动。',
+              'keyword_list': ['白酒', '消费'],
+              'thscode': '600519.SH',
+              'tag_name': '大涨',
+            },
+            {
+              'stock_name': '平安银行',
+              'analysis_content': '银行股盘中快速拉升。',
+              'keyword_list': <String>[],
+              'thscode': '000001.SZ',
+              'tag_name': '快速拉升',
+            },
+          ],
+        }),
+      );
+    });
+
+    final items = await _client(adapter)
+        .fetchAnomalyAnalysisStock(['600519.SH', '000001.SZ']);
+    expect(items, hasLength(2));
+    expect(items.first.stockName, '贵州茅台');
+    expect(items.first.tagName, '大涨');
+    expect(items.first.keywordList, ['白酒', '消费']);
+    expect(items.first.analysisContent, contains('白酒板块'));
+    expect(items.last.keywordList, isEmpty);
+  });
+
+  test('个股异动解读：批量接口按 50 个代码分片', () async {
+    final calls = <String>[];
+    final adapter = StubAdapter((options) async {
+      calls.add(options.queryParameters['thscodes']!);
+      return _json(_ok({'timestamp': 1, 'item': []}));
+    });
+    final codes = [for (var i = 0; i < 51; i++) '60000$i.SH'];
+
+    final items = await _client(adapter).fetchAnomalyAnalysisStock(codes);
+    expect(items, isEmpty);
+    expect(calls, hasLength(2));
+    expect(calls.first.split(','), hasLength(50));
+    expect(calls.last, '6000050.SH');
+  });
+
+  test('个股异动解读：列表接口透传 tag_codes', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/anomaly-analysis-list');
+      expect(options.queryParameters['tag_codes'], 'LIMIT_UP,SHARP_FALL');
+      return _json(
+        _ok({
+          'timestamp': 1786000000000,
+          'item': [
+            {
+              'stock_name': '贵州茅台',
+              'analysis_content': '涨停开板后回封。',
+              'keyword_list': ['白酒'],
+              'thscode': '600519.SH',
+              'tag_name': '涨停',
+            },
+          ],
+        }),
+      );
+    });
+
+    final data = await _client(adapter)
+        .fetchAnomalyAnalysisList(tagCodes: ['LIMIT_UP', 'SHARP_FALL']);
+    expect(data.timestamp, 1786000000000);
+    expect(data.items.single.tagName, '涨停');
+  });
+
+  test('个股异动解读：列表接口不传 tag_codes 时不带查询参数', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.queryParameters.containsKey('tag_codes'), isFalse);
+      return _json(_ok({'timestamp': 1, 'item': []}));
+    });
+
+    final data = await _client(adapter).fetchAnomalyAnalysisList();
+    expect(data.isEmpty, isTrue);
+  });
 }

@@ -110,6 +110,10 @@ abstract final class ApiEndpoints {
       '/api/a-share/special-data/abnormal-monitor-list';
   static const String ipoCalendarList = '/api/a-share/ipo/calendar-list';
   static const String aShareAuctionSnapshot = '/api/a-share/auction/snapshot';
+  static const String anomalyAnalysisList =
+      '/api/a-share/special-data/anomaly-analysis-list';
+  static const String anomalyAnalysisStock =
+      '/api/a-share/special-data/anomaly-analysis-stock';
   static const String dragonTigerInstitution =
       '/api/a-share/special-data/dragon-tiger-stock-institution';
   static const String dragonTigerDepartmentClassic =
@@ -1032,6 +1036,36 @@ class HithinkFinanceClient {
         query: {'thscodes': chunk.join(','), 'stage': stage},
       );
       result.addAll(_asList(data['item']).map(AuctionQuote.fromJson));
+    }
+    return result;
+  }
+
+  /// 个股异动原因列表（`GET /api/a-share/special-data/anomaly-analysis-list`）。
+  /// 仅返回当日记录；`tagCodes` 取值见接口文档的六种异动标签。
+  Future<AnomalyAnalysis> fetchAnomalyAnalysisList({
+    List<String> tagCodes = const [],
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.anomalyAnalysisList,
+      query: {if (tagCodes.isNotEmpty) 'tag_codes': tagCodes.join(',')},
+    );
+    return AnomalyAnalysis.fromJson(data);
+  }
+
+  /// 按股票批量查询当日异动原因；去重前最多 50 个代码，按请求顺序返回匹配记录。
+  Future<List<AnomalyItem>> fetchAnomalyAnalysisStock(
+    List<String> thscodes,
+  ) async {
+    if (thscodes.isEmpty) {
+      return const <AnomalyItem>[];
+    }
+    final result = <AnomalyItem>[];
+    for (final chunk in _chunk(thscodes, 50)) {
+      final data = await _getObject(
+        ApiEndpoints.anomalyAnalysisStock,
+        query: {'thscodes': chunk.join(',')},
+      );
+      result.addAll(AnomalyAnalysis.fromJson(data).items);
     }
     return result;
   }

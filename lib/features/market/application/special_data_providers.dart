@@ -129,3 +129,14 @@ final auctionSnapshotProvider = FutureProvider.autoDispose
       ];
       return ref.watch(hithinkClientProvider).fetchAuctionSnapshots(list);
     });
+
+/// 个股异动解读（按股票批量查询）；key 是逗号拼接的 thscode 串，
+/// 详情页传单只、自选页传整页，family 用字符串保证相等性。
+final anomalyAnalysisStockProvider = FutureProvider.autoDispose
+    .family<List<AnomalyItem>, String>((ref, codes) {
+      final list = [
+        for (final code in codes.split(','))
+          if (code.trim().isNotEmpty) code.trim(),
+      ];
+      return ref.watch(hithinkClientProvider).fetchAnomalyAnalysisStock(list);
+    });

@@ -11,8 +11,16 @@ import '../../../core/error/app_error.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../market/application/special_data_providers.dart';
 import '../application/watchlist_providers.dart';
+import 'widgets/watchlist_anomaly_card.dart';
 import 'widgets/watchlist_switcher.dart';
+
+/// 异动解读按股票批量查询只接受 A 股代码；指数/基金/期货代码不能混入。
+final RegExp _aShareCodePattern = RegExp(
+  r'^\d{6}\.(SH|SZ|BJ)$',
+  caseSensitive: false,
+);
 
 /// 自选页：自选股列表 + 下拉刷新 + 侧滑 / 长按删除（带撤销）+ 手柄拖拽排序。
 ///
@@ -26,8 +34,11 @@ class WatchlistPage extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final state = ref.watch(watchlistControllerProvider);
 
-    Future<void> refresh() =>
-        ref.read(watchlistControllerProvider.notifier).refresh();
+    // 异动解读是当日快照：下拉刷新时一并失效，避免看到旧解读。
+    Future<void> refresh() {
+      ref.invalidate(anomalyAnalysisStockProvider);
+      return ref.read(watchlistControllerProvider.notifier).refresh();
+    }
 
     return Scaffold(
       appBar: const TabAppBar(title: '自选'),
@@ -117,6 +128,12 @@ class _WatchlistList extends ConsumerWidget {
     final needsFreshnessHint = entries.any(
       (entry) => entry.quote == null || entry.quote!.stale,
     );
+    // 异动解读只查 A 股：批量接口对非法代码整体返回 1002。
+    final anomalyCodes = <String>[
+      for (final entry in entries)
+        if (_aShareCodePattern.hasMatch(entry.thscode))
+          entry.thscode.toUpperCase(),
+    ];
 
     return ReorderableListView.builder(
       // 手柄显式指定，行内其余区域保持原有点击 / 侧滑手势。
@@ -151,6 +168,8 @@ class _WatchlistList extends ConsumerWidget {
               ),
               child: _StaleHint(),
             ),
+          if (anomalyCodes.isNotEmpty)
+            WatchlistAnomalyCard(codes: anomalyCodes.take(50).toList()),
         ],
       ),
       itemBuilder: (context, index) {
