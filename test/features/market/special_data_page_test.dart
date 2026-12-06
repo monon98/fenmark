@@ -221,4 +221,47 @@ void main() {
     expect(find.text('贵州茅台'), findsOneWidget);
     expect(find.text('选择日期'), findsOneWidget);
   });
+
+  testWidgets('龙虎榜机构榜：窄屏长数值不溢出', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerListProvider.overrideWith(
+            (ref, boardType) async => const DragonTigerList(
+              tradeDate: '2026-12-05',
+              boardType: 'org',
+              stockCount: 1,
+              stocks: [
+                DragonTigerStock(
+                  thscode: '600519.SH',
+                  name: '贵州茅台',
+                  change: 0.1,
+                  netValue: 12345678901,
+                  buyValue: 9876543210,
+                  sellValue: 2469135789,
+                  orgNetValue: -1234567890,
+                  orgBuyNum: 3,
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('机构榜'));
+    await tester.pumpAndSettle();
+
+    // 多个长数值在窄屏下应换行而不是右侧溢出。
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('机构净买 -'), findsOneWidget);
+  });
 }

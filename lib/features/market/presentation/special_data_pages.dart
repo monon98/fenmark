@@ -537,28 +537,43 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
               if (index == 0) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
-                        style: TextStyle(color: palette.muted, fontSize: 12),
+                      Row(
+                        children: [
+                          Text(
+                            data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            '${data.stockCount} 只',
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        '${data.stockCount} 只',
-                        style: TextStyle(color: palette.muted, fontSize: 12),
-                      ),
-                      const Spacer(),
-                      AppFilterChip(
-                        label: widget.institution ? '机构净买' : '净买额',
-                        selected: _byNet,
-                        onTap: () => setState(() => _byNet = true),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      AppFilterChip(
-                        label: '涨幅',
-                        selected: !_byNet,
-                        onTap: () => setState(() => _byNet = false),
+                      const SizedBox(height: AppSpacing.xs),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          AppFilterChip(
+                            label: widget.institution ? '机构净买' : '净买额',
+                            selected: _byNet,
+                            onTap: () => setState(() => _byNet = true),
+                          ),
+                          AppFilterChip(
+                            label: '涨幅',
+                            selected: !_byNet,
+                            onTap: () => setState(() => _byNet = false),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -819,23 +834,22 @@ class _DragonTigerRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Row(
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: 2,
               children: [
                 Text(
                   '净买 ${Fmt.amount(stock.netValue)}',
                   style: textTheme.bodySmall?.copyWith(color: palette.text),
                 ),
-                const SizedBox(width: AppSpacing.md),
                 Text(
                   '买 ${Fmt.amount(stock.buyValue)}',
                   style: textTheme.bodySmall?.copyWith(color: palette.up),
                 ),
-                const SizedBox(width: AppSpacing.md),
                 Text(
                   '卖 ${Fmt.amount(stock.sellValue)}',
                   style: textTheme.bodySmall?.copyWith(color: palette.down),
                 ),
-                const Spacer(),
                 if (showOrg && stock.orgNetValue != null)
                   Text(
                     '机构净买 ${Fmt.amount(stock.orgNetValue)}',
