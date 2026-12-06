@@ -1182,7 +1182,13 @@ class _AdjustmentEventsSection extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      Fmt.msDateTime(events[i].exDateMs),
+                      Fmt.date(
+                        events[i].exDateMs == null
+                            ? null
+                            : DateTime.fromMillisecondsSinceEpoch(
+                                events[i].exDateMs!,
+                              ),
+                      ),
                       style: textTheme.labelSmall,
                     ),
                   ),

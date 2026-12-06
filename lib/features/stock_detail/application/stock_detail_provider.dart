@@ -230,6 +230,7 @@ List<String> financialReportCandidates(DateTime now) {
 /// 全部拿不到就返回 null，由页面隐藏整块（与估值块同样的降级策略）。
 final stockFinancialsProvider =
     FutureProvider.family<FinancialSnapshot?, String>((ref, thscode) async {
+      ref.keepAlive();
       final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
         [thscode],
       );
@@ -341,7 +342,11 @@ final stockIndexRefsProvider = FutureProvider.family<List<IndexRef>, String>((
 });
 
 /// A 股复权因子事件（除权除息），基本面 Tab 的「复权事件」卡使用。
-final adjustmentEventsProvider = FutureProvider.autoDispose
-    .family<List<AdjustmentEvent>, String>((ref, thscode) {
+///
+/// 不用 `autoDispose`：卡片在长列表里会随滚动销毁重建，autoDispose 会让
+/// 它每次回到视口都重新请求一遍（用户看到的「反复加载」）。
+final adjustmentEventsProvider =
+    FutureProvider.family<List<AdjustmentEvent>, String>((ref, thscode) {
+      ref.keepAlive();
       return ref.watch(hithinkClientProvider).fetchAdjustmentFactors(thscode);
     });

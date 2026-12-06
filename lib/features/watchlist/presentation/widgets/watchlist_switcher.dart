@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
+import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/name_input_dialog.dart';
-import '../../../../shared/widgets/option_sheet.dart';
 import '../../application/watchlist_providers.dart';
 
 /// 自选分组切换条：横向列表 + 「新建」；长按分组可重命名 / 删除。
@@ -29,59 +29,61 @@ class WatchlistSwitcher extends ConsumerWidget {
           alignment: Alignment.centerLeft,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: TextButton.icon(
+            child: _NewListButton(
+              label: '新建分组',
               onPressed: () => _create(context, ref),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('新建分组'),
             ),
           ),
         ),
       );
     }
     final active = lists.where((list) => list.id == activeId).firstOrNull;
-    final activeLabel = active == null
-        ? '选择分组'
-        : '${active.name}${active.count > 0 ? ' ${active.count}' : ''}';
     return SizedBox(
       height: 44,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
         child: Row(
           children: [
-            // 长按分组名管理（重命名 / 删除 / 排序），点按弹窗切换。
+            // 分组切换保持横向胶囊一次点击完成；长按当前分组管理
+            // （重命名 / 删除 / 排序），避免把最高频操作塞进弹窗。
             Expanded(
-              child: GestureDetector(
-                onLongPress: active == null
-                    ? null
-                    : () => _showActions(context, ref, active),
-                child: OptionField<int>(
-                  label: '分组',
-                  valueLabel: activeLabel,
-                  selected: activeId,
-                  items: [
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
                     for (final list in lists)
-                      OptionItem<int>(
-                        value: list.id,
-                        label: list.count > 0
-                            ? '${list.name} ${list.count}'
-                            : list.name,
-                        hint: _categoryLabel(list.category),
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.xs),
+                        child: GestureDetector(
+                          onLongPress: () => _showActions(context, ref, list),
+                          child: AppFilterChip(
+                            label: list.count > 0
+                                ? '${list.name} ${list.count}'
+                                : list.name,
+                            selected: list.id == activeId,
+                            onTap: () => ref
+                                .read(watchlistListsProvider.notifier)
+                                .activate(list.id),
+                          ),
+                        ),
                       ),
                   ],
-                  onChanged: (id) =>
-                      ref.read(watchlistListsProvider.notifier).activate(id),
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            TextButton.icon(
-              onPressed: () => _create(context, ref),
-              icon: Icon(Icons.add_rounded, size: 16, color: palette.muted),
-              label: Text(
-                '新建',
-                style: TextStyle(fontSize: 12, color: palette.muted),
+            if (active != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              GestureDetector(
+                onLongPress: () => _showActions(context, ref, active),
+                child: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 18,
+                  color: palette.muted,
+                ),
               ),
-            ),
+            ],
+            const SizedBox(width: AppSpacing.sm),
+            _NewListButton(label: '新建', onPressed: () => _create(context, ref)),
           ],
         ),
       ),
@@ -348,6 +350,29 @@ class _ReorderListsDialogState extends State<_ReorderListsDialog> {
           child: const Text('确定'),
         ),
       ],
+    );
+  }
+}
+
+/// 「新建分组」：有边框的次操作按钮，不再用无边框 TextButton。
+class _NewListButton extends StatelessWidget {
+  const _NewListButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      icon: const Icon(Icons.add_rounded, size: 16),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
     );
   }
 }

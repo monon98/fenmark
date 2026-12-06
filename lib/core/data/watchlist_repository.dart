@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../config/app_config.dart';
 import '../config/market_clock.dart';
+import '../config/market_indices.dart';
 import '../error/app_error.dart';
 import '../models/instrument.dart';
 import '../models/quote.dart';
@@ -174,33 +175,74 @@ class WatchlistRepository {
         row['thscode']! as String: ((row['pinned'] as int?) ?? 0) == 1,
     };
 
-    final category = await _listCategory(db, listId);
-    final quotes = <String, Quote>{};
-    try {
-      final List<Quote> fetched = switch (category) {
-        AssetType.marketIndex => (await _quoteRepository.loadQuotes(
-          codes,
-          isIndex: true,
-          ttl: _quoteTtl(),
-        )).quotes,
-        AssetType.fund => await _client.fetchFundSnapshots(codes),
-        _ => (await _quoteRepository.loadQuotes(
-          codes,
-          ttl: _quoteTtl(),
-        )).quotes,
-      };
-      for (final quote in fetched) {
-        quotes[quote.thscode] = quote;
-      }
-    } on AppException {
-      // 行情失败不抛错：列表仍然展示名称与占位「--」。
-    }
-
+    // 名称与类型先解析：行情要按代码真实类型分组取数。
     final instruments = <String, Instrument>{};
     try {
       instruments.addAll(await _instruments.resolve(codes));
     } on AppException {
-      // 名称解析失败同样降级为展示代码。
+      // 名称解析失败降级为展示代码，不影响行情。
+    }
+
+    final stockCodes = <String>[];
+    final indexCodes = <String>[];
+    final fundCodes = <String>[];
+    for (final code in codes) {
+      final type = instruments[code]?.assetType;
+      if (type == AssetType.marketIndex ||
+          (type == null && isMarketIndexCode(code))) {
+        indexCodes.add(code);
+      } else if (type == AssetType.fund ||
+          (type == null && code.endsWith('.OF'))) {
+        fundCodes.add(code);
+      } else {
+        stockCodes.add(code);
+      }
+    }
+
+    final quotes = <String, Quote>{};
+    void merge(List<Quote> fetched) {
+      for (final quote in fetched) {
+        quotes[quote.thscode] = quote;
+      }
+    }
+
+    if (stockCodes.isNotEmpty) {
+      try {
+        merge(
+          (await _quoteRepository.loadQuotes(
+            stockCodes,
+            ttl: _quoteTtl(),
+          )).quotes,
+        );
+      } on AppException {
+        // 行情失败不抛错：列表仍然展示名称与占位「--」。
+      }
+    }
+    if (indexCodes.isNotEmpty) {
+      try {
+        merge(
+          (await _quoteRepository.loadQuotes(
+            indexCodes,
+            isIndex: true,
+            ttl: _quoteTtl(),
+          )).quotes,
+        );
+      } on AppException {
+        // 同上。
+      }
+    }
+    // 场内基金才有快照（`/api/fund/market/snapshot`）；场外 `.OF` 无行情，
+    // 若混进批量请求会让整批失败，这里显式剔除。
+    final tradableFunds = <String>[
+      for (final code in fundCodes)
+        if (code.endsWith('.SH') || code.endsWith('.SZ')) code,
+    ];
+    if (tradableFunds.isNotEmpty) {
+      try {
+        merge(await _client.fetchFundSnapshots(tradableFunds));
+      } on AppException {
+        // 同上。
+      }
     }
 
     return <WatchlistEntry>[
@@ -211,9 +253,21 @@ class WatchlistRepository {
           quote: quotes[codes[i]],
           sortOrder: i,
           pinned: pinnedByCode[codes[i]] ?? false,
-          category: category,
+          category:
+              instruments[codes[i]]?.assetType ?? _fallbackCategory(codes[i]),
         ),
     ];
+  }
+
+  /// 代码类型兜底：解析不到 instrument 时按后缀判断，供列表行显示类别。
+  static AssetType _fallbackCategory(String code) {
+    if (isMarketIndexCode(code)) {
+      return AssetType.marketIndex;
+    }
+    if (code.endsWith('.OF')) {
+      return AssetType.fund;
+    }
+    return AssetType.stock;
   }
 
   // ---------------------------------------------------------------------------

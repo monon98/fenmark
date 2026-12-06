@@ -192,6 +192,7 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                                 width: cardWidth,
                                 child: _IndexCard(
                                   index: item,
+                                  compact: columns >= 3,
                                   // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
                                   onTap: () =>
                                       context.push('/stock/${item.thscode}'),
@@ -419,10 +420,17 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _IndexCard extends StatelessWidget {
-  const _IndexCard({required this.index, required this.onTap});
+  const _IndexCard({
+    required this.index,
+    required this.onTap,
+    this.compact = false,
+  });
 
   final MarketIndex index;
   final VoidCallback onTap;
+
+  /// 一行三张时卡片宽约 100pt，价格数字要小一档才不会挤压/溢出。
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -447,7 +455,7 @@ class _IndexCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,11 +471,11 @@ class _IndexCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   Fmt.price(quote.lastPrice),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: tabular(
-                    textTheme.titleLarge?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    (compact ? textTheme.titleMedium : textTheme.titleLarge)
+                        ?.copyWith(color: color, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
