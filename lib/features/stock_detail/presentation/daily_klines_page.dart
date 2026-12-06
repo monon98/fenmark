@@ -186,7 +186,11 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
                 ),
               );
             }
-            return _DayRow(bar: _bars[index - 1]);
+            // 历史接口不带昨收：用列表里更早一根的收盘补算涨跌。
+            return _DayRow(
+              bar: _bars[index - 1],
+              prevClose: index < _bars.length ? _bars[index].lastPrice : null,
+            );
           },
         ),
       ),
@@ -225,10 +229,21 @@ class _HeaderRow extends StatelessWidget {
   }
 }
 
+/// 日 K 行的涨跌幅：历史接口不带昨收，优先用列表里更早一根的收盘，
+/// 其次用快照自带的 `prevPrice`，最后回退到接口返回的涨跌幅。
+double? dailyChangePct(Quote bar, {double? prevClose}) {
+  final base = prevClose ?? bar.prevPrice;
+  if (base != null && base != 0 && bar.lastPrice != null) {
+    return (bar.lastPrice! / base - 1) * 100;
+  }
+  return bar.priceChangeRatioPct;
+}
+
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.bar});
+  const _DayRow({required this.bar, this.prevClose});
 
   final Quote bar;
+  final double? prevClose;
 
   @override
   Widget build(BuildContext context) {
@@ -238,10 +253,7 @@ class _DayRow extends StatelessWidget {
     final date = ms == null
         ? '--'
         : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
-    final changePct =
-        bar.prevPrice != null && bar.lastPrice != null && bar.prevPrice! != 0
-        ? (bar.lastPrice! / bar.prevPrice! - 1) * 100
-        : bar.priceChangeRatioPct;
+    final changePct = dailyChangePct(bar, prevClose: prevClose);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(

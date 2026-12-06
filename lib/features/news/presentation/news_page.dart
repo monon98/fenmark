@@ -166,7 +166,7 @@ class _NewsListState extends ConsumerState<_NewsList> {
   }
 }
 
-/// 热门话题的栏目过滤条：全部 + 10 个栏目，本地过滤已合并的资讯流。
+/// 热门话题的栏目过滤条：10 个栏目，本地过滤已合并的资讯流。
 class _HotFilterBar extends ConsumerWidget {
   const _HotFilterBar();
 
@@ -175,11 +175,12 @@ class _HotFilterBar extends ConsumerWidget {
     final selected =
         ref.watch(newsHotFilterProvider).valueOrNull ??
         NewsTabPrefs.defaultHotTab;
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+    // 与上方频道栏同一套胶囊高度：不要塞进固定高度的 ListView，
+    // 否则子项会被拉伸成 40pt 的「长条按钮」，和频道栏对不上。
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: Row(
         children: [
           for (final tab in kNewsHotTabs)
             Padding(

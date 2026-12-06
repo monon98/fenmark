@@ -17,6 +17,30 @@ class MarketIndexPrefs {
   final AppDatabase _database;
 
   static const String settingsKey = 'market_index_codes';
+  static const String columnsKey = 'market_index_columns';
+
+  /// 首页指数卡片每行几个：只允许 2 或 3。
+  Future<int> loadColumns() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.appSettings,
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[columnsKey],
+      limit: 1,
+    );
+    final raw = rows.isEmpty ? null : rows.first['value'] as String?;
+    return int.tryParse(raw ?? '') == 3 ? 3 : 2;
+  }
+
+  Future<void> saveColumns(int columns) async {
+    final db = await _database.database;
+    await db.insert(DbTables.appSettings, <String, Object?>{
+      'key': columnsKey,
+      'value': '${columns == 3 ? 3 : 2}',
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
 
   Future<List<String>> load() async {
     final db = await _database.database;
@@ -69,6 +93,23 @@ class MarketIndexPrefs {
 final marketIndexPrefsProvider = Provider<MarketIndexPrefs>((ref) {
   return MarketIndexPrefs(database: ref.watch(appDatabaseProvider));
 });
+
+/// 首页指数卡片每行 2/3 个（`app_settings.market_index_columns`）。
+final marketIndexColumnsProvider =
+    AsyncNotifierProvider<MarketIndexColumns, int>(MarketIndexColumns.new);
+
+class MarketIndexColumns extends AsyncNotifier<int> {
+  @override
+  Future<int> build() {
+    return ref.watch(marketIndexPrefsProvider).loadColumns();
+  }
+
+  Future<void> set(int columns) async {
+    final next = columns == 3 ? 3 : 2;
+    state = AsyncData(next);
+    await ref.read(marketIndexPrefsProvider).saveColumns(next);
+  }
+}
 
 /// 首页展示的指数代码（保持勾选顺序）；至少保留 1 个，最后一个不可取消。
 final marketIndexSelectionProvider =

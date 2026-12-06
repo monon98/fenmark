@@ -868,12 +868,15 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 一级筛选：周期 → 周期范围（缩放预设），二级筛选：图形 → 复权。
-          Row(
-            children: [
-              if (!widget.isIndex) ...[
-                Flexible(
-                  child: OptionField<KlineInterval>(
+          // 选项优先横排（一行两个），窄屏也不降级成一行一个：
+          // 周期 → 周期范围，图形 → 复权；指数只有 周期范围 → 图形。
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = AppSpacing.sm;
+              final fieldWidth = (constraints.maxWidth - gap) / 2;
+              final fields = <Widget>[
+                if (!widget.isIndex)
+                  OptionField<KlineInterval>(
                     label: '周期',
                     valueLabel: _interval.label,
                     selected: _interval,
@@ -883,11 +886,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                     ],
                     onChanged: _selectInterval,
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-              ],
-              Flexible(
-                child: OptionField<KlineRange>(
+                OptionField<KlineRange>(
                   label: '周期范围',
                   valueLabel: preset?.label ?? '自由缩放',
                   selected: preset,
@@ -897,14 +896,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   ],
                   onChanged: _selectPreset,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Flexible(
-                child: OptionField<KlineViewMode>(
+                OptionField<KlineViewMode>(
                   label: '图形',
                   valueLabel: _viewMode.label,
                   selected: _viewMode,
@@ -914,11 +906,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   ],
                   onChanged: (value) => setState(() => _viewMode = value),
                 ),
-              ),
-              if (!widget.isIndex) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: OptionField<AdjustType>(
+                if (!widget.isIndex)
+                  OptionField<AdjustType>(
                     label: '复权',
                     valueLabel: adjust.label,
                     selected: adjust,
@@ -928,9 +917,16 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                     ],
                     onChanged: (value) => setState(() => _adjust = value),
                   ),
-                ),
-              ],
-            ],
+              ];
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final field in fields)
+                    SizedBox(width: fieldWidth, child: field),
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.md),
           AnimatedSwitcher(

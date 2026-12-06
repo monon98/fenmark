@@ -11,6 +11,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/network/network_probe.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -104,6 +105,7 @@ class _MarketPageState extends ConsumerState<MarketPage> {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final state = ref.watch(marketViewControllerProvider);
+    final columns = ref.watch(marketIndexColumnsProvider).valueOrNull ?? 2;
 
     return Scaffold(
       appBar: const TabAppBar(title: '市场'),
@@ -122,16 +124,16 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                   AppSpacing.page,
                   AppSpacing.xxl,
                 ),
-                children: const [
-                  _SkeletonHeader(),
-                  SizedBox(height: AppSpacing.md),
-                  SkeletonIndexGrid(count: 4),
-                  SizedBox(height: AppSpacing.sm),
-                  SkeletonBox(width: 140, height: 20),
-                  SizedBox(height: AppSpacing.md),
-                  SkeletonBox(width: double.infinity, height: 64),
-                  SizedBox(height: AppSpacing.md),
-                  SkeletonBox(width: double.infinity, height: 96),
+                children: [
+                  const _SkeletonHeader(),
+                  const SizedBox(height: AppSpacing.md),
+                  SkeletonIndexGrid(count: columns * 2),
+                  const SizedBox(height: AppSpacing.sm),
+                  const SkeletonBox(width: 140, height: 20),
+                  const SizedBox(height: AppSpacing.md),
+                  const SkeletonBox(width: double.infinity, height: 64),
+                  const SizedBox(height: AppSpacing.md),
+                  const SkeletonBox(width: double.infinity, height: 96),
                 ],
               ),
               error: (error, _) => ErrorView(
@@ -174,11 +176,13 @@ class _MarketPageState extends ConsumerState<MarketPage> {
                     // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
                     LayoutBuilder(
                       builder: (context, constraints) {
+                        const gap = AppSpacing.md;
                         final cardWidth =
-                            (constraints.maxWidth - AppSpacing.md) / 2;
+                            (constraints.maxWidth - gap * (columns - 1)) /
+                            columns;
                         return Wrap(
-                          spacing: AppSpacing.md,
-                          runSpacing: AppSpacing.md,
+                          spacing: gap,
+                          runSpacing: gap,
                           children: [
                             for (final item in shown)
                               SizedBox(
@@ -239,37 +243,73 @@ class _MarketPageState extends ConsumerState<MarketPage> {
         ref.read(marketIndexSelectionProvider).valueOrNull ??
         kDefaultMarketIndexCodes;
     final picked = <String>{...current};
+    var chosenColumns = ref.read(marketIndexColumnsProvider).valueOrNull ?? 2;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            title: const Text('展示哪些指数'),
+            title: const Text('展示设置'),
             contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
             content: SizedBox(
               width: 340,
-              height: 420,
-              child: ListView(
+              height: 460,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final index in kMarketIndices)
-                    CheckboxListTile(
-                      dense: true,
-                      value: picked.contains(index.code),
-                      title: Text(index.name),
-                      subtitle: Text(
-                        index.code,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      onChanged: (value) {
-                        setState(() {
-                          if (value == true) {
-                            picked.add(index.code);
-                          } else if (picked.length > 1) {
-                            picked.remove(index.code);
-                          }
-                        });
-                      },
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
                     ),
+                    child: Row(
+                      children: [
+                        Text(
+                          '每行展示',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppPalette.of(context).muted),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        for (final value in const <int>[2, 3])
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.xs,
+                            ),
+                            child: AppFilterChip(
+                              label: '$value 个',
+                              selected: chosenColumns == value,
+                              onTap: () =>
+                                  setState(() => chosenColumns = value),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (final index in kMarketIndices)
+                          CheckboxListTile(
+                            dense: true,
+                            value: picked.contains(index.code),
+                            title: Text(index.name),
+                            subtitle: Text(
+                              index.code,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            onChanged: (value) {
+                              setState(() {
+                                if (value == true) {
+                                  picked.add(index.code);
+                                } else if (picked.length > 1) {
+                                  picked.remove(index.code);
+                                }
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -303,6 +343,7 @@ class _MarketPageState extends ConsumerState<MarketPage> {
         if (picked.contains(index.code)) index.code,
     ];
     await ref.read(marketIndexSelectionProvider.notifier).setCodes(ordered);
+    await ref.read(marketIndexColumnsProvider.notifier).set(chosenColumns);
   }
 
   /// 顶部数据时间：`MM-dd HH:mm · 盘中/已收盘`（本地交易时钟，不含节假日日历）。
@@ -341,7 +382,8 @@ class _SectionHeader extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      // 标题、日期与编辑图标按垂直居中对齐，避免 18px 图标把整行拉偏。
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           title,
@@ -361,7 +403,8 @@ class _SectionHeader extends StatelessWidget {
           IconButton(
             onPressed: onEdit,
             tooltip: '编辑展示的指数',
-            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
             icon: Icon(Icons.tune, size: 18, color: palette.muted),
           ),
         ],
