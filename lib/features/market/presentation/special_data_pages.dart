@@ -87,11 +87,8 @@ class LimitUpTopicPage extends StatelessWidget {
           titleSpacing: 0,
           title: const Text('涨跌停专题'),
           bottom: const TabBar(
-            isScrollable: true,
-            // 滚动 TabBar 默认 TabAlignment.startOffset 会留出 52dp 前导空白，
-            // 这里靠左对齐；边距与标签内边距收窄，5 个 Tab 在常见宽度下无需滚动。
-            tabAlignment: TabAlignment.start,
-            labelPadding: EdgeInsets.symmetric(horizontal: 8),
+            // 5 个固定 Tab 均分宽度、文字居中，不需要横向滚动。
+            labelPadding: EdgeInsets.symmetric(horizontal: 4),
             padding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
               Tab(text: '统计'),
@@ -306,7 +303,8 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              for (final (label, value, color) in metrics)
+              for (final (index, metric) in metrics.indexed) ...[
+                if (index > 0) const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,17 +313,17 @@ class _MetricCard extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          value,
+                          metric.$2,
                           maxLines: 1,
                           style: textTheme.headlineSmall?.copyWith(
-                            color: color,
+                            color: metric.$3,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        label,
+                        metric.$1,
                         style: textTheme.bodySmall?.copyWith(
                           color: palette.muted,
                         ),
@@ -333,6 +331,7 @@ class _MetricCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
             ],
           ),
         ],
@@ -403,6 +402,17 @@ class _ExactBoardChip extends StatelessWidget {
   }
 }
 
+/// 连板高度配色：板数越高越暖，颜色只取设计 Token 及其插值。
+Color _boardColor(String boardKey, AppPalette palette) => switch (boardKey) {
+  'two_board' => palette.muted,
+  'three_board' => palette.info,
+  'four_board' => palette.brand,
+  'five_board' => palette.warning,
+  'six_board' => palette.up,
+  'seven_over' => Color.lerp(palette.up, palette.brand, 0.45)!,
+  _ => palette.text,
+};
+
 class _LadderGroup extends StatelessWidget {
   const _LadderGroup({required this.entry});
 
@@ -453,7 +463,9 @@ class _LadderGroup extends StatelessWidget {
                     ),
                     child: Text(
                       stock.name,
-                      style: textTheme.bodySmall?.copyWith(color: palette.text),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: _boardColor(entry.key, palette),
+                      ),
                     ),
                   ),
                 ),

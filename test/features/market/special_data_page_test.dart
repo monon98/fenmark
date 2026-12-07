@@ -1,5 +1,6 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/special_market.dart';
+import 'package:fin_pulse/shared/tokens/tokens.dart';
 import 'package:fin_pulse/features/market/application/special_data_providers.dart';
 import 'package:fin_pulse/features/market/presentation/special_data_pages.dart';
 import 'package:flutter/material.dart';
@@ -230,6 +231,42 @@ void main() {
     expect(find.text('12-04'), findsOneWidget);
     expect(find.text('共 1 只'), findsNWidgets(2));
     expect(find.text('贵州茅台'), findsOneWidget);
+
+    // 连板高度不同，股票名颜色不同：二板灰、三板蓝。
+    final palette = AppTheme.light().extension<AppPalette>()!;
+    expect(tester.widget<Text>(find.text('贵州茅台')).style?.color, palette.muted);
+    expect(tester.widget<Text>(find.text('宁德时代')).style?.color, palette.info);
+  });
+
+  testWidgets('涨跌停专题：窄屏 320 下 5 个 Tab 均分且不横向滚动', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          limitUpStatisticsProvider.overrideWith(
+            (ref) async => const LimitUpStatistics(),
+          ),
+          limitUpLadderProvider.overrideWith(
+            (ref) async => const LimitUpLadder(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const LimitUpTopicPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TabBar>(find.byType(TabBar)).isScrollable, isFalse);
+    for (final label in ['连板天梯', '涨停池', '跌停池', '炸板池', '统计']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('龙虎榜：游资榜按游资聚合并展示关联个股', (tester) async {

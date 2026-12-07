@@ -274,17 +274,30 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
         ),
         children: [
           if (widget.departmentName.isNotEmpty) ...[
-            Text(
-              widget.departmentName,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              widget.departmentId.isEmpty
-                  ? '席位'
-                  : '席位 ID ${widget.departmentId}',
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: palette.muted),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: palette.panel,
+                borderRadius: AppRadius.mdAll,
+                border: Border.all(color: palette.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.departmentName,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.departmentId.isEmpty
+                        ? '席位'
+                        : '席位 ID ${widget.departmentId}',
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
