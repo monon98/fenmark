@@ -110,6 +110,12 @@ abstract final class ApiEndpoints {
       '/api/a-share/special-data/abnormal-monitor-list';
   static const String ipoCalendarList = '/api/a-share/ipo/calendar-list';
   static const String aShareAuctionSnapshot = '/api/a-share/auction/snapshot';
+  static const String aShareAuctionBenchmark =
+      '/api/a-share/auction/short-term-benchmark';
+  static const String aShareAuctionOpportunities =
+      '/api/a-share/special-data/auction-stock-opportunities';
+  static const String aShareAuctionOpportunityDates =
+      '/api/a-share/special-data/auction-opportunity-dates';
   static const String anomalyAnalysisList =
       '/api/a-share/special-data/anomaly-analysis-list';
   static const String anomalyAnalysisStock =
@@ -1030,22 +1036,86 @@ class HithinkFinanceClient {
   }
 
   /// 集合竞价快照（服务端单次上限 100 个 thscode，按 100 分片）。
-  Future<List<AuctionQuote>> fetchAuctionSnapshots(
+  ///
+  /// 分片响应合并为一个快照：时间戳/阶段/状态取首个分片，`total` 为实际返回条数。
+  Future<AuctionSnapshot> fetchAuctionSnapshots(
     List<String> thscodes, {
     String stage = 'final',
   }) async {
     if (thscodes.isEmpty) {
-      return const <AuctionQuote>[];
+      return const AuctionSnapshot();
     }
-    final result = <AuctionQuote>[];
+    final items = <AuctionQuote>[];
+    int? timestamp;
+    var phase = '';
+    var dataStatus = '';
     for (final chunk in _chunk(thscodes, 100)) {
       final data = await _getObject(
         ApiEndpoints.aShareAuctionSnapshot,
         query: {'thscodes': chunk.join(','), 'stage': stage},
       );
-      result.addAll(_asList(data['item']).map(AuctionQuote.fromJson));
+      final snapshot = AuctionSnapshot.fromJson(data);
+      timestamp ??= snapshot.timestamp;
+      if (phase.isEmpty) {
+        phase = snapshot.phase;
+      }
+      if (dataStatus.isEmpty) {
+        dataStatus = snapshot.dataStatus;
+      }
+      items.addAll(snapshot.items);
     }
-    return result;
+    return AuctionSnapshot(
+      timestamp: timestamp,
+      phase: phase,
+      dataStatus: dataStatus,
+      total: items.length,
+      items: items,
+    );
+  }
+
+  /// 短线风向标竞价基准（`GET /api/a-share/auction/short-term-benchmark`）。
+  ///
+  /// 省略 [date] 时服务端按上海时区当日查询，显式非交易日不会自动回退，
+  /// 因此调用方应传 `MarketClock.tradeDate()`。
+  Future<AuctionBenchmark> fetchShortTermBenchmark({DateTime? date}) async {
+    final data = await _getObject(
+      ApiEndpoints.aShareAuctionBenchmark,
+      query: {if (date != null) 'date': _ymdDash(date)},
+    );
+    return AuctionBenchmark.fromJson(data);
+  }
+
+  /// 集合竞价机会筛选（`GET /api/a-share/special-data/auction-stock-opportunities`）。
+  Future<AuctionOpportunityList> fetchAuctionOpportunities({
+    DateTime? date,
+    List<String> warnTypes = const [],
+    String market = 'a_share',
+    bool excludeSt = false,
+    int page = 1,
+    int size = 20,
+    String sortBy = 'warn_time',
+    String sortOrder = 'desc',
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.aShareAuctionOpportunities,
+      query: {
+        if (date != null) 'date': _ymdDash(date),
+        if (warnTypes.isNotEmpty) 'warn_types': warnTypes.join(','),
+        'market': market,
+        'exclude_st': '$excludeSt',
+        'page': '$page',
+        'size': '$size',
+        'sort_by': sortBy,
+        'sort_order': sortOrder,
+      },
+    );
+    return AuctionOpportunityList.fromJson(data);
+  }
+
+  /// 集合竞价可选交易日期（升序返回，含 `latest_date`）。
+  Future<AuctionOpportunityDates> fetchAuctionOpportunityDates() async {
+    final data = await _getObject(ApiEndpoints.aShareAuctionOpportunityDates);
+    return AuctionOpportunityDates.fromJson(data);
   }
 
   /// 个股异动原因列表（`GET /api/a-share/special-data/anomaly-analysis-list`）。

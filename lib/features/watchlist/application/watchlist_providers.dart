@@ -13,6 +13,13 @@ final watchlistRepositoryProvider = Provider<WatchlistRepository>((ref) {
   );
 });
 
+/// 当前自选列表的代码（A 股/指数/基金混合，保持列表顺序）。
+///
+/// 需要「默认带出自选」的批量查询页用它；测试里可整体覆盖。
+final watchlistCodesProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(watchlistRepositoryProvider).listCodes(),
+);
+
 /// 自选分组状态：所有列表 + 当前激活列表 id。
 typedef WatchlistListsState = ({List<WatchlistSummary> lists, int? activeId});
 

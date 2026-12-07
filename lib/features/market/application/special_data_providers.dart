@@ -144,14 +144,84 @@ final ipoCalendarProvider = FutureProvider.autoDispose
           .fetchIpoCalendar(market: query.market, status: query.status),
     );
 
-/// 集合竞价快照；key 是逗号拼接的 thscode 串（family 用字符串保证相等性）。
+/// 集合竞价快照查询键：代码串 + 阶段（`live`/`final`）。
+typedef AuctionSnapshotQuery = ({String codes, String stage});
+
+/// 集合竞价快照；key 是代码串与阶段，family 用记录类型保证结构相等。
 final auctionSnapshotProvider = FutureProvider.autoDispose
-    .family<List<AuctionQuote>, String>((ref, codes) {
+    .family<AuctionSnapshot, AuctionSnapshotQuery>((ref, query) {
       final list = [
-        for (final code in codes.split(','))
+        for (final code in query.codes.split(','))
           if (code.trim().isNotEmpty) code.trim(),
       ];
-      return ref.watch(hithinkClientProvider).fetchAuctionSnapshots(list);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchAuctionSnapshots(list, stage: query.stage);
+    });
+
+/// 短线风向标竞价基准；key 为查询交易日。
+final auctionBenchmarkProvider = FutureProvider.autoDispose
+    .family<AuctionBenchmark, DateTime>(
+      (ref, date) =>
+          ref.watch(hithinkClientProvider).fetchShortTermBenchmark(date: date),
+    );
+
+/// 集合竞价可选日期（升序 + `latest_date`）。
+final auctionOpportunityDatesProvider =
+    FutureProvider.autoDispose<AuctionOpportunityDates>(
+      (ref) => ref.watch(hithinkClientProvider).fetchAuctionOpportunityDates(),
+    );
+
+/// 集合竞价机会查询条件；列表页按条件分页拉取。
+class AuctionOpportunityQuery {
+  const AuctionOpportunityQuery({
+    this.date,
+    this.warnTypes = const [],
+    this.market = 'a_share',
+    this.excludeSt = false,
+    this.page = 1,
+  });
+
+  final DateTime? date;
+  final List<String> warnTypes;
+  final String market;
+  final bool excludeSt;
+  final int page;
+
+  AuctionOpportunityQuery copyWith({int? page}) => AuctionOpportunityQuery(
+    date: date,
+    warnTypes: warnTypes,
+    market: market,
+    excludeSt: excludeSt,
+    page: page ?? this.page,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AuctionOpportunityQuery &&
+      other.date == date &&
+      other.warnTypes.join(',') == warnTypes.join(',') &&
+      other.market == market &&
+      other.excludeSt == excludeSt &&
+      other.page == page;
+
+  @override
+  int get hashCode =>
+      Object.hash(date, warnTypes.join(','), market, excludeSt, page);
+}
+
+/// 集合竞价机会分页数据。
+final auctionOpportunityProvider = FutureProvider.autoDispose
+    .family<AuctionOpportunityList, AuctionOpportunityQuery>((ref, query) {
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchAuctionOpportunities(
+            date: query.date,
+            warnTypes: query.warnTypes,
+            market: query.market,
+            excludeSt: query.excludeSt,
+            page: query.page,
+          );
     });
 
 /// 个股异动解读（按股票批量查询）；key 是逗号拼接的 thscode 串，

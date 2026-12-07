@@ -77,6 +77,20 @@ abstract final class MarketClock {
   static bool isBeforeDataStart([DateTime? at]) =>
       _minutesOfDay(at ?? DateTime.now()) < _dataDayCutoff;
 
+  /// 集合竞价实时窗口：交易日 09:15–09:30（不含 09:30）。
+  static bool isAuctionLive([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    if (!isTradingDay(now)) {
+      return false;
+    }
+    final minutes = _minutesOfDay(now);
+    return minutes >= _amOpen && minutes < _amOpen + 15;
+  }
+
+  /// 集合竞价查询阶段：实时窗口内 `live`（盘中快照），否则 `final`（终态）。
+  static String auctionStage([DateTime? at]) =>
+      isAuctionLive(at) ? 'live' : 'final';
+
   /// 是否早于当日集合竞价（09:15）。
   static bool isBeforeOpen([DateTime? at]) =>
       _minutesOfDay(at ?? DateTime.now()) < _amOpen;

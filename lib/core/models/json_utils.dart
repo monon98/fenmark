@@ -49,6 +49,17 @@ Map<String, Object?>? asMap(Object? value) {
   return null;
 }
 
+/// 宽松取字符串列表：忽略非字符串与空字符串。
+List<String> asStringList(Object? value) {
+  if (value is List) {
+    return [
+      for (final item in value)
+        if (asString(item) != null) asString(item)!,
+    ];
+  }
+  return const <String>[];
+}
+
 /// 取 Map 里第一个非空值（兼容 `item` / `list` / `records` 等键名差异）。
 List<Map<String, dynamic>> asMapList(Object? value) {
   if (value is List) {

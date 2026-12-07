@@ -381,13 +381,16 @@ class StockAuctionSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(auctionSnapshotProvider(thscode));
+    final async = ref.watch(
+      auctionSnapshotProvider((codes: thscode, stage: 'final')),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
         loading: () => const _SectionLoading(title: '集合竞价'),
         error: (error, _) => const SizedBox.shrink(),
-        data: (quotes) {
+        data: (snapshot) {
+          final quotes = snapshot.items;
           AuctionQuote? quote;
           for (final item in quotes) {
             if (item.thscode.toUpperCase() == thscode.toUpperCase()) {

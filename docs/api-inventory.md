@@ -64,7 +64,7 @@
 | 能力 | 端点 | 状态 |
 |---|---|---|
 | 龙虎榜 / 涨停统计 / 连板天梯 / 异动 / 热股 | `/api/a-share/special-data/*` | ✅ 已接入（市场 → 市场数据） |
-| 集合竞价 | `/api/a-share/auction/*` | ✅ 已接入（市场 → 集合竞价） |
+| 集合竞价 / 竞价机会 | `/api/a-share/auction/*`、`special-data/auction-*` | ✅ 已接入（市场 → 集合竞价 / 竞价机会） |
 | 涨跌停池 | `/api/a-share/special-data/{limit-up,limit-down,limit-break}-pool` | `date_ms` 必填（交易日毫秒，缺省 total=0）、page/size/sort | ✅ `fetchLimitUpPool/fetchLimitDownPool/fetchLimitBreakPool` |
 | 龙虎榜机构详情 | `/api/a-share/special-data/dragon-tiger-stock-institution` | `thscode` + `date=yyyy-MM-dd`（可省略） | ✅ `fetchDragonTigerInstitution`（龙虎榜行「机构买卖」） |
 | 营业部战绩 | `/api/a-share/special-data/dragon-tiger-department-{classic-record,history}` | 经典按 `department_id`；历史 `page/size≤30/min_net_buy_amount` | ✅ `fetchDragonTigerDepartmentClassic/History`（`/department/:id`） |
@@ -149,6 +149,9 @@
 | 个股所属指数 | `fetchStockIndexList` | `stockIndexRefsProvider`（详情页「所属板块」） |
 | 基金档案/持仓/快照 | `fetchFundProfile/fetchFundHoldings/fetchFundSnapshot(s)` | `fund_providers` |
 | 基金收益/回撤/配置/诊断 | `fetchFundReturns/fetchFundDrawdowns/fetchFundAssetAllocation/fetchFundIndustryAllocation/fetchFundDiagnostics` | `fund_providers`（详情页三 Tab） |
+| 集合竞价快照 | `fetchAuctionSnapshots` | `auctionSnapshotProvider`（集合竞价页 / 详情页竞价卡） |
+| 竞价基准 | `fetchShortTermBenchmark` | `auctionBenchmarkProvider`（集合竞价页） |
+| 竞价机会 / 日期 | `fetchAuctionOpportunities` / `fetchAuctionOpportunityDates` | `AuctionOpportunitiesPage` / `auctionOpportunityDatesProvider` |
 
 ---
 

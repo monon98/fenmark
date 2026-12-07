@@ -184,7 +184,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(const StockAuctionSection(thscode: '600519.SH'), [
         auctionSnapshotProvider.overrideWith(
-          (ref, codes) async => const [quote],
+          (ref, query) async => const AuctionSnapshot(items: [quote]),
         ),
       ]),
     );
@@ -201,7 +201,9 @@ void main() {
   testWidgets('详情页集合竞价：接口无该股数据时整块隐藏', (tester) async {
     await tester.pumpWidget(
       _wrap(const StockAuctionSection(thscode: '600519.SH'), [
-        auctionSnapshotProvider.overrideWith((ref, codes) async => const []),
+        auctionSnapshotProvider.overrideWith(
+          (ref, query) async => const AuctionSnapshot(),
+        ),
       ]),
     );
     await tester.pumpAndSettle();

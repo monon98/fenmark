@@ -2369,36 +2369,63 @@ class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
 
 /// 集合竞价：默认拉自选股，也可手动输入代码。
 class AuctionPage extends ConsumerStatefulWidget {
-  const AuctionPage({super.key});
+  const AuctionPage({super.key, this.initialStage});
+
+  /// 初始查询阶段（`live`/`final`）；null 时按 [MarketClock.auctionStage] 推断。
+  final String? initialStage;
 
   @override
   ConsumerState<AuctionPage> createState() => _AuctionPageState();
 }
 
 class _AuctionPageState extends ConsumerState<AuctionPage> {
+  /// 集合竞价只覆盖 A 股；自选里的指数/ETF/场外基金不参与快照。
+  static final _aShareCodePattern = RegExp(r'^(\d{6})\.(SH|SZ|BJ)$');
+
+  static bool _isAShareStock(String thscode) {
+    final match = _aShareCodePattern.firstMatch(thscode);
+    if (match == null) return false;
+    final ticker = match.group(1)!;
+    return switch (match.group(2)!) {
+      'SH' => ticker.startsWith('6'),
+      'SZ' => ticker.startsWith('0') || ticker.startsWith('3'),
+      'BJ' => true,
+      _ => false,
+    };
+  }
+
   final _controller = TextEditingController();
   String _codes = '';
   bool _loaded = false;
+  String _stage = 'final';
 
   @override
   void initState() {
     super.initState();
+    _stage = widget.initialStage ?? MarketClock.auctionStage();
     _initFromWatchlist();
   }
 
   Future<void> _initFromWatchlist() async {
-    final codes = await ref.read(watchlistRepositoryProvider).listCodes();
+    final codes = await ref.read(watchlistCodesProvider.future);
     if (!mounted) return;
-    if (codes.isEmpty) {
+    final aShare = _aShareCodes(codes);
+    if (aShare.isEmpty) {
       setState(() => _loaded = true);
       return;
     }
-    _controller.text = codes.join(',');
+    final text = aShare.join(',');
+    _controller.text = text;
     setState(() {
-      _codes = codes.join(',');
+      _codes = text;
       _loaded = true;
     });
   }
+
+  List<String> _aShareCodes(Iterable<String> codes) => [
+    for (final code in codes)
+      if (_isAShareStock(code.trim())) code.trim(),
+  ];
 
   @override
   void dispose() {
@@ -2417,20 +2444,59 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
         ..showSnackBar(const SnackBar(content: Text('请输入至少一个股票代码')));
       return;
     }
-    setState(() => _codes = codes.join(','));
-    await _retry(ref, () => ref.read(auctionSnapshotProvider(_codes).future));
+    final aShare = _aShareCodes(codes);
+    final ignored = codes.length - aShare.length;
+    if (aShare.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('集合竞价仅支持 A 股代码')));
+      return;
+    }
+    if (ignored > 0) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('已忽略 $ignored 个非 A 股代码')));
+    }
+    setState(() => _codes = aShare.join(','));
+    await _retry(
+      ref,
+      () => ref.read(
+        auctionSnapshotProvider((codes: _codes, stage: _stage)).future,
+      ),
+    );
+  }
+
+  void _switchStage(String stage) {
+    if (stage == _stage) {
+      return;
+    }
+    setState(() => _stage = stage);
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final query = (codes: _codes, stage: _stage);
     final async = _codes.isEmpty
-        ? const AsyncValue<List<AuctionQuote>>.data([])
-        : ref.watch(auctionSnapshotProvider(_codes));
+        ? const AsyncValue<AuctionSnapshot>.data(AuctionSnapshot())
+        : ref.watch(auctionSnapshotProvider(query));
+    final benchmarkAsync = ref.watch(
+      auctionBenchmarkProvider(MarketClock.tradeDate()),
+    );
 
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('集合竞价')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: const Text('集合竞价'),
+        actions: [
+          IconButton(
+            tooltip: '竞价机会',
+            onPressed: () => context.push('/auction/opportunities'),
+            icon: const Icon(Icons.track_changes_rounded),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -2459,51 +2525,58 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            child: Row(
+              children: [
+                AppFilterChip(
+                  label: '实时',
+                  selected: _stage == 'live',
+                  onTap: () => _switchStage('live'),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                AppFilterChip(
+                  label: '终态',
+                  selected: _stage == 'final',
+                  onTap: () => _switchStage('final'),
+                ),
+                const Spacer(),
+                Text(
+                  MarketClock.isAuctionLive()
+                      ? '竞价进行中 09:15–09:25'
+                      : '非竞价时段，快照为开盘终态',
+                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: RefreshIndicator(
               color: palette.brand,
               onRefresh: () async {
                 if (_codes.isNotEmpty) {
-                  ref.invalidate(auctionSnapshotProvider(_codes));
+                  ref.invalidate(auctionSnapshotProvider(query));
                 }
+                ref.invalidate(
+                  auctionBenchmarkProvider(MarketClock.tradeDate()),
+                );
                 await _retry(
                   ref,
                   () => _codes.isEmpty
                       ? Future<void>.value()
-                      : ref.read(auctionSnapshotProvider(_codes).future),
+                      : ref.read(auctionSnapshotProvider(query).future),
                 );
               },
               child: async.when(
                 loading: () => const _LoadingList(),
                 error: (error, _) =>
                     _ErrorList(error: _asAppError(error), onRetry: _query),
-                data: (items) {
+                data: (snapshot) {
                   if (!_loaded) {
                     return const _LoadingList();
                   }
-                  if (_codes.isEmpty) {
-                    return ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 96),
-                        EmptyView(
-                          title: '输入股票代码查看竞价',
-                          message: '默认带出自选股；集合竞价 09:15–09:25 更新',
-                          icon: Icons.gavel_rounded,
-                        ),
-                      ],
-                    );
-                  }
-                  if (items.isEmpty) {
-                    return ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 96),
-                        EmptyView(title: '没有竞价数据', message: '非交易时段或代码无效时可能为空'),
-                      ],
-                    );
-                  }
-                  return ListView.separated(
+                  final items = snapshot.items;
+                  return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.page,
@@ -2511,22 +2584,51 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
                       AppSpacing.page,
                       AppSpacing.xxl,
                     ),
-                    itemCount: items.length + 1,
-                    separatorBuilder: (_, _) => const SizedBox.shrink(),
-                    itemBuilder: (context, index) {
-                      if (index == items.length) {
-                        return Padding(
+                    children: [
+                      _AuctionBenchmarkCard(async: benchmarkAsync),
+                      if (_codes.isNotEmpty && snapshot.isReady)
+                        _AuctionSnapshotMeta(snapshot: snapshot),
+                      if (_codes.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 64),
+                          child: EmptyView(
+                            title: '输入股票代码查看竞价',
+                            message: '默认带出自选中的 A 股；集合竞价 09:15–09:25 更新',
+                            icon: Icons.gavel_rounded,
+                          ),
+                        )
+                      else if (!snapshot.isReady)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 64),
+                          child: EmptyView(
+                            title: '竞价数据未就绪',
+                            message: snapshot.dataStatus.isEmpty
+                                ? '服务端尚未生成当日快照，稍后下拉刷新'
+                                : '服务端状态：${snapshot.dataStatus}',
+                          ),
+                        )
+                      else if (items.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 64),
+                          child: EmptyView(
+                            title: '没有竞价数据',
+                            message: '非交易时段或代码无效时可能为空',
+                          ),
+                        )
+                      else ...[
+                        for (final quote in items) _AuctionRow(quote: quote),
+                        Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.lg),
                           child: Text(
-                            '竞价价为终态（stage=final）；未匹配量正数表示买方占优、负数卖方占优。',
+                            '竞价价为匹配价；未匹配量正数表示买方占优、负数卖方占优；'
+                            '点击行查看竞价额、换手与流通市值等完整字段。',
                             style: textTheme.bodySmall?.copyWith(
                               color: palette.muted,
                             ),
                           ),
-                        );
-                      }
-                      return _AuctionRow(quote: items[index]);
-                    },
+                        ),
+                      ],
+                    ],
                   );
                 },
               ),
@@ -2538,6 +2640,124 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
   }
 }
 
+class _AuctionSnapshotMeta extends StatelessWidget {
+  const _AuctionSnapshotMeta({required this.snapshot});
+
+  final AuctionSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final time = snapshot.timestamp;
+    final updated = time == null ? '--' : _hhmmss(time);
+    final phase = switch (snapshot.phase) {
+      'live' => '实时快照',
+      'final' => '开盘终态',
+      _ => '快照',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        children: [
+          Text(
+            '$phase · 更新 $updated',
+            style: textTheme.labelSmall?.copyWith(color: palette.muted),
+          ),
+          const Spacer(),
+          Text(
+            'A 股 ${snapshot.items.length} 只',
+            style: textTheme.labelSmall?.copyWith(color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuctionBenchmarkCard extends StatelessWidget {
+  const _AuctionBenchmarkCard({required this.async});
+
+  final AsyncValue<AuctionBenchmark> async;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return async.maybeWhen(
+      data: (benchmark) {
+        if (benchmark.items.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SectionTitle(
+                title: '短线风向标竞价基准',
+                trailing: benchmark.date.isEmpty
+                    ? null
+                    : _shortDate(benchmark.date),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final item in benchmark.items)
+                    ActionChip(
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(item.name),
+                          if (item.auctionPct != null) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              Fmt.percent(item.auctionPct!),
+                              style: textTheme.labelSmall?.copyWith(
+                                color: item.auctionPct! >= 0
+                                    ? palette.up
+                                    : palette.down,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          if (item.tags.isNotEmpty) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              item.tags.first,
+                              style: textTheme.labelSmall?.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      onPressed: item.thscode.isEmpty
+                          ? null
+                          : () => context.push('/stock/${item.thscode}'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+      orElse: () => const SizedBox.shrink(),
+    );
+  }
+}
+
+String _hhmmss(int timestamp) {
+  final time = DateTime.fromMillisecondsSinceEpoch(timestamp);
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
+}
+
+Color _auctionColor(AppPalette palette, double? value) =>
+    value == null ? palette.muted : (value >= 0 ? palette.up : palette.down);
+
 class _AuctionRow extends StatelessWidget {
   const _AuctionRow({required this.quote});
 
@@ -2548,11 +2768,8 @@ class _AuctionRow extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final pct = quote.auctionPct;
-    final color = pct == null
-        ? palette.muted
-        : (pct >= 0 ? palette.up : palette.down);
     return InkWell(
-      onTap: () => context.push('/stock/${quote.thscode}'),
+      onTap: () => _showAuctionDetail(context, quote),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
@@ -2589,7 +2806,7 @@ class _AuctionRow extends StatelessWidget {
               child: _Cell(
                 value: pct == null ? '--' : Fmt.percent(pct),
                 caption: '竞价涨幅',
-                color: color,
+                color: _auctionColor(palette, pct),
               ),
             ),
             Expanded(
@@ -2612,6 +2829,146 @@ class _AuctionRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+void _showAuctionDetail(BuildContext context, AuctionQuote quote) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: AppPalette.of(context).panel,
+    builder: (sheetContext) {
+      final palette = AppPalette.of(sheetContext);
+      final textTheme = Theme.of(sheetContext).textTheme;
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          quote.name,
+                          style: textTheme.titleMedium?.copyWith(
+                            color: palette.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          quote.thscode,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    Fmt.price(quote.auctionPrice),
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: _auctionColor(palette, quote.auctionPct),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _AuctionDetailRow('竞价涨幅', Fmt.percent(quote.auctionPct)),
+              _AuctionDetailRow('开盘价', Fmt.price(quote.openPrice)),
+              _AuctionDetailRow('昨收', Fmt.price(quote.preClosePrice)),
+              _AuctionDetailRow('最新价', Fmt.price(quote.lastPrice)),
+              _AuctionDetailRow(
+                '竞价量',
+                quote.auctionVolume == null
+                    ? '--'
+                    : Fmt.compact(quote.auctionVolume),
+              ),
+              _AuctionDetailRow(
+                '竞价额',
+                quote.auctionAmount == null
+                    ? '--'
+                    : Fmt.compact(quote.auctionAmount),
+              ),
+              _AuctionDetailRow(
+                '未匹配量',
+                quote.auctionUnmatched == null
+                    ? '--'
+                    : Fmt.compact(quote.auctionUnmatched),
+              ),
+              _AuctionDetailRow('竞价换手', Fmt.percent(quote.auctionTurnoverPct)),
+              _AuctionDetailRow(
+                '昨日成交比',
+                Fmt.percent(quote.auctionYesterdayRatioPct),
+              ),
+              _AuctionDetailRow(
+                '量比',
+                quote.auctionVolumeRatio?.toStringAsFixed(2) ?? '--',
+              ),
+              _AuctionDetailRow(
+                '流通市值',
+                quote.floatMarketCap == null
+                    ? '--'
+                    : Fmt.compact(quote.floatMarketCap),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    context.push('/stock/${quote.thscode}');
+                  },
+                  child: const Text('进入个股详情'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _AuctionDetailRow extends StatelessWidget {
+  const _AuctionDetailRow(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: textTheme.bodyMedium?.copyWith(
+              color: palette.text,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

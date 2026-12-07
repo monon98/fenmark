@@ -10,6 +10,7 @@ import '../features/fund/presentation/fund_manager_page.dart';
 import '../features/fund/presentation/fund_offerings_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
+import '../features/market/presentation/auction_opportunities_page.dart';
 import '../features/market/presentation/qdii_quota_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
@@ -208,6 +209,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/auction',
         pageBuilder: (context, state) =>
             _detailPage(state, const AuctionPage()),
+      ),
+      GoRoute(
+        path: '/auction/opportunities',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const AuctionOpportunitiesPage()),
       ),
       GoRoute(
         path: '/dragon-tiger/:thscode',

@@ -502,6 +502,7 @@ class AuctionQuote {
     this.auctionTurnoverPct,
     this.auctionYesterdayRatioPct,
     this.auctionVolumeRatio,
+    this.openPrice,
     this.preClosePrice,
     this.lastPrice,
     this.floatMarketCap,
@@ -518,6 +519,7 @@ class AuctionQuote {
     auctionTurnoverPct: asDouble(json['auction_turnover_pct']),
     auctionYesterdayRatioPct: asDouble(json['auction_yesterday_ratio_pct']),
     auctionVolumeRatio: asDouble(json['auction_volume_ratio']),
+    openPrice: asDouble(json['open_price']),
     preClosePrice: asDouble(json['pre_close_price']),
     lastPrice: asDouble(json['last_price']),
     floatMarketCap: asDouble(json['float_market_cap']),
@@ -537,9 +539,257 @@ class AuctionQuote {
   final double? auctionTurnoverPct;
   final double? auctionYesterdayRatioPct;
   final double? auctionVolumeRatio;
+
+  /// 开盘价（终态时通常等于竞价价）。
+  final double? openPrice;
   final double? preClosePrice;
   final double? lastPrice;
   final double? floatMarketCap;
+}
+
+/// 集合竞价快照响应（`GET /api/a-share/auction/snapshot`）。
+class AuctionSnapshot {
+  const AuctionSnapshot({
+    this.timestamp,
+    this.phase = '',
+    this.dataStatus = '',
+    this.total = 0,
+    this.items = const [],
+  });
+
+  factory AuctionSnapshot.fromJson(Map<String, Object?> json) {
+    return AuctionSnapshot(
+      timestamp: asInt(json['timestamp']),
+      phase: asString(json['auction_phase']) ?? '',
+      dataStatus: asString(json['data_status']) ?? '',
+      total: asInt(json['total']) ?? 0,
+      items: [
+        for (final item in asMapList(json['item'])) AuctionQuote.fromJson(item),
+      ],
+    );
+  }
+
+  final int? timestamp;
+  final String phase;
+  final String dataStatus;
+  final int total;
+  final List<AuctionQuote> items;
+
+  /// 数据是否就绪（`data_status` 为空按就绪处理）。
+  bool get isReady => dataStatus.isEmpty || dataStatus == 'ready';
+
+  /// 是否处于实时竞价阶段。
+  bool get isLive => phase == 'live';
+}
+
+/// 短线风向标竞价基准（`GET /api/a-share/auction/short-term-benchmark`）。
+class AuctionBenchmark {
+  const AuctionBenchmark({
+    this.timestamp,
+    this.date = '',
+    this.dateMs,
+    this.items = const [],
+  });
+
+  factory AuctionBenchmark.fromJson(Map<String, Object?> json) {
+    return AuctionBenchmark(
+      timestamp: asInt(json['timestamp']),
+      date: asString(json['date']) ?? '',
+      dateMs: asInt(json['date_ms']),
+      items: [
+        for (final item in asMapList(json['item']))
+          AuctionBenchmarkItem.fromJson(item),
+      ],
+    );
+  }
+
+  final int? timestamp;
+  final String date;
+  final int? dateMs;
+  final List<AuctionBenchmarkItem> items;
+}
+
+/// 短线风向标基准个股（带「高开」「放量」等标签）。
+class AuctionBenchmarkItem {
+  const AuctionBenchmarkItem({
+    this.thscode = '',
+    this.ticker = '',
+    this.name = '',
+    this.auctionPct,
+    this.tags = const [],
+  });
+
+  factory AuctionBenchmarkItem.fromJson(Map<String, Object?> json) {
+    return AuctionBenchmarkItem(
+      thscode: asString(json['thscode']) ?? '',
+      ticker: asString(json['ticker']) ?? '',
+      name: asString(json['name']) ?? '',
+      auctionPct: asDouble(json['auction_pct']),
+      tags: asStringList(json['tags']),
+    );
+  }
+
+  final String thscode;
+  final String ticker;
+  final String name;
+  final double? auctionPct;
+  final List<String> tags;
+
+  String get code => ticker.isNotEmpty ? ticker : thscode.split('.').first;
+}
+
+/// 集合竞价机会记录（`GET /api/a-share/special-data/auction-stock-opportunities`）。
+class AuctionOpportunity {
+  const AuctionOpportunity({
+    this.thscode = '',
+    this.ticker = '',
+    this.name = '',
+    this.warnType = '',
+    this.warnName = '',
+    this.warnTimestamp,
+    this.bidPrice,
+    this.bidChangeRatio,
+    this.bidAmount,
+    this.previousAmount,
+    this.bidVolume,
+    this.previousVolume,
+    this.explain,
+    this.grade,
+    this.relatedBlock,
+  });
+
+  factory AuctionOpportunity.fromJson(Map<String, Object?> json) {
+    return AuctionOpportunity(
+      thscode: asString(json['thscode']) ?? '',
+      ticker: asString(json['ticker']) ?? '',
+      name: asString(json['name']) ?? '',
+      warnType: asString(json['warn_type']) ?? '',
+      warnName: asString(json['warn_name']) ?? '',
+      warnTimestamp: asInt(json['warn_timestamp']),
+      bidPrice: asDouble(json['bid_price']),
+      bidChangeRatio: asDouble(json['bid_change_ratio']),
+      bidAmount: asDouble(json['bid_amount']),
+      previousAmount: asDouble(json['previous_amount']),
+      bidVolume: asDouble(json['bid_volume']),
+      previousVolume: asDouble(json['previous_volume']),
+      explain: asString(json['explain']),
+      grade: asString(json['grade']),
+      relatedBlock: json['related_block'],
+    );
+  }
+
+  final String thscode;
+  final String ticker;
+  final String name;
+  final String warnType;
+  final String warnName;
+
+  /// 异动发生时间，毫秒时间戳。
+  final int? warnTimestamp;
+
+  /// 匹配价（元）。
+  final double? bidPrice;
+
+  /// 竞价涨幅，小数比例（0.01 = +1%）。
+  final double? bidChangeRatio;
+
+  /// 竞价金额与昨日成交额（元）。
+  final double? bidAmount;
+  final double? previousAmount;
+
+  /// 竞价量与昨日成交量，数量单位未定义，仅作相对比较。
+  final double? bidVolume;
+  final double? previousVolume;
+
+  /// 说明与评级原始值（可能是代码字符串，如 "1.0"）。
+  final String? explain;
+  final String? grade;
+
+  /// 关联板块原始 JSON，保留原值。
+  final Object? relatedBlock;
+
+  String get code => ticker.isNotEmpty ? ticker : thscode.split('.').first;
+
+  /// 发生时间 `HH:mm:ss`（本地时区）。
+  String get timeLabel {
+    final ts = warnTimestamp;
+    if (ts == null) {
+      return '';
+    }
+    final time = DateTime.fromMillisecondsSinceEpoch(ts);
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
+  }
+}
+
+/// 集合竞价机会分页结果。
+class AuctionOpportunityList {
+  const AuctionOpportunityList({
+    this.timestamp,
+    this.tradeDate = '',
+    this.mode = '',
+    this.items = const [],
+    this.page = 1,
+    this.size = 20,
+    this.total,
+    this.hasNext = false,
+  });
+
+  factory AuctionOpportunityList.fromJson(Map<String, Object?> json) {
+    final pagination = asMap(json['pagination']);
+    return AuctionOpportunityList(
+      timestamp: asInt(json['timestamp']),
+      tradeDate: asString(json['trade_date']) ?? '',
+      mode: asString(json['mode']) ?? '',
+      items: [
+        for (final item in asMapList(json['item']))
+          AuctionOpportunity.fromJson(item),
+      ],
+      page: asInt(pagination?['page']) ?? 1,
+      size: asInt(pagination?['size']) ?? 20,
+      total: asInt(pagination?['total']),
+      hasNext: pagination?['has_next'] == true,
+    );
+  }
+
+  final int? timestamp;
+  final String tradeDate;
+
+  /// `real_time` / `history`。
+  final String mode;
+  final List<AuctionOpportunity> items;
+  final int page;
+  final int size;
+  final int? total;
+  final bool hasNext;
+}
+
+/// 集合竞价可选交易日期（`GET /api/a-share/special-data/auction-opportunity-dates`）。
+class AuctionOpportunityDates {
+  const AuctionOpportunityDates({
+    this.timestamp,
+    this.sourceUpdatedAt,
+    this.dates = const [],
+    this.latestDate = '',
+  });
+
+  factory AuctionOpportunityDates.fromJson(Map<String, Object?> json) {
+    return AuctionOpportunityDates(
+      timestamp: asInt(json['timestamp']),
+      sourceUpdatedAt: asInt(json['source_updated_at']),
+      dates: asStringList(json['dates']),
+      latestDate: asString(json['latest_date']) ?? '',
+    );
+  }
+
+  final int? timestamp;
+  final int? sourceUpdatedAt;
+
+  /// 可用日期，升序。
+  final List<String> dates;
+  final String latestDate;
+
+  DateTime? get latest => DateTime.tryParse(latestDate);
 }
 
 /// 涨停股票池条目（`/api/a-share/special-data/limit-up-pool`）。
