@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/special_data_providers.dart';
+import 'auction_opportunities_page.dart';
 import 'limit_pool_page.dart';
 import 'trade_date_picker.dart';
 
@@ -2374,17 +2375,115 @@ class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
 }
 
 /// 集合竞价：默认拉自选股，也可手动输入代码。
-class AuctionPage extends ConsumerStatefulWidget {
-  const AuctionPage({super.key, this.initialStage});
-
-  /// 初始查询阶段（`live`/`final`）；null 时按 [MarketClock.auctionStage] 推断。
-  final String? initialStage;
+/// 集合竞价：短线风向标基准 / 竞价机会 / A 股快照（默认带出自选）。
+class AuctionPage extends StatelessWidget {
+  const AuctionPage({super.key});
 
   @override
-  ConsumerState<AuctionPage> createState() => _AuctionPageState();
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: const Text('集合竞价'),
+          bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelPadding: EdgeInsets.symmetric(horizontal: 8),
+            tabs: [
+              Tab(text: '短线风向标竞价基准'),
+              Tab(text: '竞价机会'),
+              Tab(text: 'A股集合竞价快照'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [
+            _AuctionBenchmarkTab(),
+            AuctionOpportunitiesView(),
+            _AuctionSnapshotTab(),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _AuctionPageState extends ConsumerState<AuctionPage> {
+class _AuctionBenchmarkTab extends ConsumerWidget {
+  const _AuctionBenchmarkTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(auctionBenchmarkProvider(MarketClock.tradeDate()));
+    return async.when(
+      loading: () => const LoadingView(),
+      error: (error, _) => ErrorView(
+        error: _asAppError(error),
+        onRetry: () =>
+            ref.invalidate(auctionBenchmarkProvider(MarketClock.tradeDate())),
+      ),
+      data: (benchmark) => RefreshIndicator(
+        color: AppPalette.of(context).brand,
+        onRefresh: () async {
+          ref.invalidate(auctionBenchmarkProvider(MarketClock.tradeDate()));
+          try {
+            await ref.read(
+              auctionBenchmarkProvider(MarketClock.tradeDate()).future,
+            );
+          } catch (_) {
+            // 错误由 provider 状态展示，这里只负责结束刷新动画。
+          }
+        },
+        child: benchmark.items.isEmpty
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  Padding(
+                    padding: EdgeInsets.only(top: 64),
+                    child: EmptyView(
+                      title: '暂无竞价基准',
+                      message: '交易日前可能尚未生成，下拉刷新',
+                      icon: Icons.insights_rounded,
+                    ),
+                  ),
+                ],
+              )
+            : ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.xxl,
+                ),
+                children: [
+                  _AuctionBenchmarkCard(async: async),
+                  Text(
+                    '基准取自上一交易日集合竞价表现突出的个股，点击名称进入个股详情。',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppPalette.of(context).muted),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _AuctionSnapshotTab extends ConsumerStatefulWidget {
+  const _AuctionSnapshotTab();
+
+  @override
+  ConsumerState<_AuctionSnapshotTab> createState() =>
+      _AuctionSnapshotTabState();
+}
+
+class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   /// 集合竞价只覆盖 A 股；自选里的指数/ETF/场外基金不参与快照。
   static final _aShareCodePattern = RegExp(r'^(\d{6})\.(SH|SZ|BJ)$');
 
@@ -2408,7 +2507,7 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
   @override
   void initState() {
     super.initState();
-    _stage = widget.initialStage ?? MarketClock.auctionStage();
+    _stage = MarketClock.auctionStage();
     _initFromWatchlist();
   }
 
@@ -2491,157 +2590,143 @@ class _AuctionPageState extends ConsumerState<AuctionPage> {
       auctionBenchmarkProvider(MarketClock.tradeDate()),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: const Text('集合竞价'),
-        actions: [
-          IconButton(
-            tooltip: '竞价机会',
-            onPressed: () => context.push('/auction/opportunities'),
-            icon: const Icon(Icons.track_changes_rounded),
+    super.build(context);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.sm,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    style: textTheme.bodyMedium,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      hintText: '代码用逗号分隔，如 600519.SH,000001.SZ',
-                      border: OutlineInputBorder(),
-                    ),
-                    onSubmitted: (_) => _query(),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  style: textTheme.bodyMedium,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    hintText: '代码用逗号分隔，如 600519.SH,000001.SZ',
+                    border: OutlineInputBorder(),
                   ),
+                  onSubmitted: (_) => _query(),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                FilledButton(onPressed: _query, child: const Text('查询')),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton(onPressed: _query, child: const Text('查询')),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: Row(
-              children: [
-                AppFilterChip(
-                  label: '实时',
-                  selected: _stage == 'live',
-                  onTap: () => _switchStage('live'),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                AppFilterChip(
-                  label: '终态',
-                  selected: _stage == 'final',
-                  onTap: () => _switchStage('final'),
-                ),
-                const Spacer(),
-                Text(
-                  MarketClock.isAuctionLive()
-                      ? '竞价进行中 09:15–09:25'
-                      : '非竞价时段，快照为开盘终态',
-                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
-                ),
-              ],
-            ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: Row(
+            children: [
+              AppFilterChip(
+                label: '实时',
+                selected: _stage == 'live',
+                onTap: () => _switchStage('live'),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              AppFilterChip(
+                label: '终态',
+                selected: _stage == 'final',
+                onTap: () => _switchStage('final'),
+              ),
+              const Spacer(),
+              Text(
+                MarketClock.isAuctionLive()
+                    ? '竞价进行中 09:15–09:25'
+                    : '非竞价时段，快照为开盘终态',
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+            ],
           ),
-          Expanded(
-            child: RefreshIndicator(
-              color: palette.brand,
-              onRefresh: () async {
-                if (_codes.isNotEmpty) {
-                  ref.invalidate(auctionSnapshotProvider(query));
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: palette.brand,
+            onRefresh: () async {
+              if (_codes.isNotEmpty) {
+                ref.invalidate(auctionSnapshotProvider(query));
+              }
+              ref.invalidate(auctionBenchmarkProvider(MarketClock.tradeDate()));
+              await _retry(
+                ref,
+                () => _codes.isEmpty
+                    ? Future<void>.value()
+                    : ref.read(auctionSnapshotProvider(query).future),
+              );
+            },
+            child: async.when(
+              loading: () => const _LoadingList(),
+              error: (error, _) =>
+                  _ErrorList(error: _asAppError(error), onRetry: _query),
+              data: (snapshot) {
+                if (!_loaded) {
+                  return const _LoadingList();
                 }
-                ref.invalidate(
-                  auctionBenchmarkProvider(MarketClock.tradeDate()),
-                );
-                await _retry(
-                  ref,
-                  () => _codes.isEmpty
-                      ? Future<void>.value()
-                      : ref.read(auctionSnapshotProvider(query).future),
-                );
-              },
-              child: async.when(
-                loading: () => const _LoadingList(),
-                error: (error, _) =>
-                    _ErrorList(error: _asAppError(error), onRetry: _query),
-                data: (snapshot) {
-                  if (!_loaded) {
-                    return const _LoadingList();
-                  }
-                  final items = snapshot.items;
-                  return ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      AppSpacing.sm,
-                      AppSpacing.page,
-                      AppSpacing.xxl,
-                    ),
-                    children: [
-                      _AuctionBenchmarkCard(async: benchmarkAsync),
-                      if (_codes.isNotEmpty && snapshot.isReady)
-                        _AuctionSnapshotMeta(snapshot: snapshot),
-                      if (_codes.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 64),
-                          child: EmptyView(
-                            title: '输入股票代码查看竞价',
-                            message: '默认带出自选中的 A 股；集合竞价 09:15–09:25 更新',
-                            icon: Icons.gavel_rounded,
-                          ),
-                        )
-                      else if (!snapshot.isReady)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 64),
-                          child: EmptyView(
-                            title: '竞价数据未就绪',
-                            message: snapshot.dataStatus.isEmpty
-                                ? '服务端尚未生成当日快照，稍后下拉刷新'
-                                : '服务端状态：${snapshot.dataStatus}',
-                          ),
-                        )
-                      else if (items.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 64),
-                          child: EmptyView(
-                            title: '没有竞价数据',
-                            message: '非交易时段或代码无效时可能为空',
-                          ),
-                        )
-                      else ...[
-                        for (final quote in items) _AuctionRow(quote: quote),
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.lg),
-                          child: Text(
-                            '竞价价为匹配价；未匹配量正数表示买方占优、负数卖方占优；'
-                            '点击行查看竞价额、换手与流通市值等完整字段。',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: palette.muted,
-                            ),
+                final items = snapshot.items;
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    AppSpacing.xxl,
+                  ),
+                  children: [
+                    _AuctionBenchmarkCard(async: benchmarkAsync),
+                    if (_codes.isNotEmpty && snapshot.isReady)
+                      _AuctionSnapshotMeta(snapshot: snapshot),
+                    if (_codes.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 64),
+                        child: EmptyView(
+                          title: '输入股票代码查看竞价',
+                          message: '默认带出自选中的 A 股；集合竞价 09:15–09:25 更新',
+                          icon: Icons.gavel_rounded,
+                        ),
+                      )
+                    else if (!snapshot.isReady)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 64),
+                        child: EmptyView(
+                          title: '竞价数据未就绪',
+                          message: snapshot.dataStatus.isEmpty
+                              ? '服务端尚未生成当日快照，稍后下拉刷新'
+                              : '服务端状态：${snapshot.dataStatus}',
+                        ),
+                      )
+                    else if (items.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 64),
+                        child: EmptyView(
+                          title: '没有竞价数据',
+                          message: '非交易时段或代码无效时可能为空',
+                        ),
+                      )
+                    else ...[
+                      for (final quote in items) _AuctionRow(quote: quote),
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.lg),
+                        child: Text(
+                          '竞价价为匹配价；未匹配量正数表示买方占优、负数卖方占优；'
+                          '点击行查看竞价额、换手与流通市值等完整字段。',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
                           ),
                         ),
-                      ],
+                      ),
                     ],
-                  );
-                },
-              ),
+                  ],
+                );
+              },
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

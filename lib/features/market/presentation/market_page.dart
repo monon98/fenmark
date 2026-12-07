@@ -520,13 +520,7 @@ class _SpecialDataEntry extends StatelessWidget {
       '/ipo-calendar',
     ),
     (Icons.flight_takeoff_rounded, '港股新股', '认购中 / 待上市 / 递表记录', '/hk-ipo'),
-    (Icons.gavel_rounded, '集合竞价', '自选股竞价价与未匹配量', '/auction'),
-    (
-      Icons.track_changes_rounded,
-      '竞价机会',
-      '实时/历史 · 按日期、市场筛选',
-      '/auction/opportunities',
-    ),
+    (Icons.gavel_rounded, '集合竞价', '基准 / 竞价机会 / 自选快照', '/auction'),
     (Icons.fiber_new_rounded, '新发基金', '当前正在募集的基金', '/fund/offerings'),
     (Icons.public_rounded, 'QDII 额度', '纳指/标普等分类额度与限额基金', '/fund/qdii-quota'),
   ];

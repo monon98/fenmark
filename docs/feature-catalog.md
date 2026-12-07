@@ -31,7 +31,7 @@
 | 个股排名走势 | `special-data/hot-stock-rank-trend` | ✅ 近一年日线排名点位，无排名日期跳过 | 个股详情排名折线（30 天/1 年切换） |
 | 异动监控 | `special-data/abnormal-monitor-list` | ✅ `start/end_date_ms/monitor_type/monitor_label` | 重点监控/严重异动列表 |
 | 异动分析 | `news/anomaly/analysis` | ✅ 返回长文 `analysis_content`（跨 A 股/期货的 AI 解读） | 「异动解读」卡或资讯流 |
-| 集合竞价 | `auction/snapshot`、`auction/short-term-benchmark`、`special-data/auction-stock-opportunities`、`auction-opportunity-dates` | ✅ 快照完整字段（含 `open_price/turnover/yesterday_ratio/float_market_cap`、`auction_phase/data_status`）+ 风向标基准 + 机会筛选/日期 | 竞价异动榜、竞价强度 |
+| 集合竞价 | `auction/snapshot`、`auction/short-term-benchmark`、`special-data/auction-stock-opportunities`、`auction-opportunity-dates` | ✅ 快照完整字段（含 `open_price/turnover/yesterday_ratio/float_market_cap`、`auction_phase/data_status`）+ 风向标基准 + 机会筛选/日期 | 集合竞价页 3 Tab：短线风向标基准 / 竞价机会 / 自选快照 |
 | 复权因子 | `corporate-actions/adjustment-factors` | ✅ `ex_date_ms/dividend_per_share/per_share_bonus` | 分红送转时间线（个股基本面补充） |
 | 新股日历 | `ipo/calendar-list` | ✅ 公开（当天空列表）；`market` + `status` 必填 | 新股申购/上市日历页 |
 | 批量财务（三表） | `financials/*-batch` | ✅ 已记录（`thscodes` ≤10） | 多股财务对比（进阶） |

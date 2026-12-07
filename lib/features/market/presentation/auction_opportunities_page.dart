@@ -12,20 +12,23 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/special_data_providers.dart';
 
-/// 集合竞价机会（`/auction/opportunities`）。
+/// 集合竞价机会视图（集合竞价页「竞价机会」Tab）。
 ///
 /// 数据按「日期 + 市场 + ST」筛选，服务端 `size` 上限 20，触底自动加载下一页；
 /// 同一股票可返回多条机会记录（不同异动类型/时间），这里按行平铺展示。
-class AuctionOpportunitiesPage extends ConsumerStatefulWidget {
-  const AuctionOpportunitiesPage({super.key});
+class AuctionOpportunitiesView extends ConsumerStatefulWidget {
+  const AuctionOpportunitiesView({super.key});
 
   @override
-  ConsumerState<AuctionOpportunitiesPage> createState() =>
-      _AuctionOpportunitiesPageState();
+  ConsumerState<AuctionOpportunitiesView> createState() =>
+      _AuctionOpportunitiesViewState();
 }
 
-class _AuctionOpportunitiesPageState
-    extends ConsumerState<AuctionOpportunitiesPage> {
+class _AuctionOpportunitiesViewState
+    extends ConsumerState<AuctionOpportunitiesView>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   static const _markets = <String, String>{
     'a_share': '全 A',
     'sh_sz_main': '沪深主板',
@@ -227,6 +230,7 @@ class _AuctionOpportunitiesPageState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final count = _total ?? _items.length;
@@ -236,78 +240,71 @@ class _AuctionOpportunitiesPageState
       _ => '--',
     };
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: const Text('集合竞价机会'),
-        actions: [
-          IconButton(
-            tooltip: '刷新',
-            onPressed: () => _load(reset: true),
-            icon: const Icon(Icons.refresh_rounded),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.xs,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                AppFilterChip(
-                  label: _date ?? '选择日期',
-                  selected: _date != null,
-                  onTap: _pickDate,
-                ),
-                const Spacer(),
-                Text(
-                  '$count 条 · $modeLabel',
-                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
-                ),
-              ],
-            ),
+          child: Row(
+            children: [
+              AppFilterChip(
+                label: _date ?? '选择日期',
+                selected: _date != null,
+                onTap: _pickDate,
+              ),
+              const Spacer(),
+              Text(
+                '$count 条 · $modeLabel',
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+              IconButton(
+                tooltip: '刷新',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _load(reset: true),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+              ),
+            ],
           ),
-          SizedBox(
-            height: 32,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              children: [
-                for (final entry in _markets.entries) ...[
-                  AppFilterChip(
-                    label: entry.value,
-                    selected: _market == entry.key,
-                    onTap: () => _switchMarket(entry.key),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-              ],
-            ),
-          ),
-          Padding(
+        ),
+        SizedBox(
+          height: 32,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: Row(
-              children: [
-                Text(
-                  '排除 ST',
-                  style: textTheme.labelMedium?.copyWith(color: palette.muted),
+            children: [
+              for (final entry in _markets.entries) ...[
+                AppFilterChip(
+                  label: entry.value,
+                  selected: _market == entry.key,
+                  onTap: () => _switchMarket(entry.key),
                 ),
-                Switch.adaptive(
-                  value: _excludeSt,
-                  activeTrackColor: palette.brand,
-                  onChanged: _switchExcludeSt,
-                ),
+                const SizedBox(width: AppSpacing.xs),
               ],
-            ),
+            ],
           ),
-          Expanded(child: _body(palette)),
-        ],
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: Row(
+            children: [
+              Text(
+                '排除 ST',
+                style: textTheme.labelMedium?.copyWith(color: palette.muted),
+              ),
+              Switch.adaptive(
+                value: _excludeSt,
+                activeTrackColor: palette.brand,
+                onChanged: _switchExcludeSt,
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _body(palette)),
+      ],
     );
   }
 

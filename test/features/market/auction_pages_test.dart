@@ -58,16 +58,17 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const AuctionPage(initialStage: 'final'),
-        ),
+        child: MaterialApp(theme: AppTheme.light(), home: const AuctionPage()),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('短线风向标竞价基准'), findsOneWidget);
+    // 默认展示第一个 Tab：短线风向标竞价基准（Tab 与卡标题各一处）。
+    expect(find.text('短线风向标竞价基准'), findsWidgets);
     expect(find.text('中国平安'), findsOneWidget);
+
+    await tester.tap(find.text('A股集合竞价快照'));
+    await tester.pumpAndSettle();
     expect(find.text('贵州茅台'), findsOneWidget);
     expect(find.text('+0.35%'), findsOneWidget);
     expect(find.textContaining('A 股 1 只'), findsOneWidget);
@@ -100,19 +101,38 @@ void main() {
             (ref, date) async => const AuctionBenchmark(),
           ),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const AuctionPage(initialStage: 'final'),
-        ),
+        child: MaterialApp(theme: AppTheme.light(), home: const AuctionPage()),
       ),
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('A股集合竞价快照'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('贵州茅台'));
     await tester.pumpAndSettle();
 
     expect(find.text('竞价额'), findsOneWidget);
     expect(find.text('进入个股详情'), findsOneWidget);
+  });
+
+  testWidgets('集合竞价：单一入口合并为三个 Tab', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          watchlistCodesProvider.overrideWith((ref) async => const []),
+          auctionBenchmarkProvider.overrideWith(
+            (ref, date) async => const AuctionBenchmark(),
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: const AuctionPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('短线风向标竞价基准'), findsWidgets);
+    expect(find.text('竞价机会'), findsOneWidget);
+    expect(find.text('A股集合竞价快照'), findsOneWidget);
+    expect(find.text('暂无竞价基准'), findsOneWidget);
   });
 
   testWidgets('竞价机会：默认最新可用日期，切换市场重新查询', (tester) async {
@@ -166,7 +186,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: const AuctionOpportunitiesPage(),
+          home: Scaffold(body: AuctionOpportunitiesView()),
         ),
       ),
     );
@@ -211,7 +231,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: const AuctionOpportunitiesPage(),
+          home: Scaffold(body: AuctionOpportunitiesView()),
         ),
       ),
     );
