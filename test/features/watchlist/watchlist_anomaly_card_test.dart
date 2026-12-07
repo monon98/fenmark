@@ -42,6 +42,25 @@ void main() {
     expect(find.text('白酒板块走强带动股价异动。'), findsOneWidget);
   });
 
+  testWidgets('自选异动解读：点击就地展开全文与详情入口', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const WatchlistAnomalyCard(codes: ['600519.SH']), [
+        anomalyAnalysisStockProvider.overrideWith(
+          (ref, codes) async => const [item],
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('贵州茅台'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('600519.SH'), findsOneWidget);
+    expect(find.text('白酒板块走强带动股价异动。'), findsWidgets);
+    expect(find.text('#白酒'), findsOneWidget);
+    expect(find.text('进入个股详情'), findsOneWidget);
+  });
+
   testWidgets('自选异动解读：当日无异动时隐藏', (tester) async {
     await tester.pumpWidget(
       _wrap(const WatchlistAnomalyCard(codes: ['600519.SH']), [

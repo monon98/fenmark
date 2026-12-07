@@ -261,6 +261,38 @@ void main() {
     expect(find.text('白酒板块走强带动股价异动。'), findsOneWidget);
   });
 
+  testWidgets('详情页异动解读：多标签时可按标签过滤', (tester) async {
+    const items = [
+      AnomalyItem(
+        stockName: '贵州茅台',
+        analysisContent: '白酒板块走强带动股价异动。',
+        keywordList: ['白酒'],
+        thscode: '600519.SH',
+        tagName: '大涨',
+      ),
+      AnomalyItem(
+        stockName: '贵州茅台',
+        analysisContent: '午后快速回落。',
+        keywordList: ['白酒'],
+        thscode: '600519.SH',
+        tagName: '快速下挫',
+      ),
+    ];
+    await tester.pumpWidget(
+      _wrap(const StockAnomalySection(thscode: '600519.SH'), [
+        anomalyAnalysisStockProvider.overrideWith((ref, codes) async => items),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 条'), findsOneWidget);
+    await tester.tap(find.text('快速下挫').first);
+    await tester.pumpAndSettle();
+    expect(find.text('1 条'), findsOneWidget);
+    expect(find.text('午后快速回落。'), findsOneWidget);
+    expect(find.text('白酒板块走强带动股价异动。'), findsNothing);
+  });
+
   testWidgets('详情页异动解读：当日无异动时整块隐藏', (tester) async {
     await tester.pumpWidget(
       _wrap(const StockAnomalySection(thscode: '600519.SH'), [

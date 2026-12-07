@@ -191,15 +191,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             _detailPage(state, const HotStockPage()),
       ),
-      GoRoute(
-        path: '/abnormal',
-        pageBuilder: (context, state) =>
-            _detailPage(state, const AbnormalMonitorPage()),
-      ),
+      GoRoute(path: '/abnormal', redirect: (context, state) => '/anomaly'),
       GoRoute(
         path: '/anomaly-insight',
+        redirect: (context, state) => '/anomaly',
+      ),
+      GoRoute(
+        path: '/anomaly',
         pageBuilder: (context, state) =>
-            _detailPage(state, const AnomalyInsightPage()),
+            _detailPage(state, const AnomalyPage()),
       ),
       GoRoute(
         path: '/ipo-calendar',

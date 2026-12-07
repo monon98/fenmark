@@ -79,7 +79,7 @@ class _AnomalyRow extends StatelessWidget {
     final title = item.stockName.isEmpty ? item.thscode : item.stockName;
     return InkWell(
       borderRadius: AppRadius.mdAll,
-      onTap: () => context.push('/stock/${item.thscode}'),
+      onTap: () => _showInterpretation(context, item),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Column(
@@ -100,11 +100,7 @@ class _AnomalyRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 16,
-                  color: palette.muted,
-                ),
+                Icon(Icons.unfold_more_rounded, size: 16, color: palette.muted),
               ],
             ),
             const SizedBox(height: 2),
@@ -156,4 +152,91 @@ class _AnomalyTag extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 自选页就地展开完整解读：不再直接跳个股，需要进入详情时再点按钮。
+void _showInterpretation(BuildContext context, AnomalyItem item) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      final palette = AppPalette.of(sheetContext);
+      final textTheme = Theme.of(sheetContext).textTheme;
+      final title = item.stockName.isEmpty ? item.thscode : item.stockName;
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.55,
+        maxChildSize: 0.9,
+        minChildSize: 0.3,
+        builder: (context, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            0,
+            AppSpacing.page,
+            AppSpacing.xl,
+          ),
+          children: [
+            Row(
+              children: [
+                _AnomalyTag(label: item.tagName),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (item.thscode.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                item.thscode,
+                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              item.analysisContent,
+              style: textTheme.bodySmall?.copyWith(
+                color: palette.textSecondary,
+                height: 1.6,
+              ),
+            ),
+            if (item.keywordList.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final keyword in item.keywordList)
+                    Text(
+                      '#$keyword',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.brand,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (item.thscode.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton.tonal(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  context.push('/stock/${item.thscode}');
+                },
+                child: const Text('进入个股详情'),
+              ),
+            ],
+          ],
+        ),
+      );
+    },
+  );
 }

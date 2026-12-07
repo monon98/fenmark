@@ -591,27 +591,67 @@ class StockAnomalySection extends ConsumerWidget {
   }
 }
 
-class _AnomalyReasonCard extends StatelessWidget {
+class _AnomalyReasonCard extends StatefulWidget {
   const _AnomalyReasonCard({required this.items});
 
   final List<AnomalyItem> items;
 
   @override
+  State<_AnomalyReasonCard> createState() => _AnomalyReasonCardState();
+}
+
+class _AnomalyReasonCardState extends State<_AnomalyReasonCard> {
+  String? _tag;
+
+  @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final tags = <String>{
+      for (final item in widget.items)
+        if (item.tagName.isNotEmpty) item.tagName,
+    }.toList(growable: false);
+    final visible = _tag == null
+        ? widget.items
+        : [
+            for (final item in widget.items)
+              if (item.tagName == _tag) item,
+          ];
     return SectionCard(
       title: '异动解读',
       trailing: Text(
-        '${items.length} 条',
+        '${visible.length} 条',
         style: textTheme.labelSmall?.copyWith(color: palette.muted),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < items.length; i++) ...[
+          if (tags.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  AppFilterChip(
+                    label: '全部',
+                    selected: _tag == null,
+                    onTap: () => setState(() => _tag = null),
+                    fontSize: 11,
+                  ),
+                  for (final tag in tags)
+                    AppFilterChip(
+                      label: tag,
+                      selected: _tag == tag,
+                      onTap: () => setState(() => _tag = tag),
+                      fontSize: 11,
+                    ),
+                ],
+              ),
+            ),
+          for (var i = 0; i < visible.length; i++) ...[
             if (i > 0) Divider(color: palette.line, height: AppSpacing.lg),
-            _AnomalyReasonRow(item: items[i]),
+            _AnomalyReasonRow(item: visible[i]),
           ],
         ],
       ),

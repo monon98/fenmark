@@ -1633,7 +1633,10 @@ class _HotStockRow extends StatelessWidget {
 
 /// 异动监控。
 class AbnormalMonitorPage extends ConsumerWidget {
-  const AbnormalMonitorPage({super.key});
+  const AbnormalMonitorPage({super.key, this.embedded = false});
+
+  /// 作为「异动」页的 Tab 内容时不再包一层 Scaffold。
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1653,100 +1656,104 @@ class AbnormalMonitorPage extends ConsumerWidget {
     final view = async.valueOrNull;
     final selected = view?.state ?? AbnMonitorState.current;
 
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('异动监控')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                for (final state in AbnMonitorState.values) ...[
-                  AppFilterChip(
-                    label: state.label,
-                    selected: selected == state,
-                    onTap: () => controller.switchState(state),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-                const Spacer(),
-                if (view?.total != null)
-                  Text(
-                    '共 ${view?.total} 条',
-                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
-                  ),
-              ],
-            ),
+    final body = Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.xs,
           ),
-          Expanded(
-            child: RefreshIndicator(
-              color: palette.brand,
-              onRefresh: refresh,
-              child: async.when(
-                loading: () => const _LoadingList(),
-                error: (error, _) =>
-                    _ErrorList(error: _asAppError(error), onRetry: refresh),
-                data: (data) => data.items.isEmpty
-                    ? ListView(
+          child: Row(
+            children: [
+              for (final state in AbnMonitorState.values) ...[
+                AppFilterChip(
+                  label: state.label,
+                  selected: selected == state,
+                  onTap: () => controller.switchState(state),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              const Spacer(),
+              if (view?.total != null)
+                Text(
+                  '共 ${view?.total} 条',
+                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: palette.brand,
+            onRefresh: refresh,
+            child: async.when(
+              loading: () => const _LoadingList(),
+              error: (error, _) =>
+                  _ErrorList(error: _asAppError(error), onRetry: refresh),
+              data: (data) => data.items.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 120),
+                        EmptyView(title: '暂无监管异动', message: '交易日盘后会更新'),
+                      ],
+                    )
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: (notification) {
+                        if (notification.metrics.axis == Axis.vertical &&
+                            notification.metrics.extentAfter < 240) {
+                          controller.loadMore();
+                        }
+                        return false;
+                      },
+                      child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 120),
-                          EmptyView(title: '暂无监管异动', message: '交易日盘后会更新'),
-                        ],
-                      )
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if (notification.metrics.axis == Axis.vertical &&
-                              notification.metrics.extentAfter < 240) {
-                            controller.loadMore();
-                          }
-                          return false;
-                        },
-                        child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.page,
-                            AppSpacing.sm,
-                            AppSpacing.page,
-                            AppSpacing.xxl,
-                          ),
-                          itemCount: data.items.length + 1,
-                          separatorBuilder: (_, _) =>
-                              Divider(height: 1, color: palette.line),
-                          itemBuilder: (context, index) {
-                            if (index == data.items.length) {
-                              if (!data.loadingMore) {
-                                return const SizedBox.shrink();
-                              }
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  vertical: AppSpacing.md,
-                                ),
-                                child: Center(
-                                  child: SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          AppSpacing.sm,
+                          AppSpacing.page,
+                          AppSpacing.xxl,
+                        ),
+                        itemCount: data.items.length + 1,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: palette.line),
+                        itemBuilder: (context, index) {
+                          if (index == data.items.length) {
+                            if (!data.loadingMore) {
+                              return const SizedBox.shrink();
+                            }
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(
+                                vertical: AppSpacing.md,
+                              ),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
                                   ),
                                 ),
-                              );
-                            }
-                            return _MonitorRow(item: data.items[index]);
-                          },
-                        ),
+                              ),
+                            );
+                          }
+                          return _MonitorRow(item: data.items[index]);
+                        },
                       ),
-              ),
+                    ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+    if (embedded) {
+      return body;
+    }
+    return Scaffold(
+      appBar: AppBar(titleSpacing: 0, title: const Text('异动监控')),
+      body: body,
     );
   }
 }

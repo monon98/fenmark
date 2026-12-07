@@ -1,10 +1,24 @@
+import 'package:dio/dio.dart';
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/special_market.dart';
+import 'package:fin_pulse/core/network/hithink_client.dart';
+import 'package:fin_pulse/core/di/providers.dart';
 import 'package:fin_pulse/features/market/application/special_data_providers.dart';
 import 'package:fin_pulse/features/market/presentation/anomaly_insight_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _EmptyMonitorClient extends HithinkFinanceClient {
+  _EmptyMonitorClient() : super(dio: Dio());
+
+  @override
+  Future<AbnormalMonitorPage> fetchAbnormalMonitor({
+    AbnMonitorState state = AbnMonitorState.current,
+    int page = 1,
+    int size = 30,
+  }) async => const AbnormalMonitorPage(total: 0);
+}
 
 void main() {
   testWidgets('当日解读：渲染原因卡片并可切换标签', (tester) async {
@@ -12,6 +26,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          hithinkClientProvider.overrideWithValue(_EmptyMonitorClient()),
           anomalyAnalysisListProvider.overrideWith((ref, tagCodes) async {
             requested.add(tagCodes);
             return const AnomalyAnalysis(
@@ -28,12 +43,11 @@ void main() {
             );
           }),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const AnomalyInsightPage(),
-        ),
+        child: MaterialApp(theme: AppTheme.light(), home: const AnomalyPage()),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('当日解读'));
     await tester.pumpAndSettle();
 
     expect(find.text('东华软件'), findsOneWidget);
@@ -49,6 +63,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          hithinkClientProvider.overrideWithValue(_EmptyMonitorClient()),
           anomalyAnalysisListProvider.overrideWith(
             (ref, _) async => const AnomalyAnalysis(items: []),
           ),
@@ -66,10 +81,7 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const AnomalyInsightPage(),
-        ),
+        child: MaterialApp(theme: AppTheme.light(), home: const AnomalyPage()),
       ),
     );
     await tester.pumpAndSettle();
@@ -86,6 +98,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          hithinkClientProvider.overrideWithValue(_EmptyMonitorClient()),
           anomalyAnalysisListProvider.overrideWith(
             (ref, _) async => const AnomalyAnalysis(items: []),
           ),
@@ -94,10 +107,7 @@ void main() {
                 throw Exception('5003 Data source unavailable'),
           ),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const AnomalyInsightPage(),
-        ),
+        child: MaterialApp(theme: AppTheme.light(), home: const AnomalyPage()),
       ),
     );
     await tester.pumpAndSettle();

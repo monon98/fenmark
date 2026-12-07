@@ -3,34 +3,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/market_clock.dart';
-import '../../../core/models/special_market.dart';
+import '../../../core/models/special_market.dart' hide AbnormalMonitorPage;
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/special_data_providers.dart';
+import 'special_data_pages.dart';
 
-/// 异动解读：当日全市场异动原因 + 日期区间历史资讯。
-class AnomalyInsightPage extends StatelessWidget {
-  const AnomalyInsightPage({super.key});
+/// 异动专题：监控 / 当日解读 / 历史回顾，合并「异动监控」与「异动解读」入口。
+class AnomalyPage extends StatelessWidget {
+  const AnomalyPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('异动解读'),
+          title: const Text('异动'),
           bottom: const TabBar(
             tabs: [
+              Tab(text: '监控'),
               Tab(text: '当日解读'),
               Tab(text: '历史回顾'),
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [_DailyAnomalyTab(), _HistoryAnomalyTab()],
+        body: TabBarView(
+          children: const [
+            AbnormalMonitorPage(embedded: true),
+            DailyAnomalyTab(),
+            HistoryAnomalyTab(),
+          ],
         ),
       ),
     );
@@ -47,14 +53,14 @@ const _dailyTags = <(String, String)>[
   ('RAPID_DECLINE', '快速下挫'),
 ];
 
-class _DailyAnomalyTab extends ConsumerStatefulWidget {
-  const _DailyAnomalyTab();
+class DailyAnomalyTab extends ConsumerStatefulWidget {
+  const DailyAnomalyTab({super.key});
 
   @override
-  ConsumerState<_DailyAnomalyTab> createState() => _DailyAnomalyTabState();
+  ConsumerState<DailyAnomalyTab> createState() => DailyAnomalyTabState();
 }
 
-class _DailyAnomalyTabState extends ConsumerState<_DailyAnomalyTab> {
+class DailyAnomalyTabState extends ConsumerState<DailyAnomalyTab> {
   String _tag = '';
 
   @override
@@ -128,14 +134,14 @@ class _DailyAnomalyTabState extends ConsumerState<_DailyAnomalyTab> {
   }
 }
 
-class _HistoryAnomalyTab extends ConsumerStatefulWidget {
-  const _HistoryAnomalyTab();
+class HistoryAnomalyTab extends ConsumerStatefulWidget {
+  const HistoryAnomalyTab({super.key});
 
   @override
-  ConsumerState<_HistoryAnomalyTab> createState() => _HistoryAnomalyTabState();
+  ConsumerState<HistoryAnomalyTab> createState() => HistoryAnomalyTabState();
 }
 
-class _HistoryAnomalyTabState extends ConsumerState<_HistoryAnomalyTab> {
+class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
   late DateTime _begin;
   late DateTime _end;
 
