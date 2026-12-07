@@ -693,6 +693,28 @@ void main() {
     expect(item.explain, '1.0');
   });
 
+  test('竞价机会：省略 warn_types 时查询全部', () async {
+    final adapter = StubAdapter((options) async {
+      expect(
+        options.path,
+        '/api/a-share/special-data/auction-stock-opportunities',
+      );
+      expect(options.queryParameters.containsKey('warn_types'), isFalse);
+      return _json(
+        _ok({
+          'timestamp': 1791957420099,
+          'trade_date': '2026-12-04',
+          'mode': 'history',
+          'item': const <Object?>[],
+          'pagination': {'page': 1, 'size': 20, 'total': 0, 'has_next': false},
+        }),
+      );
+    });
+    final list = await _client(adapter).fetchAuctionOpportunities();
+    expect(list.items, isEmpty);
+    expect(list.total, 0);
+  });
+
   test('竞价机会日期：升序列表与 latest_date', () async {
     final adapter = StubAdapter((options) async {
       expect(

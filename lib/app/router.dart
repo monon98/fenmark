@@ -210,10 +210,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             _detailPage(state, const AuctionPage()),
       ),
       GoRoute(
-        path: '/auction/opportunities',
-        redirect: (context, state) => '/auction',
-      ),
-      GoRoute(
         path: '/dragon-tiger/:thscode',
         pageBuilder: (context, state) => _detailPage(
           state,

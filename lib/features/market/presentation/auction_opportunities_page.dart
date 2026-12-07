@@ -393,70 +393,72 @@ class _OpportunityRow extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final warn = item.warnName.isNotEmpty ? item.warnName : item.warnType;
+    final muted = textTheme.labelSmall?.copyWith(color: palette.muted);
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 48,
-              child: Text(
-                _hhmmss(item.warnTimestamp),
-                style: textTheme.labelSmall?.copyWith(color: palette.muted),
-              ),
-            ),
-            Expanded(
-              flex: 4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
                     item.name,
                     style: textTheme.bodyMedium?.copyWith(
                       color: palette.text,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${item.code} · $warn',
-                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                ),
+                Text(
+                  item.bidChangeRatio == null
+                      ? '--'
+                      : Fmt.percent(item.bidChangeRatio! * 100),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: _pctColor(palette, item.bidChangeRatio),
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Text(
-                item.bidPrice == null ? '--' : Fmt.price(item.bidPrice),
-                textAlign: TextAlign.right,
-                style: textTheme.bodySmall?.copyWith(
-                  color: palette.text,
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
+              ],
             ),
-            Expanded(
-              flex: 2,
-              child: Text(
-                item.bidChangeRatio == null
-                    ? '--'
-                    : Fmt.percent(item.bidChangeRatio! * 100),
-                textAlign: TextAlign.right,
-                style: textTheme.bodySmall?.copyWith(
-                  color: _pctColor(palette, item.bidChangeRatio),
-                  fontWeight: FontWeight.w600,
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${item.code} · $warn',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
                 ),
-              ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  '匹配价 ${item.bidPrice == null ? '--' : Fmt.price(item.bidPrice)}',
+                  style: muted,
+                ),
+              ],
             ),
-            Expanded(
-              flex: 2,
-              child: Text(
-                item.bidAmount == null ? '--' : Fmt.compact(item.bidAmount),
-                textAlign: TextAlign.right,
-                style: textTheme.bodySmall?.copyWith(color: palette.muted),
-              ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Text(
+                  '竞价额 ${item.bidAmount == null ? '--' : Fmt.compact(item.bidAmount)}',
+                  style: muted,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    '昨日成交额 ${item.previousAmount == null ? '--' : Fmt.compact(item.previousAmount)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+                ),
+                Text(_hhmmss(item.warnTimestamp), style: muted),
+              ],
             ),
           ],
         ),
@@ -577,13 +579,16 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: textTheme.bodySmall?.copyWith(color: palette.muted),
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
           ),
-          const Spacer(),
-          Flexible(
+          Expanded(
             child: Text(
               value,
               textAlign: TextAlign.right,

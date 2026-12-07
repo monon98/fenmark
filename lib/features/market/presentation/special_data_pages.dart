@@ -2410,62 +2410,98 @@ class AuctionPage extends StatelessWidget {
   }
 }
 
-class _AuctionBenchmarkTab extends ConsumerWidget {
+class _AuctionBenchmarkTab extends ConsumerStatefulWidget {
   const _AuctionBenchmarkTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(auctionBenchmarkProvider(MarketClock.tradeDate()));
+  ConsumerState<_AuctionBenchmarkTab> createState() =>
+      _AuctionBenchmarkTabState();
+}
+
+class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab> {
+  DateTime _date = MarketClock.tradeDate();
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isAfter(today) ? today : _date,
+      firstDate: today.subtract(const Duration(days: 365)),
+      lastDate: today,
+      selectableDayPredicate: (day) =>
+          day.weekday != DateTime.saturday && day.weekday != DateTime.sunday,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _date = DateTime(picked.year, picked.month, picked.day));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(auctionBenchmarkProvider(_date));
+    final palette = AppPalette.of(context);
     return async.when(
       loading: () => const LoadingView(),
       error: (error, _) => ErrorView(
         error: _asAppError(error),
-        onRetry: () =>
-            ref.invalidate(auctionBenchmarkProvider(MarketClock.tradeDate())),
+        onRetry: () => ref.invalidate(auctionBenchmarkProvider(_date)),
       ),
       data: (benchmark) => RefreshIndicator(
-        color: AppPalette.of(context).brand,
+        color: palette.brand,
         onRefresh: () async {
-          ref.invalidate(auctionBenchmarkProvider(MarketClock.tradeDate()));
+          ref.invalidate(auctionBenchmarkProvider(_date));
           try {
-            await ref.read(
-              auctionBenchmarkProvider(MarketClock.tradeDate()).future,
-            );
+            await ref.read(auctionBenchmarkProvider(_date).future);
           } catch (_) {
             // 错误由 provider 状态展示，这里只负责结束刷新动画。
           }
         },
-        child: benchmark.items.isEmpty
-            ? ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  Padding(
-                    padding: EdgeInsets.only(top: 64),
-                    child: EmptyView(
-                      title: '暂无竞价基准',
-                      message: '交易日前可能尚未生成，下拉刷新',
-                      icon: Icons.insights_rounded,
-                    ),
-                  ),
-                ],
-              )
-            : ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.sm,
-                  AppSpacing.page,
-                  AppSpacing.xxl,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
+          children: [
+            Row(
+              children: [
+                AppFilterChip(
+                  label: _ymd(_date),
+                  selected: false,
+                  onTap: _pickDate,
                 ),
-                children: [
-                  _AuctionBenchmarkCard(async: async),
-                  Text(
-                    '基准取自上一交易日集合竞价表现突出的个股，点击名称进入个股详情。',
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    '短线风向标竞价基准',
                     style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppPalette.of(context).muted),
+                        ?.copyWith(color: palette.muted),
                   ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (benchmark.items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 48),
+                child: EmptyView(
+                  title: '暂无竞价基准',
+                  message: '该交易日可能尚未生成，下拉刷新',
+                  icon: Icons.insights_rounded,
+                ),
+              )
+            else ...[
+              _AuctionBenchmarkCard(async: async),
+              Text(
+                '基准取自所选交易日集合竞价表现突出的个股，点击名称进入个股详情。',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: palette.muted),
               ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -2586,10 +2622,6 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
     final async = _codes.isEmpty
         ? const AsyncValue<AuctionSnapshot>.data(AuctionSnapshot())
         : ref.watch(auctionSnapshotProvider(query));
-    final benchmarkAsync = ref.watch(
-      auctionBenchmarkProvider(MarketClock.tradeDate()),
-    );
-
     super.build(context);
     return Column(
       children: [
@@ -2651,7 +2683,6 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
               if (_codes.isNotEmpty) {
                 ref.invalidate(auctionSnapshotProvider(query));
               }
-              ref.invalidate(auctionBenchmarkProvider(MarketClock.tradeDate()));
               await _retry(
                 ref,
                 () => _codes.isEmpty
@@ -2677,7 +2708,6 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
                     AppSpacing.xxl,
                   ),
                   children: [
-                    _AuctionBenchmarkCard(async: benchmarkAsync),
                     if (_codes.isNotEmpty && snapshot.isReady)
                       _AuctionSnapshotMeta(snapshot: snapshot),
                     if (_codes.isEmpty)
