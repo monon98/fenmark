@@ -7,12 +7,11 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
-import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/dragon_tiger_detail_providers.dart';
 
 /// 个股龙虎榜机构交易详情：一日/三日买卖金额 + 买卖营业部。
-class DragonTigerInstitutionPage extends ConsumerStatefulWidget {
+class DragonTigerInstitutionPage extends ConsumerWidget {
   const DragonTigerInstitutionPage({
     super.key,
     required this.thscode,
@@ -25,51 +24,9 @@ class DragonTigerInstitutionPage extends ConsumerStatefulWidget {
   final String date;
 
   @override
-  ConsumerState<DragonTigerInstitutionPage> createState() =>
-      _DragonTigerInstitutionPageState();
-}
-
-class _DragonTigerInstitutionPageState
-    extends ConsumerState<DragonTigerInstitutionPage> {
-  late String _date = widget.date;
-
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final current = DateTime.tryParse(_date) ?? MarketClock.dragonTigerDate();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: current.isAfter(today) ? today : current,
-      firstDate: today.subtract(const Duration(days: 365)),
-      lastDate: today,
-    );
-    if (picked == null) return;
-    setState(() => _date = _ymd(picked));
-  }
-
-  Widget _dateRow(BuildContext context) {
-    return Row(
-      children: [
-        AppFilterChip(
-          label: _date.isEmpty ? '最近交易日' : _date,
-          selected: _date.isNotEmpty,
-          onTap: _pickDate,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            '可回看近一年任意交易日',
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(
-      dragonTigerInstitutionProvider((thscode: widget.thscode, date: _date)),
+      dragonTigerInstitutionProvider((thscode: thscode, date: date)),
     );
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('龙虎榜机构详情')),
@@ -78,80 +35,53 @@ class _DragonTigerInstitutionPageState
         error: (error, _) => ErrorView(
           error: error is AppException ? error.error : const UnknownError(),
           onRetry: () => ref.invalidate(
-            dragonTigerInstitutionProvider((
-              thscode: widget.thscode,
-              date: _date,
-            )),
+            dragonTigerInstitutionProvider((thscode: thscode, date: date)),
           ),
         ),
         data: (detail) {
-          return Column(
+          if (detail.ranges.isEmpty) {
+            return const EmptyView(
+              title: '暂无机构上榜记录',
+              message: '该股票在该交易日没有机构专用席位数据。',
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.md,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.md,
-                  AppSpacing.page,
-                  0,
+              if (_staleNotice(detail.tradeDate) case final notice?) ...[
+                Text(
+                  notice,
+                  style: TextStyle(
+                    color: AppPalette.of(context).up,
+                    fontSize: 12,
+                  ),
                 ),
-                child: _dateRow(context),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              SectionCard(
+                title: detail.tradeDate.isEmpty ? '交易详情' : detail.tradeDate,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (name.isNotEmpty)
+                      Text(name, style: Theme.of(context).textTheme.titleSmall),
+                    Text(
+                      '${detail.thscode} · 数据来自龙虎榜公开披露',
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppPalette.of(context).muted),
+                    ),
+                  ],
+                ),
               ),
-              Expanded(
-                child: detail.ranges.isEmpty
-                    ? const EmptyView(
-                        title: '暂无机构上榜记录',
-                        message: '该股票在该交易日没有机构专用席位数据。',
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          AppSpacing.sm,
-                          AppSpacing.page,
-                          AppSpacing.xxl,
-                        ),
-                        children: [
-                          if (_staleNotice(detail.tradeDate)
-                              case final notice?) ...[
-                            Text(
-                              notice,
-                              style: TextStyle(
-                                color: AppPalette.of(context).up,
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                          ],
-                          SectionCard(
-                            title: detail.tradeDate.isEmpty
-                                ? '交易详情'
-                                : detail.tradeDate,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (widget.name.isNotEmpty)
-                                  Text(
-                                    widget.name,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall,
-                                  ),
-                                Text(
-                                  '${detail.thscode} · 数据来自龙虎榜公开披露',
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(
-                                        color: AppPalette.of(context).muted,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          for (final range in detail.ranges) ...[
-                            const SizedBox(height: AppSpacing.lg),
-                            _RangeCard(range: range),
-                          ],
-                        ],
-                      ),
-              ),
+              for (final range in detail.ranges) ...[
+                const SizedBox(height: AppSpacing.lg),
+                _RangeCard(range: range),
+              ],
             ],
           );
         },
@@ -159,11 +89,6 @@ class _DragonTigerInstitutionPageState
     );
   }
 }
-
-String _ymd(DateTime date) =>
-    '${date.year.toString().padLeft(4, '0')}-'
-    '${date.month.toString().padLeft(2, '0')}-'
-    '${date.day.toString().padLeft(2, '0')}';
 
 class _RangeCard extends StatelessWidget {
   const _RangeCard({required this.range});

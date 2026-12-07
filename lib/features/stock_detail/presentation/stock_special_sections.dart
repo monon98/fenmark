@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../market/application/dragon_tiger_detail_providers.dart';
 import '../../market/application/special_data_providers.dart';
@@ -154,109 +155,154 @@ class _RangeSummary extends StatelessWidget {
   }
 }
 
-/// 详情页个股热度排名走势：近一年排名折线，排名越小越靠前。
-class StockHotRankTrendSection extends ConsumerWidget {
+/// 详情页个股热度排名走势：30 天 / 1 年可切换，排名越小越靠前。
+class StockHotRankTrendSection extends ConsumerStatefulWidget {
   const StockHotRankTrendSection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(hotStockRankTrendProvider(thscode));
+  ConsumerState<StockHotRankTrendSection> createState() =>
+      _StockHotRankTrendSectionState();
+}
+
+class _StockHotRankTrendSectionState
+    extends ConsumerState<StockHotRankTrendSection> {
+  HotRankWindow _window = HotRankWindow.month;
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(
+      hotStockRankTrendProvider((thscode: widget.thscode, window: _window)),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
         loading: () => const _SectionLoading(title: '同花顺热榜'),
         error: (error, _) => const SizedBox.shrink(),
-        data: (trend) => trend.isEmpty
-            ? const _SectionEmpty(title: '同花顺热榜', message: '近一年未进入热榜')
-            : _RankTrendCard(trend: trend),
+        data: (trend) => _RankTrendCard(
+          trend: trend,
+          window: _window,
+          onWindowChanged: (window) => setState(() => _window = window),
+        ),
       ),
     );
   }
 }
 
 class _RankTrendCard extends StatelessWidget {
-  const _RankTrendCard({required this.trend});
+  const _RankTrendCard({
+    required this.trend,
+    required this.window,
+    required this.onWindowChanged,
+  });
 
   final HotStockRankTrend trend;
+  final HotRankWindow window;
+  final ValueChanged<HotRankWindow> onWindowChanged;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final ranks = [for (final point in trend.points) point.rank!];
-    final best = ranks.reduce(math.min);
-    final worst = ranks.reduce(math.max);
-    final latest = trend.latestRank ?? ranks.last;
+    final best = ranks.isEmpty ? 0 : ranks.reduce(math.min);
+    final worst = ranks.isEmpty ? 0 : ranks.reduce(math.max);
+    final latest = trend.latestRank ?? (ranks.isEmpty ? 0 : ranks.last);
     return SectionCard(
       title: '同花顺热榜',
-      trailing: Text(
-        '近一年',
-        style: textTheme.labelSmall?.copyWith(color: palette.muted),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '最新排名',
-                style: textTheme.labelSmall?.copyWith(color: palette.muted),
-              ),
+          for (final item in HotRankWindow.values) ...[
+            if (item != HotRankWindow.values.first)
               const SizedBox(width: AppSpacing.xs),
-              Text(
-                '第 $latest 名',
-                style: textTheme.titleMedium?.copyWith(
-                  color: palette.text,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              // 排名区间随窗口长度变化，窄屏时收缩省略，避免顶破行宽。
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '区间第 $best–$worst 名',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            height: 48,
-            child: CustomPaint(
-              painter: _RankSparkline(points: ranks, color: palette.brand),
-              child: const SizedBox.expand(),
+            AppFilterChip(
+              label: item.label,
+              selected: item == window,
+              onTap: () => onWindowChanged(item),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                trend.points.first.date,
-                style: textTheme.labelSmall?.copyWith(color: palette.muted),
-              ),
-              Text(
-                trend.points.last.date,
-                style: textTheme.labelSmall?.copyWith(color: palette.muted),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '近一年日线排名走势，未入榜自然日不绘制。',
-            style: textTheme.bodySmall?.copyWith(color: palette.muted),
-          ),
+          ],
         ],
       ),
+      child: ranks.isEmpty
+          ? Text(
+              '近 ${window.label}内未进入热榜',
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '最新排名',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      '第 $latest 名',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: palette.text,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    // 排名区间随窗口长度变化，窄屏时收缩省略，避免顶破行宽。
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '区间第 $best–$worst 名',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SizedBox(
+                  height: 48,
+                  child: CustomPaint(
+                    painter: _RankSparkline(
+                      points: ranks,
+                      color: palette.brand,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      trend.points.first.date,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                    Text(
+                      trend.points.last.date,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '近 ${window.label}日线排名走势，未入榜自然日不绘制。',
+                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
     );
   }
 }

@@ -1106,34 +1106,23 @@ class _DragonTigerDetailSheet extends StatelessWidget {
         ),
       (label: '概念', value: concepts.isEmpty ? '--' : concepts, color: null),
       if (showOrg) ...[
-        (
-          label: '机构净买',
-          value: orgNetValue == null || orgNetValue == 0
-              ? '--'
-              : Fmt.compact(orgNetValue),
-          color: orgNetValue == null || orgNetValue == 0
-              ? palette.muted
-              : tone(orgNetValue),
-        ),
-        (
-          label: '机构净买占比',
-          value: orgNetRate == null || orgNetRate == 0
-              ? '--'
-              : Fmt.percent(orgNetRate * 100),
-          color: orgNetRate == null || orgNetRate == 0
-              ? palette.muted
-              : tone(orgNetRate),
-        ),
-        (
-          label: '机构买入家数',
-          value: stock.orgBuyNum == null ? '--' : '${stock.orgBuyNum} 家',
-          color: null,
-        ),
-        (
-          label: '机构卖出家数',
-          value: stock.orgSellNum == null ? '--' : '${stock.orgSellNum} 家',
-          color: null,
-        ),
+        // 游资榜只有机构净买是常见情况，缺失字段直接不渲染，避免整行 --。
+        if (orgNetValue != null && orgNetValue != 0)
+          (
+            label: '机构净买',
+            value: Fmt.compact(orgNetValue),
+            color: tone(orgNetValue),
+          ),
+        if (orgNetRate != null && orgNetRate != 0)
+          (
+            label: '机构净买占比',
+            value: Fmt.percent(orgNetRate * 100),
+            color: tone(orgNetRate),
+          ),
+        if (stock.orgBuyNum != null)
+          (label: '机构买入家数', value: '${stock.orgBuyNum} 家', color: null),
+        if (stock.orgSellNum != null)
+          (label: '机构卖出家数', value: '${stock.orgSellNum} 家', color: null),
       ],
     ];
     return Container(

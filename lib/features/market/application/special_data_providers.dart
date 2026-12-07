@@ -117,18 +117,31 @@ final hotStockHistoryProvider = FutureProvider.autoDispose
           ref.watch(hithinkClientProvider).fetchHotStockHistory(date: date),
     );
 
-/// 个股热榜排名走势：近一年（接口窗口上限一年）。
+/// 个股排名走势的时间窗口（接口窗口上限一年）。
+enum HotRankWindow {
+  month(30, '30 天'),
+  year(365, '1 年');
+
+  const HotRankWindow(this.days, this.label);
+
+  final int days;
+  final String label;
+}
+
+typedef HotRankTrendQuery = ({String thscode, HotRankWindow window});
+
+/// 个股热榜排名走势：`30 天` 或 `1 年`。
 ///
-/// 窗口在 provider 内计算，family 键只保留 `thscode`，避免页面重建时
+/// 窗口在 provider 内计算，family 键只保留代码与窗口，避免页面重建时
 /// 因「今天」变化而整棵子树重新请求。
 final hotStockRankTrendProvider = FutureProvider.autoDispose
-    .family<HotStockRankTrend, String>((ref, thscode) {
+    .family<HotStockRankTrend, HotRankTrendQuery>((ref, query) {
       final now = DateTime.now();
       final end = DateTime(now.year, now.month, now.day);
-      final start = end.subtract(const Duration(days: 364));
+      final start = end.subtract(Duration(days: query.window.days - 1));
       return ref
           .watch(hithinkClientProvider)
-          .fetchHotStockRankTrend(thscode, start: start, end: end);
+          .fetchHotStockRankTrend(query.thscode, start: start, end: end);
     });
 
 final abnormalMonitorProvider =

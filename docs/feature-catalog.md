@@ -22,13 +22,13 @@
 | 能力 | 端点 | 实测结果 | 可做功能 |
 |---|---|---|---|
 | 龙虎榜榜单 | `special-data/dragon-tiger-list` | ✅ `stock_items` 76 只：`net_value/net_rate/hot_rank/buy_value/sell_value/concept_list/limit_reason/hot_money_net_value`，`board_type=all` | 龙虎榜页：按净买额/热度排序，标签（概念/上榜原因），点击进个股 |
-| 个股机构交易 | `special-data/dragon-tiger-stock-institution` | ✅ `org_buy/sell/net_value`、买卖席位数、`buy_departments/sell_departments`；可回看近一年任意交易日 | 个股详情「龙虎榜机构」卡 + 日期选择 |
+| 个股机构交易 | `special-data/dragon-tiger-stock-institution` | ✅ `org_buy/sell/net_value`、买卖席位数、`buy_departments/sell_departments` | 个股详情「龙虎榜机构」卡 |
 | 营业部战绩/历史 | `special-data/dragon-tiger-department-*` | ⚪ 公开（未调） | 游资/营业部档案页（进阶） |
 | 涨停统计 | `special-data/limit-up-statistics` | ✅ `seal_rate`、`limit_up_stock_count`、`open_stock_count`、`page_boards[]`（晋级率）、`exact_boards[]` | 市场情绪卡：封板率、涨停数、连板高度、晋级率 |
 | 连板天梯 | `special-data/limit-up-ladder` | ✅ `item[30]`，`boards` | 连板梯队图（几进几） |
 | 涨停/跌停/炸板池 | `limit-up-pool` / `limit-down-pool` / `limit-break-pool` | 🟡 公开；`limit-up-pool` 用 `date=2026-12-04` 返回 `total=0`，参数（板块/类型）待核实 | 打板复盘列表（需先定参数） |
 | 热股榜 | `special-data/hot-stock-list`、`skyrocket-list` | ✅ `rank/heat/rank_change/rank_trend`，`limit` 取 100；热度可能带小数 | 同花顺热榜页（飙升榜/热股榜/历史排行）+ 排名变化箭头 |
-| 个股排名走势 | `special-data/hot-stock-rank-trend` | ✅ 近一年日线排名点位，无排名日期跳过 | 个股详情排名折线（近一年） |
+| 个股排名走势 | `special-data/hot-stock-rank-trend` | ✅ 近一年日线排名点位，无排名日期跳过 | 个股详情排名折线（30 天/1 年切换） |
 | 异动监控 | `special-data/abnormal-monitor-list` | ✅ `start/end_date_ms/monitor_type/monitor_label` | 重点监控/严重异动列表 |
 | 异动分析 | `news/anomaly/analysis` | ✅ 返回长文 `analysis_content`（跨 A 股/期货的 AI 解读） | 「异动解读」卡或资讯流 |
 | 集合竞价 | `auction/snapshot`、`auction/short-term-benchmark`、`special-data/auction-stock-opportunities`、`auction-opportunity-dates` | ✅ 快照完整字段（含 `open_price/turnover/yesterday_ratio/float_market_cap`、`auction_phase/data_status`）+ 风向标基准 + 机会筛选/日期 | 竞价异动榜、竞价强度 |

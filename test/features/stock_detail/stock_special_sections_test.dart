@@ -91,31 +91,59 @@ void main() {
     );
     await tester.pumpWidget(
       _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [
-        hotStockRankTrendProvider.overrideWith((ref, thscode) async => trend),
+        hotStockRankTrendProvider.overrideWith((ref, query) async => trend),
       ]),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('同花顺热榜'), findsOneWidget);
-    expect(find.text('近一年'), findsOneWidget);
+    expect(find.text('30 天'), findsOneWidget);
+    expect(find.text('1 年'), findsOneWidget);
     expect(find.text('最新排名'), findsOneWidget);
     expect(find.text('第 60 名'), findsOneWidget);
     expect(find.text('区间第 45–120 名'), findsOneWidget);
     expect(find.text('2026-11-26'), findsOneWidget);
     expect(find.text('2026-12-05'), findsOneWidget);
+    expect(find.text('近 30 天日线排名走势，未入榜自然日不绘制。'), findsOneWidget);
   });
 
   testWidgets('详情页热榜排名走势：未入榜展示空态', (tester) async {
     await tester.pumpWidget(
       _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [
         hotStockRankTrendProvider.overrideWith(
-          (ref, thscode) async => const HotStockRankTrend(),
+          (ref, query) async => const HotStockRankTrend(),
         ),
       ]),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('近一年未进入热榜'), findsOneWidget);
+    expect(find.text('近 30 天内未进入热榜'), findsOneWidget);
+
+    await tester.tap(find.text('1 年'));
+    await tester.pumpAndSettle();
+    expect(find.text('近 1 年内未进入热榜'), findsOneWidget);
+  });
+
+  testWidgets('详情页热榜排名走势：切换 1 年后按一年窗口重新请求', (tester) async {
+    final windows = <HotRankWindow>[];
+    const trend = HotStockRankTrend(
+      points: [HotStockRankPoint(date: '2026-12-05', rank: 60)],
+    );
+    await tester.pumpWidget(
+      _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [
+        hotStockRankTrendProvider.overrideWith((ref, query) async {
+          windows.add(query.window);
+          return trend;
+        }),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(windows, [HotRankWindow.month]);
+
+    await tester.tap(find.text('1 年'));
+    await tester.pumpAndSettle();
+    expect(windows, [HotRankWindow.month, HotRankWindow.year]);
+    expect(find.text('近 1 年日线排名走势，未入榜自然日不绘制。'), findsOneWidget);
   });
 
   testWidgets('详情页两块区块：320 窄屏不溢出', (tester) async {
@@ -154,7 +182,7 @@ void main() {
           dragonTigerInstitutionProvider.overrideWith(
             (ref, query) async => detail,
           ),
-          hotStockRankTrendProvider.overrideWith((ref, thscode) async => trend),
+          hotStockRankTrendProvider.overrideWith((ref, query) async => trend),
         ],
       ),
     );
