@@ -12,6 +12,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/special_data_providers.dart';
 import 'limit_pool_page.dart';
+import 'trade_date_picker.dart';
 
 /// 特色数据页面集合（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 集合竞价）。
 ///
@@ -85,7 +86,7 @@ class LimitUpTopicPage extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
             tabs: [
               Tab(text: '统计'),
-              Tab(text: '天梯'),
+              Tab(text: '连板天梯'),
               Tab(text: '涨停池'),
               Tab(text: '跌停池'),
               Tab(text: '炸板池'),
@@ -137,6 +138,8 @@ class _LimitUpStatsTab extends ConsumerWidget {
             AppSpacing.xxl,
           ),
           children: [
+            const TradeDatePicker(),
+            const SizedBox(height: AppSpacing.md),
             _MetricCard(stats: data),
             const SizedBox(height: AppSpacing.lg),
             _SectionTitle(

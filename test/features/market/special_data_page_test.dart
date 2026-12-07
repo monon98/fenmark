@@ -190,7 +190,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('天梯'));
+    await tester.tap(find.text('连板天梯'));
     await tester.pumpAndSettle();
 
     // 两个交易日直接按倒序一起渲染，不需要点日期按钮。

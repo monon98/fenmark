@@ -4,6 +4,7 @@ import '../../../core/calendar/trading_calendar_provider.dart';
 import '../../../core/config/market_clock.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
+import 'special_trade_date_provider.dart';
 
 /// 特色数据（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 竞价）。
 ///
@@ -15,8 +16,9 @@ final limitUpStatisticsProvider = FutureProvider.autoDispose<LimitUpStatistics>(
     // 先等交易日历就绪，节假日也能正确回退到上一交易日（缓存命中时无延迟）。
     final client = ref.watch(hithinkClientProvider);
     await ref.watch(tradingCalendarProvider.future);
-    // 显式带交易日：09:00 前/休市取上一交易日，避免凌晨拿到当天的全 0 数据。
-    return client.fetchLimitUpStatistics(date: MarketClock.tradeDate());
+    // 用户选定交易日后跟随选择；默认 09:00 前/休市取上一交易日。
+    final date = ref.watch(specialTradeDateProvider) ?? MarketClock.tradeDate();
+    return client.fetchLimitUpStatistics(date: date);
   },
 );
 

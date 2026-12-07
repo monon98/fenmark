@@ -85,8 +85,21 @@ void main() {
     expect(find.textContaining('2连板'), findsOneWidget);
     expect(find.textContaining('存储芯片'), findsOneWidget);
     expect(find.textContaining('封单'), findsOneWidget);
-    expect(find.text('共 126 只 · 最近交易日数据'), findsOneWidget);
+    expect(find.text('共 126 只'), findsOneWidget);
     expect(find.text('1 / 3'), findsOneWidget);
+  });
+
+  testWidgets('点击涨停池行弹出完整字段，点名称才进个股详情', (tester) async {
+    await pumpPage(tester);
+    await tester.tap(find.text('涨停池'));
+    await tester.pumpAndSettle();
+
+    // 行内非名称区域：弹出底部详情，不跳转。
+    await tester.tap(find.textContaining('存储芯片'));
+    await tester.pumpAndSettle();
+    expect(find.text('峰值封单'), findsOneWidget);
+    expect(find.text('涨停原因'), findsOneWidget);
+    expect(find.text('进入个股详情'), findsOneWidget);
   });
 
   testWidgets('切换跌停/炸板 Tab', (tester) async {
@@ -98,6 +111,6 @@ void main() {
 
     await tester.tap(find.text('炸板池'));
     await tester.pumpAndSettle();
-    expect(find.text('最近交易日暂无数据'), findsOneWidget);
+    expect(find.text('所选交易日暂无数据'), findsOneWidget);
   });
 }
