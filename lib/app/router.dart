@@ -215,6 +215,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           DragonTigerInstitutionPage(
             thscode: state.pathParameters['thscode'] ?? '',
+            name: state.uri.queryParameters['name'] ?? '',
             date: state.uri.queryParameters['date'] ?? '',
           ),
         ),

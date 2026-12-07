@@ -44,6 +44,13 @@ DateTime _previousDay(DateTime date) =>
 ///
 /// 交易日 15:30 前取上一交易日属于预期；15:30 后当天榜单尚未发布时会回退
 /// 到最近交易日，同样需要声明，避免看起来像数据过期。
+/// 涨跌方向配色：正数用红、负数用绿、零用中性色。
+Color _amountColor(num value, AppPalette palette) {
+  if (value > 0) return palette.up;
+  if (value < 0) return palette.down;
+  return palette.muted;
+}
+
 String? _dragonTigerStaleNotice(String tradeDate) {
   if (tradeDate.isEmpty) {
     return null;
@@ -569,6 +576,19 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (_dragonTigerStaleNotice(data.tradeDate)
+                          case final hint?)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: Text(
+                            hint,
+                            style: TextStyle(
+                              color: palette.up,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       Row(
                         children: [
                           Text(
@@ -586,20 +606,6 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                               fontSize: 12,
                             ),
                           ),
-                          if (_dragonTigerStaleNotice(data.tradeDate)
-                              case final hint?)
-                            Expanded(
-                              child: Text(
-                                hint,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  color: palette.up,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -682,28 +688,41 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
               if (index == 0) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
-                        style: TextStyle(color: palette.muted, fontSize: 12),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        '${items.length} 家游资',
-                        style: TextStyle(color: palette.muted, fontSize: 12),
-                      ),
                       if (_dragonTigerStaleNotice(data.tradeDate)
                           case final hint?)
-                        Expanded(
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                           child: Text(
                             hint,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: TextStyle(color: palette.up, fontSize: 11),
+                            style: TextStyle(
+                              color: palette.up,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
+                      Row(
+                        children: [
+                          Text(
+                            data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            '${items.length} 家游资',
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 );
@@ -774,7 +793,7 @@ class _HotMoneyStockTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final change = stock.change;
     return InkWell(
-      onTap: () => context.push('/stock/${stock.thscode}'),
+      onTap: () => _showDragonTigerDetail(context, stock),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpacing.sm,
@@ -786,13 +805,21 @@ class _HotMoneyStockTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    stock.name,
-                    style: textTheme.bodySmall?.copyWith(color: palette.text),
+                  GestureDetector(
+                    onTap: () => context.push('/stock/${stock.thscode}'),
+                    child: Text(
+                      stock.name,
+                      style: textTheme.bodySmall?.copyWith(color: palette.text),
+                    ),
                   ),
-                  Text(
-                    stock.thscode,
-                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  GestureDetector(
+                    onTap: () => context.push('/stock/${stock.thscode}'),
+                    child: Text(
+                      stock.thscode,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -840,7 +867,7 @@ class _DragonTigerRow extends StatelessWidget {
         ? palette.up
         : palette.down;
     return InkWell(
-      onTap: () => context.push('/stock/${stock.thscode}'),
+      onTap: () => _showDragonTigerDetail(context, stock, showOrg: showOrg),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Column(
@@ -852,20 +879,26 @@ class _DragonTigerRow extends StatelessWidget {
                   child: Row(
                     children: [
                       Flexible(
-                        child: Text(
-                          stock.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: palette.text,
-                            fontWeight: FontWeight.w600,
+                        child: GestureDetector(
+                          onTap: () => context.push('/stock/${stock.thscode}'),
+                          child: Text(
+                            stock.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: palette.text,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        stock.thscode,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: palette.muted,
+                      GestureDetector(
+                        onTap: () => context.push('/stock/${stock.thscode}'),
+                        child: Text(
+                          stock.thscode,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -882,8 +915,10 @@ class _DragonTigerRow extends StatelessWidget {
                   tooltip: '机构买卖',
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.account_balance_rounded, size: 18),
-                  onPressed: () =>
-                      context.push('/dragon-tiger/${stock.thscode}'),
+                  onPressed: () => context.push(
+                    '/dragon-tiger/${stock.thscode}'
+                    '?name=${Uri.encodeComponent(stock.name)}',
+                  ),
                 ),
               ],
             ),
@@ -953,6 +988,243 @@ class _DragonTigerRow extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 龙虎榜个股详情弹层：展示列表行放不下的字段，并提供进入个股详情的入口。
+void _showDragonTigerDetail(
+  BuildContext context,
+  DragonTigerStock stock, {
+  bool showOrg = false,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) =>
+        _DragonTigerDetailSheet(stock: stock, showOrg: showOrg),
+  );
+}
+
+class _DragonTigerDetailSheet extends StatelessWidget {
+  const _DragonTigerDetailSheet({required this.stock, required this.showOrg});
+
+  final DragonTigerStock stock;
+  final bool showOrg;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<AppPalette>()!;
+    final textTheme = theme.textTheme;
+    final concepts = stock.concepts.join('、');
+    final change = stock.change;
+    final netValue = stock.netValue;
+    final netRate = stock.netRate;
+    final amount = stock.amount;
+    final hotMoneyNet = stock.hotMoneyNetValue;
+    final orgNetValue = stock.orgNetValue;
+    final orgNetRate = stock.orgNetRate;
+    Color tone(double? value) =>
+        value == null ? palette.muted : _amountColor(value, palette);
+    final fields = <({String label, String value, Color? color})>[
+      (
+        label: '涨跌幅',
+        value: change == null ? '--' : Fmt.percent(change * 100),
+        color: tone(change),
+      ),
+      (
+        label: '上榜原因',
+        value: stock.limitReason.isEmpty ? '--' : stock.limitReason,
+        color: null,
+      ),
+      (label: '统计区间', value: '${stock.rangeDays} 日', color: null),
+      (label: '热度排名', value: '第 ${stock.hotRank} 名', color: null),
+      (
+        label: '净买额',
+        value: netValue == null ? '--' : Fmt.compact(netValue),
+        color: tone(netValue),
+      ),
+      (
+        label: '净买占比',
+        value: netRate == null || netRate == 0
+            ? '--'
+            : Fmt.percent(netRate * 100),
+        color: netRate == null || netRate == 0 ? palette.muted : tone(netRate),
+      ),
+      (label: '买入额', value: Fmt.compact(stock.buyValue), color: null),
+      (label: '卖出额', value: Fmt.compact(stock.sellValue), color: null),
+      (
+        label: '成交额',
+        value: amount == null || amount <= 0 ? '--' : Fmt.compact(amount),
+        color: null,
+      ),
+      (
+        label: '游资净买',
+        value: hotMoneyNet == null || hotMoneyNet == 0
+            ? '--'
+            : Fmt.compact(hotMoneyNet),
+        color: hotMoneyNet == null || hotMoneyNet == 0
+            ? palette.muted
+            : tone(hotMoneyNet),
+      ),
+      (label: '概念', value: concepts.isEmpty ? '--' : concepts, color: null),
+      if (showOrg) ...[
+        (
+          label: '机构净买',
+          value: orgNetValue == null || orgNetValue == 0
+              ? '--'
+              : Fmt.compact(orgNetValue),
+          color: orgNetValue == null || orgNetValue == 0
+              ? palette.muted
+              : tone(orgNetValue),
+        ),
+        (
+          label: '机构净买占比',
+          value: orgNetRate == null || orgNetRate == 0
+              ? '--'
+              : Fmt.percent(orgNetRate * 100),
+          color: orgNetRate == null || orgNetRate == 0
+              ? palette.muted
+              : tone(orgNetRate),
+        ),
+        (label: '机构买入家数', value: '${stock.orgBuyNum} 家', color: null),
+        (label: '机构卖出家数', value: '${stock.orgSellNum} 家', color: null),
+      ],
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.panel,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.lg),
+        ),
+        border: Border.all(color: palette.line),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.sm,
+          AppSpacing.page,
+          AppSpacing.md + MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
+              decoration: BoxDecoration(
+                color: palette.line,
+                borderRadius: AppRadius.pillAll,
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    stock.name,
+                    style: textTheme.titleMedium?.copyWith(color: palette.text),
+                  ),
+                ),
+                Text(
+                  change == null ? '--' : Fmt.percent(change * 100),
+                  style: textTheme.titleMedium?.copyWith(
+                    color: tone(change),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                Text(
+                  stock.thscode,
+                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  '游资净买 ${hotMoneyNet == null ? '--' : Fmt.compact(hotMoneyNet)}',
+                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm + AppSpacing.sm),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    for (final field in fields)
+                      _DragonTigerDetailField(
+                        label: field.label,
+                        value: field.value,
+                        color: field.color,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  context.push('/stock/${stock.thscode}');
+                },
+                icon: const Icon(Icons.candlestick_chart_outlined),
+                label: const Text('进入个股详情'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DragonTigerDetailField extends StatelessWidget {
+  const _DragonTigerDetailField({
+    required this.label,
+    required this.value,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<AppPalette>()!;
+    final textTheme = theme.textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 88,
+            child: Text(
+              label,
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: textTheme.bodyMedium?.copyWith(
+                color: color ?? palette.text,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -302,6 +302,58 @@ void main() {
     expect(find.text('选择日期'), findsOneWidget);
   });
 
+  testWidgets('龙虎榜：点击行打开详情弹层并可进入个股详情', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerListProvider.overrideWith(
+            (ref, boardType) async => const DragonTigerList(
+              tradeDate: '2026-12-05',
+              stockCount: 1,
+              stocks: [
+                DragonTigerStock(
+                  thscode: '300308.SZ',
+                  name: '中际旭创',
+                  change: 0.1,
+                  netValue: 120000000,
+                  netRate: 0.085,
+                  limitReason: '日涨幅达到 15% 的前 5 只证券',
+                  rangeDays: 3,
+                  hotRank: 12,
+                  buyValue: 300000000,
+                  sellValue: 180000000,
+                  amount: 4200000000,
+                  hotMoneyNetValue: 60000000,
+                  orgNetValue: 48000000,
+                  orgNetRate: 0.033,
+                  orgBuyNum: 3,
+                  orgSellNum: 2,
+                  concepts: ['光模块', 'CPO'],
+                ),
+              ],
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('机构榜'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+10.00%'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('上榜原因'), findsOneWidget);
+    expect(find.text('统计区间'), findsOneWidget);
+    expect(find.text('机构净买占比'), findsOneWidget);
+    expect(find.text('+3.30%'), findsOneWidget);
+    expect(find.text('光模块、CPO'), findsOneWidget);
+    expect(find.text('进入个股详情'), findsOneWidget);
+  });
+
   testWidgets('龙虎榜机构榜：窄屏长数值不溢出', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1.0;

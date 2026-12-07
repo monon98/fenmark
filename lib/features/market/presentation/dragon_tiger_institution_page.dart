@@ -15,10 +15,12 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
   const DragonTigerInstitutionPage({
     super.key,
     required this.thscode,
+    this.name = '',
     this.date = '',
   });
 
   final String thscode;
+  final String name;
   final String date;
 
   @override
@@ -63,10 +65,17 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
               ],
               SectionCard(
                 title: detail.tradeDate.isEmpty ? '交易详情' : detail.tradeDate,
-                child: Text(
-                  '${detail.thscode} · 数据来自龙虎榜公开披露',
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: AppPalette.of(context).muted),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (name.isNotEmpty)
+                      Text(name, style: Theme.of(context).textTheme.titleSmall),
+                    Text(
+                      '${detail.thscode} · 数据来自龙虎榜公开披露',
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppPalette.of(context).muted),
+                    ),
+                  ],
                 ),
               ),
               for (final range in detail.ranges) ...[
@@ -105,7 +114,9 @@ class _RangeCard extends StatelessWidget {
             '机构净买',
             Fmt.amount(range.orgNetValue),
             '净买占比',
-            Fmt.percent(range.orgNetRate),
+            Fmt.percent(
+              range.orgNetRate == null ? null : range.orgNetRate! * 100,
+            ),
             highlight: range.orgNetValue,
           ),
           _kv(

@@ -14,9 +14,14 @@ import '../../market/application/special_data_providers.dart';
 /// 详情页龙虎榜机构摘要：只留最近一次上榜的一日/三日净买与家数，
 /// 营业部明细、区间细节进 `/dragon-tiger/:thscode` 二级页。
 class StockInstitutionSection extends ConsumerWidget {
-  const StockInstitutionSection({super.key, required this.thscode});
+  const StockInstitutionSection({
+    super.key,
+    required this.thscode,
+    this.name = '',
+  });
 
   final String thscode;
+  final String name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,16 +36,17 @@ class StockInstitutionSection extends ConsumerWidget {
         error: (error, _) => const SizedBox.shrink(),
         data: (detail) => detail.ranges.isEmpty
             ? const _SectionEmpty(title: '龙虎榜机构', message: '近 60 个交易日无机构上榜记录')
-            : _InstitutionCard(detail: detail),
+            : _InstitutionCard(detail: detail, name: name),
       ),
     );
   }
 }
 
 class _InstitutionCard extends StatelessWidget {
-  const _InstitutionCard({required this.detail});
+  const _InstitutionCard({required this.detail, required this.name});
 
   final DragonTigerInstitution detail;
+  final String name;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +66,13 @@ class _InstitutionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (name.isNotEmpty) ...[
+            Text(
+              name,
+              style: textTheme.titleSmall?.copyWith(color: palette.text),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           for (var i = 0; i < ranges.length; i++) ...[
             if (i > 0) const SizedBox(height: AppSpacing.sm),
             _RangeSummary(range: ranges[i]),
@@ -68,7 +81,10 @@ class _InstitutionCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => context.push('/dragon-tiger/${detail.thscode}'),
+              onPressed: () => context.push(
+                '/dragon-tiger/${detail.thscode}'
+                '?name=${Uri.encodeComponent(name)}',
+              ),
               child: const Text('完整机构详情'),
             ),
           ),

@@ -17,7 +17,7 @@ void main() {
           orgBuyValue: 100.5,
           orgSellValue: 20.1,
           orgNetValue: 80.4,
-          orgNetRate: 5.2,
+          orgNetRate: 0.052,
           orgBuyNum: 2,
           orgSellNum: 1,
           buyDepartments: [DragonTigerDepartment(id: 'THS59', name: '机构专用')],
@@ -48,6 +48,35 @@ void main() {
     expect(find.text('80'), findsOneWidget);
     expect(find.text('机构专用'), findsOneWidget);
     expect(find.text('国泰海通总部'), findsOneWidget);
+  });
+
+  testWidgets('机构详情：首卡展示股票名称与代码，比例为小数换算百分数', (tester) async {
+    const detail = DragonTigerInstitution(
+      thscode: '301052.SZ',
+      tradeDate: '2026-10-12',
+      ranges: [DragonTigerInstitutionRange(rangeDays: 1, orgNetRate: 0.052)],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerInstitutionProvider.overrideWith(
+            (ref, query) async => detail,
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerInstitutionPage(
+            thscode: '301052.SZ',
+            name: '国泰海通',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('国泰海通'), findsOneWidget);
+    expect(find.textContaining('301052.SZ'), findsOneWidget);
+    expect(find.text('+5.20%'), findsOneWidget);
   });
 
   testWidgets('机构详情：机构专用席位重复时聚合展示且不可点击', (tester) async {

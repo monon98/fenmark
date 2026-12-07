@@ -226,7 +226,10 @@ class StockDetailPage extends ConsumerWidget {
                     _RecentKlineSection(thscode: thscode),
                     // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
                     if (isAShare) ...[
-                      StockInstitutionSection(thscode: thscode),
+                      StockInstitutionSection(
+                        thscode: thscode,
+                        name: instrument?.name ?? '',
+                      ),
                       StockHotRankTrendSection(thscode: thscode),
                       StockAnomalySection(thscode: thscode),
                     ],
