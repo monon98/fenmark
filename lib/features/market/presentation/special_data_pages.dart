@@ -805,7 +805,16 @@ class _HotMoneyStockTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final change = stock.change;
     return InkWell(
-      onTap: () => _showDragonTigerDetail(context, stock, showOrg: true),
+      onTap: () => _showDragonTigerDetail(
+        context,
+        stock,
+        // 游资榜 rows 的机构字段通常为空，只有上游实际提供时才展示机构区。
+        showOrg:
+            stock.orgNetValue != null ||
+            stock.orgNetRate != null ||
+            stock.orgBuyNum != null ||
+            stock.orgSellNum != null,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpacing.sm,
@@ -1115,8 +1124,16 @@ class _DragonTigerDetailSheet extends StatelessWidget {
               ? palette.muted
               : tone(orgNetRate),
         ),
-        (label: '机构买入家数', value: '${stock.orgBuyNum} 家', color: null),
-        (label: '机构卖出家数', value: '${stock.orgSellNum} 家', color: null),
+        (
+          label: '机构买入家数',
+          value: stock.orgBuyNum == null ? '--' : '${stock.orgBuyNum} 家',
+          color: null,
+        ),
+        (
+          label: '机构卖出家数',
+          value: stock.orgSellNum == null ? '--' : '${stock.orgSellNum} 家',
+          color: null,
+        ),
       ],
     ];
     return Container(

@@ -342,9 +342,8 @@ class HotStock {
     thscode: asString(json['thscode']) ?? '',
     name: asString(json['name']) ?? '',
     rank: asInt(json['rank']) ?? 0,
-    // 接口返回的是字符串形式的大整数。
-    heat:
-        asInt(json['heat']) ?? int.tryParse(asString(json['heat']) ?? '') ?? 0,
+    // 接口返回的是字符串形式的大整数，个别上游会带小数（如 `1941909.0`）。
+    heat: (asDouble(json['heat']) ?? 0).round(),
     rankChange: asInt(json['rank_change']) ?? 0,
     rankTrend: asString(json['rank_trend']) ?? 'flat',
   );

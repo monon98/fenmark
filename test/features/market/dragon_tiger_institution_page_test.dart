@@ -79,6 +79,48 @@ void main() {
     expect(find.text('+5.20%'), findsOneWidget);
   });
 
+  testWidgets('机构详情：可回看近一年交易日，点开日期选择器', (tester) async {
+    final now = DateTime.now();
+    final day = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(const Duration(days: 30));
+    final ymd =
+        '${day.year.toString().padLeft(4, '0')}-'
+        '${day.month.toString().padLeft(2, '0')}-'
+        '${day.day.toString().padLeft(2, '0')}';
+    final queries = <String>[];
+    final detail = DragonTigerInstitution(
+      thscode: '301052.SZ',
+      tradeDate: ymd,
+      ranges: const [DragonTigerInstitutionRange(rangeDays: 1, orgNetValue: 1)],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerInstitutionProvider.overrideWith((ref, query) async {
+            queries.add(query.date);
+            return detail;
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: DragonTigerInstitutionPage(thscode: '301052.SZ', date: ymd),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('可回看近一年任意交易日'), findsOneWidget);
+    expect(queries, [ymd]);
+    expect(find.text(ymd), findsNWidgets(2));
+
+    await tester.tap(find.text(ymd).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+  });
+
   testWidgets('机构详情：机构专用席位重复时聚合展示且不可点击', (tester) async {
     const detail = DragonTigerInstitution(
       thscode: '301052.SZ',

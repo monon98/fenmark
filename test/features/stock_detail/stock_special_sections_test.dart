@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('同花顺热榜'), findsOneWidget);
-    expect(find.text('近 30 日'), findsOneWidget);
+    expect(find.text('近一年'), findsOneWidget);
     expect(find.text('最新排名'), findsOneWidget);
     expect(find.text('第 60 名'), findsOneWidget);
     expect(find.text('区间第 45–120 名'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('近 30 日未进入热榜'), findsOneWidget);
+    expect(find.text('近一年未进入热榜'), findsOneWidget);
   });
 
   testWidgets('详情页两块区块：320 窄屏不溢出', (tester) async {

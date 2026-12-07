@@ -94,18 +94,20 @@ final dragonTigerListProvider = FutureProvider.autoDispose
       );
     });
 
-/// 同花顺热股榜（日榜/小时榜）。
+/// 同花顺热股榜（日榜/小时榜，最多 100 条）。
 final hotStockListProvider = FutureProvider.autoDispose
     .family<List<HotStock>, HotListPeriod>(
-      (ref, period) =>
-          ref.watch(hithinkClientProvider).fetchHotStocks(period: period),
+      (ref, period) => ref
+          .watch(hithinkClientProvider)
+          .fetchHotStocks(period: period, limit: 100),
     );
 
-/// 同花顺飙升榜（日榜/小时榜）。
+/// 同花顺飙升榜（日榜/小时榜，最多 100 条）。
 final skyrocketListProvider = FutureProvider.autoDispose
     .family<List<HotStock>, HotListPeriod>(
-      (ref, period) =>
-          ref.watch(hithinkClientProvider).fetchSkyrocketList(period: period),
+      (ref, period) => ref
+          .watch(hithinkClientProvider)
+          .fetchSkyrocketList(period: period, limit: 100),
     );
 
 /// 历史热股排行（按自然日查询，返回该日榜单）。
@@ -115,7 +117,7 @@ final hotStockHistoryProvider = FutureProvider.autoDispose
           ref.watch(hithinkClientProvider).fetchHotStockHistory(date: date),
     );
 
-/// 个股热榜排名走势：默认近 30 个自然日（接口窗口上限一年）。
+/// 个股热榜排名走势：近一年（接口窗口上限一年）。
 ///
 /// 窗口在 provider 内计算，family 键只保留 `thscode`，避免页面重建时
 /// 因「今天」变化而整棵子树重新请求。
@@ -123,7 +125,7 @@ final hotStockRankTrendProvider = FutureProvider.autoDispose
     .family<HotStockRankTrend, String>((ref, thscode) {
       final now = DateTime.now();
       final end = DateTime(now.year, now.month, now.day);
-      final start = end.subtract(const Duration(days: 29));
+      final start = end.subtract(const Duration(days: 364));
       return ref
           .watch(hithinkClientProvider)
           .fetchHotStockRankTrend(thscode, start: start, end: end);

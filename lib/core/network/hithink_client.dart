@@ -957,26 +957,26 @@ class HithinkFinanceClient {
     ];
   }
 
-  /// 热股榜（`period` 日榜/小时榜，`limit` 1–100，默认 30 只）。
+  /// 热股榜（`period` 日榜/小时榜，`limit` 1–100）。
   Future<List<HotStock>> fetchHotStocks({
     HotListPeriod period = HotListPeriod.day,
-    int limit = 30,
+    int limit = 100,
   }) async {
     final data = await _getObject(
       ApiEndpoints.hotStockList,
-      query: {'period': period.wire, 'limit': '$limit'},
+      query: {'period': period.wire, 'limit': '${limit.clamp(1, 100)}'},
     );
     return [for (final item in _asList(data['item'])) HotStock.fromJson(item)];
   }
 
-  /// 飙升榜（参数与热股榜一致）。
+  /// 飙升榜（参数与热股榜一致，`limit` 1–100）。
   Future<List<HotStock>> fetchSkyrocketList({
     HotListPeriod period = HotListPeriod.day,
-    int limit = 30,
+    int limit = 100,
   }) async {
     final data = await _getObject(
       ApiEndpoints.skyrocketList,
-      query: {'period': period.wire, 'limit': '$limit'},
+      query: {'period': period.wire, 'limit': '${limit.clamp(1, 100)}'},
     );
     return [for (final item in _asList(data['item'])) HotStock.fromJson(item)];
   }

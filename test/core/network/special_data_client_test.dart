@@ -442,6 +442,31 @@ void main() {
     expect(requests[2].queryParameters['date'], '2026-12-04');
   });
 
+  test('热榜：默认 limit=100，热度带小数也能解析', () async {
+    final requests = <Uri>[];
+    final adapter = StubAdapter((options) async {
+      requests.add(options.uri);
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': '600519.SH',
+              'name': '贵州茅台',
+              'rank': 1,
+              'heat': '1941909.0',
+            },
+          ],
+        }),
+      );
+    });
+    final client = _client(adapter);
+    final hot = await client.fetchHotStocks();
+    await client.fetchSkyrocketList();
+    expect(hot.single.heat, 1941909);
+    expect(requests[0].queryParameters['limit'], '100');
+    expect(requests[1].queryParameters['limit'], '100');
+  });
+
   test('个股排名走势：按自然日窗口查询，跳过无排名点位', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/a-share/special-data/hot-stock-rank-trend');

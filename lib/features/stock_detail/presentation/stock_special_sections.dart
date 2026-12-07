@@ -154,7 +154,7 @@ class _RangeSummary extends StatelessWidget {
   }
 }
 
-/// 详情页个股热度排名走势：近 30 日排名折线，排名越小越靠前。
+/// 详情页个股热度排名走势：近一年排名折线，排名越小越靠前。
 class StockHotRankTrendSection extends ConsumerWidget {
   const StockHotRankTrendSection({super.key, required this.thscode});
 
@@ -169,7 +169,7 @@ class StockHotRankTrendSection extends ConsumerWidget {
         loading: () => const _SectionLoading(title: '同花顺热榜'),
         error: (error, _) => const SizedBox.shrink(),
         data: (trend) => trend.isEmpty
-            ? const _SectionEmpty(title: '同花顺热榜', message: '近 30 日未进入热榜')
+            ? const _SectionEmpty(title: '同花顺热榜', message: '近一年未进入热榜')
             : _RankTrendCard(trend: trend),
       ),
     );
@@ -192,7 +192,7 @@ class _RankTrendCard extends StatelessWidget {
     return SectionCard(
       title: '同花顺热榜',
       trailing: Text(
-        '近 30 日',
+        '近一年',
         style: textTheme.labelSmall?.copyWith(color: palette.muted),
       ),
       child: Column(
@@ -252,7 +252,7 @@ class _RankTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '日线排名走势，未入榜自然日不绘制。',
+            '近一年日线排名走势，未入榜自然日不绘制。',
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
         ],
