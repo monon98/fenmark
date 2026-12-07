@@ -40,7 +40,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 指数总览（市场页入口 → 行业/概念/地域/特色四板块 Tab：320/390/33/105 只，名称/代码搜索 + 涨跌幅/成交额/名称排序（可切换正/逆序） + 一次批量快照 + 点进指数详情 + 使用说明/关于数据） | ✅ `catalog/ths-index-list?tag=` + 一次快照 |
 | 基金详情（搜索基金直接进入，四 Tab：概览=净值/场内价格走势 + 区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档；持仓=前十大与仓位、资产配置（股/债/现金/其他）、行业配置 Top10、报告期股票/债券持仓、持有人结构与前十大；评价=1/3/5 年五维诊断 + 同类对比/韧性、指标历史；资料=档案、基金经理、基金公司、基金财务、历史分红、基金资讯；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
-| 导出：自选 CSV + 整库 SQLite（`exports/`，VACUUM INTO） | ✅ 路径见 SnackBar；分享面板待接 |
+| 导出：自选 CSV + 整库 SQLite（系统「下载」目录，VACUUM INTO） | ✅ 路径见 SnackBar；分享面板待接 |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
 | 设置页信息架构（账户与连接 / 显示与外观 / 数据与流量 / 数据管理 / 关于 五组，API Key 与「测试连接」合并为一张卡） | ✅ |
 | 外观（设置 → 外观：主题居中弹框选项 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |

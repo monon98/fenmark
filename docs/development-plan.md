@@ -154,7 +154,8 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）
 - [x] 自选 CSV 导出落地（`features/settings/data/watchlist_csv.dart`）：RFC 4180 转义、UTF-8 BOM、
-  写入应用文档目录 `exports/`；未引入 `share_plus`（系统分享面板留到需要时再加）。
+  经 `export_saver.dart` 写入系统「下载」目录（Android MediaStore / 桌面 Downloads）；
+  未引入 `share_plus`（系统分享面板留到需要时再加）。
 - [x] 缓存概览（行情快照条数、K 线根数、最近写入时间）+ 分表清理（仅清行情 / 仅清 K 线 / 全部）。
 - [x] 到期缓存自动清理：`QuoteRepository.pruneExpired()` 按 `cached_at` 裁剪超过 30 天的行情快照与 K 线，
   启动时在 `main()` 里异步执行一次（失败只记日志，不阻塞首帧）。

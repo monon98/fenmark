@@ -26,7 +26,7 @@
 - [ ] ☐ 清单仅含 `INTERNET`、`ACCESS_NETWORK_STATE`（无存储/定位/通讯录权限）
 - [ ] ☐ 隐私说明：仅请求公开行情数据，不做账号体系，不采集个人信息
 - [ ] ☐ Token 只存 `flutter_secure_storage`；日志/设置页展示走 `Redact`
-- [ ] ☐ 导出 CSV 仅含自选行情，无个人数据；路径为应用私有目录 `exports/`
+- [ ] ☐ 导出 CSV 仅含自选行情，无个人数据；落点为系统「下载」目录（Android MediaStore）
 - [ ] ☐ 应用名称、图标、启动图、包名与商店登记一致
 
 ## 4. 真机验收矩阵（Android 12+）

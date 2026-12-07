@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../app/app_shell.dart';
@@ -24,6 +23,7 @@ import '../application/throttle_prefs.dart';
 import '../application/theme_mode_controller.dart';
 import '../application/instrument_index_controller.dart';
 import '../data/settings_store.dart';
+import '../data/export_saver.dart';
 import '../data/watchlist_csv.dart';
 
 /// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
@@ -437,7 +437,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  /// 数据管理：清空自选（二次确认）、导出自选 CSV 到应用文档目录。
+  /// 数据管理：清空自选（二次确认）、导出自选 CSV / 整库到系统「下载」目录。
   Widget _buildDataManagementCard(AppPalette palette) {
     final count =
         ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
@@ -449,7 +449,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           Text(
             '清空自选会删除本机全部自选记录（不影响行情缓存）；'
-            '导出 CSV 会写入应用文档目录 exports/，含 BOM，Excel 直接打开不乱码。',
+            '导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -492,15 +492,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _exportingDb = true);
     try {
-      final base = await getApplicationDocumentsDirectory();
-      final path = await ref
-          .read(appDatabaseProvider)
-          .exportTo('${base.path}${Platform.pathSeparator}exports');
+      final temp = await getTemporaryDirectory();
+      final tempPath = await ref.read(appDatabaseProvider).exportTo(temp.path);
+      final saved = await saveExportToUserFolder(
+        sourcePath: tempPath,
+        fileName: p.basename(tempPath),
+        mimeType: 'application/x-sqlite3',
+      );
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('数据库已导出\n$path'),
+            content: Text('数据库已导出到${saved.location}\n${saved.path ?? ''}'),
             duration: const Duration(seconds: 6),
           ),
         );
@@ -527,12 +530,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ..showSnackBar(const SnackBar(content: Text('自选列表已为空，没有需要导出的内容')));
         return;
       }
-      final path = await writeWatchlistCsv(entries);
+      final saved = await writeWatchlistCsv(entries);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('已导出 ${entries.length} 只自选股\n$path'),
+            content: Text(
+              '已导出 ${entries.length} 只自选股到${saved.location}\n${saved.path ?? ''}',
+            ),
             duration: const Duration(seconds: 6),
           ),
         );

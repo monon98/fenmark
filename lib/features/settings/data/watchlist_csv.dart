@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../core/data/watchlist_repository.dart';
 
+import 'export_saver.dart';
+
 /// 自选股 CSV 导出（纯函数 + 落盘两步，便于单测覆盖格式与转义）。
 ///
 /// 列顺序与同花顺/东方财富导出的自选表接近，方便用户直接粘进 Excel。
@@ -52,16 +54,20 @@ String watchlistCsvFileName(DateTime now) {
       '_${two(now.hour)}${two(now.minute)}.csv';
 }
 
-/// 写入应用文档目录 `exports/`，返回绝对路径供 UI 展示。
-Future<String> writeWatchlistCsv(List<WatchlistEntry> entries) async {
-  final base = await getApplicationDocumentsDirectory();
-  final dir = Directory(p.join(base.path, 'exports'));
-  if (!await dir.exists()) {
-    await dir.create(recursive: true);
-  }
-  final file = File(p.join(dir.path, watchlistCsvFileName(DateTime.now())));
-  await file.writeAsString(buildWatchlistCsv(entries), encoding: utf8);
-  return file.path;
+/// 生成 CSV 后写到用户可见的「下载」目录，返回保存结果供 UI 展示。
+///
+/// 临时文件先落在系统临时目录，再由 [saveExportToUserFolder] 搬到用户目录，
+/// 避免直接把半截文件暴露在下载目录里。
+Future<SavedExport> writeWatchlistCsv(List<WatchlistEntry> entries) async {
+  final temp = await getTemporaryDirectory();
+  final fileName = watchlistCsvFileName(DateTime.now());
+  final tempFile = File(p.join(temp.path, fileName));
+  await tempFile.writeAsString(buildWatchlistCsv(entries), encoding: utf8);
+  return saveExportToUserFolder(
+    sourcePath: tempFile.path,
+    fileName: fileName,
+    mimeType: 'text/csv',
+  );
 }
 
 String _num(double? value, int decimals) {

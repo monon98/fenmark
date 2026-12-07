@@ -151,7 +151,7 @@
 ## 6. 导出
 
 - 支持导出自选/缓存为 CSV 与 SQLite 文件。
-- 导出路径使用系统文件选择器（`file_picker`）或应用文档目录。
+- 导出落点为用户可见目录：Android 系统「下载」（MediaStore），桌面 Downloads，iOS「文件」App。
 - 导出前校验磁盘空间。
 
 ---
