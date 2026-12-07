@@ -251,11 +251,8 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Text(
-          widget.departmentName.isEmpty ? '营业部' : widget.departmentName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        // 标题固定为「营业部数据」：席位名可能是「机构专用」，放进标题会误导。
+        title: const Text('营业部数据'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -265,6 +262,21 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
           AppSpacing.xxl,
         ),
         children: [
+          if (widget.departmentName.isNotEmpty) ...[
+            Text(
+              widget.departmentName,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              widget.departmentId.isEmpty
+                  ? '席位'
+                  : '席位 ID ${widget.departmentId}',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: palette.muted),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           SectionCard(
             title: '经典战绩',
             child: classic.when(

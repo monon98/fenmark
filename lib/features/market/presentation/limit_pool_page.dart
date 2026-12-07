@@ -29,74 +29,133 @@ class LimitPoolTab extends ConsumerStatefulWidget {
 
 class LimitPoolTabState extends ConsumerState<LimitPoolTab>
     with AutomaticKeepAliveClientMixin {
+  /// 已加载到第几页；滚动接近底部时自动 +1，实现无限滚动。
   int _page = 1;
+
+  /// 当前交易日总页数，来自第 1 页响应。
+  int _pages = 0;
+
+  /// 是否正在加载下一页，避免触底时重复触发。
+  bool _loadingMore = false;
 
   @override
   bool get wantKeepAlive => true;
 
   Future<void> _refresh() async {
+    final loaded = _page;
     try {
       switch (widget.kind) {
         case LimitPoolKind.up:
-          ref.invalidate(limitUpPoolProvider(_page));
-          await ref.read(limitUpPoolProvider(_page).future);
+          for (var page = 1; page <= loaded; page++) {
+            ref.invalidate(limitUpPoolProvider(page));
+          }
+          await ref.read(limitUpPoolProvider(1).future);
         case LimitPoolKind.down:
-          ref.invalidate(limitDownPoolProvider(_page));
-          await ref.read(limitDownPoolProvider(_page).future);
+          for (var page = 1; page <= loaded; page++) {
+            ref.invalidate(limitDownPoolProvider(page));
+          }
+          await ref.read(limitDownPoolProvider(1).future);
         case LimitPoolKind.breakBoard:
-          ref.invalidate(limitBreakPoolProvider(_page));
-          await ref.read(limitBreakPoolProvider(_page).future);
+          for (var page = 1; page <= loaded; page++) {
+            ref.invalidate(limitBreakPoolProvider(page));
+          }
+          await ref.read(limitBreakPoolProvider(1).future);
       }
     } catch (_) {
       // 错误由 ErrorView 渲染，下拉刷新只需要结束。
     }
+    if (loaded != 1 && mounted) {
+      setState(() => _page = 1);
+    }
   }
 
-  void _go(int page) => setState(() => _page = page);
+  /// 滚动到接近底部时继续加载下一页。
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.metrics.extentAfter > 240) return false;
+    if (_loadingMore || _page >= _pages) return false;
+    setState(() => _page += 1);
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     // 切换交易日后回到第 1 页，避免旧页码超出新交易日的总页数。
     ref.listen<DateTime?>(specialTradeDateProvider, (_, _) {
-      if (_page != 1) setState(() => _page = 1);
+      if (_page != 1) {
+        setState(() {
+          _page = 1;
+          _pages = 0;
+        });
+      }
     });
     return switch (widget.kind) {
       LimitPoolKind.up => _buildList<LimitUpPoolItem>(
-        provider: limitUpPoolProvider(_page),
+        provider: (page) => limitUpPoolProvider(page),
+        invalidate: (page) => ref.invalidate(limitUpPoolProvider(page)),
         buildRow: (item) => _UpRow(item: item),
       ),
       LimitPoolKind.down => _buildList<LimitDownPoolItem>(
-        provider: limitDownPoolProvider(_page),
+        provider: (page) => limitDownPoolProvider(page),
+        invalidate: (page) => ref.invalidate(limitDownPoolProvider(page)),
         buildRow: (item) => _DownRow(item: item),
       ),
       LimitPoolKind.breakBoard => _buildList<LimitBreakPoolItem>(
-        provider: limitBreakPoolProvider(_page),
+        provider: (page) => limitBreakPoolProvider(page),
+        invalidate: (page) => ref.invalidate(limitBreakPoolProvider(page)),
         buildRow: (item) => _BreakRow(item: item),
       ),
     };
   }
 
   Widget _buildList<T>({
-    required ProviderListenable<AsyncValue<MarketPoolPage<T>>> provider,
+    required ProviderListenable<AsyncValue<MarketPoolPage<T>>> Function(int)
+    provider,
+    required void Function(int page) invalidate,
     required Widget Function(T item) buildRow,
   }) {
     final palette = AppPalette.of(context);
-    return RefreshIndicator(
-      color: palette.brand,
-      onRefresh: _refresh,
-      child: switch (ref.watch(provider)) {
-        AsyncLoading() => const LoadingView(message: '正在加载涨跌停数据…'),
-        AsyncError(:final error) => ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(AppSpacing.page),
-          children: [
-            const TradeDatePicker(),
-            const SizedBox(height: AppSpacing.lg),
-            ErrorView(error: _asAppError(error), onRetry: _refresh),
-          ],
-        ),
-        AsyncValue(:final value?) when value.items.isEmpty => ListView(
+    final pages = <AsyncValue<MarketPoolPage<T>>>[
+      for (var page = 1; page <= _page; page++) ref.watch(provider(page)),
+    ];
+    final first = pages.first;
+    final firstValue = first.valueOrNull;
+    _pages = firstValue?.pages ?? _pages;
+    _loadingMore = pages.length > 1 && pages.last.isLoading;
+
+    Widget refreshable(Widget child) =>
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: RefreshIndicator(
+            color: palette.brand,
+            onRefresh: _refresh,
+            child: child,
+          ),
+        );
+
+    if (firstValue == null) {
+      if (first is AsyncError) {
+        return refreshable(
+          ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppSpacing.page),
+            children: [
+              const TradeDatePicker(),
+              const SizedBox(height: AppSpacing.lg),
+              ErrorView(
+                error: _asAppError((first as AsyncError).error),
+                onRetry: _refresh,
+              ),
+            ],
+          ),
+        );
+      }
+      return const LoadingView(message: '正在加载涨跌停数据…');
+    }
+
+    if (firstValue.items.isEmpty && _page == 1) {
+      return refreshable(
+        ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.page),
           children: const [
@@ -105,74 +164,86 @@ class LimitPoolTabState extends ConsumerState<LimitPoolTab>
             EmptyView(title: '所选交易日暂无数据', message: '换一个交易日或稍后重试。'),
           ],
         ),
-        AsyncValue(:final value?) => ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
-            AppSpacing.xxl,
+      );
+    }
+
+    return refreshable(
+      ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.sm,
+          AppSpacing.page,
+          AppSpacing.xxl,
+        ),
+        children: [
+          const TradeDatePicker(),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '共 ${firstValue.total} 只',
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: palette.muted),
           ),
-          children: [
-            const TradeDatePicker(),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '共 ${value.total} 只',
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: palette.muted),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            for (final item in value.items) ...[
+          const SizedBox(height: AppSpacing.sm),
+          for (final page in pages)
+            for (final item in page.valueOrNull?.items ?? <T>[]) ...[
               buildRow(item),
               Divider(height: 1, color: palette.line),
             ],
-            const SizedBox(height: AppSpacing.md),
-            _Pagination(
-              page: value.page,
-              pages: value.pages,
-              onPrev: value.page > 1 ? () => _go(value.page - 1) : null,
-              onNext: value.page < value.pages
-                  ? () => _go(value.page + 1)
-                  : null,
-            ),
-          ],
-        ),
-        _ => const LoadingView(message: '正在加载涨跌停数据…'),
-      },
+          const SizedBox(height: AppSpacing.md),
+          _LoadMoreFooter(
+            loading: _loadingMore,
+            hasMore: _page < _pages,
+            failed: pages.last.hasError,
+            onRetry: () => invalidate(_page),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _Pagination extends StatelessWidget {
-  const _Pagination({
-    required this.page,
-    required this.pages,
-    this.onPrev,
-    this.onNext,
+/// 无限滚动的底部状态：加载中 / 加载更多 / 失败重试 / 到底。
+class _LoadMoreFooter extends StatelessWidget {
+  const _LoadMoreFooter({
+    required this.loading,
+    required this.hasMore,
+    required this.failed,
+    required this.onRetry,
   });
 
-  final int page;
-  final int pages;
-  final VoidCallback? onPrev;
-  final VoidCallback? onNext;
+  final bool loading;
+  final bool hasMore;
+  final bool failed;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        OutlinedButton(onPressed: onPrev, child: const Text('上一页')),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Text(
-            pages <= 0 ? '—' : '$page / $pages',
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: palette.muted),
-          ),
-        ),
-        OutlinedButton(onPressed: onNext, child: const Text('下一页')),
-      ],
+    final style = Theme.of(context).textTheme.labelMedium
+        ?.copyWith(color: palette.muted);
+    if (failed) {
+      return Center(
+        child: TextButton(onPressed: onRetry, child: const Text('加载失败，点击重试')),
+      );
+    }
+    if (!hasMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Text('没有更多了', textAlign: TextAlign.center, style: style),
+      );
+    }
+    return SizedBox(
+      height: 44,
+      child: Center(
+        child: loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text('上滑加载更多', style: style),
+      ),
     );
   }
 }
@@ -352,7 +423,7 @@ Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
             const SizedBox(height: AppSpacing.lg),
             SizedBox(
               width: double.infinity,
-              child: FilledButton.tonal(
+              child: FilledButton(
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
                   context.push('/stock/${item.thscode}');

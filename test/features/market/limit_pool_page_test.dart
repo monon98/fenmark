@@ -12,10 +12,28 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          limitUpPoolProvider.overrideWith(
-            (ref, page) async => MarketPoolPage<LimitUpPoolItem>(
-              items: const [
-                LimitUpPoolItem(
+          limitUpPoolProvider.overrideWith((ref, page) async {
+            if (page == 2) {
+              return const MarketPoolPage<LimitUpPoolItem>(
+                items: [
+                  LimitUpPoolItem(
+                    thscode: '300750.SZ',
+                    ticker: '300750',
+                    name: '宁德时代',
+                    lastPrice: 218.3,
+                    changePct: 10.0,
+                    continueDayText: '首板',
+                  ),
+                ],
+                total: 61,
+                pages: 2,
+                page: 2,
+                size: 50,
+              );
+            }
+            return MarketPoolPage<LimitUpPoolItem>(
+              items: [
+                const LimitUpPoolItem(
                   thscode: '603986.SH',
                   ticker: '603986',
                   name: '兆易创新',
@@ -26,13 +44,21 @@ void main() {
                   continueDayText: '2连板',
                   sealMoney: 123456789,
                 ),
+                for (var i = 1; i < 12; i++)
+                  LimitUpPoolItem(
+                    thscode: '60000$i.SH',
+                    ticker: '60000$i',
+                    name: '样本股$i',
+                    lastPrice: 10.0 + i,
+                    changePct: 10.0,
+                  ),
               ],
-              total: 126,
-              pages: 3,
+              total: 61,
+              pages: 2,
               page: 1,
               size: 50,
-            ),
-          ),
+            );
+          }),
           limitDownPoolProvider.overrideWith(
             (ref, page) async => MarketPoolPage<LimitDownPoolItem>(
               items: const [
@@ -84,9 +110,24 @@ void main() {
     expect(find.text('兆易创新'), findsOneWidget);
     expect(find.textContaining('2连板'), findsOneWidget);
     expect(find.textContaining('存储芯片'), findsOneWidget);
-    expect(find.textContaining('封单'), findsOneWidget);
-    expect(find.text('共 126 只'), findsOneWidget);
-    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.textContaining('封单'), findsWidgets);
+    expect(find.text('共 61 只'), findsOneWidget);
+    // 分页改为无限滚动：底部不再出现页码与翻页按钮。
+    expect(find.textContaining('1 / '), findsNothing);
+    expect(find.text('上一页'), findsNothing);
+  });
+
+  testWidgets('滚动到底部自动加载下一页', (tester) async {
+    await pumpPage(tester);
+    await tester.tap(find.text('涨停池'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('宁德时代'), findsNothing);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
+    await tester.pumpAndSettle();
+
+    expect(find.text('宁德时代'), findsOneWidget);
+    expect(find.text('没有更多了'), findsOneWidget);
   });
 
   testWidgets('点击涨停池行弹出完整字段，点名称才进个股详情', (tester) async {

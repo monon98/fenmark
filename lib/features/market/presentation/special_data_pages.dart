@@ -82,9 +82,10 @@ class LimitUpTopicPage extends StatelessWidget {
           bottom: const TabBar(
             isScrollable: true,
             // 滚动 TabBar 默认 TabAlignment.startOffset 会留出 52dp 前导空白，
-            // 这里靠左对齐，并与页面 16dp 边距对齐。
+            // 这里靠左对齐；边距与标签内边距收窄，5 个 Tab 在常见宽度下无需滚动。
             tabAlignment: TabAlignment.start,
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.page),
+            labelPadding: EdgeInsets.symmetric(horizontal: 8),
+            padding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
               Tab(text: '统计'),
               Tab(text: '连板天梯'),
@@ -303,11 +304,16 @@ class _MetricCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        value,
-                        style: textTheme.headlineSmall?.copyWith(
-                          color: color,
-                          fontWeight: FontWeight.w700,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          value,
+                          maxLines: 1,
+                          style: textTheme.headlineSmall?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 2),

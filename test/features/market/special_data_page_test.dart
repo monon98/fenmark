@@ -151,6 +151,38 @@ void main() {
     expect(find.text('2连板 · 5只'), findsOneWidget);
   });
 
+  testWidgets('涨跌停专题：窄屏下封板率不换行', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          limitUpStatisticsProvider.overrideWith(
+            (ref) async => const LimitUpStatistics(
+              tradeDate: '2026-12-05',
+              sealRate: 0.1234,
+              limitUpStockCount: 62,
+            ),
+          ),
+          limitUpLadderProvider.overrideWith(
+            (ref) async => const LimitUpLadder(),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const LimitUpTopicPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final text = tester.widget<Text>(find.text('12.34%'));
+    expect(text.maxLines, 1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('涨跌停专题：天梯按日期倒序整段滚动，不再用按钮切换', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
