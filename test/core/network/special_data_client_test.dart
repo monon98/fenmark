@@ -139,6 +139,29 @@ void main() {
     expect(stock.netValue, closeTo(123456789, 1e-3));
   });
 
+  test('龙虎榜：显式 date 按 yyyy-MM-dd 透传', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/a-share/special-data/dragon-tiger-list');
+      expect(options.queryParameters, {
+        'board_type': 'org',
+        'date': '2026-12-04',
+      });
+      return _json(
+        _ok({
+          'trade_date': '2026-12-04',
+          'board_type': 'org',
+          'stock_items': <Object?>[],
+        }),
+      );
+    });
+    final list = await _client(adapter).fetchDragonTigerList(
+      boardType: 'org',
+      date: DateTime(2026, 12, 4, 12, 30),
+    );
+    expect(list.tradeDate, '2026-12-04');
+    expect(list.isEmpty, isTrue);
+  });
+
   test('热股榜：排名趋势与热度', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/a-share/special-data/hot-stock-list');

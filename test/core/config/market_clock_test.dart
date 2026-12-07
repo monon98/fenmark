@@ -80,7 +80,7 @@ void main() {
     expect(MarketClock.status(DateTime(2026, 10, 9, 10)), MarketStatus.trading);
   });
 
-  test('统计日期：盘前/休市取上一交易日，盘中取当天', () {
+  test('取数交易日：09:00 前/休市取上一交易日，09:00 起取当天', () {
     MarketClock.calendar = TradingCalendar(
       days: {20261204, 20261207},
       start: DateTime(2026, 12, 1),
@@ -90,29 +90,35 @@ void main() {
 
     // 周一 00:25：未开盘 → 上周五。
     expect(
-      MarketClock.statisticsDay(DateTime(2026, 12, 7, 0, 25)),
+      MarketClock.tradeDate(DateTime(2026, 12, 7, 0, 25)),
       DateTime(2026, 12, 4),
     );
-    // 09:14 仍是盘前。
+    // 08:59 仍是盘前。
     expect(
-      MarketClock.statisticsDay(DateTime(2026, 12, 7, 9, 14)),
+      MarketClock.tradeDate(DateTime(2026, 12, 7, 8, 59)),
       DateTime(2026, 12, 4),
     );
-    // 09:15 集合竞价起取当天。
+    // 09:00 起取当天（早于集合竞价 09:15 也算当天）。
     expect(
-      MarketClock.statisticsDay(DateTime(2026, 12, 7, 9, 15)),
+      MarketClock.tradeDate(DateTime(2026, 12, 7, 9)),
+      DateTime(2026, 12, 7),
+    );
+    expect(
+      MarketClock.tradeDate(DateTime(2026, 12, 7, 9, 14)),
       DateTime(2026, 12, 7),
     );
     // 收盘后仍是当天。
     expect(
-      MarketClock.statisticsDay(DateTime(2026, 12, 7, 16)),
+      MarketClock.tradeDate(DateTime(2026, 12, 7, 16)),
       DateTime(2026, 12, 7),
     );
     // 周六 → 周五。
     expect(
-      MarketClock.statisticsDay(DateTime(2026, 12, 5, 10)),
+      MarketClock.tradeDate(DateTime(2026, 12, 5, 10)),
       DateTime(2026, 12, 4),
     );
+    expect(MarketClock.isBeforeDataStart(DateTime(2026, 12, 7, 8, 59)), isTrue);
+    expect(MarketClock.isBeforeDataStart(DateTime(2026, 12, 7, 9)), isFalse);
     expect(MarketClock.isBeforeOpen(DateTime(2026, 12, 7, 9, 14)), isTrue);
     expect(MarketClock.isBeforeOpen(DateTime(2026, 12, 7, 9, 15)), isFalse);
   });
@@ -124,9 +130,9 @@ void main() {
       end: DateTime(2026, 10, 31),
       fetchedAt: DateTime(2026, 9, 30),
     );
-    // 10-09 是节后首个交易日，盘前应查 09-30。
+    // 10-09 是节后首个交易日，08:00 取数应回退到 09-30。
     expect(
-      MarketClock.statisticsDay(DateTime(2026, 10, 9, 8, 0)),
+      MarketClock.tradeDate(DateTime(2026, 10, 9, 8, 0)),
       DateTime(2026, 9, 30),
     );
     expect(

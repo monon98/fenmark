@@ -67,10 +67,17 @@ abstract final class MarketClock {
     return _minutesOfDay(now) > _pmClose;
   }
 
-  /// 是否早于当日集合竞价（09:15）。
+  /// 取数日界：交易日 09:00 之后才按「当天」取 A 股数据。
   ///
-  /// 纯时间判断，不区分是否交易日：盘前查询当日数据会拿到全 0，
-  /// 调用方应改用 [statisticsDay] 取上一交易日。
+  /// 集合竞价 09:15、连续竞价 09:30 才开始，09:00 前查当天会拿到空数据；
+  /// 带交易日参数的接口统一回退到上一交易日（见 [tradeDate]）。
+  static const int _dataDayCutoff = 9 * 60;
+
+  /// 是否早于当日取数边界（09:00）。纯时间判断，不区分是否交易日。
+  static bool isBeforeDataStart([DateTime? at]) =>
+      _minutesOfDay(at ?? DateTime.now()) < _dataDayCutoff;
+
+  /// 是否早于当日集合竞价（09:15）。
   static bool isBeforeOpen([DateTime? at]) =>
       _minutesOfDay(at ?? DateTime.now()) < _amOpen;
 
@@ -86,14 +93,14 @@ abstract final class MarketClock {
     return DateTime(day.year, day.month, day.day);
   }
 
-  /// 统计类接口应查询的交易日。
+  /// 带交易日参数的数据接口统一使用的默认交易日。
   ///
-  /// 盘前（09:15 前）或休市日返回上一交易日，盘中/收盘后返回当天。
+  /// 规则（A 股）：交易日 09:00 起用当天；09:00 前或休市日用上一交易日。
   /// 服务端省略 `date` 时按「当天或最近交易日」处理，凌晨会返回当天的
   /// 空数据，因此调用方必须显式带上本函数的结果。
-  static DateTime statisticsDay([DateTime? at]) {
+  static DateTime tradeDate([DateTime? at]) {
     final now = at ?? DateTime.now();
-    if (!isTradingDay(now) || isBeforeOpen(now)) {
+    if (!isTradingDay(now) || isBeforeDataStart(now)) {
       return previousTradingDay(now);
     }
     return DateTime(now.year, now.month, now.day);

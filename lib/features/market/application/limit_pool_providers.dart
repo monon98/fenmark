@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/trading_calendar_provider.dart';
+import '../../../core/config/market_clock.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
 
@@ -15,29 +16,19 @@ void _keepAlive(Ref ref) {
   ref.onDispose(timer.cancel);
 }
 
-/// 最近一个已收盘交易日（毫秒，零点）；股票池接口必须带 `date_ms`。
-Future<int> _latestTradingDateMs(Ref ref) async {
-  final calendar = await ref.watch(tradingCalendarProvider.future);
-  var day = DateTime.now();
-  if (day.hour < 15) {
-    // 当天尚未收盘（或非交易日），从昨天开始找。
-    day = day.subtract(const Duration(days: 1));
-  }
-  for (var i = 0; i < 15; i++) {
-    // 日历未覆盖时按「工作日」兜底，避免首启无缓存时整页为空。
-    if (calendar.isTradingDay(day) ?? (day.weekday <= 5)) {
-      return DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
-    }
-    day = day.subtract(const Duration(days: 1));
-  }
-  return DateTime.now().millisecondsSinceEpoch;
+/// 股票池接口必须带 `date_ms`：统一取数日（09:00 边界，见 MarketClock.tradeDate）。
+Future<int> _tradingDateMs(Ref ref) async {
+  // 先等交易日历就绪，节假日才能正确回退到上一交易日。
+  await ref.watch(tradingCalendarProvider.future);
+  final day = MarketClock.tradeDate();
+  return DateTime(day.year, day.month, day.day).millisecondsSinceEpoch;
 }
 
 /// 涨停股票池（按页）。
 final limitUpPoolProvider = FutureProvider.autoDispose
     .family<MarketPoolPage<LimitUpPoolItem>, int>((ref, page) async {
       _keepAlive(ref);
-      final dateMs = await _latestTradingDateMs(ref);
+      final dateMs = await _tradingDateMs(ref);
       return ref
           .watch(hithinkClientProvider)
           .fetchLimitUpPool(dateMs: dateMs, page: page);
@@ -47,7 +38,7 @@ final limitUpPoolProvider = FutureProvider.autoDispose
 final limitDownPoolProvider = FutureProvider.autoDispose
     .family<MarketPoolPage<LimitDownPoolItem>, int>((ref, page) async {
       _keepAlive(ref);
-      final dateMs = await _latestTradingDateMs(ref);
+      final dateMs = await _tradingDateMs(ref);
       return ref
           .watch(hithinkClientProvider)
           .fetchLimitDownPool(dateMs: dateMs, page: page);
@@ -57,7 +48,7 @@ final limitDownPoolProvider = FutureProvider.autoDispose
 final limitBreakPoolProvider = FutureProvider.autoDispose
     .family<MarketPoolPage<LimitBreakPoolItem>, int>((ref, page) async {
       _keepAlive(ref);
-      final dateMs = await _latestTradingDateMs(ref);
+      final dateMs = await _tradingDateMs(ref);
       return ref
           .watch(hithinkClientProvider)
           .fetchLimitBreakPool(dateMs: dateMs, page: page);

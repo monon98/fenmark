@@ -292,6 +292,9 @@ class DragonTigerList {
 
   /// `board_type=hot_money` 时按游资聚合的条目。
   final List<HotMoneyItem> hotMoneyItems;
+
+  /// 当日榜单是否为空（含游资榜）。
+  bool get isEmpty => stocks.isEmpty && hotMoneyItems.isEmpty;
 }
 
 /// 龙虎榜游资条目（`hot_money_items[]`）：按游资聚合，[rows] 为关联个股。

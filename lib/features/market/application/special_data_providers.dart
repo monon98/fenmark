@@ -15,8 +15,8 @@ final limitUpStatisticsProvider = FutureProvider.autoDispose<LimitUpStatistics>(
     // 先等交易日历就绪，节假日也能正确回退到上一交易日（缓存命中时无延迟）。
     final client = ref.watch(hithinkClientProvider);
     await ref.watch(tradingCalendarProvider.future);
-    // 显式带交易日：盘前/休市取上一交易日，避免凌晨拿到当天的全 0 数据。
-    return client.fetchLimitUpStatistics(date: MarketClock.statisticsDay());
+    // 显式带交易日：09:00 前/休市取上一交易日，避免凌晨拿到当天的全 0 数据。
+    return client.fetchLimitUpStatistics(date: MarketClock.tradeDate());
   },
 );
 
@@ -27,10 +27,10 @@ final limitUpLadderProvider = FutureProvider.autoDispose<LimitUpLadder>((
   return trimPendingLadderDay(ladder, DateTime.now());
 });
 
-/// 盘前服务端会把「今天」放进天梯窗口，但当天梯队为空；
+/// 09:00 前服务端会把「今天」放进天梯窗口，但当天梯队为空；
 /// 裁掉这个空白首日，避免天梯顶部出现一个没有内容的日期。
 LimitUpLadder trimPendingLadderDay(LimitUpLadder ladder, DateTime now) {
-  if (!MarketClock.isBeforeOpen(now)) {
+  if (!MarketClock.isBeforeDataStart(now)) {
     return ladder;
   }
   final today = _dateKey(now);
@@ -63,12 +63,34 @@ String _dateKeyOf(String value) {
 }
 
 /// 龙虎榜：`all` 全部 / `org` 机构榜 / `hot_money` 游资榜。
+///
+/// 显式按 [MarketClock.tradeDate] 传交易日；龙虎榜是 T 日盘后发布，
+/// 交易日白天查当天会为空，此时回退到上一交易日，避免整页空白。
+/// 页面展示服务端返回的 `trade_date`（实际数据日期）。
 final dragonTigerListProvider = FutureProvider.autoDispose
-    .family<DragonTigerList, String>(
-      (ref, boardType) => ref
-          .watch(hithinkClientProvider)
-          .fetchDragonTigerList(boardType: boardType),
-    );
+    .family<DragonTigerList, String>((ref, boardType) async {
+      final client = ref.watch(hithinkClientProvider);
+      final requested = MarketClock.tradeDate();
+      final list = await client.fetchDragonTigerList(
+        boardType: boardType,
+        date: requested,
+      );
+      if (!list.isEmpty) {
+        return list;
+      }
+      final now = DateTime.now();
+      final isToday =
+          requested.year == now.year &&
+          requested.month == now.month &&
+          requested.day == now.day;
+      if (!isToday) {
+        return list;
+      }
+      return client.fetchDragonTigerList(
+        boardType: boardType,
+        date: MarketClock.previousTradingDay(requested),
+      );
+    });
 
 /// 同花顺热股榜（日榜/小时榜）。
 final hotStockListProvider = FutureProvider.autoDispose

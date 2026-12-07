@@ -332,9 +332,9 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 | 功能 | 端点 | 关键参数 | 返回要点 |
 | --- | --- | --- | --- |
-| 涨停统计 | `GET /api/a-share/special-data/limit-up-statistics` | 无 | `trade_date`、`seal_rate`(0–1)、`limit_up_stock_count`/`touched_limit_up_stock_count`/`open_stock_count`、`page_boards[{board_level,stock_count,promotion_rate}]`、`exact_boards[{board_num,stock_count}]` |
+| 涨停统计 | `GET /api/a-share/special-data/limit-up-statistics` | `date`=`yyyy-MM-dd`（可选，一年内；客户端传 `MarketClock.tradeDate`） | `trade_date`、`seal_rate`(0–1)、`limit_up_stock_count`/`touched_limit_up_stock_count`/`open_stock_count`、`page_boards[{board_level,stock_count,promotion_rate}]`、`exact_boards[{board_num,stock_count}]` |
 | 连板天梯 | `GET /api/a-share/special-data/limit-up-ladder` | 无 | `window.date_list`（新→旧 30 日）、`item[{date, boards{two_board..seven_over:[{thscode,name,board_num,seal_nextday,sign_level}]}}]` |
-| 龙虎榜 | `GET /api/a-share/special-data/dragon-tiger-list` | `board_type`=all/org/hot_money，`date` 可选（默认上一交易日） | all/org：`trade_date/stock_count`、`stock_items[{thscode,name,change(0.1=+10%),net_value,net_rate,buy_value,sell_value,hot_rank,limit_reason,range_days,concept_list[{name}],hot_money_net_value,org_net_value,org_net_rate,org_buy_num,org_sell_num,amount}]`；hot_money：`hot_money_items[{name,buying,rows[]}]`，rows 同 stock_items |
+| 龙虎榜 | `GET /api/a-share/special-data/dragon-tiger-list` | `board_type`=all/org/hot_money，`date`=`yyyy-MM-dd`（可选，默认上一交易日；客户端按 `MarketClock.tradeDate` 显式传，当日榜单未发布时回退上一交易日） | all/org：`trade_date/stock_count`、`stock_items[{thscode,name,change(0.1=+10%),net_value,net_rate,buy_value,sell_value,hot_rank,limit_reason,range_days,concept_list[{name}],hot_money_net_value,org_net_value,org_net_rate,org_buy_num,org_sell_num,amount}]`；hot_money：`hot_money_items[{name,buying,rows[]}]`，rows 同 stock_items |
 | 热股榜 | `GET /api/a-share/special-data/hot-stock-list` | `period`=day/hour、`limit` 1–100（默认 30） | `item[30]{thscode,name,rank,heat(字符串大整数),rank_change(可 null),rank_trend(up/down/flat/unknown)}` |
 | 飙升榜 | `GET /api/a-share/special-data/skyrocket-list` | `period`=day/hour、`limit` 1–100 | 同热股榜 `item[]` |
 | 历史热股 | `GET /api/a-share/special-data/hot-stock-list-history` | `date`=yyyy-MM-dd（必填，一年内） | `date/date_ms/item[]{thscode,ticker,name,rank}`（最多 30 只，无热度字段） |
@@ -346,7 +346,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | 复权因子 | `GET /api/a-share/corporate-actions/adjustment-factors` | `thscode`（单只，实测 `600519.SH`）、可选 `from`/`to`=`yyyy-MM-dd` | `count` + `item[]{ticker,ex_date_ms,dividend_per_share,per_share_bonus}`（**仅除权除息事件**，不含配股） |
 | 集合竞价 | `GET /api/a-share/auction/snapshot` | `thscodes`≤100、`stage`=final/live | `item[{thscode,auction_price,auction_pct(0.33=+0.33%),auction_volume,auction_amount,auction_unmatched(正买负卖),auction_volume_ratio,pre_close_price}]` |
 
-约定：以上都是「当日快照」，收盘后到下一交易日开盘前不变；客户端不做跨日缓存，页面下拉时 `invalidate`。
+约定：以上都是「当日快照」，收盘后到下一交易日开盘前不变；客户端不做跨日缓存，页面下拉时 `invalidate`。带 `date`/`date_ms` 的「获取某一交易日数据」接口统一用 `MarketClock.tradeDate`：交易日 09:00 起取当天，09:00 前或休市取上一交易日；龙虎榜 T 日盘后发布，当天榜单为空时回退上一交易日并在页面提示。
 
 ### 3.8 基金在线回测 `fund/backtest/*`（2026-12-06 实测）
 

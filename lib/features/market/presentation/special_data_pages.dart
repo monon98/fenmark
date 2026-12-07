@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/market_clock.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
@@ -37,6 +38,24 @@ String _ymd(DateTime date) =>
 /// 取自然日零点后再减一天，得到「昨天」。
 DateTime _previousDay(DateTime date) =>
     DateTime(date.year, date.month, date.day).subtract(const Duration(days: 1));
+
+/// 龙虎榜 T 日盘后发布：交易日白天展示的仍是上一交易日时给出说明。
+///
+/// 09:00 前按规则取上一交易日，属于正常结果，不提示；09:00 后当天榜单尚未
+/// 发布时回退到最近交易日，此时补一行说明，避免看起来像数据过期。
+String? _dragonTigerPendingHint(String tradeDate) {
+  if (tradeDate.isEmpty) {
+    return null;
+  }
+  final now = DateTime.now();
+  if (!MarketClock.isTradingDay(now) || MarketClock.isBeforeDataStart(now)) {
+    return null;
+  }
+  if (tradeDate == _ymd(now)) {
+    return null;
+  }
+  return '今日龙虎榜盘后更新，当前展示最近交易日';
+}
 
 Future<void> _retry(WidgetRef ref, Future<Object?> Function() reload) async {
   try {
@@ -557,6 +576,20 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                               fontSize: 12,
                             ),
                           ),
+                          if (_dragonTigerPendingHint(data.tradeDate)
+                              case final hint?)
+                            Expanded(
+                              child: Text(
+                                hint,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: palette.muted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -650,6 +683,20 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
                         '${items.length} 家游资',
                         style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
+                      if (_dragonTigerPendingHint(data.tradeDate)
+                          case final hint?)
+                        Expanded(
+                          child: Text(
+                            hint,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 );

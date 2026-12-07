@@ -828,13 +828,17 @@ class HithinkFinanceClient {
     return LimitUpLadder.fromJson(data);
   }
 
-  /// 龙虎榜（`board_type` 默认 all；接口一次返回当日全部个股）。
+  /// 龙虎榜（`board_type` 默认 all；`date` 省略时服务端取上一交易日）。
   Future<DragonTigerList> fetchDragonTigerList({
     String boardType = 'all',
+    DateTime? date,
   }) async {
     final data = await _getObject(
       ApiEndpoints.dragonTigerList,
-      query: {'board_type': boardType},
+      query: {
+        'board_type': boardType,
+        if (date != null) 'date': _ymdDash(date),
+      },
     );
     return DragonTigerList.fromJson(data);
   }
