@@ -805,7 +805,7 @@ class _HotMoneyStockTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final change = stock.change;
     return InkWell(
-      onTap: () => _showDragonTigerDetail(context, stock),
+      onTap: () => _showDragonTigerDetail(context, stock, showOrg: true),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           vertical: AppSpacing.sm,
@@ -1083,6 +1083,18 @@ class _DragonTigerDetailSheet extends StatelessWidget {
             ? palette.muted
             : tone(hotMoneyNet),
       ),
+      if (stock.hotMoneyItemNetValue != null && stock.hotMoneyItemNetValue != 0)
+        (
+          label: '该游资净买',
+          value: Fmt.compact(stock.hotMoneyItemNetValue!),
+          color: tone(stock.hotMoneyItemNetValue),
+        ),
+      if (stock.hotMoneyItemNetRate != null && stock.hotMoneyItemNetRate != 0)
+        (
+          label: '该游资净买占比',
+          value: Fmt.percent(stock.hotMoneyItemNetRate! * 100),
+          color: tone(stock.hotMoneyItemNetRate),
+        ),
       (label: '概念', value: concepts.isEmpty ? '--' : concepts, color: null),
       if (showOrg) ...[
         (

@@ -369,6 +369,8 @@ void main() {
                   'net_value': 8000000,
                   'org_net_value': 5000000,
                   'org_buy_num': 2,
+                  'hot_money_item_net_value': 3000000,
+                  'hot_money_item_net_rate': 0.0375,
                 },
               ],
             },
@@ -383,6 +385,8 @@ void main() {
     final row = list.hotMoneyItems.single.rows.single;
     expect(row.orgNetValue, 5000000);
     expect(row.orgBuyNum, 2);
+    expect(row.hotMoneyItemNetValue, 3000000);
+    expect(row.hotMoneyItemNetRate, 0.0375);
   });
 
   test('热榜：飙升榜/热股榜 period+limit，历史榜 date 透传', () async {

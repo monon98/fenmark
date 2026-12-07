@@ -311,6 +311,62 @@ void main() {
     expect(find.text('1 只关联个股'), findsOneWidget);
   });
 
+  testWidgets('龙虎榜：游资榜个股弹层含机构与游资明细', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerListProvider.overrideWith((ref, boardType) async {
+            if (boardType == 'hot_money') {
+              return const DragonTigerList(
+                tradeDate: '2026-12-05',
+                boardType: 'hot_money',
+                hotMoneyItems: [
+                  HotMoneyItem(
+                    name: '章盟主',
+                    buying: 12300000,
+                    rows: [
+                      DragonTigerStock(
+                        thscode: '600519.SH',
+                        name: '贵州茅台',
+                        change: 0.1,
+                        netValue: 8000000,
+                        orgNetValue: 5000000,
+                        orgNetRate: 0.02,
+                        orgBuyNum: 2,
+                        orgSellNum: 1,
+                        hotMoneyItemNetValue: 3000000,
+                        hotMoneyItemNetRate: 0.0375,
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return const DragonTigerList(tradeDate: '2026-12-05');
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('游资榜'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('章盟主'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+10.00%'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('该游资净买'), findsOneWidget);
+    expect(find.text('该游资净买占比'), findsOneWidget);
+    expect(find.text('+3.75%'), findsOneWidget);
+    expect(find.text('机构净买'), findsOneWidget);
+    expect(find.text('进入个股详情'), findsOneWidget);
+  });
+
   testWidgets('同花顺热榜：历史排行默认最近可查日并渲染排名', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

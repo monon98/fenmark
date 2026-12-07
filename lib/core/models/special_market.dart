@@ -201,6 +201,8 @@ class DragonTigerStock {
     this.limitReason = '',
     this.rangeDays = 1,
     this.hotMoneyNetValue,
+    this.hotMoneyItemNetValue,
+    this.hotMoneyItemNetRate,
     this.orgNetValue,
     this.orgNetRate,
     this.orgBuyNum,
@@ -226,6 +228,8 @@ class DragonTigerStock {
       limitReason: asString(json['limit_reason']) ?? '',
       rangeDays: asInt(json['range_days']) ?? 1,
       hotMoneyNetValue: asDouble(json['hot_money_net_value']),
+      hotMoneyItemNetValue: asDouble(json['hot_money_item_net_value']),
+      hotMoneyItemNetRate: asDouble(json['hot_money_item_net_rate']),
       orgNetValue: asDouble(json['org_net_value']),
       orgNetRate: asDouble(json['org_net_rate']),
       orgBuyNum: asInt(json['org_buy_num']),
@@ -248,6 +252,12 @@ class DragonTigerStock {
   final String limitReason;
   final int rangeDays;
   final double? hotMoneyNetValue;
+
+  /// 该游资在该股上的净买入金额（游资榜 `hot_money_items[].rows[]`）。
+  final double? hotMoneyItemNetValue;
+
+  /// 该游资在该股上的净买入占比，小数形式。
+  final double? hotMoneyItemNetRate;
 
   /// 机构净买额（`board_type=org` 或游资 rows 内提供）。
   final double? orgNetValue;
