@@ -257,11 +257,13 @@ final auctionBenchmarkProvider = FutureProvider.autoDispose
           ref.watch(hithinkClientProvider).fetchShortTermBenchmark(date: date),
     );
 
-/// 集合竞价可选日期（升序 + `latest_date`）。
-final auctionOpportunityDatesProvider =
-    FutureProvider.autoDispose<AuctionOpportunityDates>(
-      (ref) => ref.watch(hithinkClientProvider).fetchAuctionOpportunityDates(),
-    );
+/// 集合竞价页共用交易日；`null` 表示自动（基准取最近交易日、机会取最新可用日）。
+final auctionTradeDateProvider = StateProvider<DateTime?>((ref) => null);
+
+/// 集合竞价可选日期（升序 + `latest_date`）；接口每天只变一次，跨 Tab 缓存复用。
+final auctionOpportunityDatesProvider = FutureProvider<AuctionOpportunityDates>(
+  (ref) => ref.watch(hithinkClientProvider).fetchAuctionOpportunityDates(),
+);
 
 /// 集合竞价机会查询条件；列表页按条件分页拉取。
 class AuctionOpportunityQuery {

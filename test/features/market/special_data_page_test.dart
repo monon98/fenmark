@@ -60,13 +60,12 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: const IpoCalendarPage(),
+          home: const Scaffold(body: IpoCalendarView()),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('新股发行与申购'), findsOneWidget);
     expect(find.text('该阶段暂无新股'), findsOneWidget);
   });
 
@@ -100,12 +99,15 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: const HkIpoPage()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: HkIpoView()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('港股新股'), findsOneWidget);
+    expect(find.text('认购中'), findsOneWidget);
     expect(find.text('瘦西湖文旅'), findsOneWidget);
     expect(find.textContaining('3.92-5.07'), findsOneWidget);
     expect(find.textContaining('入场费'), findsOneWidget);

@@ -238,4 +238,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('没有集合竞价机会'), findsOneWidget);
   });
+
+  testWidgets('集合竞价：手动日期与竞价机会共用，可切回自动', (tester) async {
+    final adapter = StubAdapter((options) async {
+      final date = options.queryParameters['date'] as String;
+      return {
+        'code': 0,
+        'message': 'ok',
+        'request_id': 'test',
+        'data': {
+          'timestamp': 1791957420099,
+          'trade_date': date,
+          'mode': 'history',
+          'item': <Object?>[],
+          'pagination': {'page': 1, 'size': 20, 'total': 0, 'has_next': false},
+        },
+      };
+    });
+    final container = ProviderContainer(
+      overrides: [
+        auctionOpportunityDatesProvider.overrideWith(
+          (ref) async => const AuctionOpportunityDates(
+            dates: ['2026-12-04', '2026-12-05'],
+            latestDate: '2026-12-05',
+          ),
+        ),
+        hithinkClientProvider.overrideWithValue(_client(adapter)),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(auctionTradeDateProvider.notifier).state = DateTime(
+      2026,
+      12,
+      4,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: AuctionOpportunitiesView()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2026-12-04'), findsOneWidget);
+    expect(adapter.requests.first.queryParameters['date'], '2026-12-04');
+
+    await tester.tap(find.text('2026-12-04'));
+    await tester.pumpAndSettle();
+    expect(find.text('自动（最新交易日）'), findsOneWidget);
+
+    await tester.tap(find.text('自动（最新交易日）'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2026-12-05'), findsOneWidget);
+    expect(adapter.requests.last.queryParameters['date'], '2026-12-05');
+  });
 }

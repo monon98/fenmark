@@ -1839,20 +1839,6 @@ class _MonitorRow extends StatelessWidget {
   }
 }
 
-/// 新股日历。
-/// A 股新股列表（新股与募资页「A 股申购」Tab，也用于独立路由）。
-class IpoCalendarPage extends StatelessWidget {
-  const IpoCalendarPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('新股发行与申购')),
-      body: const IpoCalendarView(),
-    );
-  }
-}
-
 class IpoCalendarView extends ConsumerStatefulWidget {
   const IpoCalendarView({super.key});
 
@@ -2022,19 +2008,6 @@ class _IpoRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// 港股新股：认购中 / 待上市 / 递表记录（新股与募资页「港股新股」Tab）。
-class HkIpoPage extends StatelessWidget {
-  const HkIpoPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('港股新股')),
-      body: const HkIpoView(),
     );
   }
 }
@@ -2515,7 +2488,9 @@ class AuctionPage extends StatelessWidget {
           titleSpacing: 0,
           title: const Text('集合竞价'),
           bottom: const TabBar(
-            labelPadding: EdgeInsets.symmetric(horizontal: 4),
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelPadding: EdgeInsets.symmetric(horizontal: 8),
             padding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
               Tab(text: '短线风向标竞价基准'),
@@ -2545,39 +2520,44 @@ class _AuctionBenchmarkTab extends ConsumerStatefulWidget {
 }
 
 class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab> {
-  DateTime _date = MarketClock.tradeDate();
-
   Future<void> _pickDate() async {
+    final current =
+        ref.read(auctionTradeDateProvider) ?? MarketClock.tradeDate();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date.isAfter(today) ? today : _date,
+      initialDate: current.isAfter(today) ? today : current,
       firstDate: today.subtract(const Duration(days: 365)),
       lastDate: today,
       selectableDayPredicate: (day) =>
           day.weekday != DateTime.saturday && day.weekday != DateTime.sunday,
     );
     if (picked == null || !mounted) return;
-    setState(() => _date = DateTime(picked.year, picked.month, picked.day));
+    ref.read(auctionTradeDateProvider.notifier).state = DateTime(
+      picked.year,
+      picked.month,
+      picked.day,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(auctionBenchmarkProvider(_date));
+    final date = ref.watch(auctionTradeDateProvider) ?? MarketClock.tradeDate();
+    final async = ref.watch(auctionBenchmarkProvider(date));
     final palette = AppPalette.of(context);
     return async.when(
       loading: () => const LoadingView(),
       error: (error, _) => ErrorView(
         error: _asAppError(error),
-        onRetry: () => ref.invalidate(auctionBenchmarkProvider(_date)),
+        onRetry: () => ref.invalidate(auctionBenchmarkProvider(date)),
       ),
       data: (benchmark) => RefreshIndicator(
         color: palette.brand,
         onRefresh: () async {
-          ref.invalidate(auctionBenchmarkProvider(_date));
+          ref.invalidate(auctionBenchmarkProvider(date));
           try {
-            await ref.read(auctionBenchmarkProvider(_date).future);
+            await ref.read(auctionBenchmarkProvider(date).future);
           } catch (_) {
             // 错误由 provider 状态展示，这里只负责结束刷新动画。
           }
@@ -2594,18 +2574,20 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab> {
             Row(
               children: [
                 AppFilterChip(
-                  label: _ymd(_date),
+                  label: '基准日 ${_ymd(date)}',
                   selected: false,
                   onTap: _pickDate,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    '短线风向标竞价基准',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: palette.muted),
+                if (ref.watch(auctionTradeDateProvider) != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  AppFilterChip(
+                    label: '自动',
+                    selected: false,
+                    onTap: () =>
+                        ref.read(auctionTradeDateProvider.notifier).state =
+                            null,
                   ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: AppSpacing.sm),

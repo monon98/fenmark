@@ -208,15 +208,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             _detailPage(state, const NewSharePage()),
       ),
       GoRoute(
-        path: '/ipo-calendar',
-        pageBuilder: (context, state) =>
-            _detailPage(state, const IpoCalendarPage()),
-      ),
-      GoRoute(
-        path: '/hk-ipo',
-        pageBuilder: (context, state) => _detailPage(state, const HkIpoPage()),
-      ),
-      GoRoute(
         path: '/auction',
         pageBuilder: (context, state) =>
             _detailPage(state, const AuctionPage()),

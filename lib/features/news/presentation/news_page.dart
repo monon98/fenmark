@@ -21,79 +21,89 @@ import 'web_page.dart';
 ///
 /// 实测 `hot-list` 的 `tab_id` 必填、无「全量」参数，所以热门话题只能并发
 /// 拉各栏目首屏后合并；选择结果写入 `app_settings`，下次启动沿用。
-class NewsPage extends ConsumerWidget {
+class NewsPage extends ConsumerStatefulWidget {
   const NewsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // 默认快讯；偏好加载完成前也先展示快讯，避免闪一下热门。
-    final channel = ref.watch(newsChannelProvider).valueOrNull ?? 0;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('资讯'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: _ChannelTabBar(selected: channel),
-        ),
-      ),
-      body: switch (channel) {
-        0 => const _FlashList(key: ValueKey<String>('flash')),
-        1 => const Column(
-          children: [
-            _HotFilterBar(),
-            Expanded(child: _NewsList(key: ValueKey<String>('hot'))),
-          ],
-        ),
-        _ => const _NoticeEntry(key: ValueKey<String>('notice')),
-      },
-    );
-  }
+  ConsumerState<NewsPage> createState() => _NewsPageState();
 }
 
-/// 一级频道用 TabBar（快讯/热门话题/公告），与下方内容之间有一条分隔线；
-/// 三个频道内容差异大（列表/合并流/公告入口），不共享 TabBarView 的滚动位置。
-class _ChannelTabBar extends ConsumerStatefulWidget {
-  const _ChannelTabBar({required this.selected});
-
-  final int selected;
-
-  @override
-  ConsumerState<_ChannelTabBar> createState() => _ChannelTabBarState();
-}
-
-class _ChannelTabBarState extends ConsumerState<_ChannelTabBar>
+class _NewsPageState extends ConsumerState<NewsPage>
     with SingleTickerProviderStateMixin {
   late final TabController _controller;
 
   @override
   void initState() {
     super.initState();
+    // 默认快讯；偏好加载完成前也先展示快讯，避免闪一下热门。
     _controller = TabController(
       length: 3,
       vsync: this,
-      initialIndex: widget.selected,
-    );
+      initialIndex: ref.read(newsChannelProvider).valueOrNull ?? 0,
+    )..addListener(_onControllerChanged);
   }
 
-  @override
-  void didUpdateWidget(covariant _ChannelTabBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.selected != _controller.index) {
-      _controller.index = widget.selected;
+  void _onControllerChanged() {
+    if (_controller.indexIsChanging) {
+      return;
+    }
+    final channel = ref.read(newsChannelProvider).valueOrNull ?? 0;
+    if (channel != _controller.index) {
+      ref.read(newsChannelProvider.notifier).select(_controller.index);
     }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller
+      ..removeListener(_onControllerChanged)
+      ..dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final channel = ref.watch(newsChannelProvider).valueOrNull ?? 0;
+    if (_controller.index != channel) {
+      _controller.index = channel;
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('资讯'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: _ChannelTabBar(controller: _controller),
+        ),
+      ),
+      body: TabBarView(
+        controller: _controller,
+        children: const [
+          _FlashList(key: ValueKey<String>('flash')),
+          Column(
+            children: [
+              _HotFilterBar(),
+              Expanded(child: _NewsList(key: ValueKey<String>('hot'))),
+            ],
+          ),
+          _NoticeEntry(key: ValueKey<String>('notice')),
+        ],
+      ),
+    );
+  }
+}
+
+/// 一级频道用 TabBar（快讯/热门话题/公告），与内容区共用同一个
+/// `TabController`：点标签与左右滑动都能切频道，选中结果写回偏好。
+class _ChannelTabBar extends ConsumerWidget {
+  const _ChannelTabBar({required this.controller});
+
+  final TabController controller;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     return TabBar(
-      controller: _controller,
+      controller: controller,
       onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
       labelColor: palette.text,
       unselectedLabelColor: palette.muted,

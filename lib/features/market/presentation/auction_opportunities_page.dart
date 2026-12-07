@@ -42,6 +42,8 @@ class _AuctionOpportunitiesViewState
   final _items = <AuctionOpportunity>[];
   List<String> _dates = const [];
   String? _date;
+  String _autoDate = '';
+  bool _ready = false;
   String _market = 'a_share';
   bool _excludeSt = false;
 
@@ -76,10 +78,14 @@ class _AuctionOpportunitiesViewState
         return;
       }
       _dates = dates.dates;
-      final date = dates.latestDate.isNotEmpty
+      _autoDate = dates.latestDate.isNotEmpty
           ? dates.latestDate
           : _ymd(MarketClock.tradeDate());
-      setState(() => _date = date);
+      final shared = ref.read(auctionTradeDateProvider);
+      setState(() {
+        _date = shared == null ? _autoDate : _ymd(shared);
+        _ready = true;
+      });
       await _load(reset: true);
     } catch (error) {
       if (!mounted) {
@@ -175,6 +181,7 @@ class _AuctionOpportunitiesViewState
       builder: (sheetContext) {
         final palette = AppPalette.of(sheetContext);
         final textTheme = Theme.of(sheetContext).textTheme;
+        final shared = ref.read(auctionTradeDateProvider);
         return SafeArea(
           child: SizedBox(
             height: MediaQuery.sizeOf(sheetContext).height * 0.6,
@@ -199,6 +206,18 @@ class _AuctionOpportunitiesViewState
                 Expanded(
                   child: ListView(
                     children: [
+                      ListTile(
+                        dense: true,
+                        title: const Text('自动（最新交易日）'),
+                        trailing: shared == null
+                            ? Icon(
+                                Icons.check_rounded,
+                                size: 18,
+                                color: palette.brand,
+                              )
+                            : null,
+                        onTap: () => Navigator.pop(sheetContext, ''),
+                      ),
                       for (final date in _dates.reversed)
                         ListTile(
                           dense: true,
@@ -221,16 +240,33 @@ class _AuctionOpportunitiesViewState
         );
       },
     );
-    if (picked == null || picked == _date) {
+    if (!mounted || picked == null) {
       return;
     }
-    setState(() => _date = picked);
-    await _load(reset: true);
+    final notifier = ref.read(auctionTradeDateProvider.notifier);
+    if (picked.isEmpty) {
+      notifier.state = null;
+      return;
+    }
+    final parsed = DateTime.tryParse(picked);
+    if (parsed != null) {
+      notifier.state = parsed;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final shared = ref.watch(auctionTradeDateProvider);
+    final effective = shared == null ? _autoDate : _ymd(shared);
+    if (_ready && effective.isNotEmpty && effective != _date) {
+      _date = effective;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _load(reset: true);
+        }
+      });
+    }
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final count = _total ?? _items.length;
