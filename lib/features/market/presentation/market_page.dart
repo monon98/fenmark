@@ -513,6 +513,7 @@ class _SpecialDataEntry extends StatelessWidget {
       '/hot-stocks',
     ),
     (Icons.monitor_heart_rounded, '异动监控', '监管异动与监控区间', '/abnormal'),
+    (Icons.insights_rounded, '异动解读', '当日原因 / 历史回顾', '/anomaly-insight'),
     (
       Icons.event_available_rounded,
       '新股发行与申购',

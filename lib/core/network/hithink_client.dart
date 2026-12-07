@@ -120,6 +120,7 @@ abstract final class ApiEndpoints {
       '/api/a-share/special-data/anomaly-analysis-list';
   static const String anomalyAnalysisStock =
       '/api/a-share/special-data/anomaly-analysis-stock';
+  static const String newsAnomalyAnalysis = '/api/news/anomaly/analysis';
   static const String hkIpoCalendarList = '/api/hk-share/ipo/calendar-list';
   static const String hkIpoApplicationList =
       '/api/hk-share/ipo/application-list';
@@ -1007,18 +1008,17 @@ class HithinkFinanceClient {
     return HotStockRankTrend.fromJson(data);
   }
 
-  /// 异动监控（`page/size` 分页，默认第 1 页 30 条）。
-  Future<List<AbnormalMonitor>> fetchAbnormalMonitor({
+  /// 异动监控（`state`：current 当前 / history 历史；`page`/`size` 分页）。
+  Future<AbnormalMonitorPage> fetchAbnormalMonitor({
+    AbnMonitorState state = AbnMonitorState.current,
     int page = 1,
     int size = 30,
   }) async {
     final data = await _getObject(
       ApiEndpoints.abnormalMonitorList,
-      query: {'page': '$page', 'size': '$size'},
+      query: {'state': state.wire, 'page': '$page', 'size': '$size'},
     );
-    return [
-      for (final item in _asList(data['item'])) AbnormalMonitor.fromJson(item),
-    ];
+    return AbnormalMonitorPage.fromJson(data);
   }
 
   /// 新股日历（`market`：sh_sz/bj；`status`：upcoming/subscribable/awaiting_listing）。
@@ -1146,6 +1146,18 @@ class HithinkFinanceClient {
       result.addAll(AnomalyAnalysis.fromJson(data).items);
     }
     return result;
+  }
+
+  /// 日期区间异动解读（单次跨度 ≤30 天，全量最多 30 天）。
+  Future<AnomalyNewsPage> fetchAnomalyNews({
+    required DateTime begin,
+    required DateTime end,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.newsAnomalyAnalysis,
+      query: {'begin_date': _ymdDash(begin), 'end_date': _ymdDash(end)},
+    );
+    return AnomalyNewsPage.fromJson(data);
   }
 
   /// 港股认购与待上市日历；`status` ∈ subscribable / awaiting_listing。

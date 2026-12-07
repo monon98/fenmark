@@ -63,7 +63,7 @@
 
 | 能力 | 端点 | 状态 |
 |---|---|---|
-| 龙虎榜 / 涨停统计 / 连板天梯 / 异动 / 热股 | `/api/a-share/special-data/*` | ✅ 已接入（市场 → 市场数据） |
+| 龙虎榜 / 涨停统计 / 连板天梯 / 异动 / 热股 | `/api/a-share/special-data/*` | ✅ 已接入（市场 → 市场数据；异动监控支持当前/历史，异动解读支持当日/历史区间） |
 | 集合竞价 / 竞价机会 | `/api/a-share/auction/*`、`special-data/auction-*` | ✅ 已接入（市场 → 集合竞价，3 个 Tab：基准（可按日期筛选） / 机会 / 快照） |
 | 涨跌停池 | `/api/a-share/special-data/{limit-up,limit-down,limit-break}-pool` | `date_ms` 必填（交易日毫秒，缺省 total=0）、page/size/sort | ✅ `fetchLimitUpPool/fetchLimitDownPool/fetchLimitBreakPool` |
 | 龙虎榜机构详情 | `/api/a-share/special-data/dragon-tiger-stock-institution` | `thscode` + `date=yyyy-MM-dd`（可省略） | ✅ `fetchDragonTigerInstitution`（龙虎榜行「机构买卖」） |

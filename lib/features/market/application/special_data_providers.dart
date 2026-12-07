@@ -144,10 +144,86 @@ final hotStockRankTrendProvider = FutureProvider.autoDispose
           .fetchHotStockRankTrend(query.thscode, start: start, end: end);
     });
 
-final abnormalMonitorProvider =
-    FutureProvider.autoDispose<List<AbnormalMonitor>>(
-      (ref) => ref.watch(hithinkClientProvider).fetchAbnormalMonitor(),
+/// 异动监控页数据：保留已加载条目与翻页状态，切换范围时重新首屏加载。
+class AbnormalMonitorView {
+  const AbnormalMonitorView({
+    this.state = AbnMonitorState.current,
+    this.items = const [],
+    this.page = 1,
+    this.total,
+    this.hasNext = false,
+    this.loadingMore = false,
+  });
+
+  final AbnMonitorState state;
+  final List<AbnormalMonitor> items;
+  final int page;
+  final int? total;
+  final bool hasNext;
+  final bool loadingMore;
+
+  AbnormalMonitorView copyWith({
+    List<AbnormalMonitor>? items,
+    int? page,
+    int? total,
+    bool? hasNext,
+    bool? loadingMore,
+  }) => AbnormalMonitorView(
+    state: state,
+    items: items ?? this.items,
+    page: page ?? this.page,
+    total: total ?? this.total,
+    hasNext: hasNext ?? this.hasNext,
+    loadingMore: loadingMore ?? this.loadingMore,
+  );
+}
+
+class AbnormalMonitorController
+    extends AutoDisposeAsyncNotifier<AbnormalMonitorView> {
+  @override
+  Future<AbnormalMonitorView> build() => _fetch(AbnMonitorState.current, 1);
+
+  Future<AbnormalMonitorView> _fetch(AbnMonitorState next, int page) async {
+    final data = await ref
+        .watch(hithinkClientProvider)
+        .fetchAbnormalMonitor(state: next, page: page);
+    return AbnormalMonitorView(
+      state: next,
+      items: data.items,
+      page: data.page,
+      total: data.total,
+      hasNext: data.hasNext,
     );
+  }
+
+  /// 切换「当前 / 历史」范围，丢弃旧列表重新加载第一页。
+  Future<void> switchState(AbnMonitorState next) async {
+    if (state.valueOrNull?.state == next) return;
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() => _fetch(next, 1));
+  }
+
+  /// 触底加载下一页，失败时保留已加载数据。
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || current.loadingMore || !current.hasNext) return;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    try {
+      final next = await _fetch(current.state, current.page + 1);
+      state = AsyncData(
+        next.copyWith(items: [...current.items, ...next.items]),
+      );
+    } catch (_) {
+      state = AsyncData(current.copyWith(loadingMore: false));
+    }
+  }
+}
+
+final abnormalMonitorControllerProvider =
+    AsyncNotifierProvider.autoDispose<
+      AbnormalMonitorController,
+      AbnormalMonitorView
+    >(AbnormalMonitorController.new);
 
 /// 新股日历：`market` ∈ sh_sz/bj，`status` ∈ upcoming/subscribable/awaiting_listing。
 typedef IpoCalendarQuery = ({String market, String status});
@@ -249,6 +325,28 @@ final anomalyAnalysisStockProvider = FutureProvider.autoDispose
       ];
       return ref.watch(hithinkClientProvider).fetchAnomalyAnalysisStock(list);
     });
+
+/// 当日全市场异动原因；`tagCodes` 为空表示不按标签过滤。
+final anomalyAnalysisListProvider = FutureProvider.autoDispose
+    .family<AnomalyAnalysis, String>((ref, tagCodes) {
+      final tags = [
+        for (final code in tagCodes.split(','))
+          if (code.trim().isNotEmpty) code.trim(),
+      ];
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchAnomalyAnalysisList(tagCodes: tags);
+    });
+
+/// 日期区间异动解读查询键。
+typedef AnomalyNewsQuery = ({DateTime begin, DateTime end});
+
+final anomalyNewsProvider = FutureProvider.autoDispose
+    .family<AnomalyNewsPage, AnomalyNewsQuery>(
+      (ref, query) => ref
+          .watch(hithinkClientProvider)
+          .fetchAnomalyNews(begin: query.begin, end: query.end),
+    );
 
 /// 港股认购与待上市日历；`status` ∈ subscribable / awaiting_listing。
 final hkIpoCalendarProvider = FutureProvider.autoDispose

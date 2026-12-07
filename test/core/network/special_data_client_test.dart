@@ -187,10 +187,14 @@ void main() {
     expect(items.single.rankChange, 2);
   });
 
-  test('异动监控：page/size 分页参数与标签', () async {
+  test('异动监控：state/page/size 透传与分页解析', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/a-share/special-data/abnormal-monitor-list');
-      expect(options.queryParameters, {'page': '2', 'size': '10'});
+      expect(options.queryParameters, {
+        'state': 'history',
+        'page': '2',
+        'size': '10',
+      });
       return _json(
         _ok({
           'item': [
@@ -207,10 +211,47 @@ void main() {
         }),
       );
     });
-    final items = await _client(adapter)
-        .fetchAbnormalMonitor(page: 2, size: 10);
-    expect(items.single.monitorLabel, '严重异动');
-    expect(items.single.startDateMs, 1764000000000);
+    final page = await _client(
+      adapter,
+    ).fetchAbnormalMonitor(state: AbnMonitorState.history, page: 2, size: 10);
+    expect(page.items.single.monitorLabel, '严重异动');
+    expect(page.items.single.startDateMs, 1764000000000);
+    expect(page.total, 7);
+    expect(page.hasNext, isFalse);
+  });
+
+  test('日期区间异动解读：区间参数与截断标记', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/news/anomaly/analysis');
+      expect(options.queryParameters, {
+        'begin_date': '2026-12-01',
+        'end_date': '2026-12-03',
+      });
+      return _json(
+        _ok({
+          'items': [
+            {
+              'analysis_id': '22014442',
+              'domain': 'A_SHARES',
+              'analysis_content': '高位人气股调整，九阳股份早盘跌停。',
+              'key_word_list': ['高位人气股调整', '通用设备板块下跌'],
+              'tag_name': '跌停',
+              'create_time': 1796088304447,
+            },
+          ],
+          'was_truncated': true,
+        }),
+      );
+    });
+
+    final page = await _client(adapter).fetchAnomalyNews(
+      begin: DateTime(2026, 12, 1),
+      end: DateTime(2026, 12, 3),
+    );
+    expect(page.wasTruncated, isTrue);
+    expect(page.items.single.tagName, '跌停');
+    expect(page.items.single.keyWords, hasLength(2));
+    expect(page.items.single.createTimeMs, 1796088304447);
   });
 
   test('新股日历：market/status 必填透传，缺失字段容错', () async {

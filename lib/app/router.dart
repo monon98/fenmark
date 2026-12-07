@@ -11,6 +11,7 @@ import '../features/fund/presentation/fund_offerings_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
 import '../features/market/presentation/index_overview_page.dart';
 import '../features/market/presentation/qdii_quota_page.dart';
+import '../features/market/presentation/anomaly_insight_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/dragon_tiger_institution_page.dart';
@@ -194,6 +195,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/abnormal',
         pageBuilder: (context, state) =>
             _detailPage(state, const AbnormalMonitorPage()),
+      ),
+      GoRoute(
+        path: '/anomaly-insight',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const AnomalyInsightPage()),
       ),
       GoRoute(
         path: '/ipo-calendar',

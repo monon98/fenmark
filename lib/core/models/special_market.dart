@@ -454,6 +454,48 @@ class AbnormalMonitor {
   final String monitorLabel;
 }
 
+/// 异动监控查询范围（`abnormal-monitor-list` 的 `state`）。
+enum AbnMonitorState {
+  current('current', '当前'),
+  history('history', '历史');
+
+  const AbnMonitorState(this.wire, this.label);
+
+  final String wire;
+  final String label;
+}
+
+/// 异动监控分页（`pagination{page,size,total,has_next}`）。
+class AbnormalMonitorPage {
+  const AbnormalMonitorPage({
+    this.items = const [],
+    this.page = 1,
+    this.size = 30,
+    this.total,
+    this.hasNext = false,
+  });
+
+  factory AbnormalMonitorPage.fromJson(Map<String, Object?> json) {
+    final pagination = asMap(json['pagination']);
+    return AbnormalMonitorPage(
+      items: [
+        for (final item in asMapList(json['item']))
+          AbnormalMonitor.fromJson(item),
+      ],
+      page: asInt(pagination?['page']) ?? 1,
+      size: asInt(pagination?['size']) ?? 30,
+      total: asInt(pagination?['total']),
+      hasNext: pagination?['has_next'] == true,
+    );
+  }
+
+  final List<AbnormalMonitor> items;
+  final int page;
+  final int size;
+  final int? total;
+  final bool hasNext;
+}
+
 /// 新股日历条目（`GET /api/a-share/ipo/calendar-list`）。
 class IpoCalendarItem {
   const IpoCalendarItem({
@@ -1374,6 +1416,68 @@ class AnomalyItem {
   final List<String> keywordList;
   final String thscode;
   final String tagName;
+}
+
+/// 日期区间异动解读（`GET /api/news/anomaly/analysis`）。
+///
+/// 与个股异动原因接口不是同一套标签；`was_truncated` 表示区间超过 30 天被截断。
+class AnomalyNewsPage {
+  const AnomalyNewsPage({this.items = const [], this.wasTruncated = false});
+
+  factory AnomalyNewsPage.fromJson(Map<String, Object?> json) =>
+      AnomalyNewsPage(
+        items: [
+          for (final item in asMapList(json['items']))
+            AnomalyNewsItem.fromJson(item),
+        ],
+        wasTruncated: json['was_truncated'] == true,
+      );
+
+  final List<AnomalyNewsItem> items;
+  final bool wasTruncated;
+
+  bool get isEmpty => items.isEmpty;
+}
+
+/// 单条日期区间异动解读。
+class AnomalyNewsItem {
+  const AnomalyNewsItem({
+    this.analysisId = '',
+    this.domain = '',
+    this.content = '',
+    this.keyWords = const [],
+    this.anomalyType,
+    this.tagCode,
+    this.tagName,
+    this.linkUrl,
+    this.createTimeMs,
+  });
+
+  factory AnomalyNewsItem.fromJson(Map<String, Object?> json) =>
+      AnomalyNewsItem(
+        analysisId: asString(json['analysis_id']) ?? '',
+        domain: asString(json['domain']) ?? '',
+        content: asString(json['analysis_content']) ?? '',
+        keyWords: [
+          for (final word in (json['key_word_list'] as List? ?? const []))
+            if (word is String && word.isNotEmpty) word,
+        ],
+        anomalyType: asString(json['anomaly_type']),
+        tagCode: asString(json['tag_code']),
+        tagName: asString(json['tag_name']),
+        linkUrl: asString(json['link_url']),
+        createTimeMs: asInt(json['create_time']),
+      );
+
+  final String analysisId;
+  final String domain;
+  final String content;
+  final List<String> keyWords;
+  final String? anomalyType;
+  final String? tagCode;
+  final String? tagName;
+  final String? linkUrl;
+  final int? createTimeMs;
 }
 
 /// 港股新股认购日历（`GET /api/hk-share/ipo/calendar-list`）。

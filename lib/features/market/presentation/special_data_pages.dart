@@ -1638,111 +1638,181 @@ class AbnormalMonitorPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
-    final async = ref.watch(abnormalMonitorProvider);
+    final textTheme = Theme.of(context).textTheme;
+    final async = ref.watch(abnormalMonitorControllerProvider);
+    final controller = ref.read(abnormalMonitorControllerProvider.notifier);
 
     Future<void> refresh() async {
-      ref.invalidate(abnormalMonitorProvider);
-      await _retry(ref, () => ref.read(abnormalMonitorProvider.future));
+      ref.invalidate(abnormalMonitorControllerProvider);
+      await _retry(
+        ref,
+        () => ref.read(abnormalMonitorControllerProvider.future),
+      );
     }
+
+    final view = async.valueOrNull;
+    final selected = view?.state ?? AbnMonitorState.current;
 
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('异动监控')),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: refresh,
-        child: async.when(
-          loading: () => const _LoadingList(),
-          error: (error, _) =>
-              _ErrorList(error: _asAppError(error), onRetry: refresh),
-          data: (items) => items.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
-                    SizedBox(height: 120),
-                    EmptyView(title: '暂无监管异动', message: '交易日盘后会更新'),
-                  ],
-                )
-              : ListView.separated(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.sm,
-                    AppSpacing.page,
-                    AppSpacing.xxl,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                for (final state in AbnMonitorState.values) ...[
+                  AppFilterChip(
+                    label: state.label,
+                    selected: selected == state,
+                    onTap: () => controller.switchState(state),
                   ),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) =>
-                      Divider(height: 1, color: palette.line),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    final textTheme = Theme.of(context).textTheme;
-                    return InkWell(
-                      onTap: () => context.push('/stock/${item.thscode}'),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.md,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.name,
-                                    style: textTheme.bodyMedium?.copyWith(
-                                      color: palette.text,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    item.thscode,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: palette.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.sm,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: palette.warning.withValues(
-                                      alpha: 0.16,
-                                    ),
-                                    borderRadius: AppRadius.smAll,
-                                  ),
-                                  child: Text(
-                                    item.monitorLabel.isEmpty
-                                        ? '异动'
-                                        : item.monitorLabel,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: palette.warning,
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+                const Spacer(),
+                if (view?.total != null)
+                  Text(
+                    '共 ${view?.total} 条',
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: palette.brand,
+              onRefresh: refresh,
+              child: async.when(
+                loading: () => const _LoadingList(),
+                error: (error, _) =>
+                    _ErrorList(error: _asAppError(error), onRetry: refresh),
+                data: (data) => data.items.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: const [
+                          SizedBox(height: 120),
+                          EmptyView(title: '暂无监管异动', message: '交易日盘后会更新'),
+                        ],
+                      )
+                    : NotificationListener<ScrollNotification>(
+                        onNotification: (notification) {
+                          if (notification.metrics.axis == Axis.vertical &&
+                              notification.metrics.extentAfter < 240) {
+                            controller.loadMore();
+                          }
+                          return false;
+                        },
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.page,
+                            AppSpacing.sm,
+                            AppSpacing.page,
+                            AppSpacing.xxl,
+                          ),
+                          itemCount: data.items.length + 1,
+                          separatorBuilder: (_, _) =>
+                              Divider(height: 1, color: palette.line),
+                          itemBuilder: (context, index) {
+                            if (index == data.items.length) {
+                              if (!data.loadingMore) {
+                                return const SizedBox.shrink();
+                              }
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: AppSpacing.md,
+                                ),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _rangeText(item),
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: palette.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                              );
+                            }
+                            return _MonitorRow(item: data.items[index]);
+                          },
                         ),
                       ),
-                    );
-                  },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonitorRow extends StatelessWidget {
+  const _MonitorRow({required this.item});
+
+  final AbnormalMonitor item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final monitoring = item.endDateMs == null;
+    final label = item.monitorLabel.isEmpty ? '异动' : item.monitorLabel;
+    final accent = monitoring ? palette.brand : palette.warning;
+    return InkWell(
+      onTap: () => context.push('/stock/${item.thscode}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.thscode,
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.16),
+                    borderRadius: AppRadius.smAll,
+                  ),
+                  child: Text(
+                    monitoring ? '$label · 监控中' : label,
+                    style: textTheme.labelSmall?.copyWith(color: accent),
+                  ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  _rangeText(item),
+                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -1751,9 +1821,14 @@ class AbnormalMonitorPage extends ConsumerWidget {
   String _rangeText(AbnormalMonitor item) {
     final start = item.startDateMs;
     final end = item.endDateMs;
-    if (start == null || end == null) return '监控区间 --';
-    return '${Fmt.msDateTime(start).split(' ').first} ~ '
-        '${Fmt.msDateTime(end).split(' ').first}';
+    if (start == null) {
+      return '监控区间 --';
+    }
+    final startText = Fmt.msDateTime(start).split(' ').first;
+    if (end == null) {
+      return '$startText ~ 监控中';
+    }
+    return '$startText ~ ${Fmt.msDateTime(end).split(' ').first}';
   }
 }
 
