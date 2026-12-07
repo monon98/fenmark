@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/market_clock.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
 
@@ -7,13 +8,23 @@ import '../../../core/models/special_market.dart';
 typedef DragonTigerQuery = ({String thscode, String date});
 
 final dragonTigerInstitutionProvider = FutureProvider.autoDispose
-    .family<DragonTigerInstitution, DragonTigerQuery>((ref, query) {
-      return ref
-          .watch(hithinkClientProvider)
-          .fetchDragonTigerInstitution(
-            query.thscode,
-            date: query.date.isEmpty ? null : query.date,
-          );
+    .family<DragonTigerInstitution, DragonTigerQuery>((ref, query) async {
+      final client = ref.watch(hithinkClientProvider);
+      final requested = query.date.isEmpty
+          ? MarketClock.dragonTigerDate()
+          : DateTime.tryParse(query.date) ?? MarketClock.dragonTigerDate();
+      final detail = await client.fetchDragonTigerInstitution(
+        query.thscode,
+        date: _dateText(requested),
+      );
+      if (detail.ranges.isNotEmpty) {
+        return detail;
+      }
+      // 盘后榜单尚未发布时回退上一交易日，页面由 tradeDate 判断并给出声明。
+      return client.fetchDragonTigerInstitution(
+        query.thscode,
+        date: _dateText(MarketClock.previousTradingDay(requested)),
+      );
     });
 
 final departmentClassicProvider = FutureProvider.autoDispose
@@ -36,3 +47,9 @@ final departmentHistoryProvider = FutureProvider.autoDispose
             size: 20,
           );
     });
+
+/// `DateTime` → `yyyy-MM-dd`（接口 `date` 参数格式）。
+String _dateText(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-'
+    '${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';

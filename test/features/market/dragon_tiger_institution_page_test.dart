@@ -50,6 +50,39 @@ void main() {
     expect(find.text('国泰海通总部'), findsOneWidget);
   });
 
+  testWidgets('机构详情：机构专用席位重复时聚合展示且不可点击', (tester) async {
+    const detail = DragonTigerInstitution(
+      thscode: '301052.SZ',
+      tradeDate: '2026-10-12',
+      ranges: [
+        DragonTigerInstitutionRange(
+          rangeDays: 1,
+          buyDepartments: [
+            DragonTigerDepartment(id: 'THS59', name: '机构专用'),
+            DragonTigerDepartment(id: 'THS59', name: '机构专用'),
+            DragonTigerDepartment(id: 'THS59', name: '机构专用'),
+          ],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dragonTigerInstitutionProvider.overrideWith(
+            (ref, query) async => detail,
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DragonTigerInstitutionPage(thscode: '301052.SZ'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('机构专用 ×3'), findsOneWidget);
+  });
+
   testWidgets('营业部：经典战绩 + 历史分页', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

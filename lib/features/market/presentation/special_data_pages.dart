@@ -40,23 +40,24 @@ String _ymd(DateTime date) =>
 DateTime _previousDay(DateTime date) =>
     DateTime(date.year, date.month, date.day).subtract(const Duration(days: 1));
 
-/// 龙虎榜 T 日盘后发布：交易日白天展示的仍是上一交易日时给出说明。
+/// 龙虎榜 T 日盘后发布：盘中/盘后未发布时展示的是上一交易日，红字声明。
 ///
-/// 09:00 前按规则取上一交易日，属于正常结果，不提示；09:00 后当天榜单尚未
-/// 发布时回退到最近交易日，此时补一行说明，避免看起来像数据过期。
-String? _dragonTigerPendingHint(String tradeDate) {
+/// 交易日 15:30 前取上一交易日属于预期；15:30 后当天榜单尚未发布时会回退
+/// 到最近交易日，同样需要声明，避免看起来像数据过期。
+String? _dragonTigerStaleNotice(String tradeDate) {
   if (tradeDate.isEmpty) {
     return null;
   }
   final now = DateTime.now();
-  if (!MarketClock.isTradingDay(now) || MarketClock.isBeforeDataStart(now)) {
+  if (!MarketClock.isTradingDay(now) || tradeDate == _ymd(now)) {
     return null;
   }
-  if (tradeDate == _ymd(now)) {
-    return null;
-  }
-  return '今日龙虎榜盘后更新，当前展示最近交易日';
+  return '当前为上一交易日（${_shortMonthDay(tradeDate)}）数据，今日榜单盘后更新';
 }
+
+/// `yyyy-MM-dd` → `MM-dd`。
+String _shortMonthDay(String value) =>
+    value.length == 10 ? value.substring(5) : value;
 
 Future<void> _retry(WidgetRef ref, Future<Object?> Function() reload) async {
   try {
@@ -579,7 +580,7 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                               fontSize: 12,
                             ),
                           ),
-                          if (_dragonTigerPendingHint(data.tradeDate)
+                          if (_dragonTigerStaleNotice(data.tradeDate)
                               case final hint?)
                             Expanded(
                               child: Text(
@@ -588,7 +589,7 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
-                                  color: palette.muted,
+                                  color: palette.up,
                                   fontSize: 11,
                                 ),
                               ),
@@ -686,7 +687,7 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
                         '${items.length} 家游资',
                         style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
-                      if (_dragonTigerPendingHint(data.tradeDate)
+                      if (_dragonTigerStaleNotice(data.tradeDate)
                           case final hint?)
                         Expanded(
                           child: Text(
@@ -694,10 +695,7 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: palette.muted,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: palette.up, fontSize: 11),
                           ),
                         ),
                     ],

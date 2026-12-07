@@ -140,4 +140,29 @@ void main() {
       DateTime(2026, 9, 30),
     );
   });
+
+  test('龙虎榜在 15:30 后才按当天查询', () {
+    // 2026-12-07 周一，12-04 周五。
+    expect(
+      MarketClock.dragonTigerDate(DateTime(2026, 12, 7, 10)),
+      DateTime(2026, 12, 4),
+    );
+    expect(
+      MarketClock.dragonTigerDate(DateTime(2026, 12, 7, 15, 29)),
+      DateTime(2026, 12, 4),
+    );
+    expect(
+      MarketClock.dragonTigerDate(DateTime(2026, 12, 7, 15, 30)),
+      DateTime(2026, 12, 7),
+    );
+    expect(
+      MarketClock.dragonTigerDate(DateTime(2026, 12, 7, 19)),
+      DateTime(2026, 12, 7),
+    );
+    // 周六仍取周五。
+    expect(
+      MarketClock.dragonTigerDate(DateTime(2026, 12, 5, 20)),
+      DateTime(2026, 12, 4),
+    );
+  });
 }

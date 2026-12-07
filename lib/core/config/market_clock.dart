@@ -106,6 +106,21 @@ abstract final class MarketClock {
     return DateTime(now.year, now.month, now.day);
   }
 
+  /// 龙虎榜日界：交易日收盘后（15:30）才按「当天」查询。
+  ///
+  /// T 日榜单盘后发布，盘中传当天只会拿到空数据；调用方仍需对空结果做
+  /// 一次上一交易日回退（见 `dragonTigerListProvider`）。
+  static const int _dragonTigerCutoff = 15 * 60 + 30;
+
+  /// 龙虎榜查询日：交易日 15:30 后取当天，否则取上一交易日。
+  static DateTime dragonTigerDate([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    if (!isTradingDay(now) || _minutesOfDay(now) < _dragonTigerCutoff) {
+      return previousTradingDay(now);
+    }
+    return DateTime(now.year, now.month, now.day);
+  }
+
   /// 三态：交易中 / 已收盘 / 休市。
   ///
   /// 节假日与周末（非开市日）显示「休市」；开市日盘中显示「交易中」，

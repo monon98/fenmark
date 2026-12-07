@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/market_clock.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
@@ -50,6 +51,16 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
               AppSpacing.xxl,
             ),
             children: [
+              if (_staleNotice(detail.tradeDate) case final notice?) ...[
+                Text(
+                  notice,
+                  style: TextStyle(
+                    color: AppPalette.of(context).up,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               SectionCard(
                 title: detail.tradeDate.isEmpty ? '交易详情' : detail.tradeDate,
                 child: Text(
@@ -186,16 +197,19 @@ class _Departments extends StatelessWidget {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.xs,
           children: [
-            for (final department in departments)
+            for (final entry in _groupDepartments(departments))
               ActionChip(
                 label: Text(
-                  department.name.isEmpty ? department.id : department.name,
+                  _departmentLabel(entry),
                   style: textTheme.labelSmall,
                 ),
-                onPressed: () => context.push(
-                  '/department/${Uri.encodeComponent(department.id)}'
-                  '?name=${Uri.encodeComponent(department.name)}',
-                ),
+                // 「机构专用」不是可点击的营业部，避免跳到空的营业部页。
+                onPressed: _isInstitutionSeat(entry.$1)
+                    ? null
+                    : () => context.push(
+                        '/department/${Uri.encodeComponent(entry.$1.id)}'
+                        '?name=${Uri.encodeComponent(entry.$1.name)}',
+                      ),
               ),
           ],
         ),
@@ -430,4 +444,50 @@ class _Pagination extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 同一席位（机构专用）在榜单里会重复出现，按 id 聚合后保留次数。
+List<(DragonTigerDepartment, int)> _groupDepartments(
+  List<DragonTigerDepartment> departments,
+) {
+  final order = <String>[];
+  final counts = <String, int>{};
+  final byKey = <String, DragonTigerDepartment>{};
+  for (final department in departments) {
+    final key = department.id.isEmpty ? department.name : department.id;
+    if (counts[key] == null) {
+      order.add(key);
+      byKey[key] = department;
+    }
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return [for (final key in order) (byKey[key]!, counts[key]!)];
+}
+
+String _departmentLabel((DragonTigerDepartment, int) entry) {
+  final name = entry.$1.name.isEmpty ? entry.$1.id : entry.$1.name;
+  return entry.$2 > 1 ? '$name ×${entry.$2}' : name;
+}
+
+bool _isInstitutionSeat(DragonTigerDepartment department) =>
+    department.id == 'THS59' || department.name == '机构专用';
+
+/// 龙虎榜 T 日盘后发布：交易日当天榜单未发布时，页面展示的是上一交易日数据。
+String? _staleNotice(String tradeDate) {
+  if (tradeDate.isEmpty) {
+    return null;
+  }
+  final now = DateTime.now();
+  if (!MarketClock.isTradingDay(now)) {
+    return null;
+  }
+  final ymd =
+      '${now.year.toString().padLeft(4, '0')}-'
+      '${now.month.toString().padLeft(2, '0')}-'
+      '${now.day.toString().padLeft(2, '0')}';
+  if (tradeDate == ymd) {
+    return null;
+  }
+  final short = tradeDate.length >= 10 ? tradeDate.substring(5) : tradeDate;
+  return '当前为上一交易日（$short）数据，今日榜单盘后更新';
 }

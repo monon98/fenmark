@@ -72,7 +72,7 @@ String _dateKeyOf(String value) {
 final dragonTigerListProvider = FutureProvider.autoDispose
     .family<DragonTigerList, String>((ref, boardType) async {
       final client = ref.watch(hithinkClientProvider);
-      final requested = MarketClock.tradeDate();
+      final requested = MarketClock.dragonTigerDate();
       final list = await client.fetchDragonTigerList(
         boardType: boardType,
         date: requested,
