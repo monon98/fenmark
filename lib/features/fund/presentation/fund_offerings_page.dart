@@ -9,39 +9,48 @@ import '../../../shared/widgets/state_views.dart';
 import '../application/fund_extra_providers.dart';
 
 /// 新发基金列表（`GET /api/fund/offerings/list?subscribe=active`）。
-class FundOfferingsPage extends ConsumerWidget {
+class FundOfferingsPage extends StatelessWidget {
   const FundOfferingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(titleSpacing: 0, title: const Text('新发基金')),
+      body: const FundOfferingsView(),
+    );
+  }
+}
+
+class FundOfferingsView extends ConsumerWidget {
+  const FundOfferingsView({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final offerings = ref.watch(fundOfferingsProvider);
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('新发基金')),
-      body: offerings.when(
-        loading: () => const LoadingView(message: '正在加载新发基金…'),
-        error: (error, _) => ErrorView(
-          error: error is AppException ? error.error : const NetworkError(),
-          onRetry: () => ref.invalidate(fundOfferingsProvider),
-        ),
-        data: (items) => items.isEmpty
-            ? const EmptyView(title: '暂无新发基金', message: '当前没有正在募集的基金')
-            : RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(fundOfferingsProvider);
-                  await ref.read(fundOfferingsProvider.future);
-                },
-                child: ListView.separated(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AppSpacing.sm),
-                  itemBuilder: (context, index) =>
-                      _OfferingRow(offering: items[index], palette: palette),
-                ),
-              ),
+    return offerings.when(
+      loading: () => const LoadingView(message: '正在加载新发基金…'),
+      error: (error, _) => ErrorView(
+        error: error is AppException ? error.error : const NetworkError(),
+        onRetry: () => ref.invalidate(fundOfferingsProvider),
       ),
+      data: (items) => items.isEmpty
+          ? const EmptyView(title: '暂无新发基金', message: '当前没有正在募集的基金')
+          : RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(fundOfferingsProvider);
+                await ref.read(fundOfferingsProvider.future);
+              },
+              child: ListView.separated(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: items.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.sm),
+                itemBuilder: (context, index) =>
+                    _OfferingRow(offering: items[index], palette: palette),
+              ),
+            ),
     );
   }
 }

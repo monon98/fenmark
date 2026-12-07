@@ -270,21 +270,25 @@ class _AuctionOpportunitiesViewState
             ],
           ),
         ),
-        SizedBox(
-          height: 32,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            children: [
-              for (final entry in _markets.entries) ...[
-                AppFilterChip(
-                  label: entry.value,
-                  selected: _market == entry.key,
-                  onTap: () => _switchMarket(entry.key),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-            ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final entry in _markets.entries) ...[
+                    AppFilterChip(
+                      label: entry.value,
+                      selected: _market == entry.key,
+                      onTap: () => _switchMarket(entry.key),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
         Padding(

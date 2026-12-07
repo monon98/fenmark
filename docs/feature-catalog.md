@@ -18,6 +18,8 @@
 ### 2.1 A 股：行情之外的高价值数据（全部公开，已实测）
 
 > **v1 已实现（2026-12-06）**：市场情绪（涨停统计 + 连板天梯）、龙虎榜、热股榜、异动监控、新股日历、集合竞价，入口在市场页「市场数据」，见 `lib/features/market/presentation/special_data_pages.dart`。
+>
+> **入口整理（2026-12-07）**：市场页入口按「行情与资金 / 发行与募集 / 期货与衍生」分组；新股发行与申购、港股新股、新发基金合并为「新股与募资」入口 `/new-shares`。
 
 | 能力 | 端点 | 实测结果 | 可做功能 |
 |---|---|---|---|
@@ -32,7 +34,7 @@
 | 异动 | `special-data/abnormal-monitor-list` + `special-data/anomaly-analysis-list` + `news/anomaly/analysis` | ✅ 监控列表分页、当日解读、历史资讯（≤30 天） | 统一入口 `/anomaly`：监控 / 当日解读 / 历史回顾；自选页「异动解读」卡可在当前页展开全文；个股详情异动卡支持按标签过滤 |
 | 集合竞价 | `auction/snapshot`、`auction/short-term-benchmark`、`special-data/auction-stock-opportunities`、`auction-opportunity-dates` | ✅ 快照完整字段（含 `open_price/turnover/yesterday_ratio/float_market_cap`、`auction_phase/data_status`）+ 风向标基准 + 机会筛选/日期 | 集合竞价页 3 Tab：短线风向标基准（可按日期筛选） / 竞价机会 / 自选快照 |
 | 复权因子 | `corporate-actions/adjustment-factors` | ✅ `ex_date_ms/dividend_per_share/per_share_bonus` | 分红送转时间线（个股基本面补充） |
-| 新股日历 | `ipo/calendar-list` | ✅ 公开（当天空列表）；`market` + `status` 必填 | 新股申购/上市日历页 |
+| 新股日历 | `ipo/calendar-list` | ✅ 公开（当天空列表）；`market` + `status` 必填 | 新股与募资页（A 股申购 / 港股新股 / 新发基金） |
 | 批量财务（三表） | `financials/*-batch` | ✅ 已记录（`thscodes` ≤10） | 多股财务对比（进阶） |
 
 ### 2.2 指数 / 板块

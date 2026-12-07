@@ -17,6 +17,7 @@ import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/dragon_tiger_institution_page.dart';
 import '../features/market/presentation/futures_receipts_page.dart';
 import '../features/market/presentation/market_page.dart';
+import '../features/market/presentation/new_share_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
 import '../features/news/presentation/news_page.dart';
 import '../features/news/presentation/notice_detail_page.dart';
@@ -200,6 +201,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/anomaly',
         pageBuilder: (context, state) =>
             _detailPage(state, const AnomalyPage()),
+      ),
+      GoRoute(
+        path: '/new-shares',
+        pageBuilder: (context, state) =>
+            _detailPage(state, const NewSharePage()),
       ),
       GoRoute(
         path: '/ipo-calendar',

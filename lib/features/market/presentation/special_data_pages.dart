@@ -1840,14 +1840,27 @@ class _MonitorRow extends StatelessWidget {
 }
 
 /// 新股日历。
-class IpoCalendarPage extends ConsumerStatefulWidget {
+/// A 股新股列表（新股与募资页「A 股申购」Tab，也用于独立路由）。
+class IpoCalendarPage extends StatelessWidget {
   const IpoCalendarPage({super.key});
 
   @override
-  ConsumerState<IpoCalendarPage> createState() => _IpoCalendarPageState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(titleSpacing: 0, title: const Text('新股发行与申购')),
+      body: const IpoCalendarView(),
+    );
+  }
 }
 
-class _IpoCalendarPageState extends ConsumerState<IpoCalendarPage> {
+class IpoCalendarView extends ConsumerStatefulWidget {
+  const IpoCalendarView({super.key});
+
+  @override
+  ConsumerState<IpoCalendarView> createState() => _IpoCalendarViewState();
+}
+
+class _IpoCalendarViewState extends ConsumerState<IpoCalendarView> {
   String _market = 'sh_sz';
   String _status = 'upcoming';
 
@@ -1869,86 +1882,83 @@ class _IpoCalendarPageState extends ConsumerState<IpoCalendarPage> {
       await _retry(ref, () => ref.read(ipoCalendarProvider(query).future));
     }
 
-    return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('新股发行与申购')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              0,
-            ),
-            child: Row(
-              children: [
-                for (final (value, label) in _markets) ...[
-                  AppFilterChip(
-                    label: label,
-                    selected: _market == value,
-                    onTap: () => setState(() => _market = value),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                const Spacer(),
-              ],
-            ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            0,
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                for (final (value, label) in _statuses) ...[
-                  AppFilterChip(
-                    label: label,
-                    selected: _status == value,
-                    onTap: () => setState(() => _status = value),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
+          child: Row(
+            children: [
+              for (final (value, label) in _markets) ...[
+                AppFilterChip(
+                  label: label,
+                  selected: _market == value,
+                  onTap: () => setState(() => _market = value),
+                ),
+                const SizedBox(width: AppSpacing.sm),
               ],
-            ),
+              const Spacer(),
+            ],
           ),
-          Expanded(
-            child: RefreshIndicator(
-              color: palette.brand,
-              onRefresh: refresh,
-              child: async.when(
-                loading: () => const _LoadingList(),
-                error: (error, _) =>
-                    _ErrorList(error: _asAppError(error), onRetry: refresh),
-                data: (items) => items.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 96),
-                          EmptyView(title: '该阶段暂无新股', message: '切换市场或发行阶段看看'),
-                        ],
-                      )
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.page,
-                          AppSpacing.sm,
-                          AppSpacing.page,
-                          AppSpacing.xxl,
-                        ),
-                        itemCount: items.length,
-                        separatorBuilder: (_, _) =>
-                            Divider(height: 1, color: palette.line),
-                        itemBuilder: (context, index) =>
-                            _IpoRow(item: items[index]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              for (final (value, label) in _statuses) ...[
+                AppFilterChip(
+                  label: label,
+                  selected: _status == value,
+                  onTap: () => setState(() => _status = value),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+              ],
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            color: palette.brand,
+            onRefresh: refresh,
+            child: async.when(
+              loading: () => const _LoadingList(),
+              error: (error, _) =>
+                  _ErrorList(error: _asAppError(error), onRetry: refresh),
+              data: (items) => items.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 96),
+                        EmptyView(title: '该阶段暂无新股', message: '切换市场或发行阶段看看'),
+                      ],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        AppSpacing.sm,
+                        AppSpacing.page,
+                        AppSpacing.xxl,
                       ),
-              ),
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, color: palette.line),
+                      itemBuilder: (context, index) =>
+                          _IpoRow(item: items[index]),
+                    ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -2016,34 +2026,69 @@ class _IpoRow extends StatelessWidget {
   }
 }
 
-/// 港股新股：认购中 / 待上市 / 递表记录。
+/// 港股新股：认购中 / 待上市 / 递表记录（新股与募资页「港股新股」Tab）。
 class HkIpoPage extends StatelessWidget {
   const HkIpoPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: const Text('港股新股'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '认购中'),
-              Tab(text: '待上市'),
-              Tab(text: '递表记录'),
+    return Scaffold(
+      appBar: AppBar(titleSpacing: 0, title: const Text('港股新股')),
+      body: const HkIpoView(),
+    );
+  }
+}
+
+class HkIpoView extends StatefulWidget {
+  const HkIpoView({super.key});
+
+  @override
+  State<HkIpoView> createState() => _HkIpoViewState();
+}
+
+class _HkIpoViewState extends State<HkIpoView> {
+  String _section = 'subscribable';
+
+  static const _sections = [
+    ('subscribable', '认购中'),
+    ('awaiting_listing', '待上市'),
+    ('application', '递表记录'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            0,
+          ),
+          child: Row(
+            children: [
+              for (final (value, label) in _sections) ...[
+                AppFilterChip(
+                  label: label,
+                  selected: _section == value,
+                  onTap: () => setState(() => _section = value),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+              ],
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _HkIpoCalendarTab(status: 'subscribable'),
-            _HkIpoCalendarTab(status: 'awaiting_listing'),
-            _HkIpoApplicationTab(),
-          ],
+        Expanded(
+          child: switch (_section) {
+            'awaiting_listing' => const _HkIpoCalendarTab(
+              status: 'awaiting_listing',
+            ),
+            'application' => const _HkIpoApplicationTab(),
+            _ => const _HkIpoCalendarTab(status: 'subscribable'),
+          },
         ),
-      ),
+      ],
     );
   }
 }
@@ -2470,9 +2515,8 @@ class AuctionPage extends StatelessWidget {
           titleSpacing: 0,
           title: const Text('集合竞价'),
           bottom: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: EdgeInsets.symmetric(horizontal: 8),
+            labelPadding: EdgeInsets.symmetric(horizontal: 4),
+            padding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
               Tab(text: '短线风向标竞价基准'),
               Tab(text: '竞价机会'),

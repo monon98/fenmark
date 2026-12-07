@@ -497,32 +497,48 @@ class _IndexCard extends StatelessWidget {
 class _SpecialDataEntry extends StatelessWidget {
   const _SpecialDataEntry();
 
-  static const _items = <(IconData, String, String, String)>[
+  static const _groups = <(String, List<(IconData, String, String, String)>)>[
     (
-      Icons.local_fire_department_rounded,
-      '涨跌停专题',
-      '涨停统计 / 连板天梯 / 涨停跌停炸板池',
-      '/limit-up',
+      '行情与资金',
+      [
+        (
+          Icons.local_fire_department_rounded,
+          '涨跌停专题',
+          '涨停统计 / 连板天梯 / 涨停跌停炸板池',
+          '/limit-up',
+        ),
+        (Icons.leaderboard_rounded, '龙虎榜', '全部 / 机构榜 / 游资榜', '/dragon-tiger'),
+        (
+          Icons.local_fire_department_rounded,
+          '同花顺热榜',
+          '飙升榜 / 热股榜 / 历史排行',
+          '/hot-stocks',
+        ),
+        (Icons.insights_rounded, '异动', '监控 / 当日解读 / 历史回顾', '/anomaly'),
+        (Icons.gavel_rounded, '集合竞价', '基准 / 竞价机会 / 自选快照', '/auction'),
+      ],
     ),
-    (Icons.leaderboard_rounded, '龙虎榜', '全部 / 机构榜 / 游资榜', '/dragon-tiger'),
-    (Icons.warehouse_rounded, '期货仓单', '按合约查历史仓单变化', '/futures/receipts'),
     (
-      Icons.local_fire_department_rounded,
-      '同花顺热榜',
-      '飙升榜 / 热股榜 / 历史排行',
-      '/hot-stocks',
+      '发行与募集',
+      [
+        (
+          Icons.event_available_rounded,
+          '新股与募资',
+          'A 股申购 / 港股新股 / 新发基金',
+          '/new-shares',
+        ),
+        (
+          Icons.public_rounded,
+          'QDII 额度',
+          '纳指/标普等分类额度与限额基金',
+          '/fund/qdii-quota',
+        ),
+      ],
     ),
-    (Icons.insights_rounded, '异动', '监控 / 当日解读 / 历史回顾', '/anomaly'),
     (
-      Icons.event_available_rounded,
-      '新股发行与申购',
-      'A 股申购 / 上市日期与发行价',
-      '/ipo-calendar',
+      '期货与衍生',
+      [(Icons.warehouse_rounded, '期货仓单', '按合约查历史仓单变化', '/futures/receipts')],
     ),
-    (Icons.flight_takeoff_rounded, '港股新股', '认购中 / 待上市 / 递表记录', '/hk-ipo'),
-    (Icons.gavel_rounded, '集合竞价', '基准 / 竞价机会 / 自选快照', '/auction'),
-    (Icons.fiber_new_rounded, '新发基金', '当前正在募集的基金', '/fund/offerings'),
-    (Icons.public_rounded, 'QDII 额度', '纳指/标普等分类额度与限额基金', '/fund/qdii-quota'),
   ];
 
   @override
@@ -533,45 +549,57 @@ class _SpecialDataEntry extends StatelessWidget {
       title: '市场数据',
       child: Column(
         children: [
-          for (final (icon, title, subtitle, route) in _items)
-            InkWell(
-              onTap: () => context.push(route),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Row(
-                  children: [
-                    Icon(icon, size: 20, color: palette.brand),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: palette.text,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: palette.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: palette.muted,
-                    ),
-                  ],
+          for (final (group, entries) in _groups) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                group,
+                style: textTheme.labelSmall?.copyWith(
+                  color: palette.muted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
+            for (final (icon, title, subtitle, route) in entries)
+              InkWell(
+                onTap: () => context.push(route),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 20, color: palette.brand),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: palette.text,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: palette.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

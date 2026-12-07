@@ -70,24 +70,29 @@ class DailyAnomalyTabState extends ConsumerState<DailyAnomalyTab> {
 
     return Column(
       children: [
-        SizedBox(
-          height: 46,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.page,
-              vertical: AppSpacing.xs,
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.page,
+            vertical: AppSpacing.xs,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (code, label) in _dailyTags) ...[
+                    if (label != _dailyTags.first.$2)
+                      const SizedBox(width: AppSpacing.xs),
+                    AppFilterChip(
+                      label: label,
+                      selected: _tag == code,
+                      onTap: () => setState(() => _tag = code),
+                    ),
+                  ],
+                ],
+              ),
             ),
-            itemCount: _dailyTags.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final (code, label) = _dailyTags[index];
-              return AppFilterChip(
-                label: label,
-                selected: _tag == code,
-                onTap: () => setState(() => _tag = code),
-              );
-            },
           ),
         ),
         Expanded(
