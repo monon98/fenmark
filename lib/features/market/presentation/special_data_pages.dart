@@ -1728,15 +1728,7 @@ class AbnormalMonitorPage extends ConsumerWidget {
                               padding: EdgeInsets.symmetric(
                                 vertical: AppSpacing.md,
                               ),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              ),
+                              child: Center(child: AppSpinner(size: 18)),
                             );
                           }
                           return _MonitorRow(item: data.items[index]);
@@ -2267,13 +2259,7 @@ class _HkIpoDetailSheet extends ConsumerWidget {
           async.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+              child: Center(child: AppSpinner(size: 18)),
             ),
             error: (error, _) => Text(
               '发行详情暂时不可用',
@@ -3275,7 +3261,7 @@ class _LoadingList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: const [SizedBox(height: 120), LoadingView()],
+      children: const [SizedBox(height: 96), LoadingView()],
     );
   }
 }

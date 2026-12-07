@@ -9,6 +9,7 @@ import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/numeric.dart';
+import '../../../shared/widgets/state_views.dart';
 
 /// 最近日 K 的独立页面：最新一根在最上，向下滚动不断向更早翻页。
 ///
@@ -167,11 +168,7 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Center(
                   child: _loading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const AppSpinner()
                       : _error != null
                       ? TextButton(
                           onPressed: _loadMore,

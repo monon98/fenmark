@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../tokens/tokens.dart';
 
+import 'state_views.dart';
+
 /// 按场景分三级，避免全站按钮同尺寸、主次不分。
 ///
 /// - [AppButtonVariant.primary]：每屏/每卡最多一个主操作（提交/运行/确认），
@@ -40,10 +42,11 @@ class AppButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (loading)
-          const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
+          AppSpinner(
+            size: 16,
+            color: variant == AppButtonVariant.primary
+                ? Theme.of(context).colorScheme.onPrimary
+                : null,
           )
         else if (icon != null)
           Icon(icon, size: variant == AppButtonVariant.text ? 16 : 18),

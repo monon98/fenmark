@@ -39,7 +39,7 @@ void main() {
             (ref, query) async => const AuctionSnapshot(
               timestamp: 1791957420099,
               phase: 'final',
-              dataStatus: 'ready',
+              dataStatus: 'final',
               total: 1,
               items: [quote],
             ),

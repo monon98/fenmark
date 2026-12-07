@@ -235,7 +235,7 @@ class _ResultCard extends ConsumerWidget {
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.xl),
-            child: CircularProgressIndicator(),
+            child: AppSpinner(size: 24),
           ),
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:fin_pulse/core/models/instrument.dart';
 import 'package:fin_pulse/core/models/kline.dart';
 import 'package:fin_pulse/core/models/quote.dart';
+import 'package:fin_pulse/core/models/special_market.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -87,6 +88,31 @@ void main() {
       const instrument = Instrument(thscode: '600519.SH', name: '贵州茅台');
       expect(instrument.plainTicker, '600519');
       expect(instrument.displayCode, '600519.SH');
+    });
+  });
+
+  group('AuctionSnapshot.isReady', () {
+    AuctionSnapshot snapshot(String status) => AuctionSnapshot.fromJson({
+      'timestamp': 1,
+      'auction_phase': 'closed',
+      'data_status': status,
+      'total': 1,
+      'item': [
+        {'thscode': '600519.SH', 'name': '贵州茅台', 'auction_price': 1518.0},
+      ],
+    });
+
+    test('终态 final / 实时 live / 空状态都视为就绪', () {
+      expect(snapshot('final').isReady, isTrue);
+      expect(snapshot('final').items.single.thscode, '600519.SH');
+      expect(snapshot('live').isReady, isTrue);
+      expect(snapshot('ready').isReady, isTrue);
+      expect(snapshot('').isReady, isTrue);
+    });
+
+    test('明确的未生成状态不算就绪', () {
+      expect(snapshot('pending').isReady, isFalse);
+      expect(snapshot('empty').isReady, isFalse);
     });
   });
 }

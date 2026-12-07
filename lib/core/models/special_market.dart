@@ -616,8 +616,15 @@ class AuctionSnapshot {
   final int total;
   final List<AuctionQuote> items;
 
-  /// 数据是否就绪（`data_status` 为空按就绪处理）。
-  bool get isReady => dataStatus.isEmpty || dataStatus == 'ready';
+  /// 数据是否就绪。
+  ///
+  /// 服务端在竞价结束后返回 `final`、竞价中返回 `live`；空状态按就绪处理，
+  /// 只有明确的「未生成」标识（如 `pending`/`empty`）才视为未就绪。
+  bool get isReady =>
+      dataStatus.isEmpty ||
+      dataStatus == 'ready' ||
+      dataStatus == 'final' ||
+      dataStatus == 'live';
 
   /// 是否处于实时竞价阶段。
   bool get isLive => phase == 'live';

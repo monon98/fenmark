@@ -387,13 +387,7 @@ class _SectionLoading extends StatelessWidget {
       title: title,
       child: const SizedBox(
         height: 44,
-        child: Center(
-          child: SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
+        child: Center(child: AppSpinner(size: 18)),
       ),
     );
   }

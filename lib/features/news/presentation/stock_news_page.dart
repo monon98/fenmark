@@ -142,14 +142,7 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
                             .loadingMore
                         ? const Padding(
                             padding: EdgeInsets.all(AppSpacing.lg),
-                            child: Center(
-                              child: SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
+                            child: Center(child: AppSpinner()),
                           )
                         : const SizedBox(height: AppSpacing.xl);
                   }

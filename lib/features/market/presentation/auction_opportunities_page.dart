@@ -382,11 +382,7 @@ class _AuctionOpportunitiesViewState
               padding: const EdgeInsets.only(top: AppSpacing.lg),
               child: Center(
                 child: _loadingMore
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const AppSpinner(size: 18)
                     : Text(
                         _hasNext ? '继续上滑加载更多' : '已加载全部 ${_items.length} 条',
                         style: Theme.of(context).textTheme.labelSmall

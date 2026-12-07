@@ -594,13 +594,7 @@ class _FinancialsSection extends ConsumerWidget {
               title: '财务指标',
               child: SizedBox(
                 height: 48,
-                child: Center(
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
+                child: Center(child: AppSpinner(size: 18)),
               ),
             )
           : const SizedBox.shrink();
@@ -999,11 +993,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               zoomToken: _zoomToken,
                             ),
                           ),
-                          const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
+                          const AppSpinner(),
                         ],
                       ),
                     )

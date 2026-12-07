@@ -237,11 +237,7 @@ class _LoadMoreFooter extends StatelessWidget {
       height: 44,
       child: Center(
         child: loading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+            ? const AppSpinner(size: 18)
             : Text('上滑加载更多', style: style),
       ),
     );

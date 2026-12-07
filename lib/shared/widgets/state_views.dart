@@ -5,6 +5,36 @@ import 'empty_illustration.dart';
 import '../../core/error/app_error.dart';
 import '../tokens/tokens.dart';
 
+/// 统一小尺寸加载圈：按钮、分区、上滑加载更多等「非整页」场景共用。
+///
+/// 全站只保留这一个进度圈实现，尺寸/线宽/颜色口径一致；整页加载用
+/// [LoadingView]，两者共用同一视觉语言。
+class AppSpinner extends StatelessWidget {
+  const AppSpinner({
+    super.key,
+    this.size = 20,
+    this.strokeWidth = 2,
+    this.color,
+  });
+
+  final double size;
+  final double strokeWidth;
+
+  /// 默认取品牌色；按钮内等需要跟随文字色的场景由调用方传入。
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: CircularProgressIndicator(
+        strokeWidth: strokeWidth,
+        color: color ?? AppPalette.of(context).brand,
+      ),
+    );
+  }
+}
+
 /// 统一加载态（居中小号进度圈 + 可选说明）。
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message});
@@ -21,11 +51,7 @@ class LoadingView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 2.4),
-            ),
+            const AppSpinner(size: 28, strokeWidth: 2.4),
             if (text != null) ...[
               const SizedBox(height: AppSpacing.md),
               Text(

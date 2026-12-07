@@ -109,13 +109,7 @@ class _StatementView extends ConsumerWidget {
       )),
     );
     return async.when(
-      loading: () => const Center(
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      ),
+      loading: () => const Center(child: AppSpinner()),
       error: (error, _) => ErrorView(
         error: error is AppException ? error.error : const UnknownError(),
         onRetry: () => ref.invalidate(

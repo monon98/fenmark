@@ -545,13 +545,8 @@ class _InsightLoading extends StatelessWidget {
   const _InsightLoading();
 
   @override
-  Widget build(BuildContext context) => const Center(
-    child: SizedBox(
-      width: 22,
-      height: 22,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      const Center(child: AppSpinner(size: 22));
 }
 
 class _InsightError extends StatelessWidget {

@@ -306,7 +306,7 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
             child: classic.when(
               loading: () => const SizedBox(
                 height: 40,
-                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                child: Center(child: AppSpinner()),
               ),
               error: (error, _) =>
                   Text('战绩加载失败', style: TextStyle(color: palette.muted)),

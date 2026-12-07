@@ -5,6 +5,7 @@ import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/name_input_dialog.dart';
+import '../../../../shared/widgets/state_views.dart';
 import '../../application/watchlist_providers.dart';
 
 /// 当前标的的操作中标记（防止连点 / 重复请求）。
@@ -47,11 +48,7 @@ class WatchlistToggleButton extends ConsumerWidget {
     final color = isAdded ? palette.warning : palette.textSecondary;
 
     final Widget icon = busy
-        ? SizedBox(
-            width: AppSpacing.lg,
-            height: AppSpacing.lg,
-            child: CircularProgressIndicator(strokeWidth: 2, color: color),
-          )
+        ? AppSpinner(size: AppSpacing.lg, color: color)
         : Icon(
             isAdded ? Icons.star_rounded : Icons.star_border_rounded,
             color: color,
