@@ -127,10 +127,10 @@
 5. 离线查看
 
 ### 4.3 流程：导出数据
-1. 选择标的与时间范围
-2. 创建导出任务
-3. 等待完成
-4. 验证文件存在
+1. 设置 → 数据管理 → 导出（自选 CSV / 整库 SQLite）
+2. 生成到临时目录 → Android 10+ 走 MediaStore 写系统「下载」，桌面写 Downloads，iOS 写文件 App
+3. 重名自动追加序号，SnackBar 展示落点
+4. 验证文件存在且内容正确（真机见 `integration_test/export_saver_test.dart`）
 
 ### 4.4 流程：离线降级
 1. 断网
@@ -271,3 +271,13 @@
 1. 覆盖率目标是否 70%？
 2. 是否需要 Golden tests？
 3. 是否需要真机云测？
+
+## 7. 当前基线（2026-12-08）
+
+| 项 | 值 |
+| --- | --- |
+| 单测 / Widget | 370 例全绿（`flutter test`） |
+| 行覆盖率 | 70.5%（`flutter test --coverage`，CI 门槛 60%） |
+| 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed` 通过 |
+| 真机集成 | `integration_test/export_saver_test.dart`：Android MediaStore 写入系统「下载」并读回校验 |
+| 新增覆盖 | 集合竞价（基准/机会/快照）、异动（监控/解读）、热榜与排名走势、新股与募资、导出落点、交易日 09:00 规则 |

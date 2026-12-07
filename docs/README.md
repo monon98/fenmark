@@ -41,6 +41,12 @@ docs/
 2. 改接口：`api-contract.md`（先看「已知限制」）→ `unsupported-features.md`。
 3. 排期：`development-plan.md`；发布：`release-checklist.md`。
 
+## Agent 入口
+
+AI agent 请先读根目录 [`AGENTS.md`](../AGENTS.md)：目录速查、命令、编码/取数约定、文档更新清单与已知限制。
+本目录的约定保持不变：接口结论进 `api-contract.md`、受限能力进 `unsupported-features.md`、客户端算数进 `derived-data.md`，
+新功能同步 `README.md` 状态表与 `CHANGELOG.md`。
+
 ## 维护约定
 
 - 接口实测结论写进 `api-contract.md`，无法支持的写进 `unsupported-features.md`（带证据与绕过方案）。

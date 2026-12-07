@@ -1,0 +1,90 @@
+# AGENTS.md — 给 AI Agent 的仓库导航与约定
+
+> 面向在本仓库改代码 / 写文档的 AI Agent，也适合人类快速上手。
+> 文档索引见 [`docs/README.md`](docs/README.md)；本文件与文档同等维护。
+
+## 1. 项目是什么
+
+FinPulse：跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
+数据源为同花顺 `hithink-finance` REST API。技术栈：Flutter 3.47 / Dart 3.13 /
+Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成投资建议。
+
+## 2. 目录速查
+
+| 路径 | 内容 |
+| --- | --- |
+| `lib/app/` | `router.dart`（全部路由）、`app_shell.dart`（底部四 Tab） |
+| `lib/core/` | `models/`、`network/`、`data/`、`calendar/`、`config/`、`di/`、`security/`、`utils/` |
+| `lib/features/<模块>/` | `application/`（providers）、`data/`、`presentation/`（页面 / 组件） |
+| `test/` | 单测与 widget 测试（镜像 `lib/` 结构） |
+| `integration_test/` | 真机集成测试（导出落点等） |
+| `docs/` | 全部设计与契约文档，入口 `docs/README.md` |
+| `tool/` | 一次性脚本（如 `tool/api_contract_check.dart`） |
+| `tmp/` | 本机临时文件（API Key、日志），已 gitignore，禁止提交 |
+
+核心模块：`market`（市场页与全部特色数据）、`stock_detail`、`fund`、`watchlist`、`news`、`search`、`settings`。
+
+## 3. 命令
+
+```bash
+flutter pub get
+flutter analyze                      # 必须 0 issue
+dart format --set-exit-if-changed lib test
+flutter test                         # 必须全绿（当前 370 例）
+flutter test --coverage              # 行覆盖率基线 70.5%（coverage/lcov.info）
+flutter run -d windows|chrome|<android-device>
+```
+
+本机 Windows 环境注意：
+
+- 若 `dart` / `flutter` 垫片报错，直接用 SDK 跑：
+  `D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe D:/Software/flutter/bin/cache/flutter_tools.snapshot <cmd> ...`
+- `dart format` 会把文件写回；提交前必须跑。
+- 仓库部分文件是 CRLF（如 `special_market.dart`、`router.dart`、`docs/api-contract.md`）。
+  用脚本改文件时按字节读入并保留原换行，避免整文件 diff；`dart format` 会保留各文件原换行。
+- 真机导出测试：`integration_test/export_saver_test.dart`，需要先 `flutter build apk --debug` 再 `flutter test integration_test/...`。
+
+## 4. 代码约定
+
+- 中文注释 / 文案；颜色、间距、圆角一律用 `AppPalette` / `AppSpacing` / `AppRadius` 等 Token，禁止魔法值。
+- 网络只能经 `HithinkFinanceClient`（`lib/core/network/hithink_client.dart`），端点常量集中在 `ApiEndpoints`；
+  统一信封解析（`_getObject` / `_getList`），`code != 0` 抛 `ApiException`。
+- 页面状态用 Riverpod provider（多数 `autoDispose`）；下拉刷新用 `ref.invalidate`。
+- **取数日期统一规则**：`MarketClock.tradeDate()` —— 09:00 前取上一交易日、09:00 后取当天，
+  非交易日取最近交易日。涨跌停池 / 涨停统计等「用户可选日期」共用 `specialTradeDateProvider`（`null` = 自动）。
+  龙虎榜另有 `MarketClock.dragonTigerDate()`（盘前回退最近交易日）。
+- 新增接口的顺序：`ApiEndpoints` 常量 → client 方法 → 模型（`lib/core/models/`）→ provider → UI，
+  并同步 `docs/api-contract.md`（端点 / 参数 / 字段 / 限制）与 `docs/api-inventory.md`（接入状态）。
+- 客户端补算 / 派生数据（昨收、成交量方向、代表价等）必须登记 `docs/derived-data.md`；
+  能用接口字段就不要本地计算。
+- 不支持的接口 / 能力登记到 `docs/unsupported-features.md`（U-x，含证据与绕过），不要静默失败。
+- Key 安全：禁止硬编码 API Key；本机可放 `tmp/hithink_key.txt`（已忽略），请求头 `X-api-key`。
+
+## 5. 文档更新清单（改完代码必须同步）
+
+| 改动 | 需更新 |
+| --- | --- |
+| 新功能 / 新页面 / 新路由 | `README.md` 状态表、`docs/feature-catalog.md`、`CHANGELOG.md` |
+| 新接口 / 参数 / 限制 | `docs/api-contract.md`、`docs/api-inventory.md` |
+| 上游不可用 / 受限 | `docs/unsupported-features.md`（U-x） |
+| 客户端计算 | `docs/derived-data.md` |
+| 测试基线 | `README.md` 单测行、`docs/testing-plan.md` 第 7 节 |
+| 路由 / 状态约定 | `docs/routing-and-state-management.md` |
+| 文档增删 | `docs/README.md` 目录树 |
+
+## 6. 已知限制（摘要）
+
+- 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表公开接口不可得（U-9）；资讯正文仅新版密文文章页（U-11）。
+- 异动解读历史区间上游 `5003` 不稳定（U-13），客户端按单日 / ≤30 天查询。
+- 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日，U-15）；热榜排名走势最多近一年（U-16）；
+  集合竞价盘前无数据，`data_status=final/live/ready/''` 才算就绪（U-18）。
+- 游资榜机构字段多为 null，常见仅 `org_net_value`（U-17），展示前判空。
+- 异动监控接口忽略日期参数，页面只做「监控中 / 历史」两态（U-14）。
+- 导出落点：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；
+  macOS 需 `com.apple.security.files.downloads.read-write` entitlement（已声明）；暂无系统分享面板（U-19）。
+
+## 7. 提交约定
+
+- 提交信息：`feat|fix|chore|docs(<模块>): 中文摘要`。
+- 一个提交只做一件事；提交前跑 `dart format` + `flutter analyze` + 全量 `flutter test`。
+- 提交后确认 `git status` 干净；不要提交 `build/`、`coverage/`、`tmp/`。

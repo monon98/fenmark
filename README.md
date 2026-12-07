@@ -31,26 +31,38 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 资讯（**默认快讯**；快讯 / 热门话题 / 公告三频道，频道选择与热门栏目 `tab_id` 均记忆；快讯下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
 | 指数成分股（详情页入口，位于 K 线 / 最近日 K 之后 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 首页大盘指数自定义（默认 11 个、全量 19 个：勾选弹窗、至少保留 1 个、恢复默认、每行 2/3 列；「展开全部大盘指数」独立页展示 19 个） | ✅ 本地清单 + 一次批量快照 |
-| 市场数据（市场页入口 → 市场情绪 / 龙虎榜 / 热股榜 / 异动监控 / 新股日历 / 集合竞价：涨停家数与封板率、连板天梯、净买额与概念、热度排名、监管异动、分市场发行阶段、自选竞价，全部当日快照，下拉刷新） | ✅ 新增 |
-| 新发基金 / 基金经理详情 | ✅ 独立页：`/fund/offerings`、`/fund/managers/:managerId`（市场页「市场数据 → 新发基金」入口） |
-| 涨跌停池 / QDII 额度 | ✅ 独立页：`/limit-pool`（涨停/跌停/炸板三 Tab，带交易日 `date_ms`）、`/fund/qdii-quota`（热门/美国/亚太/欧洲四 Tab + 5 类额度汇总） |
-| 龙虎榜详情 | ✅ 个股行「机构买卖」→ `/dragon-tiger/:thscode`（一日/三日买卖金额 + 买卖营业部）；营业部战绩/历史 → `/department/:id` |
+| 市场数据（市场页三组入口「行情与资金 / 发行与募集 / 期货与衍生」：涨跌停专题、龙虎榜、同花顺热榜、异动、集合竞价、新股与募资、QDII 额度、期货仓单；当日快照，下拉刷新） | ✅ |
+| 涨跌停专题 | ✅ `/limit-up` 五 Tab（涨停统计 / 连板天梯 / 涨停池 / 跌停池 / 炸板池），共享交易日选择器（默认 09:00 边界取最近交易日）；`/limit-pool`、`/sentiment` 旧路由重定向 |
+| 龙虎榜 | ✅ `/dragon-tiger` 三 Tab（全部 / 机构榜 / 游资榜），行详情弹层 + 股票名/代码跳转；个股机构买卖 `/dragon-tiger/:thscode`（一日/三日）；营业部战绩/历史 `/department/:id` |
+| 同花顺热榜 | ✅ `/hot-stocks` 三 Tab（飙升榜 / 热股榜 / 历史排行），日榜/小时榜；个股详情新增「排名走势」卡（30 天 / 1 年切换） |
+| 异动 | ✅ `/anomaly` 三 Tab（监控中 / 当日解读 / 历史回顾）；自选页与个股详情就地展开解读，详情卡支持标签过滤；`/abnormal`、`/anomaly-insight` 重定向 |
+| 集合竞价 | ✅ `/auction` 三 Tab（基准 / 竞价机会 / 自选快照）；基准可按交易日筛选，与机会列表共用日期；快照支持自选/手动代码；`data_status=final` 判就绪 |
+| 新股与募资 | ✅ `/new-shares` 三 Tab（A 股申购 / 港股新股 / 新发基金）；`/fund/offerings`、`/fund/managers/:managerId` 保留独立页 |
 | 基金在线回测 | ✅ 基金详情「在线回测」→ `/fund/:thscode/backtest`（指标 + 阈值 + WEEKLY/MONTHLY，展示指标/曲线/交易） |
 | 复权事件 / 期货仓单 | ✅ 个股基本面 Tab「复权事件（近 20 次）」；市场数据「期货仓单」→ `/futures/receipts` |
 | 指数总览（市场页入口 → 行业/概念/地域/特色四板块 Tab：320/390/33/105 只，名称/代码搜索 + 涨跌幅/成交额/名称排序（可切换正/逆序） + 一次批量快照 + 点进指数详情 + 使用说明/关于数据） | ✅ `catalog/ths-index-list?tag=` + 一次快照 |
 | 基金详情（搜索基金直接进入，四 Tab：概览=净值/场内价格走势 + 区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档；持仓=前十大与仓位、资产配置（股/债/现金/其他）、行业配置 Top10、报告期股票/债券持仓、持有人结构与前十大；评价=1/3/5 年五维诊断 + 同类对比/韧性、指标历史；资料=档案、基金经理、基金公司、基金财务、历史分红、基金资讯；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
-| 导出：自选 CSV + 整库 SQLite（系统「下载」目录，VACUUM INTO） | ✅ 路径见 SnackBar；分享面板待接 |
+| 导出：自选 CSV + 整库 SQLite（VACUUM INTO） | ✅ 写入用户可见目录：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；重名自动编号；SnackBar 显示落点；暂无系统分享面板 |
 | 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
 | 设置页信息架构（账户与连接 / 显示与外观 / 数据与流量 / 数据管理 / 关于 五组，API Key 与「测试连接」合并为一张卡） | ✅ |
 | 外观（设置 → 外观：主题居中弹框选项 跟随系统/浅色/深色 + 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `rise_fall_inverted`） | ✅ |
 | 交互统一（选项一律居中弹框 `OptionField`；筛选胶囊统一 `AppFilterChip`；按钮统一 44 高/圆角/内边距） | ✅ |
 | 网络节流（设置 → 网络节流，默认关：开启后列表封面/配图不自动下载（点按加载）、网页不在 App 内打开；行情/K 线不受影响；`app_settings.throttle_mode`） | ✅ 节流开启时详情页「原文」与快讯/热门链接只提示，不发起请求 |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（AppButton 三级 / 模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引 / 涨跌停池 / QDII 额度 / 拦截器与令牌） | ✅ 302 例全绿；行覆盖率 63.1%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（AppButton 三级 / 模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引 / 涨跌停池 / QDII 额度 / 拦截器与令牌 / 集合竞价与竞价机会 / 异动监控与解读 / 热榜与排名走势 / 新股与募资 / 导出落点 / 交易日 09:00 规则） | ✅ 370 例全绿；行覆盖率 70.5%（CI 门槛 60%）；`flutter analyze` 0 issue |
 | 本地全量标的索引（设置 → 数据管理：开关「闲时自动构建（7 天刷新）」+ 立即构建/重新重建；约 79,072 条，构建中搜索仍走接口，完成后搜索优先本地模糊匹配、离线可用；`app_settings.instrument_index_enabled` / `instrument_index_built_at`） | ✅ 迁移 v5 增 `instruments.source_asset_type`；8 页 × 10000 构建 |
 
-**文档怎么找**：先看 [`docs/README.md`](docs/README.md) 的树状索引；接口按资产类别查 [`docs/api-inventory.md`](docs/api-inventory.md)（股票/指数/基金 + 接入状态）；客户端补算/推算统一登记在 [`docs/derived-data.md`](docs/derived-data.md)（新增派生计算先确认方案，优先用接口字段）。
+**已知限制（详见 [`docs/unsupported-features.md`](docs/unsupported-features.md)）**
+
+- 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表公开接口不可得（U-9）；资讯正文仅新版密文文章页（U-11）。
+- 异动解读历史区间上游 `5003` 不稳定（U-13），客户端按单日/≤30 天查询。
+- 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日）；热榜排名走势最多近一年；集合竞价盘前无数据，`data_status=final` 才算就绪。
+- 游资榜机构字段多为 null（常见仅 `org_net_value`），展示前判空；异动监控接口忽略日期参数（U-14）。
+- 导出无系统分享面板；Android<10 落应用外部目录；macOS 需 Downloads entitlement（已声明）。
+- 数据仅供参考，不构成投资建议。
+
+**文档怎么找**：AI agent 先读 [`AGENTS.md`](AGENTS.md)（目录、命令、编码与取数约定、文档更新清单）；人工先看 [`docs/README.md`](docs/README.md) 的树状索引；接口按资产类别查 [`docs/api-inventory.md`](docs/api-inventory.md)（股票/指数/基金 + 接入状态）；客户端补算/推算统一登记在 [`docs/derived-data.md`](docs/derived-data.md)（新增派生计算先确认方案，优先用接口字段）。
 
 **下一步做什么**：见 [`docs/development-plan.md`](docs/development-plan.md) —— 已按「文件归属」切成 4 条可并行工作流（行情K线 / 搜索自选 / 设置安全 / 测试工程化）。
 

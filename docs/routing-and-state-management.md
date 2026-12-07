@@ -11,18 +11,42 @@
 | 路径 | 页面 | 说明 |
 |---|---|---|
 | `/onboarding` | OnboardingPage | 首次配置 Token |
-| `/` | ShellRoute（底部导航） | 主框架 |
-| `/market` | MarketPage | 首页/市场 |
+| `/` | ShellRoute | 底部四 Tab：市场 / 自选 / 资讯 / 设置 |
+| `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生」分组） |
+| `/watchlist` | WatchlistPage | 自选（含当日异动卡、就地展开解读） |
+| `/news` | NewsPage | 资讯四频道（快讯 / 热门话题 / 公告） |
+| `/settings` | SettingsPage | 设置（五组） |
 | `/search` | SearchPage | 搜索 |
-| `/stock/:thscode` | StockDetailPage | 个股详情 |
+| `/news/notice` | NoticeDetailPage | 公告详情 |
+| `/news/web` | WebPage | 站内网页（WebView） |
+| `/news/view` | NewsDetailPage | 资讯正文 |
+| `/limit-up` | LimitUpTopicPage | 涨跌停专题五 Tab；`/limit-pool`、`/sentiment` 重定向 |
+| `/indices` | IndexOverviewPage | 指数总览 |
+| `/indices/broad` | MarketIndicesPage | 全部大盘指数 |
+| `/dragon-tiger` | DragonTigerPage | 龙虎榜三 Tab（全部 / 机构 / 游资） |
+| `/dragon-tiger/:thscode` | DragonTigerInstitutionPage | 个股机构买卖（`?name=` 可选） |
+| `/department/:departmentId` | DepartmentPage | 营业部数据 |
+| `/hot-stocks` | HotStockPage | 同花顺热榜三 Tab |
+| `/anomaly` | AnomalyPage | 异动三 Tab；`/abnormal`、`/anomaly-insight` 重定向 |
+| `/new-shares` | NewSharePage | 新股与募资三 Tab |
+| `/auction` | AuctionPage | 集合竞价三 Tab |
+| `/futures/receipts` | FuturesReceiptsPage | 期货仓单 |
+| `/index/:thscode/constituents` | IndexConstituentsPage | 指数成分股 |
+| `/stock/:thscode` | StockDetailPage | 个股详情（行情 / 基本面） |
+| `/stock/:thscode/financials` | FinancialStatementsPage | 完整财务报表 |
+| `/stock/:thscode/news` | StockNewsPage | 个股新闻 |
 | `/stock/:thscode/kline` | KlineFullScreenPage | K 线全屏 |
-| `/watchlist` | WatchlistPage | 自选 |
-| `/settings` | SettingsPage | 设置 |
-| `/settings/token` | ApiTokenPage | Token 管理 |
+| `/stock/:thscode/daily-k` | DailyKlinesPage | 最近日 K 全量 |
+| `/fund/:thscode` | FundDetailPage | 基金详情（概览 / 持仓 / 评价 / 资料） |
+| `/fund/:thscode/backtest` | FundBacktestPage | 基金在线回测 |
+| `/fund/qdii-quota` | QdiiQuotaPage | QDII 额度 |
+| `/fund/offerings` | FundOfferingsPage | 新发基金 |
+| `/fund/managers/:managerId` | FundManagerPage | 基金经理 |
+| `/settings/token` | TokenEditPage | Token 管理 |
 
 ### 1.2 ShellRoute 底部导航
 
-底部 Tab：市场 / 自选 / 设置（MVP 3 个）；后续可扩展资讯/基金。
+底部 Tab 四个：市场 / 自选 / 资讯 / 设置；旧路由通过 `redirect` 兼容（如 `/limit-pool`→`/limit-up`、`/abnormal`→`/anomaly`）。
 
 ### 1.3 路由守卫
 

@@ -145,3 +145,56 @@
 | 影响 | 历史异动解读只能按可用交易日展示；5003 时页面显示「数据源暂不可用」 |
 | 绕过 | 默认只查单个交易日、单次跨度 ≤30 天；5003 时提示换日期或稍后重试 |
 | 后续 | 若上游恢复稳定，评估按日期缓存可用性、相邻日期预取或官方分页参数 |
+
+### U-14 异动监控接口忽略日期参数 —— 只做「监控中 / 历史」两态（2026-12-07 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/a-share/special-data/abnormal-monitor-list` |
+| 现象 | 传 `start_date`/`end_date` 后 `total` 仍为 750、内容不变；`state=history` 才有分页（`page`/`size`），`state=current` 仅 7 条 |
+| 影响 | 异动页不做日期筛选，只能「监控中 / 历史」切换；历史页用无限滚动 |
+| 绕过 | 客户端按 `state` 取数，历史用 `page/size` 翻页；日期筛选暂不做 |
+
+### U-15 龙虎榜仅最近交易日 —— 盘前回退上一交易日（2026-12-07 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/a-share/special-data/dragon-tiger-list`、`.../dragon-tiger-stock-institution` |
+| 现象 | `date` 可省略（服务端取上一交易日）；显式传非交易日 → `code=1002`；只支持一年内；当日榜单收盘后才发布 |
+| 影响 | 页面无日期选择器，只能看最近交易日；盘前/盘后/周末同一份数据 |
+| 绕过 | `MarketClock.dragonTigerDate()`：盘前（09:00 前）回退最近交易日；机构详情同日期；页面标注交易日期 |
+
+### U-16 热榜排名走势窗口上限一年（2026-12-08 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/a-share/special-data/hot-stock-rank-trend` |
+| 现象 | `start_date`/`end_date` 跨度 ≤ 1 年；不截断 Top30；未入榜自然日缺 `rank` |
+| 影响 | 个股详情「排名走势」只提供 30 天 / 1 年两档；缺 rank 的点跳过 |
+| 绕过 | 默认近 30 天，可切 1 年；空窗不绘制并在页脚说明 |
+
+### U-17 游资榜机构字段稀疏（2026-12-08 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/a-share/special-data/dragon-tiger-list?board_type=hot_money` |
+| 现象 | `hot_money_items[].rows` 多数只有 `org_net_value`，`org_net_rate` / `org_buy_num` / `org_sell_num` 为 null |
+| 影响 | 游资榜个股弹层的机构区只能展示有值的字段 |
+| 绕过 | 逐字段判空；机构字段全空时不渲染区块 |
+
+### U-18 集合竞价快照盘前无数据 —— 以 `data_status` 判就绪（2026-12-07 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/a-share/auction/snapshot` |
+| 现象 | 盘前（00:2x）`data_status=final` 但 `item` 为空 / `total=0`；文档写 `data_status` 取值 `final/live` |
+| 影响 | 客户端曾只认 `ready`，出现「竞价数据未就绪」误报 |
+| 绕过 | `final/live/ready/''` 均视为就绪；`total=0` 展示空态 |
+
+### U-19 导出落点的平台差异（2026-12-08 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 现象 | Android 10+ 才能写公共「下载」（MediaStore）；<10 只能落应用外部目录；macOS 沙盒默认无权写 `~/Downloads`；无系统分享面板 |
+| 影响 | 各平台文件位置不同；macOS 未声明 entitlement 会写失败 |
+| 绕过 | Android 走 `saveDownload`（29+ MediaStore、<29 应用外部目录）；桌面 Downloads；iOS 文件 App；macOS 已声明 `security.files.downloads.read-write`；重名自动编号 |
