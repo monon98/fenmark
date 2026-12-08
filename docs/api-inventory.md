@@ -41,9 +41,9 @@
 | 能力 | 端点 | 参数 | 状态 |
 |---|---|---|---|
 | 财务指标 | `GET /api/a-share/financials/indicators` | `thscode` + 报告期选项 | ✅ `fetchFinancials`（最近一期；5 组 23 项全展示） |
-| 利润表 | `/api/a-share/financials/income-statements` | `thscode` + `period=annual\|quarterly` | ✅ `fetchIncomeStatement`（最近 4 期） |
-| 资产负债表 | `/api/a-share/financials/balance-sheets` | 同上 | ✅ `fetchBalanceSheet`（最近 4 期） |
-| 现金流量表 | `/api/a-share/financials/cash-flow-statements` | 同上 | ✅ `fetchCashFlowStatement`（最近 4 期） |
+| 利润表 | `/api/a-share/financials/income-statements` | `thscode` + `period=annual\|quarterly` | ✅ `fetchIncomeStatement`（最近 20 期，`limit=20`） |
+| 资产负债表 | `/api/a-share/financials/balance-sheets` | 同上 | ✅ `fetchBalanceSheet`（最近 20 期，`limit=20`） |
+| 现金流量表 | `/api/a-share/financials/cash-flow-statements` | 同上 | ✅ `fetchCashFlowStatement`（最近 20 期，`limit=20`） |
 | 三表批量 | `.../income-statements-batch` 等 3 个 | `thscodes` ≤10 + `period` | 🟡 实测可用（返回 `item[].item[]` 嵌套），本轮不接入、后续扩展 |
 
 - 详情页「基本面」Tab 当前拼装：**公司概览**（代码表静态字段：名称/代码/交易所/类型/币种/上市日期）+ **估值** + **财务指标**。
@@ -69,7 +69,7 @@
 | 龙虎榜机构详情 | `/api/a-share/special-data/dragon-tiger-stock-institution` | `thscode` + `date=yyyy-MM-dd`（可省略） | ✅ `fetchDragonTigerInstitution`（龙虎榜行「机构买卖」） |
 | 营业部战绩 | `/api/a-share/special-data/dragon-tiger-department-{classic-record,history}` | 经典按 `department_id`；历史 `page/size≤30/min_net_buy_amount` | ✅ `fetchDragonTigerDepartmentClassic/History`（`/department/:id`） |
 | 期货仓单 | `/api/futures/warehouse-receipts/historical` | 只有在库合约可用（`CU2612.SHF` 等）；`start_date/end_date` | ✅ `fetchWarehouseReceipts`（`/futures/receipts`） |
-| 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | 单只代码；仅除权除息事件 | ✅ `fetchAdjustmentFactors`（基本面 Tab「复权事件」） |
+| 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | 单只代码；仅除权除息事件 | ✅ `fetchAdjustmentFactors`（基本面 Tab「复权事件」，接口默认返回全部历史，客户端不截断） |
 | 资金流 | `/api/a-share/capital-flow/*` | 🟡 端内专用 |
 | 高频（分时） | `/api/a-share/high-frequency/*` | 🟡 端内专用 |
 

@@ -9,7 +9,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/stock_detail_provider.dart';
 
-/// 财务报表页：利润表 / 资产负债表 / 现金流量表，按年报或季报展示最近 4 期。
+/// 财务报表页：利润表 / 资产负债表 / 现金流量表，按年报或季报展示最近 20 期。
 class FinancialStatementsPage extends ConsumerStatefulWidget {
   const FinancialStatementsPage({super.key, required this.thscode});
 
@@ -60,7 +60,7 @@ class _FinancialStatementsPageState
                   ],
                   Expanded(
                     child: Text(
-                      '数据来自最近 4 期财报',
+                      '数据来自最近 20 期财报',
                       textAlign: TextAlign.right,
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: palette.muted),

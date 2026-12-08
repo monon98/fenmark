@@ -271,7 +271,7 @@ enum StatementKind {
   final String label;
 }
 
-/// 财务报表：按 [StatementPeriod] 拉取最近 4 期，切换报表/口径时各请求一次。
+/// 财务报表：按 [StatementPeriod] 拉取最近 20 期，切换报表/口径时各请求一次。
 final financialStatementProvider =
     FutureProvider.family<
       FinancialStatement,

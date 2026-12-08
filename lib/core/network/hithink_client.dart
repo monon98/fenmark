@@ -350,7 +350,8 @@ class HithinkFinanceClient {
   ) async {
     final data = await _getObject(
       path,
-      query: {'thscode': thscode, 'period': period.wire},
+      // 上限 20 期（接口范围 [1,20]），覆盖近 20 个报告期。
+      query: {'thscode': thscode, 'period': period.wire, 'limit': 20},
     );
     return FinancialStatement.fromJson(
       data: data,

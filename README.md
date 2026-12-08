@@ -27,7 +27,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 数据缓存（行情快照按 TTL、财务指标/三表/所属板块/个股新闻进程内保留，切 Tab 或下拉刷新不重复请求；指数成分股 SQLite 7 天） | ✅ |
 | 缓存概览（行情快照 / K 线条数、最近写入）、分表清理与过期自动清理 | ✅ |
 | 财务指标（最近一期，5 组 23 项：成长 / 盈利 / 偿债 / 营运 / 现金流；指数隐藏；位于详情页「基本面」Tab） | ✅ `financials/indicators` 全展示 |
-| 财务报表（利润表 / 资产负债表 / 现金流量表，年报或季报最近 4 期） | ✅ 基本面 Tab「查看完整报表」→ `/stock/:thscode/financials` |
+| 财务报表（利润表 / 资产负债表 / 现金流量表，年报或季报最近 20 期） | ✅ 基本面 Tab「查看完整报表」→ `/stock/:thscode/financials` |
 | 资讯（**默认快讯**；快讯 / 热门话题 / 公告三频道，频道选择与热门栏目 `tab_id` 均记忆；快讯下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门单栏目+本地筛选、卡片封面/重要/置顶；公告粘贴序号看要点与解读） | ✅ `news/topic/hot-list`(tab_id 必填、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/detail`（仅 seq）；U-9 公告列表缺失、U-10 快讯 seq、U-11 专题无正文 |
 | 指数成分股（详情页入口，位于 K 线 / 最近日 K 之后 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
 | 首页大盘指数自定义（默认 11 个、全量 19 个：勾选弹窗、至少保留 1 个、恢复默认、每行 2/3 列；「展开全部大盘指数」独立页展示 19 个） | ✅ 本地清单 + 一次批量快照 |

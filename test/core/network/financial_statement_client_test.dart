@@ -25,6 +25,8 @@ void main() {
       expect(options.path, '/api/a-share/financials/income-statements');
       expect(options.queryParameters['thscode'], '600519.SH');
       expect(options.queryParameters['period'], 'annual');
+      // 页面展示近 20 期，客户端显式传上限。
+      expect(options.queryParameters['limit'], 20);
       return ResponseBody.fromString(
         jsonEncode(
           _ok({

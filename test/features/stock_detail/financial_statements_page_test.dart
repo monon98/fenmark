@@ -50,5 +50,6 @@ void main() {
     expect(find.text('65.66'), findsOneWidget);
     expect(find.text('年报'), findsOneWidget);
     expect(find.text('季报'), findsOneWidget);
+    expect(find.text('数据来自最近 20 期财报'), findsOneWidget);
   });
 }

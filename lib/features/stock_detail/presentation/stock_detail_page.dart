@@ -238,11 +238,11 @@ class StockDetailPage extends ConsumerWidget {
                     _RecentKlineSection(thscode: thscode),
                     // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
                     if (isAShare) ...[
+                      StockHotRankTrendSection(thscode: thscode),
                       StockInstitutionSection(
                         thscode: thscode,
                         name: instrument?.name ?? '',
                       ),
-                      StockHotRankTrendSection(thscode: thscode),
                       StockAnomalySection(thscode: thscode),
                     ],
                     const SizedBox(height: AppSpacing.md),
@@ -333,6 +333,11 @@ class _HeaderCard extends StatelessWidget {
     final quote = detail.quote;
     final color = palette.riseFall(quote?.priceChange);
     return SectionCard(
+      // 价格区信息密度高，上下留白略小于默认值，避免整卡显得松散。
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -360,13 +365,21 @@ class _HeaderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                Fmt.price(quote?.lastPrice),
-                style: tabular(
-                  TextStyle(
-                    fontSize: _priceFontSize,
-                    fontWeight: FontWeight.w700,
-                    color: color,
+              // 价格最多占满整行，实际宽度不够时等比缩小，保证价格与涨跌幅同处一行。
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Fmt.price(quote?.lastPrice),
+                    maxLines: 1,
+                    style: tabular(
+                      TextStyle(
+                        fontSize: _priceFontSize,
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1247,10 +1260,10 @@ class _AdjustmentEventsSection extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return SectionCard(
-      title: '复权事件（近 20 次）',
+      title: '复权事件（共 ${events.length} 次）',
       child: Column(
         children: [
-          for (var i = 0; i < events.length && i < 20; i++) ...[
+          for (var i = 0; i < events.length; i++) ...[
             if (i > 0) Divider(height: 1, color: palette.line),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
