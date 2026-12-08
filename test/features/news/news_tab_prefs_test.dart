@@ -38,19 +38,7 @@ void main() {
     });
   });
 
-  group('NewsTabPrefs.parseHotTab', () {
-    test('1–10 合法，其余退回默认 1', () {
-      for (var i = 1; i <= 10; i++) {
-        expect(NewsTabPrefs.parseHotTab('$i'), i);
-      }
-      expect(NewsTabPrefs.parseHotTab(null), 1);
-      expect(NewsTabPrefs.parseHotTab('0'), 1);
-      expect(NewsTabPrefs.parseHotTab('11'), 1);
-      expect(NewsTabPrefs.parseHotTab('abc'), 1);
-    });
-  });
-
-  test('默认频道是快讯；热门栏目选择落库并能在新容器读回', () async {
+  test('默认频道是快讯；频道选择落库并能在新容器读回', () async {
     final database = AppDatabase(
       factory: databaseFactoryFfi,
       path: inMemoryDatabasePath,
@@ -60,14 +48,11 @@ void main() {
     final first = createContainer(database);
     addTearDown(first.dispose);
     expect(await first.read(newsChannelProvider.future), 0);
-    expect(await first.read(newsHotFilterProvider.future), 1);
 
     await first.read(newsChannelProvider.notifier).select(1);
-    await first.read(newsHotFilterProvider.notifier).select(3);
 
     final second = createContainer(database);
     addTearDown(second.dispose);
     expect(await second.read(newsChannelProvider.future), 1);
-    expect(await second.read(newsHotFilterProvider.future), 3);
   });
 }

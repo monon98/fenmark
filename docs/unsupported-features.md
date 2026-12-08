@@ -198,3 +198,12 @@
 | 现象 | Android 10+ 才能写公共「下载」（MediaStore）；<10 只能落应用外部目录；macOS 沙盒默认无权写 `~/Downloads`；无系统分享面板 |
 | 影响 | 各平台文件位置不同；macOS 未声明 entitlement 会写失败 |
 | 绕过 | Android 走 `saveDownload`（29+ MediaStore、<29 应用外部目录）；桌面 Downloads；iOS 文件 App；macOS 已声明 `security.files.downloads.read-write`；重名自动编号 |
+
+### U-20 热门话题 `hot-list` 的 `tab_id` 已废弃（2026-12-08 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/news/topic/hot-list` |
+| 现象 | 文档写 `tab_id` 必填（1–9），实测 2026-12-08 起**传任何 `tab_id`（含 `1`）都返回 `{"code":1002,"message":"Invalid parameter format"}`**；不带参数 `code=0`，`limit` 最大 10 且服务端多返 1 条探测 `has_more`，`next_cursor` 可用 |
+| 影响 | 客户端按 10 个栏目并发拉取全部失败，热门话题列表显示「发生未知错误」 |
+| 绕过 | 改为单流 + `cursor` 翻页（`NewsFeedController`）；栏目过滤不可用，等上游恢复后再评估 |

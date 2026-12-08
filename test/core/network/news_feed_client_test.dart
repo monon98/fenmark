@@ -27,10 +27,10 @@ ResponseBody _json(Object? payload) => ResponseBody.fromString(
 );
 
 void main() {
-  test('热门资讯：透传 cursor/limit 并解析分页字段', () async {
+  test('热门话题：单流透传 cursor/limit，不传 tab_id', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/news/topic/hot-list');
-      expect(options.queryParameters['tab_id'], '3');
+      expect(options.queryParameters.containsKey('tab_id'), isFalse);
       expect(options.queryParameters['cursor'], 'c1');
       expect(options.queryParameters['limit'], '10');
       return _json(
@@ -43,7 +43,7 @@ void main() {
         }),
       );
     });
-    final page = await _client(adapter).fetchHotTopics(tabId: 3, cursor: 'c1');
+    final page = await _client(adapter).fetchHotTopics(cursor: 'c1');
     expect(page.articles.single.title, '新闻');
     expect(page.nextCursor, 'c2');
     expect(page.hasMore, isTrue);

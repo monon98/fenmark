@@ -8,19 +8,16 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
-import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
 import '../application/news_providers.dart';
-import '../data/news_tab_prefs.dart';
 import 'web_page.dart';
 
-/// 资讯页：两个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）与
-/// 热门话题（合并 `hot-list` 的 tab 1–10，本地去重排序）。
+/// 资讯页：三个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
+/// 热门话题（`hot-list` 单流，`cursor` 翻页）与公告。
 ///
-/// 实测 `hot-list` 的 `tab_id` 必填、无「全量」参数，所以热门话题只能并发
-/// 拉各栏目首屏后合并；选择结果写入 `app_settings`，下次启动沿用。
+/// 上游 2026-12 起 `hot-list` 不再接受 `tab_id`，栏目过滤不可用（U-20）。
 class NewsPage extends ConsumerStatefulWidget {
   const NewsPage({super.key});
 
@@ -79,12 +76,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
         controller: _controller,
         children: const [
           _FlashList(key: ValueKey<String>('flash')),
-          Column(
-            children: [
-              _HotFilterBar(),
-              Expanded(child: _NewsList(key: ValueKey<String>('hot'))),
-            ],
-          ),
+          _NewsList(key: ValueKey<String>('hot')),
           _NoticeEntry(key: ValueKey<String>('notice')),
         ],
       ),
@@ -161,17 +153,11 @@ class _NewsListState extends ConsumerState<_NewsList> {
         .when(
           loading: () => const LoadingView(message: '正在加载资讯…'),
           error: (error, _) => ErrorView(
-            error: error is AppError ? error : const UnknownError(),
+            error: error is AppException ? error.error : const UnknownError(),
             onRetry: () => ref.invalidate(newsFeedProvider),
           ),
           data: (feed) {
-            final filter =
-                ref.watch(newsHotFilterProvider).valueOrNull ??
-                NewsTabPrefs.defaultHotTab;
-            final articles = <NewsArticle>[
-              for (final article in feed.articles)
-                if (article.tabId == filter) article,
-            ];
+            final articles = feed.articles;
             if (articles.isEmpty) {
               return const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看');
             }
@@ -200,47 +186,6 @@ class _NewsListState extends ConsumerState<_NewsList> {
             );
           },
         );
-  }
-}
-
-/// 热门话题的栏目过滤条：10 个栏目，本地过滤已合并的资讯流。
-class _HotFilterBar extends ConsumerWidget {
-  const _HotFilterBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selected =
-        ref.watch(newsHotFilterProvider).valueOrNull ??
-        NewsTabPrefs.defaultHotTab;
-    final palette = AppPalette.of(context);
-    // 与上方频道栏同一套胶囊高度：不要塞进固定高度的 ListView，
-    // 否则子项会被拉伸成 40pt 的「长条按钮」，和频道栏对不上。
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: Row(
-              children: [
-                for (final tab in kNewsHotTabs)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.xs),
-                    child: AppFilterChip(
-                      label: kNewsHotTabLabels[tab] ?? '栏目$tab',
-                      selected: selected == tab,
-                      onTap: () =>
-                          ref.read(newsHotFilterProvider.notifier).select(tab),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Divider(height: 1, color: palette.line),
-      ],
-    );
   }
 }
 

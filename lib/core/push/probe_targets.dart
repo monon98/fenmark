@@ -97,10 +97,10 @@ const List<ProbeTarget> kProbeTargets = <ProbeTarget>[
   ),
   ProbeTarget(
     id: 'news_hot_list',
-    description: '资讯要闻列表',
+    description: '热门话题（单流，上游已移除 tab_id）',
     path: '/api/news/topic/hot-list',
     markerKey: 'title',
-    sample: {'tab_id': '1'},
+    sample: <String, String>{},
   ),
   ProbeTarget(
     id: 'news_flash',

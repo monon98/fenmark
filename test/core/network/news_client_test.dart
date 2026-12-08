@@ -77,10 +77,10 @@ void main() {
     expect(items.last.thscode, '000001.SZ');
   });
 
-  test('资讯：解析 items 与缺省字段', () async {
+  test('热门话题：不传 tab_id，解析 items 与缺省字段', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/news/topic/hot-list');
-      expect(options.queryParameters['tab_id'], '2');
+      expect(options.queryParameters.containsKey('tab_id'), isFalse);
       return ResponseBody.fromString(
         jsonEncode(
           _ok({
@@ -106,7 +106,7 @@ void main() {
         },
       );
     });
-    final page = await _client(adapter).fetchHotTopics(tabId: 2);
+    final page = await _client(adapter).fetchHotTopics();
     final items = page.articles;
     expect(items.length, 2);
     expect(items.first.title, '一文看懂新央企');
@@ -116,27 +116,6 @@ void main() {
     expect(items.last.important, isFalse);
     expect(page.hasMore, isFalse);
     expect(page.nextCursor, isNull);
-  });
-
-  test('资讯：tab_id 透传到 NewsArticle.tabId', () async {
-    final adapter = StubAdapter((options) async {
-      return ResponseBody.fromString(
-        jsonEncode(
-          _ok({
-            'items': [
-              {'id': '1', 'title': 't', 'url': 'https://x/1.shtml'},
-            ],
-            'has_more': false,
-          }),
-        ),
-        200,
-        headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        },
-      );
-    });
-    final page = await _client(adapter).fetchHotTopics(tabId: 5);
-    expect(page.articles.single.tabId, 5);
   });
 
   test('正文：WEB 失败后依次回退 PC', () async {

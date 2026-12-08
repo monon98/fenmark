@@ -332,7 +332,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 | 接口 | 参数 | 返回要点 | 限制 |
 | --- | --- | --- | --- |
-| `GET /api/news/topic/hot-list` | `tab_id`（必填，实测 1–9 有数据、10 空；语义未公开；不带→1001）、`cursor`、`limit` 1–10 | `items`（`id/title/cover/url/type/propagation_chain/important_flag/pinned_flag/pin_label/source_created_at`）/ `next_cursor / has_more` | 分页靠 `cursor`，不是一次性全量；`cover` 为 `//` 协议相对地址 |
+| `GET /api/news/topic/hot-list` | `cursor`、`limit` 1–10（服务端多返 1 条探测 `has_more`）；`tab_id` 已废弃——**任何值都返回 `1002 Invalid parameter format`**（2026-12 实测，见 U-20） | `items`（`id/title/cover/url/type/propagation_chain/important_flag/pinned_flag/pin_label/source_created_at`）/ `next_cursor / has_more` | 分页靠 `cursor`，不是一次性全量；`cover` 为 `//` 协议相对地址 |
 | `GET /api/news/article/detail` | `client_type`(WEB/WEB_ENCRYPTED/PC/PC_LIST)、`encoded_seq` | `title/author/summary/content(HTML)/source/publish_time_ms/is_kuaixun` | `encoded_seq` 来自文章 URL 末段（如 `/d99f04512552460424c.shtml`）；纯数字 id → `1002` |
 | `GET /api/news/flash/list` | `tag_id`（必须真实栏目，如 21103；1/2/100 返回空）、`seq` | `items`（`seq/id/title/encoded_url/summary/tags/type/create_time_ms/pic_url/important_flag`） | 首屏 `seq='0'`，翻页传上一页最后一条 seq；无 `has_more`；`encoded_url` 末段密文可喂 `article/detail` |
 | `GET /api/news/stock/timeline-list` | `thscode`、`offset`、`size` 1–100 | `items / has_more / offset` | 首屏 `offset='first'`，翻页用返回的 offset；数字 offset → `1002` |

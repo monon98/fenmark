@@ -1191,22 +1191,19 @@ class HithinkFinanceClient {
     return HkIpoIssueDetail.fromJson(data);
   }
 
-  /// 资讯热门列表（`tab_id`：1 要闻 / 2 公司 / 3 市场，实测均可用）。
-  /// 热门资讯一页；`cursor` 为 null 表示首屏（`docs/api-contract.md` §6）。
-  Future<NewsFeedPage> fetchHotTopics({
-    int tabId = 1,
-    String? cursor,
-    int limit = 10,
-  }) async {
+  /// 热门话题首页 / 翻页。
+  ///
+  /// 上游 2026-12 起不再接受 `tab_id`（传即 `1002 Invalid parameter format`），
+  /// 热门话题合并成一条流；这里不再传栏目，靠 `cursor` 翻页（见 U-20）。
+  Future<NewsFeedPage> fetchHotTopics({String? cursor, int limit = 10}) async {
     final data = await _getObject(
       ApiEndpoints.newsHotList,
       query: {
-        'tab_id': '$tabId',
         'limit': '$limit',
         if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
       },
     );
-    return NewsFeedPage.fromJson(data, tabId: tabId);
+    return NewsFeedPage.fromJson(data);
   }
 
   /// 资讯正文；`encodedSeq` 来自文章 URL 末段密文（如 `d99f04512552460424c`）。

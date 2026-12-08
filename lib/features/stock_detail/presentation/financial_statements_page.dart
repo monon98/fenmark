@@ -134,57 +134,86 @@ class _StatementTable extends StatelessWidget {
 
   static const double _labelWidth = 132;
   static const double _cellWidth = 104;
+  static const double _headerHeight = 44;
+  static const double _rowHeight = 44;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final headerStyle = textTheme.bodySmall?.copyWith(color: palette.muted);
     return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xl,
-          vertical: AppSpacing.md,
-        ),
-        child: Table(
-          defaultColumnWidth: const FixedColumnWidth(_cellWidth),
-          columnWidths: const {0: FixedColumnWidth(_labelWidth)},
-          border: TableBorder(
-            horizontalInside: BorderSide(color: palette.line),
-            bottom: BorderSide(color: palette.line),
-          ),
-          children: [
-            TableRow(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xl,
+        vertical: AppSpacing.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 固定首列：指标名不随横向滚动。
+          SizedBox(
+            width: _labelWidth,
+            child: Column(
               children: [
-                _Cell(
+                _StaticCell(
                   text: '指标',
-                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
-                  header: true,
+                  height: _headerHeight,
+                  style: headerStyle,
+                  borderBottom: true,
+                  borderRight: true,
                 ),
-                for (final period in statement.periods)
-                  _Cell(
-                    text: period,
-                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
-                    header: true,
+                for (final line in statement.lines)
+                  _StaticCell(
+                    text: line.label,
+                    height: _rowHeight,
+                    style: textTheme.bodySmall,
+                    borderBottom: true,
+                    borderRight: true,
                   ),
               ],
             ),
-            for (final line in statement.lines)
-              TableRow(
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Column(
                 children: [
-                  _Cell(text: line.label, style: textTheme.bodySmall),
-                  for (final value in line.values)
-                    _Cell(
-                      text: _format(line, value),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: value == null ? palette.muted : palette.text,
-                      ),
-                      alignRight: true,
+                  Row(
+                    children: [
+                      for (final period in statement.periods)
+                        _StaticCell(
+                          text: period,
+                          height: _headerHeight,
+                          width: _cellWidth,
+                          style: headerStyle,
+                          alignRight: true,
+                          borderBottom: true,
+                        ),
+                    ],
+                  ),
+                  for (final line in statement.lines)
+                    Row(
+                      children: [
+                        for (final value in line.values)
+                          _StaticCell(
+                            text: _format(line, value),
+                            height: _rowHeight,
+                            width: _cellWidth,
+                            alignRight: true,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: value == null
+                                  ? palette.muted
+                                  : palette.text,
+                            ),
+                            borderBottom: true,
+                          ),
+                      ],
                     ),
                 ],
               ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -204,34 +233,48 @@ class _StatementTable extends StatelessWidget {
   }
 }
 
-class _Cell extends StatelessWidget {
-  const _Cell({
+class _StaticCell extends StatelessWidget {
+  const _StaticCell({
     required this.text,
+    required this.height,
+    this.width,
     this.style,
-    this.header = false,
     this.alignRight = false,
+    this.borderBottom = false,
+    this.borderRight = false,
   });
 
   final String text;
+  final double height;
+  final double? width;
   final TextStyle? style;
-  final bool header;
   final bool alignRight;
+  final bool borderBottom;
+  final bool borderRight;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        header ? AppSpacing.md : AppSpacing.sm,
-        AppSpacing.sm,
-        header ? AppSpacing.md : AppSpacing.sm,
+    final palette = AppPalette.of(context);
+    return Container(
+      width: width,
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      alignment: alignRight ? Alignment.centerRight : Alignment.centerLeft,
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: borderBottom
+              ? BorderSide(color: palette.line)
+              : BorderSide.none,
+          right: borderRight
+              ? BorderSide(color: palette.line)
+              : BorderSide.none,
+        ),
       ),
       child: Text(
         text,
-        style: style,
-        textAlign: alignRight ? TextAlign.right : TextAlign.left,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: style,
       ),
     );
   }
