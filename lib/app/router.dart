@@ -17,6 +17,7 @@ import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/dragon_tiger_institution_page.dart';
 import '../features/market/presentation/futures_receipts_page.dart';
 import '../features/market/presentation/market_page.dart';
+import 'splash_page.dart';
 import '../features/market/presentation/new_share_page.dart';
 import '../features/news/presentation/news_detail_page.dart';
 import '../features/news/presentation/news_page.dart';
@@ -75,28 +76,44 @@ CustomTransitionPage<void> _detailPage(GoRouterState state, Widget child) {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final tokenState = ref.watch(apiTokenControllerProvider);
-  final loading = tokenState.isLoading;
-  final hasToken = (tokenState.valueOrNull ?? '').isNotEmpty;
+  // Key 状态变化时只让 GoRouter 重新执行 redirect，不重建整个路由器：
+  // 重建会替换导航栈，后台恢复 / 引导页保存 Key 时容易抖动。
+  final refresh = ValueNotifier<int>(0);
+  ref.onDispose(refresh.dispose);
+  // 首次读到 Key 之后不再用启动页拦住正常页面：设置页保存 Key 时
+  // 也会短暂进入 loading，那时应留在原页面而不是被弹回启动页。
+  var booted = false;
+  ref.listen<AsyncValue<String?>>(apiTokenControllerProvider, (_, next) {
+    if (!next.isLoading) {
+      booted = true;
+    }
+    refresh.value++;
+  });
 
   return GoRouter(
     initialLocation: '/market',
+    refreshListenable: refresh,
     redirect: (context, state) {
-      if (loading) {
-        // 等待安全存储读取完成，避免闪一下 onboarding。
-        return null;
-      }
+      final tokenState = ref.read(apiTokenControllerProvider);
       final location = state.matchedLocation;
-      final atOnboarding = location == '/onboarding';
-      if (!hasToken && !atOnboarding) {
+      if (tokenState.isLoading && !booted) {
+        // 安全存储读完前停在启动页：数据页一旦挂载就会缓存无 Key 的错误态。
+        return location == '/splash' ? null : '/splash';
+      }
+      final hasToken = (tokenState.valueOrNull ?? '').isNotEmpty;
+      if (!hasToken && location != '/onboarding') {
         return '/onboarding';
       }
-      if (hasToken && atOnboarding) {
+      if (hasToken && location == '/splash') {
+        return '/market';
+      }
+      if (hasToken && location == '/onboarding') {
         return '/market';
       }
       return null;
     },
     routes: [
+      GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingPage(),

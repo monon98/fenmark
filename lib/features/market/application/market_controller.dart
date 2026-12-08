@@ -38,7 +38,11 @@ class MarketView {
 /// 市场页控制器（`AsyncNotifier`：加载 / 刷新 / 错误统一走 `AsyncValue`）。
 class MarketViewController extends AsyncNotifier<MarketView> {
   @override
-  Future<MarketView> build() => _load();
+  Future<MarketView> build() {
+    // Key 变化会让 Dio / 仓库重建，这里跟着重建，丢弃旧 Key 的错误态。
+    ref.watch(quoteRepositoryProvider);
+    return _load();
+  }
 
   /// 下拉刷新：成功替换数据；失败时保留旧数据并返回错误，供页面弹 SnackBar。
   ///

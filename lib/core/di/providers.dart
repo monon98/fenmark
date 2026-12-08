@@ -76,6 +76,9 @@ final apiTokenControllerProvider =
     AsyncNotifierProvider<ApiTokenController, String?>(ApiTokenController.new);
 
 final dioProvider = Provider<Dio>((ref) {
+  // Key 首次导入或设置页更换时重建 Dio，让依赖客户端的 provider
+  // 级联刷新，无需杀进程重启。
+  ref.watch(apiTokenControllerProvider);
   final dio = Dio(
     BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
