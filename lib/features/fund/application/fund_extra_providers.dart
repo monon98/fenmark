@@ -98,13 +98,16 @@ final fundManagerStyleProvider = FutureProvider.autoDispose
       return ref.watch(hithinkClientProvider).fetchFundManagerStyle(managerId);
     });
 
-/// 基金经理年度业绩曲线。
+/// 经理业绩查询参数（范围默认近一年，枚举见 `docs/llms-full.txt`）。
+typedef FundManagerPerformanceQuery = ({String managerId, String range});
+
+/// 基金经理业绩曲线（支持时间范围切换）。
 final fundManagerPerformanceProvider = FutureProvider.autoDispose
-    .family<FundManagerPerformance, String>((ref, managerId) {
+    .family<FundManagerPerformance, FundManagerPerformanceQuery>((ref, q) {
       _keepAlive(ref);
       return ref
           .watch(hithinkClientProvider)
-          .fetchFundManagerPerformance(managerId);
+          .fetchFundManagerPerformance(q.managerId, range: q.range);
     });
 
 /// 正在募集的新发基金。

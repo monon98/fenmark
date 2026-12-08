@@ -184,27 +184,57 @@ class FundTopHolder {
 /// 基金经理资料（`/api/fund/managers/detail`）。
 class FundManagerProfile {
   const FundManagerProfile({
+    this.id,
     this.name,
+    this.sex,
+    this.degree,
+    this.companyId,
     this.companyName,
     this.resume,
+    this.photoUrl,
     this.annualReturnPct,
     this.maxReturnPct,
+    this.radarComparison = const <Map<String, Object?>>[],
   });
 
   factory FundManagerProfile.fromJson(Map<String, Object?> json) =>
       FundManagerProfile(
+        id: asString(json['manager_id']),
         name: asString(json['manager_name']),
+        sex: asString(json['sex']),
+        degree: asString(json['degree']),
+        companyId: asString(json['company_id']),
         companyName: asString(json['company_name']),
         resume: asString(json['resume']),
+        photoUrl: asString(json['photo_url']),
         annualReturnPct: asDouble(json['annual_return_pct']),
         maxReturnPct: asDouble(json['maximum_return_pct']),
+        radarComparison: asMapList(json['radar_comparison']),
       );
 
+  final String? id;
   final String? name;
+
+  /// 性别（上游原值 `m` / `f`）。
+  final String? sex;
+
+  /// 学历。
+  final String? degree;
+  final String? companyId;
   final String? companyName;
   final String? resume;
+
+  /// 头像链接。
+  final String? photoUrl;
+
+  /// 年化收益率（百分数原值）。
   final double? annualReturnPct;
+
+  /// 最大收益率（百分数原值）。
   final double? maxReturnPct;
+
+  /// 雷达图对比数据；上游未定义字段，保留原始结构。
+  final List<Map<String, Object?>> radarComparison;
 }
 
 /// 经理重仓股。
@@ -246,24 +276,77 @@ class FundManagerExperience {
   bool get hasData => holdings.isNotEmpty;
 }
 
+/// 行业偏好记录（`industry_preferences[]`，年度/季度一条）。
+class FundIndustryPreference {
+  const FundIndustryPreference({
+    this.reportTag,
+    this.percents = const <double>[],
+    this.totalFundScale,
+  });
+
+  factory FundIndustryPreference.fromJson(Map<String, Object?> json) {
+    final raw = json['percent'];
+    final percents = <double>[];
+    if (raw is List) {
+      for (final value in raw) {
+        final num = asDouble(value);
+        if (num != null) percents.add(num);
+      }
+    }
+    return FundIndustryPreference(
+      reportTag: asString(json['report_tag']),
+      percents: percents,
+      totalFundScale: asDouble(json['total_fund_scale']),
+    );
+  }
+
+  /// 报告期标签，如 `2026Q3`。
+  final String? reportTag;
+
+  /// 各行业占比（0–1 小数，顺序由上游定义）。
+  final List<double> percents;
+
+  /// 报告期管理规模（元）。
+  final double? totalFundScale;
+}
+
 /// 经理投资风格（`/api/fund/managers/investment-style`）。
 class FundManagerStyle {
   const FundManagerStyle({
+    this.representativeFundThscode,
+    this.representativeFundTicker,
     this.representativeFundName,
     this.investmentIdea,
     this.totalFundScale,
+    this.industryPreferences = const <FundIndustryPreference>[],
   });
 
   factory FundManagerStyle.fromJson(Map<String, Object?> json) =>
       FundManagerStyle(
+        representativeFundThscode: asString(
+          json['representative_fund_thscode'],
+        ),
+        representativeFundTicker: asString(json['representative_fund_ticker']),
         representativeFundName: asString(json['representative_fund_name']),
         investmentIdea: asString(json['investment_idea']),
         totalFundScale: asDouble(json['total_fund_scale']),
+        industryPreferences: asMapList(json['industry_preferences'])
+            .map(FundIndustryPreference.fromJson)
+            .toList(growable: false),
       );
 
+  final String? representativeFundThscode;
+  final String? representativeFundTicker;
   final String? representativeFundName;
+
+  /// 投资理念。
   final String? investmentIdea;
+
+  /// 管理基金总规模（元）。
   final double? totalFundScale;
+
+  /// 行业偏好（保留上游顺序）。
+  final List<FundIndustryPreference> industryPreferences;
 }
 
 /// 经理业绩点：经理/同类（%）对比。
@@ -272,6 +355,7 @@ class FundManagerPerformancePoint {
     this.dateMs,
     this.managerPct,
     this.peerPct,
+    this.benchmarkPct,
   });
 
   factory FundManagerPerformancePoint.fromJson(Map<String, Object?> json) =>
@@ -279,11 +363,19 @@ class FundManagerPerformancePoint {
         dateMs: asInt(json['date_ms']),
         managerPct: asDouble(json['manager_return_pct']),
         peerPct: asDouble(json['peer_return_pct']),
+        benchmarkPct: asDouble(json['benchmark_return_pct']),
       );
 
   final int? dateMs;
+
+  /// 基金经理收益率（百分数原值）。
   final double? managerPct;
+
+  /// 同类收益率（百分数原值）。
   final double? peerPct;
+
+  /// 基准收益率（百分数原值）。
+  final double? benchmarkPct;
 }
 
 /// 经理业绩序列。

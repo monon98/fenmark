@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/error/app_error.dart';
 import '../../../core/models/fund.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
@@ -228,7 +229,7 @@ class _InfoTab extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         FundManagerSection(profile: profile),
         const SizedBox(height: AppSpacing.md),
-        FundCompanySection(profile: profile),
+        FundTradeAndRateSection(profile: profile),
         const SizedBox(height: AppSpacing.md),
         FundFinancialsSection(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
@@ -725,24 +726,26 @@ Widget _tableOrPlaceholder(
   );
 }
 
-class _ProfileCard extends StatelessWidget {
+class _ProfileCard extends ConsumerWidget {
   const _ProfileCard({required this.profile});
 
   final AsyncValue<FundProfile?> profile;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final data = profile.valueOrNull;
+    final companyId = data?.companyId;
     return SectionCard(
       title: '基金档案',
       child: Column(
         children: [
-          InfoRow(label: '基金公司', value: data?.management ?? '--'),
-          InfoRow(
-            label: '基金经理',
-            value:
-                data?.managerName ?? data?.managers.firstOrNull?.name ?? '--',
-          ),
+          if (companyId != null)
+            _CompanyLinkRow(
+              companyName: data?.management ?? '--',
+              onTap: () => _showCompanySheet(context, ref, companyId),
+            )
+          else
+            InfoRow(label: '基金公司', value: data?.management ?? '--'),
           InfoRow(
             label: '成立日期',
             value: data?.estabDateMs == null
@@ -752,7 +755,7 @@ class _ProfileCard extends StatelessWidget {
                   ),
           ),
           InfoRow(
-            label: '最新规模',
+            label: '基金规模',
             value: data?.scale == null ? '--' : Fmt.amount(data!.scale),
           ),
           InfoRow(
@@ -760,6 +763,135 @@ class _ProfileCard extends StatelessWidget {
             value: data?.unitNav == null ? '--' : Fmt.price(data!.unitNav),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 「基金公司」行：点击在底部弹窗展示公司详情。
+class _CompanyLinkRow extends StatelessWidget {
+  const _CompanyLinkRow({required this.companyName, required this.onTap});
+
+  final String companyName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '基金公司',
+                style: TextStyle(color: palette.textSecondary, fontSize: 13),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                companyName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right, size: 16, color: palette.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _showCompanySheet(
+  BuildContext context,
+  WidgetRef ref,
+  String companyId,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppPalette.of(context).panel,
+    builder: (sheetContext) => _CompanySheet(companyId: companyId),
+  );
+}
+
+/// 基金公司详情弹层（`/api/fund/companies/detail`）。
+class _CompanySheet extends ConsumerWidget {
+  const _CompanySheet({required this.companyId});
+
+  final String companyId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final company = ref.watch(fundCompanyProvider(companyId));
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: company.when(
+          loading: () => const SizedBox(
+            height: 140,
+            child: LoadingView(message: '正在加载基金公司…'),
+          ),
+          error: (error, _) => ErrorView(
+            error: error is AppException ? error.error : const NetworkError(),
+            onRetry: () => ref.invalidate(fundCompanyProvider(companyId)),
+          ),
+          data: (data) => data == null
+              ? const EmptyView(title: '暂无公司资料')
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '基金公司',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: palette.text,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    InfoRow(label: '公司名称', value: data.name ?? '--'),
+                    InfoRow(label: '公司类型', value: data.type ?? '--'),
+                    InfoRow(
+                      label: '成立日期',
+                      value: data.establishedDateMs == null
+                          ? '--'
+                          : Fmt.date(
+                              DateTime.fromMillisecondsSinceEpoch(
+                                data.establishedDateMs!,
+                              ),
+                            ),
+                    ),
+                    InfoRow(
+                      label: '基金数量',
+                      value: data.fundCount == null
+                          ? '--'
+                          : '${data.fundCount} 只',
+                    ),
+                    InfoRow(
+                      label: '管理规模',
+                      value: data.scale == null ? '--' : Fmt.amount(data.scale),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

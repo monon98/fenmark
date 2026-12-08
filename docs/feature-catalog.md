@@ -59,9 +59,10 @@
 | 资产配置 | `portfolio/asset-allocation` | ✅ 股/债/现金/其他占比 | 配置饼图 |
 | 行业配置 | `portfolio/industry-allocation` | ✅ 已接入（最新报告期 Top10） | 行业暴露 |
 | 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（510300.SH 有数据） | 持有人结构 |
-| 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（经理详情页） | 经理档案页 |
+| 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（资料 Tab 任职明细；经理页含性别/学历/头像/雷达对比/行业偏好/业绩区间切换） | 经理档案页 |
 | 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
-| 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（评价 Tab 内展示） | 公司页 |
+| 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（点公司名称底部弹层展示） | 公司页 |
+| 基金档案 / 交易规则与费率 | `profile/detail` | ✅ 经理任职明细、`trade_rule[]`、`rate_info[]`（申购/赎回/定投） | 资料 Tab |
 | 分红 | `corporate-actions/dividends` | ✅ 已接入：每 10 份税前/税后、进度、除权/派息日 | 分红记录 |
 | 申购状态/新发 | `quota/summary|list`、`offerings/list` | ✅ 新发已接入（`subscribe=active`，仅代码/募集期）；申购状态未接入 | 申购状态、新发列表 |
 | 基金新闻 | `news/article-list` | ✅ 已接入（概览 Tab 最多 5 条） | 基金资讯 |

@@ -3,19 +3,76 @@ import 'json_utils.dart';
 
 /// 基金经理条目（`manager_info[]`）。
 class FundManagerEntry {
-  const FundManagerEntry({this.name, this.tenureReturnPct, this.tenureDays});
+  const FundManagerEntry({
+    this.managerId,
+    this.name,
+    this.tenureReturnPct,
+    this.tenureDays,
+    this.startDateMs,
+    this.endDateMs,
+  });
 
   factory FundManagerEntry.fromJson(Map<String, Object?> json) {
     return FundManagerEntry(
+      managerId: asString(json['manager_id']),
       name: asString(json['manager_name']),
       tenureReturnPct: asDouble(json['tenure_return_pct']),
       tenureDays: asInt(json['tenure_days']),
+      startDateMs: asInt(json['start_date_ms']),
+      endDateMs: asInt(json['end_date_ms']),
     );
   }
 
+  final String? managerId;
   final String? name;
   final double? tenureReturnPct;
   final int? tenureDays;
+  final int? startDateMs;
+  final int? endDateMs;
+}
+
+/// 基金交易规则（`trade_rule[]`）。
+class FundTradeRule {
+  const FundTradeRule({this.title, this.displayTime, this.timeMs});
+
+  factory FundTradeRule.fromJson(Map<String, Object?> json) {
+    return FundTradeRule(
+      title: asString(json['title']),
+      displayTime: asString(json['display_time']),
+      timeMs: asInt(json['time_ms']),
+    );
+  }
+
+  final String? title;
+  final String? displayTime;
+  final int? timeMs;
+}
+
+/// 基金费率（`rate_info[]`）。
+class FundRateInfo {
+  const FundRateInfo({
+    this.rateType,
+    this.chargeMode,
+    this.condition,
+    this.standardRate,
+    this.discountedRate,
+  });
+
+  factory FundRateInfo.fromJson(Map<String, Object?> json) {
+    return FundRateInfo(
+      rateType: asString(json['rate_type']),
+      chargeMode: asString(json['charge_mode']),
+      condition: asString(json['condition']),
+      standardRate: asString(json['standard_rate']),
+      discountedRate: asString(json['discounted_rate']),
+    );
+  }
+
+  final String? rateType;
+  final String? chargeMode;
+  final String? condition;
+  final String? standardRate;
+  final String? discountedRate;
 }
 
 /// 基金档案（`/api/fund/profile/detail` 的 `data.item[0]`）。
@@ -32,6 +89,8 @@ class FundProfile {
     this.scale,
     this.unitNav,
     this.managers = const <FundManagerEntry>[],
+    this.tradeRules = const <FundTradeRule>[],
+    this.rateInfos = const <FundRateInfo>[],
   });
 
   factory FundProfile.fromJson(Map<String, Object?> json) {
@@ -53,6 +112,12 @@ class FundProfile {
       managers: asMapList(json['manager_info'])
           .map(FundManagerEntry.fromJson)
           .toList(growable: false),
+      tradeRules: asMapList(json['trade_rule'])
+          .map(FundTradeRule.fromJson)
+          .toList(growable: false),
+      rateInfos: asMapList(json['rate_info'])
+          .map(FundRateInfo.fromJson)
+          .toList(growable: false),
     );
   }
 
@@ -67,6 +132,8 @@ class FundProfile {
   final double? scale;
   final double? unitNav;
   final List<FundManagerEntry> managers;
+  final List<FundTradeRule> tradeRules;
+  final List<FundRateInfo> rateInfos;
 }
 
 /// 基金单只持仓（`holdings.item[]`）。

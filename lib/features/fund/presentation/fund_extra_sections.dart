@@ -16,6 +16,14 @@ import '../application/fund_extra_providers.dart';
 TextStyle _mutedStyle(AppPalette palette) =>
     TextStyle(fontSize: 12, color: palette.muted);
 
+/// 涨跌配色：`null` 中性，正/负用语义色。
+Color _signColorOf(AppPalette palette, double? value) {
+  if (value == null) return palette.textSecondary;
+  if (value > 0) return palette.up;
+  if (value < 0) return palette.down;
+  return palette.flat;
+}
+
 const double _subtitleBarWidth = 3;
 const double _subtitleBarHeight = 14;
 
@@ -512,7 +520,7 @@ class FundResilienceSection extends StatelessWidget {
   }
 }
 
-/// 基金经理卡片（评价）。
+/// 基金经理卡片：`manager_info[]` 全部条目（姓名 / 任职回报 / 任职天数 / 起止）。
 class FundManagerSection extends StatelessWidget {
   const FundManagerSection({super.key, required this.profile});
 
@@ -522,64 +530,200 @@ class FundManagerSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final data = profile.valueOrNull;
-    final manager = data?.managers.firstOrNull;
-    final managerId = data?.managerId;
+    final managers = data?.managers ?? const <FundManagerEntry>[];
+    final fallbackId = data?.managerId;
     return SectionCard(
       title: '基金经理',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InfoRow(
-            label: '姓名',
-            value: data?.managerName ?? manager?.name ?? '--',
-          ),
-          InfoRow(label: '任职回报', value: Fmt.percent(manager?.tenureReturnPct)),
-          if (managerId != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton(
-              onPressed: () => context.push('/fund/managers/$managerId'),
-              child: const Text('查看经理详情'),
+      child: managers.isEmpty
+          ? Text('暂无经理资料', style: _mutedStyle(palette))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final manager in managers)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                manager.name ?? '--',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.text,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _tenureLine(manager),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: palette.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          Fmt.percent(manager.tenureReturnPct),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _signColorOf(
+                              palette,
+                              manager.tenureReturnPct,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (fallbackId != null || managers.first.managerId != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  OutlinedButton(
+                    onPressed: () => context.push(
+                      '/fund/managers/${managers.first.managerId ?? fallbackId}',
+                    ),
+                    child: const Text('查看经理详情'),
+                  ),
+                ],
+              ],
             ),
-          ] else
-            Text('暂无经理资料', style: _mutedStyle(palette)),
-        ],
-      ),
     );
+  }
+
+  String _tenureLine(FundManagerEntry manager) {
+    final days = manager.tenureDays;
+    final start = manager.startDateMs == null
+        ? null
+        : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.startDateMs!));
+    final end = manager.endDateMs == null
+        ? '至今'
+        : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.endDateMs!));
+    final range = start == null ? '' : ' · $start ~ $end';
+    return '任职 ${days == null ? '--' : '$days 天'}$range';
   }
 }
 
-/// 基金公司卡片（评价）。
-class FundCompanySection extends ConsumerWidget {
-  const FundCompanySection({super.key, required this.profile});
+/// 交易与费率卡片：`trade_rule[]` + `rate_info[]`。
+class FundTradeAndRateSection extends StatelessWidget {
+  const FundTradeAndRateSection({super.key, required this.profile});
 
   final AsyncValue<FundProfile?> profile;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final companyId = profile.valueOrNull?.companyId;
-    if (companyId == null) return const SizedBox.shrink();
-    final company = ref.watch(fundCompanyProvider(companyId)).valueOrNull;
-    if (company == null) return const SizedBox.shrink();
+    final data = profile.valueOrNull;
+    final rules = data?.tradeRules ?? const <FundTradeRule>[];
+    final rates = data?.rateInfos ?? const <FundRateInfo>[];
+    if (rules.isEmpty && rates.isEmpty) return const SizedBox.shrink();
     return SectionCard(
-      title: '基金公司',
+      title: '交易与费率',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InfoRow(label: '公司名称', value: company.name ?? '--'),
-          InfoRow(label: '公司类型', value: company.type ?? '--'),
-          InfoRow(label: '成立日期', value: _dateLabel(company.establishedDateMs)),
-          InfoRow(
-            label: '基金数量',
-            value: company.fundCount == null ? '--' : '${company.fundCount} 只',
-          ),
-          InfoRow(
-            label: '管理规模',
-            value: company.scale == null ? '--' : Fmt.amount(company.scale),
-          ),
-          if (company.name == null) Text('暂无公司资料', style: _mutedStyle(palette)),
+          if (rules.isNotEmpty) ...[
+            const _CardSubtitle('交易规则'),
+            for (final rule in rules)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        rule.title ?? '--',
+                        style: TextStyle(fontSize: 13, color: palette.text),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      rule.displayTime ?? '--',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (rates.isNotEmpty) ...[
+            const _CardSubtitle('费率'),
+            for (final rate in rates)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            [
+                              _rateTypeLabel(rate.rateType),
+                              _chargeModeLabel(rate.chargeMode),
+                            ].where((item) => item.isNotEmpty).join(' · '),
+                            style: TextStyle(fontSize: 13, color: palette.text),
+                          ),
+                          if ((rate.condition ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              rate.condition!,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: palette.muted,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      _ratePairLabel(rate),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
         ],
       ),
     );
+  }
+
+  String _rateTypeLabel(String? value) => switch (value) {
+    'purchase' => '申购',
+    'redemption' => '赎回',
+    'recurring_investment' => '定投',
+    null || '' => '',
+    _ => value,
+  };
+
+  String _chargeModeLabel(String? value) => switch (value) {
+    'front' => '前端',
+    'back' => '后端',
+    'default' => '默认',
+    null || '' => '',
+    _ => value,
+  };
+
+  String _ratePairLabel(FundRateInfo rate) {
+    final standard = rate.standardRate ?? '--';
+    final discounted = rate.discountedRate;
+    if (discounted == null || discounted == standard) return standard;
+    return '$standard → $discounted';
   }
 }
 

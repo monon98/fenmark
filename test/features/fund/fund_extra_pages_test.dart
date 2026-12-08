@@ -56,7 +56,7 @@ void main() {
               const FundManagerStyle(representativeFundName: '沪深300ETF'),
         ),
         fundManagerPerformanceProvider.overrideWith(
-          (ref, id) async => const FundManagerPerformance(),
+          (ref, query) async => const FundManagerPerformance(),
         ),
       ],
     );

@@ -5,6 +5,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/fund_extra_providers.dart';
@@ -17,7 +18,6 @@ class FundManagerPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     final profile = ref.watch(fundManagerProfileProvider(managerId));
     return Scaffold(
       appBar: AppBar(
@@ -55,12 +55,7 @@ class FundManagerPage extends ConsumerWidget {
                       style: ref.watch(fundManagerStyleProvider(managerId)),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    _PerformanceCard(
-                      performance: ref.watch(
-                        fundManagerPerformanceProvider(managerId),
-                      ),
-                      palette: palette,
-                    ),
+                    _PerformanceCard(managerId: managerId),
                   ],
                 ),
               ),
@@ -77,15 +72,43 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final radarRows = [
+      for (final entry in profile.radarComparison)
+        if (entry.values.any((value) => value != null))
+          entry.entries
+              .where((item) => item.value != null)
+              .map((item) => '${item.key}：${item.value}')
+              .join(' / '),
+    ];
     return SectionCard(
       title: '基金经理',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if ((profile.photoUrl ?? '').isNotEmpty) ...[
+            ClipOval(
+              child: Image.network(
+                profile.photoUrl!,
+                width: 56,
+                height: 56,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: 56,
+                  height: 56,
+                  color: palette.panel2,
+                  alignment: Alignment.center,
+                  child: Icon(Icons.person, color: palette.muted),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           InfoRow(label: '姓名', value: profile.name ?? '--'),
+          InfoRow(label: '性别', value: _sexLabel(profile.sex)),
+          InfoRow(label: '学历', value: profile.degree ?? '--'),
           InfoRow(label: '所属公司', value: profile.companyName ?? '--'),
-          InfoRow(label: '年化回报', value: Fmt.percent(profile.annualReturnPct)),
-          InfoRow(label: '最大回报', value: Fmt.percent(profile.maxReturnPct)),
+          InfoRow(label: '年化收益率', value: Fmt.percent(profile.annualReturnPct)),
+          InfoRow(label: '最大收益率', value: Fmt.percent(profile.maxReturnPct)),
           if ((profile.resume ?? '').isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -97,10 +120,36 @@ class _ProfileCard extends StatelessWidget {
               ),
             ),
           ],
+          if (radarRows.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              '雷达图对比',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: palette.textSecondary,
+              ),
+            ),
+            for (final row in radarRows)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  row,
+                  style: TextStyle(fontSize: 11, color: palette.muted),
+                ),
+              ),
+          ],
         ],
       ),
     );
   }
+
+  String _sexLabel(String? value) => switch (value) {
+    'm' => '男',
+    'f' => '女',
+    null || '' => '--',
+    _ => value,
+  };
 }
 
 class _ExperienceCard extends StatelessWidget {
@@ -170,7 +219,7 @@ class _StyleCard extends StatelessWidget {
                   value: data.representativeFundName ?? '--',
                 ),
                 InfoRow(
-                  label: '管理规模',
+                  label: '管理基金总规模',
                   value: data.totalFundScale == null
                       ? '--'
                       : Fmt.amount(data.totalFundScale),
@@ -186,37 +235,159 @@ class _StyleCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (data.industryPreferences.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '行业偏好',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                  for (final preference in data.industryPreferences.take(6))
+                    _IndustryPreferenceRow(
+                      preference: preference,
+                      palette: palette,
+                    ),
+                ],
               ],
             ),
     );
   }
 }
 
-class _PerformanceCard extends StatelessWidget {
-  const _PerformanceCard({required this.performance, required this.palette});
+/// 行业偏好：报告期 + 规模 + 占比分段条 + 文本占比。
+class _IndustryPreferenceRow extends StatelessWidget {
+  const _IndustryPreferenceRow({
+    required this.preference,
+    required this.palette,
+  });
 
-  final AsyncValue<FundManagerPerformance> performance;
+  final FundIndustryPreference preference;
   final AppPalette palette;
 
   @override
   Widget build(BuildContext context) {
+    final percents = preference.percents;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  preference.reportTag ?? '--',
+                  style: TextStyle(fontSize: 12, color: palette.text),
+                ),
+              ),
+              Text(
+                preference.totalFundScale == null
+                    ? '--'
+                    : Fmt.amount(preference.totalFundScale),
+                style: TextStyle(fontSize: 11, color: palette.muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (percents.isNotEmpty)
+            Row(
+              children: [
+                for (var i = 0; i < percents.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 2),
+                  Expanded(
+                    flex: (percents[i] * 100).round().clamp(1, 100),
+                    child: Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color:
+                            palette.chartSeries[i % palette.chartSeries.length],
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          if (percents.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              percents.map((value) => Fmt.ratio(value * 100)).join(' · '),
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 业绩卡片：时间范围切换 + 经理/同类/基准收益率（百分比原值）。
+class _PerformanceCard extends ConsumerStatefulWidget {
+  const _PerformanceCard({required this.managerId});
+
+  final String managerId;
+
+  @override
+  ConsumerState<_PerformanceCard> createState() => _PerformanceCardState();
+}
+
+class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
+  static const _ranges = <(String, String)>[
+    ('month', '近1月'),
+    ('tmonth', '近3月'),
+    ('year', '近1年'),
+    ('nowyear', '今年以来'),
+    ('now', '成立以来'),
+  ];
+
+  String _range = 'year';
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final performance = ref.watch(
+      fundManagerPerformanceProvider((
+        managerId: widget.managerId,
+        range: _range,
+      )),
+    );
     final points = performance.valueOrNull?.points ?? const [];
     final latest = points.isEmpty ? null : points.last;
     return SectionCard(
-      title: '年度业绩',
-      child: latest == null
-          ? Text('暂无业绩数据', style: TextStyle(color: palette.muted))
-          : Column(
-              children: [
-                InfoRow(label: '经理回报', value: Fmt.percent(latest.managerPct)),
-                InfoRow(label: '同类平均', value: Fmt.percent(latest.peerPct)),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '共 ${points.length} 个统计点',
-                  style: TextStyle(fontSize: 11, color: palette.muted),
+      title: '业绩走势',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final (value, label) in _ranges)
+                AppFilterChip(
+                  label: label,
+                  selected: _range == value,
+                  onTap: () => setState(() => _range = value),
                 ),
-              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (latest == null)
+            Text('暂无业绩数据', style: TextStyle(color: palette.muted))
+          else ...[
+            InfoRow(label: '基金经理收益率', value: Fmt.percent(latest.managerPct)),
+            InfoRow(label: '同类收益率', value: Fmt.percent(latest.peerPct)),
+            InfoRow(label: '基准收益率', value: Fmt.percent(latest.benchmarkPct)),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              '共 ${points.length} 个统计点',
+              style: TextStyle(fontSize: 11, color: palette.muted),
             ),
+          ],
+        ],
+      ),
     );
   }
 }

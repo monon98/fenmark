@@ -572,6 +572,10 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
   - `portfolio/industry-allocation`：`item[]` 含 `report_period`（如 `2026Q3`）/`industry_name`/`ratio_pct`；客户端取报告期字典序最新的一组、按占比降序前 10。
   - `diagnostics/detail`：`item[0].dimensions[]` 为 1/3/5 年五维评分（`performance_capability_score`/`anti_risk_score`/`fundamentals_score`/`company_score`/`manager_score`/`integrate_score`，字符串数字，满分 100）。
 - `performance/nav`：`range`（week/month/tmonth/hyear/year/twoyear/tyear/fyear，默认仅 1 条）、`nav_type`（unit/adj，可逗号）；`item[].nav_date` 是**毫秒**，`unit_nav`/`adj_nav`。
+- `profile/detail`：`manager_info[]` 含 `manager_id/name/tenure_return_pct/tenure_days/start_date_ms`（无 `end_date_ms`）；`trade_rule[]` 含 `title/display_time/time_ms`；`rate_info[]` 含 `rate_type`（purchase/redemption/recurring_investment）、`charge_mode`（front/back/default）、`condition/standard_rate/discounted_rate`（费率字符串）。
+- `managers/detail`：`sex`（`m`/`f`）、`degree`、`company_id/photo_url`；`radar_comparison[]` 实测常为 21 个空对象，客户端按原值判空后展示。
+- `managers/investment-style`：`industry_preferences[]` 为近 5 期报告期（`report_tag`），`percent` 为 0–1 小数、`total_fund_scale` 单位为元；`investment_idea` 与经理维度 `total_fund_scale` 常为 null。
+- `managers/performance`：`range`（month/tmonth/year/nowyear/now，默认 year）；`manager_return_pct/peer_return_pct/benchmark_return_pct` 均为百分数原值；`benchmark_return_pct` 常为 null，非 null 时可能是指数点位量级（如 4474.72），按原值展示。
 - `market/historical`：仅场内基金、单只、前复权、窗口 ≤5 自然年；`item[]` 含 `date_ms/close_price/volume/turnover`。
 - **场外基金 `.OF` 无行情快照/历史日线**：`market/snapshot`、`market/historical` 单只返回 `3004 This fund does not support market data`；A 股 `prices/snapshot|historical` 返回 `1002`；批量混入 `.OF` 时被静默省略（其余有效目标 `code=0`）。场外基金只能用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit|adj`）代替走势（2026-12-08 实测）。
 - `corporate-actions/dividends`：`dividend_count/dividend_total` + `item[]{per_ten_cash_before_tax,per_ten_cash_after_tax,progress,ex_dividend_date_ms,...}`。
