@@ -16,6 +16,42 @@ import '../application/fund_extra_providers.dart';
 TextStyle _mutedStyle(AppPalette palette) =>
     TextStyle(fontSize: 12, color: palette.muted);
 
+const double _subtitleBarWidth = 3;
+const double _subtitleBarHeight = 14;
+
+/// 卡片内子标题：与个股「财务指标」分组标题一致的品牌色竖条 + 标题字。
+class _CardSubtitle extends StatelessWidget {
+  const _CardSubtitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      child: Row(
+        children: [
+          Container(
+            width: _subtitleBarWidth,
+            height: _subtitleBarHeight,
+            decoration: BoxDecoration(
+              color: palette.brand,
+              borderRadius: BorderRadius.circular(_subtitleBarWidth / 2),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: palette.text, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String _dateLabel(int? ms) =>
     ms == null ? '--' : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
 
@@ -273,8 +309,8 @@ class FundHoldersSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (summary != null) ...[
-            InfoRow(label: '机构持有', value: Fmt.percent(summary.insPositionPct)),
-            InfoRow(label: '个人持有', value: Fmt.percent(summary.psnlRatePct)),
+            InfoRow(label: '机构持有', value: Fmt.ratio(summary.insPositionPct)),
+            InfoRow(label: '个人持有', value: Fmt.ratio(summary.psnlRatePct)),
             InfoRow(
               label: '持有人户数',
               value: summary.holderAmount == null
@@ -285,7 +321,7 @@ class FundHoldersSection extends ConsumerWidget {
           ],
           if (top.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
-            Text('前十大持有人', style: _mutedStyle(palette)),
+            const _CardSubtitle('前十大持有人'),
             for (final holder in top.take(5))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
@@ -593,7 +629,7 @@ class FundFinancialsSection extends ConsumerWidget {
                   ),
                 if (balance != null) ...[
                   const SizedBox(height: AppSpacing.sm),
-                  Text('最近一期资产', style: _mutedStyle(palette)),
+                  const _CardSubtitle('最近一期资产'),
                   for (final row in balance.rows.take(4))
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),

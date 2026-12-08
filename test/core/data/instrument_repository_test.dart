@@ -14,6 +14,8 @@ class _SearchClient extends HithinkFinanceClient {
   List<Instrument> hits;
   bool shouldThrow = false;
   final List<String> queries = <String>[];
+  List<String>? lastAssetTypes;
+  String? lastExchange;
 
   @override
   Future<List<Instrument>> searchTickers(
@@ -23,6 +25,8 @@ class _SearchClient extends HithinkFinanceClient {
     String? exchange,
   }) async {
     queries.add(keyword);
+    lastAssetTypes = assetTypes;
+    lastExchange = exchange;
     if (shouldThrow) {
       throw const AppException(NetworkError());
     }
@@ -88,6 +92,59 @@ void main() {
     final other = _SearchClient(<Instrument>[])..shouldThrow = true;
     final empty = InstrumentRepository(client: other, database: database);
     await expectLater(empty.search('平安'), throwsA(isA<AppException>()));
+  });
+
+  test('搜索把交易所与类型过滤透传给远端', () async {
+    client.hits = <Instrument>[maotai];
+
+    await repository.search(
+      '茅台',
+      exchange: 'SH',
+      assetTypes: const ['a-share'],
+    );
+
+    expect(client.lastExchange, 'SH');
+    expect(client.lastAssetTypes, const ['a-share']);
+  });
+
+  test('本地搜索支持交易所与类型过滤', () async {
+    await repository.upsertAll(<Instrument>[
+      maotai,
+      const Instrument(
+        thscode: '159915.SZ',
+        name: '创业板ETF',
+        ticker: '159915',
+        exchange: 'SZ',
+        assetType: AssetType.fund,
+        sourceAssetType: 'fund-etf',
+      ),
+      const Instrument(
+        thscode: '430047.BJ',
+        name: '诺思兰德',
+        ticker: '430047',
+        exchange: 'BJ',
+        sourceAssetType: 'a-share',
+      ),
+    ]);
+
+    final byExchange = await repository.searchLocal('ETF', exchange: 'SZ');
+    expect(byExchange.single.thscode, '159915.SZ');
+
+    final byType = await repository.searchLocal(
+      '诺',
+      assetTypes: const ['a-share'],
+    );
+    expect(byType.single.thscode, '430047.BJ');
+
+    final both = await repository.searchLocal(
+      'ETF',
+      exchange: 'SZ',
+      assetTypes: const ['fund-etf'],
+    );
+    expect(both.single.thscode, '159915.SZ');
+
+    final filteredOut = await repository.searchLocal('ETF', exchange: 'SH');
+    expect(filteredOut, isEmpty);
   });
 
   test('空关键词直接返回空列表，不触发请求', () async {

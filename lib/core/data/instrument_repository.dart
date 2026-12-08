@@ -23,6 +23,7 @@ class InstrumentRepository {
     String keyword, {
     int limit = 20,
     List<String>? assetTypes,
+    String? exchange,
   }) async {
     final query = keyword.trim();
     if (query.isEmpty) {
@@ -33,14 +34,25 @@ class InstrumentRepository {
         query,
         limit: limit,
         assetTypes: assetTypes,
+        exchange: exchange,
       );
       if (remote.isNotEmpty) {
         await upsertAll(remote);
         return remote;
       }
-      return await searchLocal(query, limit: limit);
+      return await searchLocal(
+        query,
+        limit: limit,
+        assetTypes: assetTypes,
+        exchange: exchange,
+      );
     } on AppException {
-      final local = await searchLocal(query, limit: limit);
+      final local = await searchLocal(
+        query,
+        limit: limit,
+        assetTypes: assetTypes,
+        exchange: exchange,
+      );
       if (local.isEmpty) {
         rethrow;
       }
@@ -49,13 +61,34 @@ class InstrumentRepository {
   }
 
   /// 本地模糊匹配（名称 / 代码包含关键词）。
-  Future<List<Instrument>> searchLocal(String keyword, {int limit = 20}) async {
+  Future<List<Instrument>> searchLocal(
+    String keyword, {
+    int limit = 20,
+    List<String>? assetTypes,
+    String? exchange,
+  }) async {
     final db = await _database.database;
     final like = '%$keyword%';
+    final where = StringBuffer(
+      '(name LIKE ? OR ticker LIKE ? OR thscode LIKE ?)',
+    );
+    final args = <Object?>[like, like, like];
+    if (assetTypes != null && assetTypes.isNotEmpty) {
+      final placeholders = List<String>.filled(
+        assetTypes.length,
+        '?',
+      ).join(', ');
+      where.write(' AND source_asset_type IN ($placeholders)');
+      args.addAll(assetTypes);
+    }
+    if (exchange != null && exchange.isNotEmpty) {
+      where.write(' AND exchange = ?');
+      args.add(exchange);
+    }
     final rows = await db.query(
       DbTables.instruments,
-      where: 'name LIKE ? OR ticker LIKE ? OR thscode LIKE ?',
-      whereArgs: [like, like, like],
+      where: where.toString(),
+      whereArgs: args,
       limit: limit,
       // 常量字面量而非占位符：sqflite 会把 orderBy 里的 `?` 也计入绑定参数，
       // 只传 where 参数会报 "Expected 4 parameters, got 3"。

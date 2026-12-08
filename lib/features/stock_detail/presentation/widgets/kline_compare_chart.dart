@@ -419,7 +419,7 @@ class _ComparePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (series.length < 2 || size.width <= _leftPad + 10) {
+    if (series.isEmpty || size.width <= _leftPad + 10) {
       return;
     }
     final count = series.first.length;

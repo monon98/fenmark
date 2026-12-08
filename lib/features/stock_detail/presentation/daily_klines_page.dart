@@ -141,7 +141,7 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: Text(widget.title ?? '最近日 K')),
+      appBar: AppBar(titleSpacing: 0, title: Text(widget.title ?? '近期数据')),
       body: RefreshIndicator(
         color: palette.brand,
         onRefresh: _reload,
@@ -160,7 +160,7 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
             if (index == 0) {
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: _HeaderRow(code: widget.thscode, label: '日 K'),
+                child: _HeaderRow(code: widget.thscode),
               );
             }
             if (index == _bars.length + 1) {
@@ -196,10 +196,9 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
 }
 
 class _HeaderRow extends StatelessWidget {
-  const _HeaderRow({required this.code, required this.label});
+  const _HeaderRow({required this.code});
 
   final String code;
-  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -208,7 +207,7 @@ class _HeaderRow extends StatelessWidget {
         ?.copyWith(color: palette.muted);
     return Row(
       children: [
-        Expanded(flex: 3, child: Text('日期 · $label', style: style)),
+        Expanded(flex: 3, child: Text('日期', style: style)),
         Expanded(
           flex: 3,
           child: Text('收盘', style: style, textAlign: TextAlign.right),

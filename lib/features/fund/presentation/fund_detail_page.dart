@@ -260,6 +260,7 @@ class _Header extends StatelessWidget {
     final palette = AppPalette.of(context);
     final snapshot = quote.valueOrNull;
     final price = snapshot?.lastPrice ?? unitNav;
+    final changePct = snapshot?.priceChangeRatioPct;
     final String note;
     if (snapshot != null) {
       note = snapshot.timestamp == null
@@ -313,7 +314,13 @@ class _Header extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.w700,
-                  color: palette.text,
+                  color: changePct == null
+                      ? palette.text
+                      : changePct > 0
+                      ? palette.up
+                      : changePct < 0
+                      ? palette.down
+                      : palette.flat,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -362,6 +369,10 @@ class _ReturnsCard extends StatelessWidget {
               metric.rank == null ? '--' : '${metric.rank}',
             ],
         ],
+        signedValues: [
+          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
+            [null, metric.value, metric.peerAverage, null],
+        ],
         palette: palette,
       ),
     );
@@ -393,6 +404,10 @@ class _DrawdownsCard extends StatelessWidget {
               metric.label,
               metric.value == null ? '--' : Fmt.percent(metric.value),
             ],
+        ],
+        signedValues: [
+          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
+            [null, metric.value],
         ],
         palette: palette,
       ),
@@ -508,7 +523,7 @@ class _AssetAllocationCard extends StatelessWidget {
     final data = allocation.valueOrNull;
     final items = <(String, double?, Color)>[
       ('股票', data?.stockPct, palette.brand),
-      ('债券', data?.bondPct, palette.info),
+      ('债券', data?.bondPct, palette.chartSeries[0]),
       ('现金', data?.depositPct, palette.warning),
       ('其他', data?.otherPct, palette.muted),
     ];
@@ -538,7 +553,9 @@ class _AssetAllocationCard extends StatelessWidget {
                   spacing: AppSpacing.lg,
                   runSpacing: AppSpacing.sm,
                   children: [
-                    for (final (label, pct, color) in items)
+                    for (final (label, pct, color) in items.where(
+                      (item) => (item.$2 ?? 0) > 0,
+                    ))
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -579,6 +596,12 @@ class _IndustryCard extends StatelessWidget {
     final data = industry.valueOrNull;
     return SectionCard(
       title: '行业配置',
+      trailing: data == null
+          ? null
+          : Text(
+              '报告期 ${data.reportPeriod ?? '--'}',
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
       child: industry.isLoading
           ? Text('加载中…', style: TextStyle(color: palette.muted))
           : !(data?.hasData ?? false)
@@ -631,14 +654,6 @@ class _IndustryCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                const SizedBox(height: AppSpacing.xs),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '报告期 ${data.reportPeriod ?? '--'}',
-                    style: TextStyle(fontSize: 11, color: palette.muted),
-                  ),
-                ),
               ],
             ),
     );
@@ -652,6 +667,7 @@ Widget _tableOrPlaceholder(
   required bool hasData,
   required List<String> header,
   required List<List<String>> rows,
+  List<List<double?>> signedValues = const <List<double?>>[],
   required AppPalette palette,
 }) {
   if (isLoading) {
@@ -677,7 +693,7 @@ Widget _tableOrPlaceholder(
         ],
       ),
       const SizedBox(height: AppSpacing.xs),
-      for (final row in rows)
+      for (final (r, row) in rows.indexed)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(
@@ -689,7 +705,15 @@ Widget _tableOrPlaceholder(
                     row[i],
                     textAlign: i == 0 ? TextAlign.start : TextAlign.end,
                     style: textTheme.bodySmall?.copyWith(
-                      color: i == 0 ? palette.text : palette.textSecondary,
+                      color: i == 0
+                          ? palette.text
+                          : _signColor(
+                              palette,
+                              r < signedValues.length &&
+                                      i < signedValues[r].length
+                                  ? signedValues[r][i]
+                                  : null,
+                            ),
                       fontWeight: i == 0 ? FontWeight.w500 : FontWeight.w400,
                     ),
                   ),
@@ -813,4 +837,18 @@ class _HoldingsCard extends StatelessWidget {
             ),
     );
   }
+}
+
+/// 带符号数值的颜色：涨红 / 跌绿 / 零用中性色。
+Color _signColor(AppPalette palette, double? value) {
+  if (value == null) {
+    return palette.textSecondary;
+  }
+  if (value > 0) {
+    return palette.up;
+  }
+  if (value < 0) {
+    return palette.down;
+  }
+  return palette.flat;
 }

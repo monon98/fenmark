@@ -8,6 +8,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/search_providers.dart';
@@ -76,7 +77,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final query = ref.watch(searchQueryProvider);
-    final results = ref.watch(searchResultsProvider(query));
+    final exchange = ref.watch(searchExchangeProvider);
+    final assetType = ref.watch(searchAssetTypeProvider);
+    final searchQuery = (
+      keyword: query,
+      exchange: exchange,
+      assetType: assetType,
+    );
+    final results = ref.watch(searchResultsProvider(searchQuery));
 
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('搜索')),
@@ -96,6 +104,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               onChanged: _onChanged,
             ),
           ),
+          _SearchFilterBar(
+            palette: palette,
+            exchange: exchange,
+            assetType: assetType,
+            onExchangeChanged: (value) =>
+                ref.read(searchExchangeProvider.notifier).state = value,
+            onAssetTypeChanged: (value) =>
+                ref.read(searchAssetTypeProvider.notifier).state = value,
+          ),
           Expanded(
             child: query.isEmpty
                 ? _RecentSearchesView(onPick: _applyKeyword)
@@ -106,7 +123,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           ? error.error
                           : const UnknownError(),
                       onRetry: () =>
-                          ref.invalidate(searchResultsProvider(query)),
+                          ref.invalidate(searchResultsProvider(searchQuery)),
                       onOpenSettings: () => context.push('/settings/token'),
                     ),
                     data: (items) {
@@ -250,6 +267,112 @@ class _RecentChip extends StatelessWidget {
   }
 }
 
+/// 搜索过滤条：交易所 + 标的类型，两排横向滚动 chip。
+class _SearchFilterBar extends StatelessWidget {
+  const _SearchFilterBar({
+    required this.palette,
+    required this.exchange,
+    required this.assetType,
+    required this.onExchangeChanged,
+    required this.onAssetTypeChanged,
+  });
+
+  static const List<(String, String)> _exchanges = [
+    ('SH', '上交所'),
+    ('SZ', '深交所'),
+    ('BJ', '北交所'),
+  ];
+
+  static const List<(String, String)> _assetTypes = [
+    ('a-share', 'A 股'),
+    ('a-share-index', '指数'),
+    ('fund-etf', 'ETF'),
+    ('fund-lof', 'LOF'),
+    ('fund-otc', '场外基金'),
+    ('fund-reits', 'REITs'),
+    ('futures', '期货'),
+    ('options', '期权'),
+    ('forex', '外汇'),
+    ('bond', '债券'),
+  ];
+
+  final AppPalette palette;
+  final String? exchange;
+  final String? assetType;
+  final ValueChanged<String?> onExchangeChanged;
+  final ValueChanged<String?> onAssetTypeChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        children: [
+          _row(
+            '交易所',
+            _exchanges,
+            selected: exchange,
+            onChanged: onExchangeChanged,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _row(
+            '类型',
+            _assetTypes,
+            selected: assetType,
+            onChanged: onAssetTypeChanged,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    String name,
+    List<(String, String)> options, {
+    required String? selected,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return SizedBox(
+      height: 26,
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.page),
+            child: Text(
+              name,
+              style: TextStyle(color: palette.muted, fontSize: 11),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: AppSpacing.page),
+              children: [
+                AppFilterChip(
+                  label: '全部',
+                  selected: selected == null,
+                  fontSize: 11,
+                  onTap: () => onChanged(null),
+                ),
+                for (final (value, label) in options) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  AppFilterChip(
+                    label: label,
+                    selected: selected == value,
+                    fontSize: 11,
+                    onTap: () => onChanged(selected == value ? null : value),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ResultTile extends StatelessWidget {
   const _ResultTile({required this.item, required this.onTap});
 
@@ -276,9 +399,10 @@ class _ResultTile extends StatelessWidget {
       subtitle: Padding(
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Text(
-          item.displayCode == item.thscode
-              ? item.thscode
-              : '${item.displayCode} · ${Fmt.exchange(item.exchange)}',
+          [
+            if (item.displayCode.isNotEmpty) item.displayCode,
+            if ((item.exchange ?? '').isNotEmpty) Fmt.exchange(item.exchange),
+          ].join(' · '),
           style: TextStyle(color: palette.muted, fontSize: 12),
         ),
       ),

@@ -276,7 +276,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 单测 / Widget | 378 例全绿（`flutter test`） |
+| 单测 / Widget | 383 例全绿（`flutter test`） |
 | 行覆盖率 | 70.5%（`flutter test --coverage`，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed` 通过 |
 | 真机集成 | `integration_test/export_saver_test.dart`：Android MediaStore 写入系统「下载」并读回校验 |
