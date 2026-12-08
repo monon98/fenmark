@@ -298,11 +298,11 @@ final financialStatementProvider =
 const List<({String thscode, String label})> kCompareBenchmarks = [
   (thscode: '000300.SH', label: '沪深300'),
   (thscode: '000001.SH', label: '上证指数'),
-  (thscode: '399001.SH', label: '深证成指'),
+  (thscode: '399001.SZ', label: '深证成指'),
   (thscode: '399006.SZ', label: '创业板指'),
 ];
 
-/// 四条基准的近 3 年日 K。
+/// 四条基准的近 3 年日 K；深证成指是深交所指数，代码必须是 399001.SZ。
 ///
 /// 指数批量接口只支持日线，因此对比图统一用日线基准；个股侧可以是周/月 K，
 /// 图表按「日期 ≤ 个股日期」的最近一根基准对齐，避免周 K 日期对不上。
