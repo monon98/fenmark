@@ -271,25 +271,87 @@ class FundManagerHolding {
   final double? scalePct;
 }
 
+/// 经理任职经历（`investment_history` 一项）。
+class FundManagerCareer {
+  const FundManagerCareer({
+    this.code,
+    this.name,
+    this.type,
+    this.start,
+    this.end,
+  });
+
+  factory FundManagerCareer.fromJson(Map<String, Object?> json) =>
+      FundManagerCareer(
+        code: asString(json['code']),
+        name: asString(json['name']),
+        type: asString(json['type']),
+        start: asString(json['start']),
+        end: asString(json['end']),
+      );
+
+  final String? code;
+  final String? name;
+
+  /// 基金类型，如「混合型」。
+  final String? type;
+  final String? start;
+  final String? end;
+}
+
+/// 经理获奖经历（`awards[]`）。
+class FundManagerAward {
+  const FundManagerAward({this.year, this.name, this.companyName});
+
+  factory FundManagerAward.fromJson(Map<String, Object?> json) =>
+      FundManagerAward(
+        year: asString(json['award_year']),
+        name: asString(json['award_name']),
+        companyName: asString(json['company_name']),
+      );
+
+  final String? year;
+  final String? name;
+  final String? companyName;
+}
+
 /// 经理经历（`/api/fund/managers/experience`）。
 class FundManagerExperience {
-  const FundManagerExperience({this.holdings = const []});
+  const FundManagerExperience({
+    this.holdings = const [],
+    this.careers = const [],
+    this.awards = const [],
+  });
 
   factory FundManagerExperience.fromJson(Map<String, Object?> json) {
-    final heavy = asMapList(json['heavy_assets']);
-    final stock = heavy.isEmpty
-        ? const <Map<String, Object?>>[]
-        : asMapList(heavy.first['stock']);
+    final heavyList = asMapList(json['heavy_assets']);
+    final heavyMap = asMap(json['heavy_assets']);
+    final stock = heavyList.isNotEmpty
+        ? asMapList(heavyList.first['stock'])
+        : asMapList(heavyMap?['stock']);
+    final history =
+        asMap(json['investment_history']) ?? const <String, Object?>{};
     return FundManagerExperience(
       holdings: [
         for (final item in stock.take(5)) FundManagerHolding.fromJson(item),
+      ],
+      careers: [
+        for (final value in history.values)
+          if (asMap(value) != null) FundManagerCareer.fromJson(asMap(value)!),
+      ],
+      awards: [
+        for (final item in asMapList(json['awards']))
+          FundManagerAward.fromJson(item),
       ],
     );
   }
 
   final List<FundManagerHolding> holdings;
+  final List<FundManagerCareer> careers;
+  final List<FundManagerAward> awards;
 
-  bool get hasData => holdings.isNotEmpty;
+  bool get hasData =>
+      holdings.isNotEmpty || careers.isNotEmpty || awards.isNotEmpty;
 }
 
 /// 行业偏好记录（`industry_preferences[]`，年度/季度一条）。

@@ -60,16 +60,13 @@ void main() {
 
   testWidgets('不足两只基金时提示添加', (tester) async {
     await tester.pumpWidget(
-      _app(
-        [
-          fundCompareProvider.overrideWith(
-            (ref, query) async => <String, List<Kline>>{
-              '510300.SH': <Kline>[_bar('510300.SH', 1, 4.0)],
-            },
-          ),
-        ],
-        codes: 1,
-      ),
+      _app([
+        fundCompareProvider.overrideWith(
+          (ref, query) async => <String, List<Kline>>{
+            '510300.SH': <Kline>[_bar('510300.SH', 1, 4.0)],
+          },
+        ),
+      ], codes: 1),
     );
     await tester.pumpAndSettle();
     expect(find.text('对比数据不足'), findsOneWidget);

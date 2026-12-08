@@ -9,6 +9,7 @@ import 'package:fin_pulse/features/fund/presentation/fund_detail_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _thscode = '510300.SH';
 
@@ -20,112 +21,132 @@ Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
   ),
 );
 
-void main() {
-  testWidgets('基金详情：三个 Tab 分别展示收益/持仓/诊断', (tester) async {
-    final container = ProviderContainer(
-      overrides: [
-        fundSnapshotProvider.overrideWith(
-          (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
-        ),
-        fundProfileProvider.overrideWith(
-          (ref, code) async => const FundProfile(
-            thscode: _thscode,
-            name: '沪深300ETF',
-            management: '华泰柏瑞',
-            managerName: '柳军',
-            scale: 2.36e11,
-          ),
-        ),
-        fundHoldingsProvider.overrideWith(
-          (ref, code) async => const FundHoldings(
-            stockRatioPct: 97.02,
-            mainIndustry: '均衡',
-            items: [
-              FundHolding(thscode: '300308.SZ', name: '中际旭创', ratio: 3.56),
-            ],
-          ),
-        ),
-        fundReturnsProvider.overrideWith(
-          (ref, code) async => const FundReturns(
-            periods: [
-              FundPeriodMetric(
-                label: '近1周',
-                value: -1.41,
-                peerAverage: -0.44,
-                rank: 3741,
-              ),
-              FundPeriodMetric(label: '近1月', value: -2.32),
-            ],
-          ),
-        ),
-        fundDrawdownsProvider.overrideWith(
-          (ref, code) async => const FundDrawdowns(
-            periods: [FundPeriodMetric(label: '近1周', value: 2.64)],
-          ),
-        ),
-        fundAssetAllocationProvider.overrideWith(
-          (ref, code) async =>
-              const FundAssetAllocation(stockPct: 98.13, depositPct: 1.72),
-        ),
-        fundIndustryAllocationProvider.overrideWith(
-          (ref, code) async => const FundIndustryAllocation(
-            reportPeriod: '2026Q3',
-            items: [FundIndustryWeight(name: '通信', ratioPct: 5.69)],
-          ),
-        ),
-        fundNavProvider.overrideWith(
-          (ref, q) async => const FundNavSeries(
-            points: [
-              FundNavPoint(dateMs: 1764547200000, unitNav: 4.08),
-              FundNavPoint(dateMs: 1764633600000, unitNav: 4.12),
-            ],
-          ),
-        ),
-        fundPriceHistoryProvider.overrideWith(
-          (ref, code) async => const <Kline>[],
-        ),
-        fundDividendsProvider.overrideWith(
-          (ref, code) async => const FundDividends(),
-        ),
-        fundNewsProvider.overrideWith(
-          (ref, code) async => const <FundNewsItem>[],
-        ),
-        fundHolderSummaryProvider.overrideWith((ref, code) async => null),
-        fundTopHoldersProvider.overrideWith(
-          (ref, code) async => const <FundTopHolder>[],
-        ),
-        fundReportDatesProvider.overrideWith(
-          (ref, q) async => const <FundReportDate>[],
-        ),
-        fundHoldingHistoryProvider.overrideWith(
-          (ref, q) async => const FundHoldingHistory(),
-        ),
-        fundFinancialsProvider.overrideWith(
-          (ref, code) async => const FundFinancials(),
-        ),
-        fundIncomeStatementProvider.overrideWith(
-          (ref, code) async => const FundStatementSnapshot(),
-        ),
-        fundBalanceSheetProvider.overrideWith(
-          (ref, code) async => const FundStatementSnapshot(),
-        ),
-        fundIndicatorHistoryProvider.overrideWith(
-          (ref, code) async => const FundIndicatorHistory(),
-        ),
-        fundDiagnosticsProvider.overrideWith(
-          (ref, code) async => const FundDiagnostics(
-            years: [
-              FundDiagnosticYear(
-                year: '1',
-                performance: 49,
-                antiRisk: 90,
-                integrate: 85,
-              ),
-            ],
-          ),
+List<Override> _overrides() => [
+  fundSnapshotProvider.overrideWith(
+    (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
+  ),
+  fundProfileProvider.overrideWith(
+    (ref, code) async => const FundProfile(
+      thscode: _thscode,
+      name: '沪深300ETF',
+      management: '华泰柏瑞',
+      managerName: '柳军',
+      scale: 2.36e11,
+      managers: [
+        FundManagerEntry(
+          managerId: 'H002417139',
+          name: '柳军',
+          tenureReturnPct: 12.3,
+          tenureDays: 860,
         ),
       ],
-    );
+      rateInfos: [
+        FundRateInfo(
+          rateType: 'management',
+          chargeMode: 'ongoing',
+          standardRate: '0.50%',
+          discountedRate: '0.50%',
+        ),
+        FundRateInfo(
+          rateType: 'purchase',
+          chargeMode: 'front',
+          condition: '≤100 万',
+          standardRate: '1.50%',
+          discountedRate: '0.15%',
+        ),
+      ],
+    ),
+  ),
+  fundHoldingsProvider.overrideWith(
+    (ref, code) async => const FundHoldings(
+      stockRatioPct: 97.02,
+      mainIndustry: '均衡',
+      items: [FundHolding(thscode: '300308.SZ', name: '中际旭创', ratio: 3.56)],
+    ),
+  ),
+  fundReturnsProvider.overrideWith(
+    (ref, code) async => const FundReturns(
+      periods: [
+        FundPeriodMetric(
+          label: '近1周',
+          value: -1.41,
+          peerAverage: -0.44,
+          rank: 3741,
+        ),
+        FundPeriodMetric(label: '近1月', value: -2.32),
+      ],
+    ),
+  ),
+  fundDrawdownsProvider.overrideWith(
+    (ref, code) async => const FundDrawdowns(
+      periods: [FundPeriodMetric(label: '近1周', value: 2.64)],
+    ),
+  ),
+  fundAssetAllocationProvider.overrideWith(
+    (ref, code) async =>
+        const FundAssetAllocation(stockPct: 98.13, depositPct: 1.72),
+  ),
+  fundIndustryAllocationProvider.overrideWith(
+    (ref, code) async => const FundIndustryAllocation(
+      reportPeriod: '2026Q3',
+      items: [FundIndustryWeight(name: '通信', ratioPct: 5.69)],
+    ),
+  ),
+  fundNavProvider.overrideWith(
+    (ref, q) async => const FundNavSeries(
+      points: [
+        FundNavPoint(dateMs: 1764547200000, unitNav: 4.08),
+        FundNavPoint(dateMs: 1764633600000, unitNav: 4.12),
+      ],
+    ),
+  ),
+  fundPriceHistoryProvider.overrideWith((ref, code) async => const <Kline>[]),
+  fundDividendsProvider.overrideWith(
+    (ref, code) async => const FundDividends(),
+  ),
+  fundNewsProvider.overrideWith((ref, code) async => const <FundNewsItem>[]),
+  fundHolderSummaryProvider.overrideWith((ref, code) async => null),
+  fundTopHoldersProvider.overrideWith(
+    (ref, code) async => const <FundTopHolder>[],
+  ),
+  fundReportDatesProvider.overrideWith(
+    (ref, q) async => const <FundReportDate>[],
+  ),
+  fundHoldingHistoryProvider.overrideWith(
+    (ref, q) async => const FundHoldingHistory(),
+  ),
+  fundFinancialsProvider.overrideWith(
+    (ref, code) async => const FundFinancials(),
+  ),
+  fundIncomeStatementProvider.overrideWith(
+    (ref, code) async => const FundStatementSnapshot(),
+  ),
+  fundBalanceSheetProvider.overrideWith(
+    (ref, code) async => const FundStatementSnapshot(),
+  ),
+  fundIndicatorHistoryProvider.overrideWith(
+    (ref, code) async => const FundIndicatorHistory(),
+  ),
+  fundDiagnosticsProvider.overrideWith(
+    (ref, code) async => const FundDiagnostics(
+      years: [
+        FundDiagnosticYear(
+          year: '1',
+          performance: 49,
+          antiRisk: 90,
+          integrate: 85,
+        ),
+      ],
+    ),
+  ),
+];
+
+void main() {
+  testWidgets('基金详情：三个 Tab 分别展示收益/持仓/诊断', (tester) async {
+    tester.view.physicalSize = const Size(800, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(overrides: _overrides());
     addTearDown(container.dispose);
     await tester.pumpWidget(_app(container));
     await tester.pumpAndSettle();
@@ -150,10 +171,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('基金诊断'), findsOneWidget);
 
-    // 资料 Tab：档案 / 经理 / 公司。
+    // 资料 Tab：档案 / 公司 / 经理 / 交易规则与费率。
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
     expect(find.text('基金档案'), findsOneWidget);
     expect(find.text('华泰柏瑞'), findsOneWidget);
+    expect(find.text('基金经理'), findsOneWidget);
+    expect(find.text('柳军'), findsOneWidget);
+    expect(find.text('交易与费率'), findsOneWidget);
+    expect(find.text('管理费 · 持续计提'), findsOneWidget);
+    expect(find.text('0.50%/年'), findsOneWidget);
+    expect(find.text('申购费 · 前端收费'), findsOneWidget);
+    expect(find.text('买入时收取 · ≤100 万'), findsOneWidget);
+    expect(find.text('1.50% → 0.15%'), findsOneWidget);
+  });
+
+  testWidgets('基金档案：点经理名称进入经理详情', (tester) async {
+    final container = ProviderContainer(overrides: _overrides());
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: '/fund/$_thscode',
+      routes: [
+        GoRoute(
+          path: '/fund/:thscode',
+          builder: (context, state) => const FundDetailPage(thscode: _thscode),
+        ),
+        GoRoute(
+          path: '/fund/managers/:id',
+          builder: (context, state) =>
+              Scaffold(body: Text('经理页 ${state.pathParameters['id']}')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('资料'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('柳军'));
+    await tester.pumpAndSettle();
+    expect(find.text('经理页 H002417139'), findsOneWidget);
   });
 }

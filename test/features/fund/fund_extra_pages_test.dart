@@ -49,6 +49,21 @@ void main() {
         fundManagerExperienceProvider.overrideWith(
           (ref, id) async => const FundManagerExperience(
             holdings: [FundManagerHolding(name: '中际旭创', scalePct: 3.56)],
+            careers: [
+              FundManagerCareer(
+                name: '易方达基金',
+                type: '混合型',
+                start: '2015-06',
+                end: '2020-01',
+              ),
+            ],
+            awards: [
+              FundManagerAward(
+                year: '2023',
+                name: '三年期金牛奖',
+                companyName: '易方达基金',
+              ),
+            ],
           ),
         ),
         fundManagerStyleProvider.overrideWith(
@@ -61,6 +76,9 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    tester.view.physicalSize = const Size(800, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _app(container, const FundManagerPage(managerId: 'H000200384')),
     );
@@ -69,5 +87,14 @@ void main() {
     expect(find.text('华泰柏瑞基金'), findsOneWidget);
     expect(find.text('+8.50%'), findsOneWidget);
     expect(find.text('中际旭创'), findsOneWidget);
+    expect(find.text('暂无雷达对比数据'), findsOneWidget);
+    expect(find.text('暂无投资理念'), findsOneWidget);
+    expect(find.text('暂无行业偏好'), findsOneWidget);
+    expect(find.text('易方达基金（混合型）'), findsOneWidget);
+    expect(find.text('2023 · 三年期金牛奖'), findsOneWidget);
+    // 投资风格在代表持仓之前。
+    final styleTop = tester.getTopLeft(find.text('投资风格')).dy;
+    final holdingsTop = tester.getTopLeft(find.text('代表持仓')).dy;
+    expect(styleTop, lessThan(holdingsTop));
   });
 }

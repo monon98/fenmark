@@ -239,8 +239,6 @@ class _InfoTab extends ConsumerWidget {
       children: [
         _ProfileCard(profile: profile),
         const SizedBox(height: AppSpacing.md),
-        FundManagerSection(profile: profile),
-        const SizedBox(height: AppSpacing.md),
         FundTradeAndRateSection(profile: profile),
         const SizedBox(height: AppSpacing.md),
         FundFinancialsSection(thscode: thscode),
@@ -758,6 +756,13 @@ class _ProfileCard extends ConsumerWidget {
             )
           else
             InfoRow(label: '基金公司', value: data?.management ?? '--'),
+          for (final manager in data?.managers ?? const <FundManagerEntry>[])
+            _ManagerLinkRow(
+              name: manager.name ?? '--',
+              onTap: manager.managerId == null
+                  ? null
+                  : () => context.push('/fund/managers/${manager.managerId}'),
+            ),
           InfoRow(
             label: '成立日期',
             value: data?.estabDateMs == null
@@ -809,14 +814,55 @@ class _CompanyLinkRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: palette.text,
+                  color: palette.brand,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.chevron_right, size: 16, color: palette.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 「基金经理」行：姓名点按进入经理详情，样式与基金公司一致。
+class _ManagerLinkRow extends StatelessWidget {
+  const _ManagerLinkRow({required this.name, this.onTap});
+
+  final String name;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '基金经理',
+                style: TextStyle(color: palette.textSecondary, fontSize: 13),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: onTap == null ? palette.text : palette.brand,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
           ],
         ),
       ),

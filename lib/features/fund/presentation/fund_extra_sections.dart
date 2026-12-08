@@ -16,14 +16,6 @@ import '../application/fund_extra_providers.dart';
 TextStyle _mutedStyle(AppPalette palette) =>
     TextStyle(fontSize: 12, color: palette.muted);
 
-/// 涨跌配色：`null` 中性，正/负用语义色。
-Color _signColorOf(AppPalette palette, double? value) {
-  if (value == null) return palette.textSecondary;
-  if (value > 0) return palette.up;
-  if (value < 0) return palette.down;
-  return palette.flat;
-}
-
 const double _subtitleBarWidth = 3;
 const double _subtitleBarHeight = 14;
 
@@ -520,96 +512,6 @@ class FundResilienceSection extends StatelessWidget {
   }
 }
 
-/// 基金经理卡片：`manager_info[]` 全部条目（姓名 / 任职回报 / 任职天数 / 起止）。
-class FundManagerSection extends StatelessWidget {
-  const FundManagerSection({super.key, required this.profile});
-
-  final AsyncValue<FundProfile?> profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final data = profile.valueOrNull;
-    final managers = data?.managers ?? const <FundManagerEntry>[];
-    final fallbackId = data?.managerId;
-    return SectionCard(
-      title: '基金经理',
-      child: managers.isEmpty
-          ? Text('暂无经理资料', style: _mutedStyle(palette))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final manager in managers)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                manager.name ?? '--',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.text,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                _tenureLine(manager),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: palette.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          Fmt.percent(manager.tenureReturnPct),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: _signColorOf(
-                              palette,
-                              manager.tenureReturnPct,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (fallbackId != null || managers.first.managerId != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  OutlinedButton(
-                    onPressed: () => context.push(
-                      '/fund/managers/${managers.first.managerId ?? fallbackId}',
-                    ),
-                    child: const Text('查看经理详情'),
-                  ),
-                ],
-              ],
-            ),
-    );
-  }
-
-  String _tenureLine(FundManagerEntry manager) {
-    final days = manager.tenureDays;
-    final start = manager.startDateMs == null
-        ? null
-        : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.startDateMs!));
-    final end = manager.endDateMs == null
-        ? '至今'
-        : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.endDateMs!));
-    final range = start == null ? '' : ' · $start ~ $end';
-    return '任职 ${days == null ? '--' : '$days 天'}$range';
-  }
-}
-
 /// 交易与费率卡片：`trade_rule[]` + `rate_info[]`。
 class FundTradeAndRateSection extends StatelessWidget {
   const FundTradeAndRateSection({super.key, required this.profile});
@@ -672,10 +574,10 @@ class FundTradeAndRateSection extends StatelessWidget {
                             ].where((item) => item.isNotEmpty).join(' · '),
                             style: TextStyle(fontSize: 13, color: palette.text),
                           ),
-                          if ((rate.condition ?? '').isNotEmpty) ...[
+                          if (_rateSubtitle(rate).isNotEmpty) ...[
                             const SizedBox(height: 2),
                             Text(
-                              rate.condition!,
+                              _rateSubtitle(rate),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: palette.muted,
@@ -704,26 +606,47 @@ class FundTradeAndRateSection extends StatelessWidget {
   }
 
   String _rateTypeLabel(String? value) => switch (value) {
-    'purchase' => '申购',
-    'redemption' => '赎回',
-    'recurring_investment' => '定投',
+    'purchase' => '申购费',
+    'redemption' => '赎回费',
+    'recurring_investment' => '定投费',
+    'management' => '管理费',
+    'custody' => '托管费',
     null || '' => '',
     _ => value,
   };
 
   String _chargeModeLabel(String? value) => switch (value) {
-    'front' => '前端',
-    'back' => '后端',
-    'default' => '默认',
+    'front' => '前端收费',
+    'back' => '后端收费',
+    'ongoing' => '持续计提',
+    'default' => '默认收费模式',
     null || '' => '',
     _ => value,
   };
 
+  String _chargeModeHint(String? value) => switch (value) {
+    'front' => '买入时收取',
+    'back' => '卖出时收取',
+    'ongoing' => '持有期间按日从基金资产中扣除',
+    'default' => '非前端/后端，按持有条件匹配',
+    _ => '',
+  };
+
+  String _rateSubtitle(FundRateInfo rate) => [
+    _chargeModeHint(rate.chargeMode),
+    if ((rate.condition ?? '').isNotEmpty) rate.condition!,
+  ].where((item) => item.isNotEmpty).join(' · ');
+
   String _ratePairLabel(FundRateInfo rate) {
     final standard = rate.standardRate ?? '--';
+    final annual = rate.rateType == 'management' || rate.rateType == 'custody';
+    final base = annual && !standard.endsWith('/年') ? '$standard/年' : standard;
     final discounted = rate.discountedRate;
-    if (discounted == null || discounted == standard) return standard;
-    return '$standard → $discounted';
+    if (discounted == null || discounted == standard) return base;
+    final discountedLabel = annual && !discounted.endsWith('/年')
+        ? '$discounted/年'
+        : discounted;
+    return '$base → $discountedLabel';
   }
 }
 

@@ -45,14 +45,14 @@ class FundManagerPage extends ConsumerWidget {
                   children: [
                     _ProfileCard(profile: data),
                     const SizedBox(height: AppSpacing.md),
+                    _StyleCard(
+                      style: ref.watch(fundManagerStyleProvider(managerId)),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
                     _ExperienceCard(
                       experience: ref.watch(
                         fundManagerExperienceProvider(managerId),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _StyleCard(
-                      style: ref.watch(fundManagerStyleProvider(managerId)),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _PerformanceCard(managerId: managerId),
@@ -62,6 +62,14 @@ class FundManagerPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 按数值符号取涨/跌/中性色。
+Color _signColor(AppPalette palette, double? value) {
+  if (value == null) return palette.muted;
+  if (value > 0) return palette.up;
+  if (value < 0) return palette.down;
+  return palette.textSecondary;
 }
 
 class _ProfileCard extends StatelessWidget {
@@ -107,8 +115,16 @@ class _ProfileCard extends StatelessWidget {
           InfoRow(label: '性别', value: _sexLabel(profile.sex)),
           InfoRow(label: '学历', value: profile.degree ?? '--'),
           InfoRow(label: '所属公司', value: profile.companyName ?? '--'),
-          InfoRow(label: '年化收益率', value: Fmt.percent(profile.annualReturnPct)),
-          InfoRow(label: '最大收益率', value: Fmt.percent(profile.maxReturnPct)),
+          InfoRow(
+            label: '年化收益率',
+            value: Fmt.percent(profile.annualReturnPct),
+            valueColor: _signColor(palette, profile.annualReturnPct),
+          ),
+          InfoRow(
+            label: '最大收益率',
+            value: Fmt.percent(profile.maxReturnPct),
+            valueColor: _signColor(palette, profile.maxReturnPct),
+          ),
           if ((profile.resume ?? '').isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -120,25 +136,31 @@ class _ProfileCard extends StatelessWidget {
               ),
             ),
           ],
-          if (radarRows.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '雷达图对比',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: palette.textSecondary,
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '雷达图对比',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: palette.textSecondary,
+            ),
+          ),
+          for (final row in radarRows)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                row,
+                style: TextStyle(fontSize: 11, color: palette.muted),
               ),
             ),
-            for (final row in radarRows)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  row,
-                  style: TextStyle(fontSize: 11, color: palette.muted),
-                ),
+          if (radarRows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '暂无雷达对比数据',
+                style: TextStyle(fontSize: 11, color: palette.muted),
               ),
-          ],
+            ),
         ],
       ),
     );
@@ -162,38 +184,142 @@ class _ExperienceCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final data = experience.valueOrNull;
     final holdings = data?.holdings ?? const <FundManagerHolding>[];
+    final careers = data?.careers ?? const <FundManagerCareer>[];
+    final awards = data?.awards ?? const <FundManagerAward>[];
+    final hasAny =
+        holdings.isNotEmpty || careers.isNotEmpty || awards.isNotEmpty;
     return SectionCard(
       title: '代表持仓',
-      child: holdings.isEmpty
-          ? Text('暂无代表持仓', style: TextStyle(color: palette.muted))
+      child: !hasAny
+          ? Text('暂无从业经历', style: TextStyle(color: palette.muted))
           : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final holding in holdings)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            holding.name ?? holding.code ?? '--',
+                if (holdings.isNotEmpty) ...[
+                  const _ManagerSubtitle('重仓资产'),
+                  for (final holding in holdings)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              holding.name ?? holding.code ?? '--',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: palette.text,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Text(
+                            holding.scalePct == null
+                                ? '--'
+                                : Fmt.percent(holding.scalePct),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                if (careers.isNotEmpty) ...[
+                  const _ManagerSubtitle('从业经历'),
+                  for (final career in careers)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              [
+                                career.name ?? career.code ?? '--',
+                                if ((career.type ?? '').isNotEmpty)
+                                  '（${career.type}）',
+                              ].join(),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: palette.text,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            '${career.start ?? '--'} ~ ${career.end ?? '--'}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                if (awards.isNotEmpty) ...[
+                  const _ManagerSubtitle('获奖经历'),
+                  for (final award in awards)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            [
+                              if ((award.year ?? '').isNotEmpty) award.year!,
+                              award.name ?? '--',
+                            ].join(' · '),
                             style: TextStyle(fontSize: 13, color: palette.text),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Text(
-                          holding.scalePct == null
-                              ? '--'
-                              : Fmt.percent(holding.scalePct),
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ],
+                          if ((award.companyName ?? '').isNotEmpty)
+                            Text(
+                              award.companyName!,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: palette.muted,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
+                ],
               ],
             ),
+    );
+  }
+}
+
+/// 卡片子标题（品牌竖条 + titleSmall），与基金详情卡片保持一致。
+class _ManagerSubtitle extends StatelessWidget {
+  const _ManagerSubtitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 12,
+            decoration: BoxDecoration(
+              color: palette.brand,
+              borderRadius: BorderRadius.circular(1.5),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(color: palette.text, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -224,33 +350,50 @@ class _StyleCard extends StatelessWidget {
                       ? '--'
                       : Fmt.amount(data.totalFundScale),
                 ),
-                if ((data.investmentIdea ?? '').isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    data.investmentIdea!,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.6,
-                      color: palette.textSecondary,
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '投资理念',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  (data.investmentIdea ?? '').isEmpty
+                      ? '暂无投资理念'
+                      : data.investmentIdea!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.6,
+                    color: (data.investmentIdea ?? '').isEmpty
+                        ? palette.muted
+                        : palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '行业偏好',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                if (data.industryPreferences.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '暂无行业偏好',
+                      style: TextStyle(fontSize: 11, color: palette.muted),
                     ),
                   ),
-                ],
-                if (data.industryPreferences.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    '行业偏好',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: palette.textSecondary,
-                    ),
+                for (final preference in data.industryPreferences.take(6))
+                  _IndustryPreferenceRow(
+                    preference: preference,
+                    palette: palette,
                   ),
-                  for (final preference in data.industryPreferences.take(6))
-                    _IndustryPreferenceRow(
-                      preference: preference,
-                      palette: palette,
-                    ),
-                ],
               ],
             ),
     );
