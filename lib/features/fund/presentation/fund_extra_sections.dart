@@ -183,7 +183,13 @@ class FundDividendsSection extends ConsumerWidget {
     final async = ref.watch(fundDividendsProvider(thscode));
     final data = async.valueOrNull;
     return SectionCard(
-      title: '历史分红',
+      title: '分红记录',
+      trailing: data == null
+          ? null
+          : Text(
+              '${data.count} 次',
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
       child: async.isLoading
           ? Text('加载中…', style: _mutedStyle(palette))
           : (data == null || !data.hasData)
@@ -192,55 +198,88 @@ class FundDividendsSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '累计分红 ${data.count} 次 · 合计 ${data.total == null ? '--' : Fmt.amount(data.total)}',
+                  '累计分红汇总 ${data.total == null ? '--' : Fmt.amount(data.total)}'
+                  '（服务端 dividend_total，非每 10 份口径）',
                   style: _mutedStyle(palette),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                for (final item in data.items.take(6))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _dateLabel(item.exDividendDateMs),
-                            style: TextStyle(color: palette.text, fontSize: 13),
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            item.perTenBeforeTax == null
-                                ? '--'
-                                : '每10份 ${item.perTenBeforeTax!.toStringAsFixed(2)} 元',
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.textSecondary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        SizedBox(
-                          width: 64,
-                          child: Text(
-                            item.progress ?? '--',
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: palette.muted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                for (final item in data.items.take(10))
+                  _DividendTile(item: item),
               ],
             ),
     );
   }
 }
 
-/// 基金资讯（概览）。
+/// 一条分红：金额与全部日期字段。
+class _DividendTile extends StatelessWidget {
+  const _DividendTile({required this.item});
+
+  final FundDividend item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final before = item.perTenBeforeTax == null
+        ? '--'
+        : item.perTenBeforeTax!.toStringAsFixed(2);
+    final after = item.perTenAfterTax == null
+        ? '--'
+        : item.perTenAfterTax!.toStringAsFixed(2);
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: palette.panel2,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: palette.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '除息 ${_dateLabel(item.exDividendDateMs)}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: palette.text,
+                  ),
+                ),
+              ),
+              if ((item.progress ?? '').isNotEmpty)
+                Text(
+                  item.progress!,
+                  style: TextStyle(fontSize: 11, color: palette.brand),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '每 10 份 税前 $before 元 · 税后 $after 元',
+            style: TextStyle(fontSize: 12, color: palette.textSecondary),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '发布 ${_dateLabel(item.publishDateMs)} · '
+            '权益登记 ${_dateLabel(item.registrationDateMs)} · '
+            '派息 ${_dateLabel(item.paymentDateMs)}',
+            style: TextStyle(fontSize: 11, color: palette.muted),
+          ),
+          Text(
+            '红利再投资 ${_dateLabel(item.reinvestmentDateMs)} · '
+            '收益基准 ${_dateLabel(item.profitBaseDateMs)} · '
+            '分红相关 ${_dateLabel(item.inDividendDateMs)}',
+            style: TextStyle(fontSize: 11, color: palette.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class FundNewsSection extends ConsumerWidget {
   const FundNewsSection({super.key, required this.thscode});
 
@@ -651,81 +690,182 @@ class FundTradeAndRateSection extends StatelessWidget {
 }
 
 /// 基金财务（评价）。
-class FundFinancialsSection extends ConsumerWidget {
+class FundFinancialsSection extends ConsumerStatefulWidget {
   const FundFinancialsSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  ConsumerState<FundFinancialsSection> createState() =>
+      _FundFinancialsSectionState();
+}
+
+class _FundFinancialsSectionState extends ConsumerState<FundFinancialsSection> {
+  var _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final financials = ref
+        .watch(fundFinancialsProvider(widget.thscode))
+        .valueOrNull;
+    final periods = financials?.periods ?? const <FundFinancialPeriod>[];
+    if (periods.isEmpty) {
+      return SectionCard(
+        title: '财务指标',
+        child: Text('暂无财务指标', style: _mutedStyle(palette)),
+      );
+    }
+    final index = _index.clamp(0, periods.length - 1);
+    final period = periods[index];
+    return SectionCard(
+      title: '财务指标',
+      trailing: Text(
+        '发布 ${_dateLabel(period.publishDateMs)}',
+        style: TextStyle(fontSize: 11, color: palette.muted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < periods.length && i < 4; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: AppFilterChip(
+                      label: _dateLabel(periods[i].endDateMs),
+                      selected: i == index,
+                      onTap: () => setState(() => _index = i),
+                      fontSize: 11,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          InfoRow(
+            label: '报告期',
+            value:
+                '${_dateLabel(period.startDateMs)} ~ ${_dateLabel(period.endDateMs)}',
+          ),
+          InfoRow(label: '本期收入', value: _amount(period.currentIncome)),
+          InfoRow(label: '本期利润', value: _amount(period.currentProfit)),
+          InfoRow(label: '可分配利润', value: _amount(period.distributionProfit)),
+          InfoRow(
+            label: '每份可分配利润',
+            value: period.distributionShareProfit == null
+                ? '--'
+                : period.distributionShareProfit!.toStringAsFixed(4),
+          ),
+          InfoRow(
+            label: '平均净值利润率',
+            value: Fmt.percent(period.averageNavProfitMargin),
+            valueColor: _growthColor(palette, period.averageNavProfitMargin),
+          ),
+          InfoRow(
+            label: '平均每份本期利润',
+            value: period.averageShareCurrentProfit == null
+                ? '--'
+                : period.averageShareCurrentProfit!.toStringAsFixed(4),
+          ),
+          InfoRow(label: '单位净值', value: Fmt.price(period.shareNav)),
+          InfoRow(label: '累计单位净值', value: Fmt.price(period.sumShareNav)),
+          InfoRow(label: '基金资产净值', value: _amount(period.assetNav)),
+          InfoRow(
+            label: '净值增长率',
+            value: Fmt.percent(period.navRate),
+            valueColor: _growthColor(palette, period.navRate),
+          ),
+          InfoRow(
+            label: '累计净值增长率',
+            value: Fmt.percent(period.sumNavRate),
+            valueColor: _growthColor(palette, period.sumNavRate),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 基金利润表（全部字段）。
+class FundIncomeStatementSection extends ConsumerWidget {
+  const FundIncomeStatementSection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
-    final financials = ref.watch(fundFinancialsProvider(thscode)).valueOrNull;
-    final periods = financials?.periods ?? const <FundFinancialPeriod>[];
-    final income = ref.watch(fundIncomeStatementProvider(thscode)).valueOrNull;
-    final balance = ref.watch(fundBalanceSheetProvider(thscode)).valueOrNull;
-    final hasAny = periods.isNotEmpty || income != null || balance != null;
+    final snapshot = ref
+        .watch(fundIncomeStatementProvider(thscode))
+        .valueOrNull;
     return SectionCard(
-      title: '基金财务',
-      child: !hasAny
-          ? Text('暂无财务数据', style: _mutedStyle(palette))
+      title: '利润表',
+      trailing: snapshot == null
+          ? null
+          : Text(
+              _dateLabel(snapshot.periodEndMs),
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
+      child: snapshot == null || !snapshot.hasData
+          ? Text('暂无利润表数据', style: _mutedStyle(palette))
           : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final period in periods.take(3))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _dateLabel(period.endDateMs),
-                            style: TextStyle(fontSize: 13, color: palette.text),
-                          ),
-                        ),
-                        Text(
-                          period.currentProfit == null
-                              ? '--'
-                              : '本期利润 ${Fmt.amount(period.currentProfit)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                for (final row in snapshot.rows)
+                  InfoRow(
+                    label: row.label,
+                    value: row.value == null ? '--' : Fmt.amount(row.value),
                   ),
-                if (balance != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  const _CardSubtitle('最近一期资产'),
-                  for (final row in balance.rows.take(4))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              row.label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: palette.textSecondary,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            row.value == null ? '--' : Fmt.amount(row.value),
-                            style: TextStyle(fontSize: 12, color: palette.text),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
               ],
             ),
     );
   }
 }
 
-/// 业绩指标历史（评价）。
+/// 基金资产负债表（全部字段）。
+class FundBalanceSheetSection extends ConsumerWidget {
+  const FundBalanceSheetSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final snapshot = ref.watch(fundBalanceSheetProvider(thscode)).valueOrNull;
+    return SectionCard(
+      title: '资产负债表',
+      trailing: snapshot == null
+          ? null
+          : Text(
+              _dateLabel(snapshot.periodEndMs),
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
+      child: snapshot == null || !snapshot.hasData
+          ? Text('暂无资产负债表数据', style: _mutedStyle(palette))
+          : Column(
+              children: [
+                for (final row in snapshot.rows)
+                  InfoRow(
+                    label: row.label,
+                    value: row.value == null ? '--' : Fmt.amount(row.value),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+String _amount(double? value) => value == null ? '--' : Fmt.amount(value);
+
+Color _growthColor(AppPalette palette, double? value) {
+  if (value == null) return palette.muted;
+  if (value > 0) return palette.up;
+  if (value < 0) return palette.down;
+  return palette.textSecondary;
+}
+
 class FundIndicatorHistorySection extends ConsumerWidget {
   const FundIndicatorHistorySection({super.key, required this.thscode});
 

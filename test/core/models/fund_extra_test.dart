@@ -29,6 +29,7 @@ void main() {
     expect(dividends.total, 12.5);
     expect(dividends.items.first.exDividendDateMs, 3000);
     expect(dividends.items.first.perTenBeforeTax, 0.8);
+    expect(dividends.items.first.reinvestmentDateMs, isNull);
     expect(dividends.hasData, isTrue);
     expect(const FundDividends().hasData, isFalse);
   });
@@ -129,6 +130,32 @@ void main() {
     expect(financials.periods.map((p) => p.endDateMs), [3000, 1000]);
     expect(financials.periods.last.shareNav, 1.5);
     expect(financials.hasData, isTrue);
+
+    final full = FundFinancials.fromJson(<String, Object?>{
+      'item': [
+        {
+          'start_date_ms': 100,
+          'end_date_ms': 200,
+          'publish_date_ms': 300,
+          'distribution_profit': '11',
+          'distribution_share_profit': '0.42',
+          'average_nav_profit_margin': '3.21',
+          'average_share_current_profit': '0.12',
+          'sum_share_nav': '5.1',
+          'asset_nav': '166800000000',
+          'sum_nav_rate': '12.5',
+        },
+      ],
+    });
+    final period = full.periods.single;
+    expect(period.publishDateMs, 300);
+    expect(period.distributionProfit, 11);
+    expect(period.distributionShareProfit, 0.42);
+    expect(period.averageNavProfitMargin, 3.21);
+    expect(period.averageShareCurrentProfit, 0.12);
+    expect(period.sumShareNav, 5.1);
+    expect(period.assetNav, 166800000000);
+    expect(period.sumNavRate, 12.5);
   });
 
   test('三表快照取最近一期并按字段表生成行', () {

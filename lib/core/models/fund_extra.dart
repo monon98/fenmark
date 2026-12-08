@@ -57,6 +57,9 @@ class FundDividend {
     this.registrationDateMs,
     this.exDividendDateMs,
     this.paymentDateMs,
+    this.reinvestmentDateMs,
+    this.profitBaseDateMs,
+    this.inDividendDateMs,
   });
 
   factory FundDividend.fromJson(Map<String, Object?> json) => FundDividend(
@@ -67,6 +70,9 @@ class FundDividend {
     registrationDateMs: asInt(json['registration_date_ms']),
     exDividendDateMs: asInt(json['ex_dividend_date_ms']),
     paymentDateMs: asInt(json['payment_date_ms']),
+    reinvestmentDateMs: asInt(json['reinvestment_date_ms']),
+    profitBaseDateMs: asInt(json['profit_base_date_ms']),
+    inDividendDateMs: asInt(json['in_dividend_date_ms']),
   );
 
   final double? perTenBeforeTax;
@@ -76,6 +82,9 @@ class FundDividend {
   final int? registrationDateMs;
   final int? exDividendDateMs;
   final int? paymentDateMs;
+  final int? reinvestmentDateMs;
+  final int? profitBaseDateMs;
+  final int? inDividendDateMs;
 }
 
 /// 分红列表（按除息日倒序）。
@@ -501,9 +510,17 @@ class FundFinancialPeriod {
   const FundFinancialPeriod({
     this.startDateMs,
     this.endDateMs,
+    this.publishDateMs,
+    this.distributionProfit,
     this.currentProfit,
     this.currentIncome,
+    this.distributionShareProfit,
+    this.averageNavProfitMargin,
+    this.averageShareCurrentProfit,
     this.shareNav,
+    this.sumShareNav,
+    this.assetNav,
+    this.sumNavRate,
     this.navRate,
   });
 
@@ -511,17 +528,51 @@ class FundFinancialPeriod {
       FundFinancialPeriod(
         startDateMs: asInt(json['start_date_ms']),
         endDateMs: asInt(json['end_date_ms']),
+        publishDateMs: asInt(json['publish_date_ms']),
+        distributionProfit: asDouble(json['distribution_profit']),
         currentProfit: asDouble(json['current_profit']),
         currentIncome: asDouble(json['current_income']),
+        distributionShareProfit: asDouble(json['distribution_share_profit']),
+        averageNavProfitMargin: asDouble(json['average_nav_profit_margin']),
+        averageShareCurrentProfit: asDouble(
+          json['average_share_current_profit'],
+        ),
         shareNav: asDouble(json['share_nav']),
+        sumShareNav: asDouble(json['sum_share_nav']),
+        assetNav: asDouble(json['asset_nav']),
+        sumNavRate: asDouble(json['sum_nav_rate']),
         navRate: asDouble(json['nav_rate']),
       );
 
   final int? startDateMs;
   final int? endDateMs;
+  final int? publishDateMs;
+
+  /// 可分配利润。
+  final double? distributionProfit;
   final double? currentProfit;
   final double? currentIncome;
+
+  /// 每份可分配利润。
+  final double? distributionShareProfit;
+
+  /// 平均净值利润率（百分数原值）。
+  final double? averageNavProfitMargin;
+
+  /// 平均每份本期利润。
+  final double? averageShareCurrentProfit;
   final double? shareNav;
+
+  /// 累计单位净值。
+  final double? sumShareNav;
+
+  /// 基金资产净值。
+  final double? assetNav;
+
+  /// 累计净值增长率（百分数原值）。
+  final double? sumNavRate;
+
+  /// 净值增长率（百分数原值）。
   final double? navRate;
 }
 
@@ -735,30 +786,41 @@ class FundResilience {
 
 /// 利润表关键行（接口字段 → 中文名）。
 const List<(String, String)> fundIncomeFields = [
-  ('total_income', '营业总收入'),
+  ('income', '收入'),
+  ('total_income', '收入合计'),
+  ('investment_income', '投资收益'),
   ('stock_investment_income', '股票投资收益'),
   ('bond_investment_income', '债券投资收益'),
-  ('dividend_income', '股利收益'),
+  ('fund_investment_income', '基金投资收益'),
+  ('dividend_income', '股利收入'),
   ('interest_income', '利息收入'),
-  ('fair_value_income', '公允价值变动'),
+  ('fair_value_income', '公允价值变动收益'),
+  ('exchange_income', '汇兑收益'),
+  ('other_income', '其他收入'),
+  ('fee', '费用'),
   ('total_fee', '费用合计'),
-  ('manager_reward', '管理费'),
+  ('manager_reward', '管理人报酬'),
   ('custodian_fee', '托管费'),
+  ('transaction_cost', '交易成本'),
+  ('tax_surcharge', '税费'),
   ('total_profit', '利润总额'),
   ('net_profit', '净利润'),
 ];
 
-/// 资产负债表关键行。
+/// 资产负债表全部行。
 const List<(String, String)> fundBalanceFields = [
   ('total_assets', '资产总计'),
   ('bank_deposit', '银行存款'),
+  ('fund_investment', '基金投资'),
   ('stock_investment', '股票投资'),
   ('bond_investment', '债券投资'),
-  ('fund_investment', '基金投资'),
   ('transactional_financial_assets', '交易性金融资产'),
+  ('other_assets', '其他资产'),
   ('total_liability', '负债合计'),
+  ('other_liability', '其他负债'),
   ('owner_total_equity', '所有者权益合计'),
-  ('liability_and_owner_equity', '负债与权益总计'),
+  ('undistributed_profit', '未分配利润'),
+  ('liability_and_owner_equity', '负债和所有者权益总计'),
 ];
 
 /// 基金资讯条目（`GET /api/fund/news/article-list`）。

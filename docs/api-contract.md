@@ -565,7 +565,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | GET | `/api/fund/offerings/list` | 公开 |
 | GET | `/api/fund/diagnostics/detail` | 公开 |
 | GET | `/api/fund/corporate-actions/dividends` | 公开 |
-- 基金深度页（`/fund/:thscode` 四 Tab：概览/持仓/评价/资料）接入的端点与字段：
+- 基金深度页（`/fund/:thscode` 五 Tab：概览/持仓/评价/财务/资料）接入的端点与字段：
   - `performance/returns`：`item[0]` 的 8 档收益（`return_week/month/tmonth/hyear/year/twoyear/tyear/fyear`）+ 同类均值（`peer_average_*`）+ 排名（`rank_*`，整数）。
   - `performance/drawdowns`：`item[0]` 的 8 档百分比原值（`week/month/tmonth/hyear/year/twoyear/tyear/fyear`，客户端直接展示，不再 ×100）。
   - `portfolio/asset-allocation`：`item[]` 多行，部分行四项全 0；客户端取「股票+债券+现金+其他」合计最大的一行展示（属于行的选择，不改数值）。
@@ -584,7 +584,10 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `managers/detail|experience|investment-style|performance`：`manager_id` 来自 `profile/detail` 的 `manager_info[].manager_id`；`performance` 的 `benchmark` 值疑似指数点位，客户端不画。
 - `companies/detail`：`company_id` 来自 `profile/detail`；返回 `company_name/type/established_date_ms/fund_count/scale`。
 - `offerings/list?subscribe=active`：`item[]{thscode,ticker,subscription_start_ms,subscription_end_ms}`，**无名称**。
-- `financials/*`：`indicators` 85 期（季度）；`income-statements`/`balance-sheets` 各返回 11/9 个字段，客户端取最近一期。
+- `financials/indicators`：85 期季度序列，字段 `start/end/publish_date_ms`、`distribution_profit/current_profit/current_income/distribution_share_profit/average_nav_profit_margin/average_share_current_profit/share_nav/sum_share_nav/asset_nav/sum_nav_rate/nav_rate`（最后三项百分数原值）；客户端默认最近一期、可切前 4 期，全部字段展示。
+- `financials/income-statements`：19 个字段（`income/total_income/investment_income/stock|bond|fund_investment_income/dividend_income/interest_income/fair_value_income/exchange_income/other_income/fee/total_fee/manager_reward/custodian_fee/transaction_cost/tax_surcharge/total_profit/net_profit`）。
+- `financials/balance-sheets`：12 个字段（`total_assets/bank_deposit/fund|stock|bond_investment/transactional_financial_assets/other_assets/total_liability/other_liability/owner_total_equity/undistributed_profit/liability_and_owner_equity`）；三表均取最近一期并在卡片右上角标注报告期。
+- `corporate-actions/dividends`：`dividend_total` 是**累计分红汇总**，不要与每 10 份现金分红混用；`item[]` 全部日期（发布/权益登记/除息/派息/红利再投资/收益基准/分红相关）与税前/税后均展示。
 - `portfolio/stock-report-dates|bond-report-dates`：`report_type=quarter`；`stock-history|bond-history` 需 `end_date=yyyy-MM-dd`（取报告期 `end_date_ms` 转换）；ETF 的 `bond-history` 返回空。
 - `news/article-list`：`has_more` + `item[]`；`diagnostics/detail` 另有 `peer_dimensions`（同类平均，`integrate_score` 常 null）与 `resilience/peer_resilience`（`time_type` → hYear/oYear/tYear/fYear）。
 - 涨跌停池（`special-data/limit-up-pool|limit-down-pool|limit-break-pool`）：`date_ms` **必填**（交易日零点毫秒；缺省时 `pagination.total=0`），另有 `page/size/sort_field/sort_dir`；`sort_field` 实测可用 `limit_up_time`/`last_limit_time`/`price_change_ratio_pct`；`item[]` 见 `special_market.dart`。

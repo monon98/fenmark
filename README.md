@@ -42,7 +42,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 基金对比 | ✅ 自选基金分组「对比」与基金详情 AppBar → `/fund/compare`（最多 5 只，近 1 月/3 月/1 年归一化走势 + 区间涨跌幅） |
 | 复权事件 / 期货仓单 | ✅ 个股基本面 Tab「复权事件（近 20 次）」；市场数据「期货仓单」→ `/futures/receipts` |
 | 指数总览（市场页入口 → 行业/概念/地域/特色四板块 Tab：320/390/33/105 只，名称/代码搜索 + 涨跌幅/成交额/名称排序（可切换正/逆序） + 一次批量快照 + 点进指数详情 + 使用说明/关于数据） | ✅ `catalog/ths-index-list?tag=` + 一次快照 |
-| 基金详情（搜索基金直接进入，四 Tab：概览=净值/场内价格走势 + 区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档；持仓=前十大与仓位、资产配置（股/债/现金/其他）、行业配置 Top10、报告期股票/债券持仓、持有人结构与前十大；评价=1/3/5 年五维诊断 + 同类对比/韧性、指标历史；资料=档案、基金经理、基金公司、基金财务、历史分红、基金资讯；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
+| 基金详情（搜索基金直接进入，五 Tab：概览=净值/场内价格走势 + 区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档；持仓=前十大与仓位、资产配置（股/债/现金/其他）、行业配置 Top10、报告期股票/债券持仓、持有人结构与前十大；评价=1/3/5 年五维诊断 + 同类对比/韧性、指标历史；财务=财务指标全字段、利润表、资产负债表、分红记录；资料=档案（含基金经理）、公司、交易规则与费率、基金资讯；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
 | 搜索（代码/名称模糊检索，结果标注「代码 · 交易所」与细分类型标签，最多 50 条，支持按交易所 / 资产类型筛选；最近搜索本地保存、可清空） | ✅ `meta/tickers/search` |
 | 导出：自选 CSV + 整库 SQLite（VACUUM INTO） | ✅ 写入用户可见目录：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；重名自动编号；SnackBar 显示落点；暂无系统分享面板 |

@@ -63,7 +63,8 @@
 | 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
 | 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（点公司名称底部弹层展示） | 公司页 |
 | 基金档案 / 交易规则与费率 | `profile/detail` | ✅ 经理任职明细合入档案卡、`trade_rule[]`、`rate_info[]`（申购/赎回/定投/管理/托管，持续计提等收费模式） | 资料 Tab |
-| 分红 | `corporate-actions/dividends` | ✅ 已接入：每 10 份税前/税后、进度、除权/派息日 | 分红记录 |
+| 财务指标 / 三表 / 分红 | `financials/indicators|income-statements|balance-sheets`、`corporate-actions/dividends` | ✅ 全字段展示（指标可切报告期；三表含期初/期末/发布日；分红含全部日期与税前/税后） | 财务 Tab |
+| 分红 | `corporate-actions/dividends` | ✅ 已接入：`dividend_total` 累计汇总、每 10 份税前/税后、进度、发布/登记/除息/派息/再投资/收益基准日 | 财务 Tab |
 | 申购状态/新发 | `quota/summary|list`、`offerings/list` | ✅ 新发已接入（`subscribe=active`，仅代码/募集期）；申购状态未接入 | 申购状态、新发列表 |
 | 基金新闻 | `news/article-list` | ✅ 已接入（概览 Tab 最多 5 条） | 基金资讯 |
 | 回测 | `backtest/result|indicators` | ⚪ 公开（条件 JSON 复杂） | 定投/条件回测（进阶） |

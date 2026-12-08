@@ -55,7 +55,7 @@ class FundDetailPage extends ConsumerWidget {
     final displayName = profile.valueOrNull?.name ?? name ?? thscode;
 
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
@@ -115,6 +115,7 @@ class FundDetailPage extends ConsumerWidget {
                 Tab(text: '概览'),
                 Tab(text: '持仓'),
                 Tab(text: '评价'),
+                Tab(text: '财务'),
                 Tab(text: '资料'),
               ],
             ),
@@ -127,6 +128,7 @@ class FundDetailPage extends ConsumerWidget {
                   ),
                   _HoldingTab(thscode: thscode),
                   _RatingTab(thscode: thscode),
+                  _FinanceTab(thscode: thscode),
                   _InfoTab(thscode: thscode),
                 ],
               ),
@@ -241,11 +243,30 @@ class _InfoTab extends ConsumerWidget {
         const SizedBox(height: AppSpacing.md),
         FundTradeAndRateSection(profile: profile),
         const SizedBox(height: AppSpacing.md),
+        FundNewsSection(thscode: thscode),
+      ],
+    );
+  }
+}
+
+class _FinanceTab extends ConsumerWidget {
+  const _FinanceTab({required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
         FundFinancialsSection(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
-        FundDividendsSection(thscode: thscode),
+        FundIncomeStatementSection(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
-        FundNewsSection(thscode: thscode),
+        FundBalanceSheetSection(thscode: thscode),
+        const SizedBox(height: AppSpacing.md),
+        FundDividendsSection(thscode: thscode),
       ],
     );
   }

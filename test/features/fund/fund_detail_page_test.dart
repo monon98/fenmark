@@ -101,9 +101,6 @@ List<Override> _overrides() => [
     ),
   ),
   fundPriceHistoryProvider.overrideWith((ref, code) async => const <Kline>[]),
-  fundDividendsProvider.overrideWith(
-    (ref, code) async => const FundDividends(),
-  ),
   fundNewsProvider.overrideWith((ref, code) async => const <FundNewsItem>[]),
   fundHolderSummaryProvider.overrideWith((ref, code) async => null),
   fundTopHoldersProvider.overrideWith(
@@ -116,13 +113,64 @@ List<Override> _overrides() => [
     (ref, q) async => const FundHoldingHistory(),
   ),
   fundFinancialsProvider.overrideWith(
-    (ref, code) async => const FundFinancials(),
+    (ref, code) async => const FundFinancials(
+      periods: [
+        FundFinancialPeriod(
+          startDateMs: 1751328000000,
+          endDateMs: 1760457600000,
+          publishDateMs: 1760054400000,
+          currentIncome: 1680000000,
+          currentProfit: 1360000000,
+          distributionProfit: 1250000000,
+          distributionShareProfit: 0.42,
+          averageNavProfitMargin: 3.21,
+          averageShareCurrentProfit: 0.12,
+          shareNav: 4.753,
+          sumShareNav: 5.01,
+          assetNav: 166800000000,
+          navRate: 3.21,
+          sumNavRate: 12.5,
+        ),
+      ],
+    ),
   ),
   fundIncomeStatementProvider.overrideWith(
-    (ref, code) async => const FundStatementSnapshot(),
+    (ref, code) async => const FundStatementSnapshot(
+      periodEndMs: 1760457600000,
+      rows: [
+        FundStatementRow(label: '收入合计', value: 1680000000),
+        FundStatementRow(label: '净利润', value: 1360000000),
+      ],
+    ),
   ),
   fundBalanceSheetProvider.overrideWith(
-    (ref, code) async => const FundStatementSnapshot(),
+    (ref, code) async => const FundStatementSnapshot(
+      periodEndMs: 1760457600000,
+      rows: [
+        FundStatementRow(label: '资产总计', value: 168000000000),
+        FundStatementRow(label: '负债合计', value: 1200000000),
+      ],
+    ),
+  ),
+  fundDividendsProvider.overrideWith(
+    (ref, code) async => const FundDividends(
+      count: 2,
+      total: 12.5,
+      items: [
+        FundDividend(
+          perTenBeforeTax: 0.8,
+          perTenAfterTax: 0.8,
+          progress: '实施',
+          publishDateMs: 1764547200000,
+          registrationDateMs: 1765152000000,
+          exDividendDateMs: 1765238400000,
+          paymentDateMs: 1765324800000,
+          reinvestmentDateMs: 1765324800000,
+          profitBaseDateMs: 1764460800000,
+          inDividendDateMs: 1765324800000,
+        ),
+      ],
+    ),
   ),
   fundIndicatorHistoryProvider.overrideWith(
     (ref, code) async => const FundIndicatorHistory(),
@@ -142,8 +190,8 @@ List<Override> _overrides() => [
 ];
 
 void main() {
-  testWidgets('基金详情：三个 Tab 分别展示收益/持仓/诊断', (tester) async {
-    tester.view.physicalSize = const Size(800, 2200);
+  testWidgets('基金详情：概览/持仓/评价/财务/资料', (tester) async {
+    tester.view.physicalSize = const Size(800, 5200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = ProviderContainer(overrides: _overrides());
@@ -170,6 +218,20 @@ void main() {
     await tester.tap(find.text('评价'));
     await tester.pumpAndSettle();
     expect(find.text('基金诊断'), findsOneWidget);
+
+    // 财务 Tab：指标 / 利润表 / 资产负债表 / 分红。
+    await tester.tap(find.text('财务'));
+    await tester.pumpAndSettle();
+    expect(find.text('财务指标'), findsOneWidget);
+    expect(find.text('本期收入'), findsOneWidget);
+    expect(find.text('累计净值增长率'), findsOneWidget);
+    expect(find.text('利润表'), findsOneWidget);
+    expect(find.text('收入合计'), findsWidgets);
+    expect(find.text('资产负债表'), findsOneWidget);
+    expect(find.text('资产总计'), findsWidgets);
+    expect(find.text('分红记录'), findsOneWidget);
+    expect(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'), findsOneWidget);
+    expect(find.textContaining('累计分红汇总'), findsOneWidget);
 
     // 资料 Tab：档案 / 公司 / 经理 / 交易规则与费率。
     await tester.tap(find.text('资料'));
