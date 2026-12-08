@@ -80,6 +80,7 @@ flutter run -d windows|chrome|<android-device>
   集合竞价盘前无数据，`data_status=final/live/ready/''` 才算就绪（U-18）。
 - 游资榜机构字段多为 null，常见仅 `org_net_value`（U-17），展示前判空。
 - 异动监控接口忽略日期参数，页面只做「监控中 / 历史」两态（U-14）。
+- 场外基金（`.OF`）无行情快照/历史日线：基金行情端点 `3004`、A 股端点 `1002`，详情页以净值兜底、不请求场内价格（U-21）。
 - 导出落点：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；
   macOS 需 `com.apple.security.files.downloads.read-write` entitlement（已声明）；暂无系统分享面板（U-19）。
 

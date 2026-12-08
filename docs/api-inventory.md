@@ -97,8 +97,8 @@
 |---|---|---|---|
 | 基金档案（公司/经理/成立日/规模） | `GET /api/fund/profile/detail` | `thscode`（支持 .OF） | ✅ `fetchFundProfile` |
 | 前十大持仓 | `GET /api/fund/portfolio/holdings` | 报告期可选 | ✅ `fetchFundHoldings` |
-| 净值快照 | `GET /api/fund/market/snapshot` | 单值或逗号；批量 ≤100（超 `1003`） | ✅ `fetchFundSnapshot(s)` |
-| 历史净值（场内价格，前复权） | `GET /api/fund/market/historical` | 单只；窗口 ≤5 自然年 | ✅ `fetchFundPriceHistory` |
+| 净值快照 | `GET /api/fund/market/snapshot` | 单值或逗号；批量 ≤100（超 `1003`）；仅场内 ETF/LOF，`.OF` → `3004` | ✅ `fetchFundSnapshot(s)` |
+| 历史净值（场内价格，前复权） | `GET /api/fund/market/historical` | 单只；窗口 ≤5 自然年；仅场内 ETF，`.OF` → `3004` | ✅ `fetchFundPriceHistory` |
 | 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上 | ⚪ |
 | 区间收益（8 档 + 同类均值/排名） | `GET /api/fund/performance/returns` | `thscode` | ✅ `fetchFundReturns` |
 | 最大回撤（8 档） | `GET /api/fund/performance/drawdowns` | `thscode` | ✅ `fetchFundDrawdowns` |
@@ -111,7 +111,8 @@
 | 基金经理（资料/经历/风格/业绩） | `GET /api/fund/managers/{detail,experience,investment-style,performance}` | `manager_id`（来自 profile） | ✅ `fetchFundManagerProfile/Experience/Style/Performance` |
 | 基金财务（指标/利润表/资产负债表） | `GET /api/fund/financials/{indicators,income-statements,balance-sheets}` | 85 期（季度） | ✅ `fetchFundFinancials` / `fetchFundIncomeStatement` / `fetchFundBalanceSheet` |
 | 基金公司 | `GET /api/fund/companies/detail` | `company_id`（来自 profile） | ✅ `fetchFundCompany` |
-| 净值曲线 | `GET /api/fund/performance/nav` | `range` 7 档、`nav_type=unit|adj`；`nav_date` 毫秒 | ✅ `fetchFundNav` |
+| 净值曲线 | `GET /api/fund/performance/nav` | `range` 7 档、`nav_type=unit|adj`；`nav_date` 毫秒；场外 `.OF` 的唯一走势来源 | ✅ `fetchFundNav` |
+| 净值快照（单日） | `GET /api/fund/performance/nav-snapshot` | 未接入（`fetchFundNav` 不传 `range` 已覆盖） | ⚪ |
 | 历史分红 | `GET /api/fund/corporate-actions/dividends` | `thscode` | ✅ `fetchFundDividends` |
 | 新发基金（募集列表） | `GET /api/fund/offerings/list?subscribe=active` | 仅代码/募集起止日，**无名称字段** | ✅ `fetchFundOfferings` |
 | 基金资讯 | `GET /api/fund/news/article-list` | 游标分页（`has_more`） | ✅ `fetchFundNews` |

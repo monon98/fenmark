@@ -573,6 +573,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
   - `diagnostics/detail`：`item[0].dimensions[]` 为 1/3/5 年五维评分（`performance_capability_score`/`anti_risk_score`/`fundamentals_score`/`company_score`/`manager_score`/`integrate_score`，字符串数字，满分 100）。
 - `performance/nav`：`range`（week/month/tmonth/hyear/year/twoyear/tyear/fyear，默认仅 1 条）、`nav_type`（unit/adj，可逗号）；`item[].nav_date` 是**毫秒**，`unit_nav`/`adj_nav`。
 - `market/historical`：仅场内基金、单只、前复权、窗口 ≤5 自然年；`item[]` 含 `date_ms/close_price/volume/turnover`。
+- **场外基金 `.OF` 无行情快照/历史日线**：`market/snapshot`、`market/historical` 单只返回 `3004 This fund does not support market data`；A 股 `prices/snapshot|historical` 返回 `1002`；批量混入 `.OF` 时被静默省略（其余有效目标 `code=0`）。场外基金只能用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit|adj`）代替走势（2026-12-08 实测）。
 - `corporate-actions/dividends`：`dividend_count/dividend_total` + `item[]{per_ten_cash_before_tax,per_ten_cash_after_tax,progress,ex_dividend_date_ms,...}`。
 - `holders/detail|top`：`ins_position`/`psnl_rate`/`holder_amount`/`avg_holder_share`；`top` 的 `limit` 生效（510300.SH 实测 99 条）。
 - `managers/detail|experience|investment-style|performance`：`manager_id` 来自 `profile/detail` 的 `manager_info[].manager_id`；`performance` 的 `benchmark` 值疑似指数点位，客户端不画。
@@ -583,7 +584,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `news/article-list`：`has_more` + `item[]`；`diagnostics/detail` 另有 `peer_dimensions`（同类平均，`integrate_score` 常 null）与 `resilience/peer_resilience`（`time_type` → hYear/oYear/tYear/fYear）。
 - 涨跌停池（`special-data/limit-up-pool|limit-down-pool|limit-break-pool`）：`date_ms` **必填**（交易日零点毫秒；缺省时 `pagination.total=0`），另有 `page/size/sort_field/sort_dir`；`sort_field` 实测可用 `limit_up_time`/`last_limit_time`/`price_change_ratio_pct`；`item[]` 见 `special_market.dart`。
 - QDII 额度（`quota/summary|list`）：两套 `tab` 枚举不同——`summary` 用 `nazhi100/meigukeji/biaopu/yatai/ouzhou`（可一次传 5 个，返回 5 条汇总），`list` 用 **`remen/meiguo/yatai/ouzhou`**（传其它值返回空数组）；`list` 的 `item[].sub_tab[].fund_list[]` 是分组结构，客户端已展开；`buy=true` 过滤可购；字段均为上游原样字符串。
-- 仍未接入：`market/historical-batch`、`financials` 批量端点、`backtest/*`。
+- 仍未接入：`market/historical-batch`、`financials` 批量端点、`performance/nav-snapshot`（`backtest/*` 已接入）。
 
 
 ## futures

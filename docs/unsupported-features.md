@@ -207,3 +207,12 @@
 | 现象 | 文档写 `tab_id` 必填（1–9），实测 2026-12-08 起**传任何 `tab_id`（含 `1`）都返回 `{"code":1002,"message":"Invalid parameter format"}`**；不带参数 `code=0`，`limit` 最大 10 且服务端多返 1 条探测 `has_more`，`next_cursor` 可用 |
 | 影响 | 客户端按 10 个栏目并发拉取全部失败，热门话题列表显示「发生未知错误」 |
 | 绕过 | 改为单流 + `cursor` 翻页（`NewsFeedController`）；栏目过滤不可用，等上游恢复后再评估 |
+
+### U-21 场外基金无行情快照与历史日线（2026-12-08 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/fund/market/snapshot`、`GET /api/fund/market/historical`；A 股 `prices/snapshot\|historical` |
+| 现象 | 场外基金 `.OF`（如 `000001.OF`）返回 `3004 This fund does not support market data`；A 股端点返回 `1002`（`Invalid parameter format: thscodes` / `Unknown thscode`）。批量混入 `.OF` 时被静默省略、其余目标 `code=0`；场内 ETF/LOF 正常（快照支持 ETF/LOF，日线仅 ETF） |
+| 影响 | 场外基金无实时行情与历史 K 线，不能画场内价格走势 |
+| 绕过 | 用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit\|adj`）代替；详情页头部以最新单位净值兜底并提示；`fundPriceHistoryProvider` 仅对 `.SH/.SZ` 发起 |
