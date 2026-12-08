@@ -107,6 +107,29 @@ void main() {
     expect(find.text('近 30 天日线排名走势，未入榜自然日不绘制。'), findsOneWidget);
   });
 
+  testWidgets('详情页热榜排名走势：点按图表弹出单日排名 tooltip', (tester) async {
+    const trend = HotStockRankTrend(
+      points: [
+        HotStockRankPoint(date: '2026-11-26', rank: 120),
+        HotStockRankPoint(date: '2026-12-01', rank: 80),
+        HotStockRankPoint(date: '2026-12-03', rank: 45),
+        HotStockRankPoint(date: '2026-12-05', rank: 60),
+      ],
+    );
+    await tester.pumpWidget(
+      _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [
+        hotStockRankTrendProvider.overrideWith((ref, query) async => trend),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(' · 第 '), findsNothing);
+    await tester.tap(find.byKey(const Key('stock-hot-rank-sparkline')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2026-12-03 · 第 45 名'), findsOneWidget);
+  });
+
   testWidgets('详情页热榜排名走势：未入榜展示空态', (tester) async {
     await tester.pumpWidget(
       _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [

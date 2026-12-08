@@ -35,6 +35,10 @@ import 'widgets/kline_compare_chart.dart';
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
 
+/// 财务指标分组标题的左侧品牌色竖条（与 14 号分组字高对齐）。
+const double _groupBarWidth = 3;
+const double _groupBarHeight = 14;
+
 /// 个股详情页：行情/盘口 + 估值 + 最近日 K。
 AssetType _assetTypeOf(Instrument? instrument, String thscode) {
   if (instrument != null) {
@@ -298,7 +302,7 @@ class _ProfileCard extends StatelessWidget {
         children: [
           InfoRow(label: '名称', value: instrument?.name ?? '--'),
           InfoRow(label: '代码', value: instrument?.ticker ?? thscode),
-          InfoRow(label: '交易所', value: instrument?.exchange ?? '--'),
+          InfoRow(label: '交易所', value: Fmt.exchange(instrument?.exchange)),
           InfoRow(label: '类型', value: _typeLabel),
           InfoRow(label: '币种', value: instrument?.currency ?? 'CNY'),
           InfoRow(label: '上市日期', value: instrument?.listDate ?? '--'),
@@ -345,20 +349,29 @@ class _HeaderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            Fmt.price(quote?.lastPrice),
-            style: tabular(
-              TextStyle(
-                fontSize: _priceFontSize,
-                fontWeight: FontWeight.w700,
-                color: color,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                Fmt.price(quote?.lastPrice),
+                style: tabular(
+                  TextStyle(
+                    fontSize: _priceFontSize,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ChangeBadge(
-            change: quote?.priceChange,
-            pct: quote?.priceChangeRatioPct,
+              const SizedBox(width: AppSpacing.sm),
+              // 与 34 号主价同一行，底对齐后视觉重量相近。
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: ChangeBadge(
+                  change: quote?.priceChange,
+                  pct: quote?.priceChangeRatioPct,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -436,33 +449,30 @@ class _SectorLinksCard extends ConsumerWidget {
     if (visible.isEmpty) {
       return const SizedBox.shrink();
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: SectionCard(
-        title: '所属板块',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final item in visible)
-                  AppFilterChip(
-                    label: '${item.typeLabel} · ${item.name}',
-                    selected: false,
-                    onTap: () => context.push('/stock/${item.thscode}'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '点击查看对应指数行情；数据来自同花顺指数成分接口。',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppPalette.of(context).muted),
-            ),
-          ],
-        ),
+    return SectionCard(
+      title: '所属板块',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final item in visible)
+                AppFilterChip(
+                  label: '${item.typeLabel} · ${item.name}',
+                  selected: false,
+                  onTap: () => context.push('/stock/${item.thscode}'),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '点击查看对应指数行情；数据来自同花顺指数成分接口。',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppPalette.of(context).muted),
+          ),
+        ],
       ),
     );
   }
@@ -610,12 +620,28 @@ class _FinancialsSection extends ConsumerWidget {
             if (group.metrics.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.only(
-                  top: AppSpacing.sm,
+                  top: AppSpacing.md,
                   bottom: AppSpacing.xs,
                 ),
-                child: Text(
-                  _abilityLabels[group.ability] ?? group.ability,
-                  style: textTheme.labelMedium?.copyWith(color: palette.muted),
+                child: Row(
+                  children: [
+                    Container(
+                      width: _groupBarWidth,
+                      height: _groupBarHeight,
+                      decoration: BoxDecoration(
+                        color: palette.brand,
+                        borderRadius: BorderRadius.circular(_groupBarWidth / 2),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      _abilityLabels[group.ability] ?? group.ability,
+                      style: textTheme.titleSmall?.copyWith(
+                        color: palette.text,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               for (final metric in group.metrics)

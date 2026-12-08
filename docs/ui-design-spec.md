@@ -51,6 +51,16 @@
 - `AppPalette.shadowMd`：浮层
 - `AppPalette.shadowLg`：弹窗
 
+### 2.6 排版层级
+- 页面标题：AppBar 默认 `titleLarge`（`titleSpacing: 0`）。
+- 卡片标题：`SectionCard.title` 固定 15px / w600 / `palette.text`。
+- 卡片内一级分组（如财务指标的「成长性 / 盈利能力 / 偿债能力 …」）：`titleSmall` + w600 + `palette.text`，左侧配 3×14 品牌色竖条，上下留 `AppSpacing.md` / `AppSpacing.xs`。
+- 说明与辅助文字：`bodySmall` / `labelSmall` + `palette.muted`；数值一律走 `tabular()`。
+
+### 2.7 图表交互
+- 折线/柱线图支持点按（桌面端支持拖动）在最近数据点显示 tooltip：日期 + 数值，空态不画。
+- K 线与排名走势统一「点按出浮层」，浮层用 `palette.panel2` 底 + `palette.line` 描边 + `AppRadius.sm` 圆角。
+
 ---
 
 ## 3. 导航与信息架构

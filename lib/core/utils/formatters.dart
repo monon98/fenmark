@@ -78,6 +78,18 @@ abstract final class Fmt {
       ? '--'
       : _dateTime.format(DateTime.fromMillisecondsSinceEpoch(ms));
 
+  /// 交易所代码中文化：`SH` → 上交所，`SZ` → 深交所，`BJ` → 北交所；其余原样。
+  static String exchange(String? code) {
+    final value = code?.trim().toUpperCase() ?? '';
+    return switch (value) {
+      'SH' => '上交所',
+      'SZ' => '深交所',
+      'BJ' => '北交所',
+      '' => '--',
+      _ => value,
+    };
+  }
+
   /// 数据时效提示（离线 / 过期）。
   static String freshness(DateTime? asOf) {
     if (asOf == null) {

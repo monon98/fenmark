@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -277,7 +278,7 @@ class _ResultTile extends StatelessWidget {
         child: Text(
           item.displayCode == item.thscode
               ? item.thscode
-              : '${item.displayCode} · ${item.exchange ?? '--'}',
+              : '${item.displayCode} · ${Fmt.exchange(item.exchange)}',
           style: TextStyle(color: palette.muted, fontSize: 12),
         ),
       ),

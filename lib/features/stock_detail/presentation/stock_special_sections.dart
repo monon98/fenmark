@@ -268,16 +268,7 @@ class _RankTrendCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  height: 48,
-                  child: CustomPaint(
-                    painter: _RankSparkline(
-                      points: ranks,
-                      color: palette.brand,
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
+                _RankSparklineChart(points: trend.points, color: palette.brand),
                 const SizedBox(height: AppSpacing.xs),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -309,10 +300,17 @@ class _RankTrendCard extends StatelessWidget {
 
 /// 排名折线：纵轴按当窗最小/最大排名归一化，排名越好越靠上。
 class _RankSparkline extends CustomPainter {
-  _RankSparkline({required this.points, required this.color});
+  _RankSparkline({
+    required this.points,
+    required this.color,
+    this.selectedIndex,
+  });
 
   final List<int> points;
   final Color color;
+
+  /// 点按选中的下标；非 null 时画竖线与高亮点。
+  final int? selectedIndex;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -348,6 +346,23 @@ class _RankSparkline extends CustomPainter {
           colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
         ).createShader(Offset.zero & size),
     );
+
+    final selected = selectedIndex;
+    if (selected != null && selected >= 0 && selected < points.length) {
+      final spot = at(selected);
+      final dashPaint = Paint()
+        ..color = color.withValues(alpha: 0.45)
+        ..strokeWidth = 1;
+      for (var y = 0.0; y < size.height; y += 8) {
+        canvas.drawLine(
+          Offset(spot.dx, y),
+          Offset(spot.dx, math.min(y + 4, size.height)),
+          dashPaint,
+        );
+      }
+      canvas.drawCircle(spot, 3.5, Paint()..color = color);
+    }
+
     canvas.drawPath(
       line,
       Paint()
@@ -364,6 +379,7 @@ class _RankSparkline extends CustomPainter {
   bool shouldRepaint(_RankSparkline oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.points.length != points.length ||
+      oldDelegate.selectedIndex != selectedIndex ||
       !_sameRanks(oldDelegate.points, points);
 
   bool _sameRanks(List<int> a, List<int> b) {
@@ -373,6 +389,113 @@ class _RankSparkline extends CustomPainter {
       }
     }
     return true;
+  }
+}
+
+const double _sparklineHeight = 48;
+
+/// tooltip 预估宽度，用于左右夹紧避免溢出卡片。
+const double _tooltipWidth = 120;
+
+/// 排名折线图：点按 / 横向拖动查看单日排名。
+class _RankSparklineChart extends StatefulWidget {
+  const _RankSparklineChart({required this.points, required this.color});
+
+  final List<HotStockRankPoint> points;
+  final Color color;
+
+  @override
+  State<_RankSparklineChart> createState() => _RankSparklineChartState();
+}
+
+class _RankSparklineChartState extends State<_RankSparklineChart> {
+  int? _selected;
+
+  /// 按横向位置映射到最近的数据点。
+  void _select(double dx, double width) {
+    final count = widget.points.length;
+    if (count == 0 || width <= 0) {
+      return;
+    }
+    final ratio = (dx / width).clamp(0.0, 1.0);
+    final index = count == 1 ? 0 : (ratio * (count - 1)).round();
+    if (index != _selected) {
+      setState(() => _selected = index);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final points = widget.points;
+    final selected = _selected;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final fraction = points.length <= 1
+            ? 0.5
+            : (selected ?? 0) / (points.length - 1);
+        final left = (width * fraction - _tooltipWidth / 2)
+            .clamp(0.0, math.max(0.0, width - _tooltipWidth))
+            .toDouble();
+        return GestureDetector(
+          key: const Key('stock-hot-rank-sparkline'),
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (details) => _select(details.localPosition.dx, width),
+          onHorizontalDragUpdate: (details) =>
+              _select(details.localPosition.dx, width),
+          child: SizedBox(
+            height: _sparklineHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _RankSparkline(
+                      points: [for (final point in points) point.rank!],
+                      color: widget.color,
+                      selectedIndex: selected,
+                    ),
+                  ),
+                ),
+                if (selected != null)
+                  Positioned(
+                    left: left,
+                    top: 0,
+                    child: _RankTooltip(point: points[selected]),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RankTooltip extends StatelessWidget {
+  const _RankTooltip({required this.point});
+
+  final HotStockRankPoint point;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: palette.panel2,
+        borderRadius: AppRadius.smAll,
+        border: Border.all(color: palette.line),
+      ),
+      child: Text(
+        '${point.date} · 第 ${point.rank} 名',
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: palette.text, fontWeight: FontWeight.w600),
+      ),
+    );
   }
 }
 
@@ -572,14 +695,16 @@ class StockAnomalySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(anomalyAnalysisStockProvider(thscode));
+    // 无当日异动时整块消失；连上层间距也不留，避免与下一张卡片之间出现双倍空隙。
+    if (async.hasError || (async.hasValue && async.value!.isEmpty)) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
         loading: () => const _SectionLoading(title: '异动解读'),
         error: (error, _) => const SizedBox.shrink(),
-        data: (items) => items.isEmpty
-            ? const SizedBox.shrink()
-            : _AnomalyReasonCard(items: items),
+        data: (items) => _AnomalyReasonCard(items: items),
       ),
     );
   }

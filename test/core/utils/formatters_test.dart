@@ -17,6 +17,15 @@ void main() {
       expect(Fmt.percent(null), '--');
     });
 
+    test('交易所代码中文化', () {
+      expect(Fmt.exchange('SH'), '上交所');
+      expect(Fmt.exchange('sz'), '深交所');
+      expect(Fmt.exchange('BJ'), '北交所');
+      expect(Fmt.exchange('HK'), 'HK');
+      expect(Fmt.exchange(null), '--');
+      expect(Fmt.exchange(''), '--');
+    });
+
     test('成交量按万/亿缩写', () {
       expect(Fmt.compact(1234), '1,234');
       expect(Fmt.compact(15000), '1.50万');
