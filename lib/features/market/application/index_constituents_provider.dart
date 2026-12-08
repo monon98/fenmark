@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/data/constituents_repository.dart';
+import '../../../core/di/keep_alive.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
@@ -15,6 +16,7 @@ import '../../../core/config/market_clock.dart';
 /// 静默刷新缓存（下次进入生效）；无缓存时才阻塞请求接口。
 final indexConstituentsProvider = FutureProvider.autoDispose
     .family<List<Instrument>, String>((ref, thscode) async {
+      keepAliveFor(ref);
       final repository = ref.watch(constituentsRepositoryProvider);
       final cached = await repository.read(thscode);
       if (cached != null) {

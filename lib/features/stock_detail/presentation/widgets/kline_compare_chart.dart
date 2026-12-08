@@ -50,7 +50,7 @@ class CompareLine {
   }
 }
 
-/// 「市场趋势图」：个股/指数与三条基准指数按涨跌幅叠加。
+/// 「趋势图」：个股/指数与四条基准指数按涨跌幅叠加。
 ///
 /// 与蜡烛图分开实现（不用 fl_chart）：蜡烛图不支持叠加折线，而趋势图只需要
 /// 折线 + 坐标轴，自绘更可控。横轴严格跟随首条线的交易日，基准指数按
@@ -101,14 +101,15 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
   double _width = 1;
   int _gestureStartVisible = 60;
 
-  static const double _axisLeft = 42;
+  static const double _axisLeft = 30;
   static const double _axisRight = 6;
   static const int _minVisible = 8;
 
   List<Quote> get _stockBars => widget.lines.first.bars;
 
   int _resolveVisible(int total) {
-    final target = _visible ?? total;
+    // 首次构建也要应用父级给的预设区间（例如「近 1 月」），而不是先铺满全量。
+    final target = _visible ?? widget.visibleBars ?? total;
     return target.clamp(math.min(_minVisible, total), total);
   }
 
@@ -212,18 +213,54 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
     return result;
   }
 
+  double? _windowPct(List<double?> prices, int start, int end) {
+    if (end >= prices.length) {
+      return null;
+    }
+    final first = prices
+        .getRange(start, end + 1)
+        .firstWhere((v) => v != null, orElse: () => null);
+    final last = prices
+        .getRange(start, end + 1)
+        .lastWhere((v) => v != null, orElse: () => null);
+    if (first == null || last == null || first == 0) {
+      return null;
+    }
+    return (last / first - 1) * 100;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final stockBars = _stockBars;
     final total = stockBars.length;
+    final visible = _resolveVisible(total);
+    final endIndex = (_end ?? total - 1).clamp(visible - 1, total - 1);
+    final startIndex = endIndex - visible + 1;
+    // 图例涨跌幅与图形同口径：按「当前可见区间」的首尾计算，而不是整段数据。
+    final legendPcts = <double?>[
+      if (total >= 2)
+        for (var i = 0; i < widget.lines.length; i++)
+          _windowPct(
+            i == 0
+                ? [for (final bar in stockBars) typicalPriceOf(bar)]
+                : _align(widget.lines[i].bars, stockBars),
+            startIndex,
+            endIndex,
+          )
+      else
+        for (var i = 0; i < widget.lines.length; i++) null,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.xs,
-          children: [for (final line in widget.lines) _LegendItem(line: line)],
+          children: [
+            for (var i = 0; i < widget.lines.length; i++)
+              _LegendItem(line: widget.lines[i], pct: legendPcts[i]),
+          ],
         ),
         const SizedBox(height: AppSpacing.sm),
         LayoutBuilder(
@@ -296,7 +333,7 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
                   bars: window,
                   bodyWidth: slot * 0.55,
                   palette: palette,
-                  // 折线图左轴 42，副图对齐。
+                  // 折线图左轴 30，副图对齐。
                   leftPadding: _axisLeft,
                 );
               },
@@ -314,17 +351,20 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.line});
+  const _LegendItem({required this.line, required this.pct});
 
   final CompareLine line;
+
+  /// 当前可见区间的涨跌幅（与图形口径一致）。
+  final double? pct;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final pct = line.changePct;
-    final color = pct == null
+    final value = pct;
+    final color = value == null
         ? palette.muted
-        : (pct >= 0 ? palette.up : palette.down);
+        : (value >= 0 ? palette.up : palette.down);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -335,10 +375,10 @@ class _LegendItem extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
         Text(line.label, style: Theme.of(context).textTheme.bodySmall),
-        if (pct != null) ...[
+        if (value != null) ...[
           const SizedBox(width: AppSpacing.xs),
           Text(
-            '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2)}%',
+            '${value >= 0 ? '+' : ''}${value.toStringAsFixed(2)}%',
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: color),
           ),
@@ -372,7 +412,7 @@ class _ComparePainter extends CustomPainter {
   final Color surface;
   final Color border;
 
-  static const double _leftPad = 42;
+  static const double _leftPad = 30;
   static const double _rightPad = 6;
   static const double _topPad = 6;
   static const double _bottomPad = 18;

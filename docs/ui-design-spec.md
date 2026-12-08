@@ -21,6 +21,7 @@
 - 文本：`AppPalette.of(context).text` / `muted`
 - 边框：`AppPalette.of(context).line`
 - 语义：`green`（涨）、`red`（跌）、`amber`（警告）、`sky`（信息）
+- 多序列图表：`palette.chartSeries`（紫/青/橙/玫红四条），只用于趋势图等基准线，不得作涨跌语义色
 - 禁止 `Color(0x...)`、`Colors.xxx`（除 white/black/transparent）
 
 ### 2.2 间距

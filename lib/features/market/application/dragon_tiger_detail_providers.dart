@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/market_clock.dart';
+import '../../../core/di/keep_alive.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
 
@@ -9,6 +10,7 @@ typedef DragonTigerQuery = ({String thscode, String date});
 
 final dragonTigerInstitutionProvider = FutureProvider.autoDispose
     .family<DragonTigerInstitution, DragonTigerQuery>((ref, query) async {
+      keepAliveFor(ref);
       final client = ref.watch(hithinkClientProvider);
       final requested = query.date.isEmpty
           ? MarketClock.dragonTigerDate()

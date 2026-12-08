@@ -52,6 +52,9 @@ abstract final class AppConfig {
   /// 行情缓存 TTL：非交易时段。
   static const Duration quoteTtlClosed = Duration(minutes: 5);
 
+  /// 详情页模块的 Provider 保活窗口：滑出屏幕后短时间内再回来，不再重新请求/闪加载。
+  static const Duration detailKeepAlive = Duration(minutes: 5);
+
   /// 日 K 缓存 TTL。
   static const Duration klineTtl = Duration(days: 1);
 

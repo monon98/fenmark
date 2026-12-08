@@ -169,7 +169,11 @@ class StockDetailPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _AreaCard(quote: detail.quote),
           const SizedBox(height: AppSpacing.md),
-          _KlineChartSection(thscode: thscode, isIndex: true),
+          _KlineChartSection(
+            thscode: thscode,
+            isIndex: true,
+            name: detail.displayName,
+          ),
           const SizedBox(height: AppSpacing.md),
           _RecentKlineSection(thscode: thscode),
           const SizedBox(height: AppSpacing.md),
@@ -225,7 +229,11 @@ class StockDetailPage extends ConsumerWidget {
                     // 集合竞价看当次开盘前的价与额；非 A 股没有该数据。
                     if (isAShare) StockAuctionSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
-                    _KlineChartSection(thscode: thscode, isIndex: false),
+                    _KlineChartSection(
+                      thscode: thscode,
+                      isIndex: false,
+                      name: detail.displayName,
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     _RecentKlineSection(thscode: thscode),
                     // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
@@ -673,12 +681,19 @@ class _FinancialsSection extends ConsumerWidget {
 }
 
 class _KlineChartSection extends ConsumerStatefulWidget {
-  const _KlineChartSection({required this.thscode, required this.isIndex});
+  const _KlineChartSection({
+    required this.thscode,
+    required this.isIndex,
+    required this.name,
+  });
 
   /// 指数只有日 K、没有复权概念：整个筛选栏都不展示。
   final bool isIndex;
 
   final String thscode;
+
+  /// 个股/指数名称：趋势图图例用真实名称，不再写「本股」。
+  final String name;
 
   @override
   ConsumerState<_KlineChartSection> createState() => _KlineChartSectionState();
@@ -717,7 +732,7 @@ KlineRange klineDefaultPreset(KlineInterval interval) => switch (interval) {
 /// K 线展示形态：单图（蜡烛）/ 对比图（个股与三条基准的折线叠加）。
 enum KlineViewMode {
   candle('蜡烛图'),
-  compare('市场趋势图');
+  compare('趋势图');
 
   const KlineViewMode(this.label);
 
@@ -735,7 +750,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
   AdjustType _adjust = AdjustType.forward;
 
-  /// 蜡烛图 / 市场趋势图。
+  /// 蜡烛图 / 趋势图。
   KlineViewMode _viewMode = KlineViewMode.candle;
 
   /// 当前高亮的预设区间；用户捏合缩放后置空（视窗由图表自己维护）。
@@ -870,18 +885,18 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         // 交给图表自己按视窗切窗口：拖动/捏合后的 tooltip 也才与横轴一致。
         return KlineCompareChart(
           lines: <CompareLine>[
-            CompareLine(label: '本股', bars: allBars, color: palette.brand),
+            CompareLine(
+              label: widget.name,
+              bars: allBars,
+              color: palette.brand,
+            ),
             for (var i = 0; i < kCompareBenchmarks.length; i++)
               if ((benchmarks[kCompareBenchmarks[i].thscode] ?? const <Quote>[])
                   .isNotEmpty)
                 CompareLine(
                   label: kCompareBenchmarks[i].label,
                   bars: benchmarks[kCompareBenchmarks[i].thscode]!,
-                  color: switch (i) {
-                    0 => palette.warning,
-                    1 => palette.info,
-                    _ => palette.muted,
-                  },
+                  color: palette.chartSeries[i % palette.chartSeries.length],
                 ),
           ],
           volumeBars: allBars,
@@ -926,7 +941,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         : _visibleForPreset(allBars, preset);
     final presets = klinePresetsFor(interval);
     return SectionCard(
-      title: widget.isIndex ? 'K 线图' : 'K 线图 · ${adjust.label}',
+      title: 'K 线图',
       trailing: Text(
         '共 ${allBars.length} 根',
         style: Theme.of(context).textTheme.bodySmall

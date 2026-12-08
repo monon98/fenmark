@@ -24,6 +24,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.flat,
     required this.warning,
     required this.info,
+    required this.chartSeries,
     required this.overlay,
     required this.shadowSm,
     required this.shadowMd,
@@ -72,6 +73,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// 信息（跳转、说明）。
   final Color info;
 
+  /// 图表多序列配色（趋势图基准线等），与品牌蓝、涨跌红绿明显区分。
+  final List<Color> chartSeries;
+
   /// 模态遮罩。
   final Color overlay;
 
@@ -105,6 +109,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     flat: Color(0xFF6B7688),
     warning: Color(0xFFB86F00),
     info: Color(0xFF2A7BDE),
+    chartSeries: [
+      Color(0xFF7C5CFF), // 紫
+      Color(0xFF0E9F9F), // 青
+      Color(0xFFD97706), // 橙
+      Color(0xFFDB2777), // 玫红
+    ],
     overlay: Color(0x66000000),
     shadowSm: Color(0x14000000),
     shadowMd: Color(0x1F000000),
@@ -126,6 +136,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     flat: Color(0xFF97A1B1),
     warning: Color(0xFFFFB020),
     info: Color(0xFF5EA0FF),
+    chartSeries: [
+      Color(0xFF9F8BFF),
+      Color(0xFF2EC4C4),
+      Color(0xFFFFB020),
+      Color(0xFFF472B6),
+    ],
     overlay: Color(0x99000000),
     shadowSm: Color(0x33000000),
     shadowMd: Color(0x4D000000),
@@ -152,6 +168,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? flat,
     Color? warning,
     Color? info,
+    List<Color>? chartSeries,
     Color? overlay,
     Color? shadowSm,
     Color? shadowMd,
@@ -172,6 +189,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       flat: flat ?? this.flat,
       warning: warning ?? this.warning,
       info: info ?? this.info,
+      chartSeries: chartSeries ?? this.chartSeries,
       overlay: overlay ?? this.overlay,
       shadowSm: shadowSm ?? this.shadowSm,
       shadowMd: shadowMd ?? this.shadowMd,
@@ -199,6 +217,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       flat: Color.lerp(flat, other.flat, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       info: Color.lerp(info, other.info, t)!,
+      chartSeries: [
+        for (var i = 0; i < chartSeries.length; i++)
+          Color.lerp(chartSeries[i], other.chartSeries[i], t)!,
+      ],
       overlay: Color.lerp(overlay, other.overlay, t)!,
       shadowSm: Color.lerp(shadowSm, other.shadowSm, t)!,
       shadowMd: Color.lerp(shadowMd, other.shadowMd, t)!,

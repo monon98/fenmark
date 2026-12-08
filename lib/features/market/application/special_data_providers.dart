@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/trading_calendar_provider.dart';
 import '../../../core/config/market_clock.dart';
+import '../../../core/di/keep_alive.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
 import 'special_trade_date_provider.dart';
@@ -136,6 +137,7 @@ typedef HotRankTrendQuery = ({String thscode, HotRankWindow window});
 /// 因「今天」变化而整棵子树重新请求。
 final hotStockRankTrendProvider = FutureProvider.autoDispose
     .family<HotStockRankTrend, HotRankTrendQuery>((ref, query) {
+      keepAliveFor(ref);
       final now = DateTime.now();
       final end = DateTime(now.year, now.month, now.day);
       final start = end.subtract(Duration(days: query.window.days - 1));
@@ -241,6 +243,7 @@ typedef AuctionSnapshotQuery = ({String codes, String stage});
 /// 集合竞价快照；key 是代码串与阶段，family 用记录类型保证结构相等。
 final auctionSnapshotProvider = FutureProvider.autoDispose
     .family<AuctionSnapshot, AuctionSnapshotQuery>((ref, query) {
+      keepAliveFor(ref);
       final list = [
         for (final code in query.codes.split(','))
           if (code.trim().isNotEmpty) code.trim(),
@@ -321,6 +324,7 @@ final auctionOpportunityProvider = FutureProvider.autoDispose
 /// 详情页传单只、自选页传整页，family 用字符串保证相等性。
 final anomalyAnalysisStockProvider = FutureProvider.autoDispose
     .family<List<AnomalyItem>, String>((ref, codes) {
+      keepAliveFor(ref);
       final list = [
         for (final code in codes.split(','))
           if (code.trim().isNotEmpty) code.trim(),

@@ -168,10 +168,8 @@ class KlineChart extends StatelessWidget {
                             Fmt.price(value),
                             maxLines: 1,
                             style: tabular(
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: palette.muted,
-                                fontSize: 10,
-                              ),
+                              Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: palette.muted, fontSize: 9),
                             ),
                           );
                         },

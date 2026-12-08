@@ -178,4 +178,18 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('图例涨跌幅按当前可见区间计算', (tester) async {
+    final palette = AppPalette.dark;
+    await tester.pumpWidget(
+      wrap(KlineCompareChart(lines: lines(palette), visibleBars: 8)),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // 最后 8 根：12..19 → +58.33%；102..109 → +6.86%。
+    expect(find.text('+58.33%'), findsOneWidget);
+    expect(find.text('+6.86%'), findsOneWidget);
+    // 不再是整段（10..19）的 +90%。
+    expect(find.text('+90.00%'), findsNothing);
+  });
 }

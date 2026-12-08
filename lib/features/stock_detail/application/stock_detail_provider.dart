@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/market_clock.dart';
 import '../../../core/config/market_indices.dart';
+import '../../../core/di/keep_alive.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/financial_snapshot.dart';
@@ -48,6 +49,7 @@ class StockDetail {
 /// 个股详情：一次拉取「名称 + 快照」，缓存优先（`docs/api-contract.md` §3.1）。
 final stockDetailProvider = FutureProvider.autoDispose
     .family<StockDetail, String>((ref, thscode) async {
+      keepAliveFor(ref);
       final quotes = ref.watch(quoteRepositoryProvider);
       final instruments = ref.watch(instrumentRepositoryProvider);
 
@@ -91,6 +93,7 @@ typedef RecentKline = ({Quote bar, double? prevClose});
 /// 页面据此隐藏整块，不影响主行情。
 final stockValuationProvider = FutureProvider.autoDispose
     .family<Valuation?, String>((ref, thscode) async {
+      keepAliveFor(ref);
       // 指数没有 PE/PB 等估值指标，直接跳过请求（避免无意义的接口报错）。
       final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
         [thscode],
@@ -143,6 +146,7 @@ int loadedWindowDays(KlineInterval interval) => switch (interval) {
 
 final stockKlineBarsProvider = FutureProvider.autoDispose
     .family<List<Quote>, KlineQuery>((ref, query) async {
+      keepAliveFor(ref);
       final now = DateTime.now();
       final instruments = await ref.watch(instrumentRepositoryProvider).resolve(
         [query.thscode],
@@ -178,6 +182,7 @@ final stockKlineBarsProvider = FutureProvider.autoDispose
 /// 直接复用 [stockKlineBarsProvider] 的结果，额外算出每根的「前收」用于涨跌。
 final stockRecentKlinesProvider = FutureProvider.autoDispose
     .family<List<RecentKline>, String>((ref, thscode) async {
+      keepAliveFor(ref);
       final bars = await ref.watch(
         stockKlineBarsProvider((
           thscode: thscode,
@@ -289,19 +294,21 @@ final financialStatementProvider =
       };
     });
 
-/// K 线「对比图」的基准指数（顺序 = 图例顺序）。
+/// K 线「趋势图」的基准指数（顺序 = 图例顺序与配色顺序）。
 const List<({String thscode, String label})> kCompareBenchmarks = [
   (thscode: '000300.SH', label: '沪深300'),
   (thscode: '000001.SH', label: '上证指数'),
   (thscode: '399001.SH', label: '深证成指'),
+  (thscode: '399006.SZ', label: '创业板指'),
 ];
 
-/// 三条基准的近 3 年日 K。
+/// 四条基准的近 3 年日 K。
 ///
 /// 指数批量接口只支持日线，因此对比图统一用日线基准；个股侧可以是周/月 K，
 /// 图表按「日期 ≤ 个股日期」的最近一根基准对齐，避免周 K 日期对不上。
 final compareBenchmarksProvider =
     FutureProvider.autoDispose<Map<String, List<Quote>>>((ref) async {
+      keepAliveFor(ref);
       final now = DateTime.now();
       final raw = await ref
           .watch(hithinkClientProvider)

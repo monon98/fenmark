@@ -20,7 +20,7 @@
 | 2 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_KlineRow` | 卡片内涨跌额/涨跌幅与红绿 | `change = close - prevClose`；`pct = change / prevClose * 100` | 同 #1 | 同 #1 | `prevClose` 为空 → 显示 `--`、颜色取中性 |
 | 3 | `lib/features/stock_detail/presentation/daily_klines_page.dart` `dailyChangePct` | 「最近日 K」全量页每根涨跌幅 | `(close / base - 1) * 100`，`base` 依次取：列表更早一根收盘 → `bar.prevPrice` → 接口 `priceChangeRatioPct` | 日 K 历史 + 快照字段 | 历史接口不带昨收 | 翻页边界那一根可能缺 `base`；`base=0` 不除零，回退接口涨跌幅 |
 | 4 | `lib/features/stock_detail/presentation/widgets/kline_chart.dart` `volumeIsUp` | 成交量柱红/绿 | 依次：`priceChange > 0` → `lastPrice >= prevPrice` → `lastPrice >= openPrice` → 默认涨 | K 线 `Quote` | 成交量接口不返回方向，只能由价格推 | 极端缺字段时可能同色；默认按涨处理 |
-| 5 | `lib/features/stock_detail/presentation/widgets/kline_compare_chart.dart` `typicalPriceOf` | 「市场趋势图」代表价 | 有值的 `open/high/low/close` 求算术平均（用户命名为「高开低收/4 加权」） | 日 K `Quote` | 接口没有代表价字段 | 某日缺字段时按实际有值项平均；全缺则跳过该点 |
+| 5 | `lib/features/stock_detail/presentation/widgets/kline_compare_chart.dart` `typicalPriceOf` | 「趋势图」代表价 | 有值的 `open/high/low/close` 求算术平均（用户命名为「高开低收/4 加权」） | 日 K `Quote` | 接口没有代表价字段 | 某日缺字段时按实际有值项平均；全缺则跳过该点 |
 | 6 | 同上 `CompareLine.changePct` / `_toChangePct` | 趋势图各线涨跌幅 | 以**当前视窗第一根**的代表价为基准：`(price / base - 1) * 100` | 同 #5 | 接口不提供「相对视窗起点」的涨跌幅 | 缩放/切区间后基准会变（这是需求语义，不是 bug） |
 | 7 | 同上 `_align` / `_ordered` | 个股与基准按日期对齐 | 基准只取 `timestamp <= 个股当日` 的最后一根，再按并集日期补齐 | 个股日 K + 基准指数日 K | 批量接口按各自日期返回，不保证同日齐全 | 停牌日个股沿用上一根；基准缺日该点为空 |
 | 8 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_visibleForPreset` + `klinePresetsFor` | 周期预设（近1月/3月/…）换算成可见根数 | 以最新一根时间往前推 N 个自然日，数出落在窗口内的 K 线根数（至少 2 根） | 已加载的日/周/月 K | 接口只有日期区间，没有「最近 N 天几根」 | 自然日近似交易日；节假日附近根数会略少 |
