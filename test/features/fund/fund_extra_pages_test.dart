@@ -13,11 +13,11 @@ Widget _app(ProviderContainer scope, Widget home) => UncontrolledProviderScope(
 );
 
 void main() {
-  testWidgets('新发基金：展示募集期与代码', (tester) async {
+  testWidgets('基金募集：展示募集期与代码', (tester) async {
     final container = ProviderContainer(
       overrides: [
         fundOfferingsProvider.overrideWith(
-          (ref) async => const [
+          (ref, status) async => const [
             FundOffering(
               thscode: '024516.OF',
               ticker: '024516',
@@ -33,6 +33,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('024516.OF'), findsOneWidget);
     expect(find.textContaining('募集期'), findsOneWidget);
+  });
+
+  testWidgets('基金募集：即将募集为空时给状态空态', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        fundOfferingsProvider.overrideWith(
+          (ref, status) async => status == FundOfferingStatus.upcoming
+              ? const <FundOffering>[]
+              : const [FundOffering(thscode: '024516.OF', ticker: '024516')],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_app(container, const FundOfferingsPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('即将募集'));
+    await tester.pumpAndSettle();
+    expect(find.text('当前没有即将募集的基金'), findsOneWidget);
   });
 
   testWidgets('基金经理：展示姓名、公司与年化回报', (tester) async {

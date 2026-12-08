@@ -19,7 +19,7 @@
 
 > **v1 已实现（2026-12-06）**：市场情绪（涨停统计 + 连板天梯）、龙虎榜、热股榜、异动监控、新股日历、集合竞价，入口在市场页「市场数据」，见 `lib/features/market/presentation/special_data_pages.dart`。
 >
-> **入口整理（2026-12-07）**：市场页入口按「行情与资金 / 发行与募集 / 期货与衍生」分组；新股发行与申购、港股新股、新发基金合并为「新股与募资」入口 `/new-shares`。
+> **入口整理（2026-12-07）**：市场页入口按「行情与资金 / 发行与募集 / 期货与衍生」分组；新股发行与申购、港股新股、基金募集合并为「新股与募资」入口 `/new-shares`。
 
 | 能力 | 端点 | 实测结果 | 可做功能 |
 |---|---|---|---|
@@ -34,7 +34,7 @@
 | 异动 | `special-data/abnormal-monitor-list` + `special-data/anomaly-analysis-list` + `news/anomaly/analysis` | ✅ 监控列表分页、当日解读、历史资讯（≤30 天） | 统一入口 `/anomaly`：监控 / 当日解读 / 历史回顾；自选页「异动解读」卡可在当前页展开全文；个股详情异动卡支持按标签过滤 |
 | 集合竞价 | `auction/snapshot`、`auction/short-term-benchmark`、`special-data/auction-stock-opportunities`、`auction-opportunity-dates` | ✅ 快照完整字段（含 `open_price/turnover/yesterday_ratio/float_market_cap`、`auction_phase/data_status`）+ 风向标基准 + 机会筛选/日期 | 集合竞价页 3 Tab：短线风向标基准（可按日期筛选） / 竞价机会 / 自选快照 |
 | 复权因子 | `corporate-actions/adjustment-factors` | ✅ `ex_date_ms/dividend_per_share/per_share_bonus` | 分红送转时间线（个股基本面补充） |
-| 新股日历 | `ipo/calendar-list` | ✅ 公开（当天空列表）；`market` + `status` 必填 | 新股与募资页（A 股申购 / 港股新股 / 新发基金） |
+| 新股日历 | `ipo/calendar-list` | ✅ 公开（当天空列表）；`market` + `status` 必填 | 新股与募资页（A 股申购 / 港股新股 / 基金募集） |
 | 批量财务（三表） | `financials/*-batch` | ✅ 已记录（`thscodes` ≤10） | 多股财务对比（进阶） |
 
 ### 2.2 指数 / 板块
@@ -65,7 +65,7 @@
 | 基金档案 / 交易规则与费率 | `profile/detail` | ✅ 经理任职明细合入档案卡、`trade_rule[]`、`rate_info[]`（申购/赎回/定投/管理/托管，持续计提等收费模式） | 资料 Tab |
 | 财务指标 / 三表 / 分红 | `financials/indicators|income-statements|balance-sheets`、`corporate-actions/dividends` | ✅ 全字段展示（指标可切报告期；三表含期初/期末/发布日；分红含全部日期与税前/税后） | 财务 Tab |
 | 分红 | `corporate-actions/dividends` | ✅ 已接入：`dividend_total` 累计汇总、每 10 份税前/税后、进度、发布/登记/除息/派息/再投资/收益基准日 | 财务 Tab |
-| 申购状态/新发 | `quota/summary|list`、`offerings/list` | ✅ 新发已接入（`subscribe=active`，仅代码/募集期）；申购状态未接入 | 申购状态、新发列表 |
+| 申购状态/基金募集 | `quota/summary|list`、`offerings/list` | ✅ 基金募集已接入（`subscribe`=`active` 当前募集 / `upcoming` 即将募集，仅代码/募集期、无名称）；申购状态未接入 | 申购状态、基金募集 |
 | 基金新闻 | `news/article-list` | ✅ 已接入（基金详情资料 Tab 最多 5 条；资讯模块「基金」频道汇总自选基金，最多 10 只、按时间倒序去重） | 基金资讯 |
 | 回测 | `backtest/result|indicators` | ⚪ 公开（条件 JSON 复杂） | 定投/条件回测（进阶） |
 
@@ -107,7 +107,7 @@
 | 同花顺热榜三 Tab + 个股排名走势 | `/hot-stocks`；个股详情 | 飙升 / 热股 / 历史排行，日榜/小时榜；走势 30 天 / 1 年 |
 | 异动（监控中 / 当日解读 / 历史回顾） | `/anomaly` | 自选页与详情页就地展开解读；`/abnormal`、`/anomaly-insight` 重定向 |
 | 集合竞价（基准 / 机会 / 快照） | `/auction` | 基准按交易日；机会 ST 过滤 + 分页；快照自选/手输代码 |
-| 新股与募资（A 股 / 港股 / 新发基金） | `/new-shares` | 港股：认购中 / 待上市 / 递表 + 招股详情 |
+| 新股与募资（A 股 / 港股 / 基金募集） | `/new-shares` | 港股：认购中 / 待上市 / 递表 + 招股详情；基金募集：当前募集 / 即将募集切换 |
 | 基金对比 | `/fund/compare` | 最多 5 只；近 1 月 / 3 月 / 1 年；归一化走势 + 区间涨跌幅 |
 | 导出到用户「下载」 | 设置 → 数据管理 | MediaStore / Downloads / 文件 App；无分享面板 |
 

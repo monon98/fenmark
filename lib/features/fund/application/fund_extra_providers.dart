@@ -110,13 +110,14 @@ final fundManagerPerformanceProvider = FutureProvider.autoDispose
           .fetchFundManagerPerformance(q.managerId, range: q.range);
     });
 
-/// 正在募集的新发基金。
-final fundOfferingsProvider = FutureProvider.autoDispose<List<FundOffering>>((
-  ref,
-) {
-  _keepAlive(ref);
-  return ref.watch(hithinkClientProvider).fetchFundOfferings();
-});
+/// 基金募集列表：`active` 当前募集 / `upcoming` 即将募集。
+final fundOfferingsProvider = FutureProvider.autoDispose
+    .family<List<FundOffering>, FundOfferingStatus>((ref, status) {
+      _keepAlive(ref);
+      return ref
+          .watch(hithinkClientProvider)
+          .fetchFundOfferings(subscribe: status.wire);
+    });
 
 /// 基金财务指标（按报告期倒序）。
 final fundFinancialsProvider = FutureProvider.autoDispose

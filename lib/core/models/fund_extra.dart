@@ -483,7 +483,18 @@ class FundManagerPerformance {
   bool get hasData => points.length >= 2;
 }
 
-/// 新发基金（`/api/fund/offerings/list`）。
+/// 基金募集状态（`offerings/list` 的 `subscribe` 参数）。
+enum FundOfferingStatus {
+  active('active', '当前募集'),
+  upcoming('upcoming', '即将募集');
+
+  const FundOfferingStatus(this.wire, this.label);
+
+  final String wire;
+  final String label;
+}
+
+/// 基金募集（`/api/fund/offerings/list`）。
 class FundOffering {
   const FundOffering({
     required this.thscode,

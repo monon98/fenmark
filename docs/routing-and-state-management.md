@@ -41,7 +41,7 @@
 | `/fund/:thscode` | FundDetailPage | 基金详情（概览 / 持仓 / 评价 / 资料） |
 | `/fund/:thscode/backtest` | FundBacktestPage | 基金在线回测 |
 | `/fund/qdii-quota` | QdiiQuotaPage | QDII 额度 |
-| `/fund/offerings` | FundOfferingsPage | 新发基金 |
+| `/fund/offerings` | FundOfferingsPage | 基金募集 |
 | `/fund/managers/:managerId` | FundManagerPage | 基金经理 |
 | `/settings/token` | TokenEditPage | Token 管理 |
 

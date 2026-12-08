@@ -37,7 +37,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 同花顺热榜 | ✅ `/hot-stocks` 三 Tab（飙升榜 / 热股榜 / 历史排行），日榜/小时榜；个股详情新增「排名走势」卡（30 天 / 1 年切换） |
 | 异动 | ✅ `/anomaly` 三 Tab（监控中 / 当日解读 / 历史回顾）；自选页与个股详情就地展开解读，详情卡支持标签过滤；`/abnormal`、`/anomaly-insight` 重定向 |
 | 集合竞价 | ✅ `/auction` 三 Tab（基准 / 竞价机会 / 自选快照）；基准可按交易日筛选，与机会列表共用日期；快照支持自选/手动代码；`data_status=final` 判就绪 |
-| 新股与募资 | ✅ `/new-shares` 三 Tab（A 股申购 / 港股新股 / 新发基金）；`/fund/offerings`、`/fund/managers/:managerId` 保留独立页 |
+| 新股与募资 | ✅ `/new-shares` 三 Tab（A 股申购 / 港股新股 / 基金募集）；基金募集按「当前募集（`active`）/ 即将募集（`upcoming`）」切换；`/fund/offerings`、`/fund/managers/:managerId` 保留独立页 |
 | 基金在线回测 | ✅ 基金详情「在线回测」→ `/fund/:thscode/backtest`（指标 + 阈值 + WEEKLY/MONTHLY，展示指标/曲线/交易） |
 | 基金对比 | ✅ 自选基金分组「对比」与基金详情 AppBar → `/fund/compare`（最多 5 只，近 1 月/3 月/1 年归一化走势 + 区间涨跌幅） |
 | 复权事件 / 期货仓单 | ✅ 个股基本面 Tab「复权事件（近 20 次）」；市场数据「期货仓单」→ `/futures/receipts` |

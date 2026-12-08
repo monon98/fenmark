@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../fund/presentation/fund_offerings_page.dart';
 import 'special_data_pages.dart';
 
-/// 新股与募资：A 股申购 / 港股新股 / 新发基金统一入口。
+/// 新股与募资：A 股申购 / 港股新股 / 基金募集统一入口。
 class NewSharePage extends StatelessWidget {
   const NewSharePage({super.key});
 
@@ -21,7 +21,7 @@ class NewSharePage extends StatelessWidget {
             tabs: [
               Tab(text: 'A 股申购'),
               Tab(text: '港股新股'),
-              Tab(text: '新发基金'),
+              Tab(text: '基金募集'),
             ],
           ),
         ),

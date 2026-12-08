@@ -544,7 +544,7 @@ class HithinkFinanceClient {
     return FundManagerPerformance.fromJson(data);
   }
 
-  /// 新发/募集中基金列表。
+  /// 基金募集列表（`subscribe=active` 当前募集 / `upcoming` 即将募集）。
   Future<List<FundOffering>> fetchFundOfferings({
     String subscribe = 'active',
   }) async {

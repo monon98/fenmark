@@ -545,7 +545,7 @@ class _SpecialDataEntry extends StatelessWidget {
         (
           Icons.event_available_rounded,
           '新股与募资',
-          'A 股申购 / 港股新股 / 新发基金',
+          'A 股申购 / 港股新股 / 基金募集',
           '/new-shares',
         ),
         (

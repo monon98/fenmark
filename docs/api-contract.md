@@ -584,7 +584,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `holders/detail|top`：`ins_position`/`psnl_rate`/`holder_amount`/`avg_holder_share`；`top` 的 `limit` 生效（510300.SH 实测 99 条）。
 - `managers/detail|experience|investment-style|performance`：`manager_id` 来自 `profile/detail` 的 `manager_info[].manager_id`；`performance` 的 `benchmark` 值疑似指数点位，客户端不画。
 - `companies/detail`：`company_id` 来自 `profile/detail`；返回 `company_name/type/established_date_ms/fund_count/scale`。
-- `offerings/list?subscribe=active`：`item[]{thscode,ticker,subscription_start_ms,subscription_end_ms}`，**无名称**。
+- `offerings/list`：`subscribe` 必填，`active`（当前募集）/ `upcoming`（即将募集）；`item[]{thscode,ticker,subscription_start_ms,subscription_end_ms}`，**无名称**。
 - `financials/indicators`：85 期季度序列，字段 `start/end/publish_date_ms`、`distribution_profit/current_profit/current_income/distribution_share_profit/average_nav_profit_margin/average_share_current_profit/share_nav/sum_share_nav/asset_nav/sum_nav_rate/nav_rate`（最后三项百分数原值）；客户端默认最近一期、可切前 4 期，全部字段展示。
 - `financials/income-statements`：19 个字段（`income/total_income/investment_income/stock|bond|fund_investment_income/dividend_income/interest_income/fair_value_income/exchange_income/other_income/fee/total_fee/manager_reward/custodian_fee/transaction_cost/tax_surcharge/total_profit/net_profit`）。
 - `financials/balance-sheets`：12 个字段（`total_assets/bank_deposit/fund|stock|bond_investment/transactional_financial_assets/other_assets/total_liability/other_liability/owner_total_equity/undistributed_profit/liability_and_owner_equity`）；三表均取最近一期并在卡片右上角标注报告期。

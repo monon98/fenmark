@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('新股与募资：A 股申购 / 港股新股 / 新发基金三个 Tab 各自渲染', (tester) async {
+  testWidgets('新股与募资：A 股申购 / 港股新股 / 基金募集三个 Tab 各自渲染', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -33,7 +33,7 @@ void main() {
             ],
           ),
           fundOfferingsProvider.overrideWith(
-            (ref) async => const [
+            (ref, status) async => const [
               FundOffering(thscode: '024516.OF', ticker: '024516'),
             ],
           ),
@@ -52,7 +52,7 @@ void main() {
     expect(find.text('认购中'), findsOneWidget);
     expect(find.text('滴普科技'), findsOneWidget);
 
-    await tester.tap(find.text('新发基金'));
+    await tester.tap(find.text('基金募集'));
     await tester.pumpAndSettle();
     expect(find.text('024516.OF'), findsOneWidget);
   });
