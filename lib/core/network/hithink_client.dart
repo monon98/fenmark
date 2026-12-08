@@ -56,6 +56,8 @@ abstract final class ApiEndpoints {
       '/api/fund/portfolio/industry-allocation';
   static const String fundDiagnostics = '/api/fund/diagnostics/detail';
   static const String fundNav = '/api/fund/performance/nav';
+  static const String fundNavSnapshot = '/api/fund/performance/nav-snapshot';
+  static const String fundHistoricalBatch = '/api/fund/market/historical-batch';
   static const String fundPriceHistorical = '/api/fund/market/historical';
   static const String fundDividends = '/api/fund/corporate-actions/dividends';
   static const String fundCompany = '/api/fund/companies/detail';
@@ -693,6 +695,62 @@ class HithinkFinanceClient {
       quotes.addAll(_asList(data['item']).map(Quote.fromJson));
     }
     return quotes;
+  }
+
+  /// 基金最新净值快照（场内 / 场外均支持，单批 ≤20）。
+  Future<Map<String, FundNavSnapshot>> fetchFundNavSnapshots(
+    List<String> thscodes,
+  ) async {
+    if (thscodes.isEmpty) {
+      return const <String, FundNavSnapshot>{};
+    }
+    final snapshots = <String, FundNavSnapshot>{};
+    for (final chunk in _chunk(thscodes, 20)) {
+      final data = await _getObject(
+        ApiEndpoints.fundNavSnapshot,
+        query: {'thscodes': chunk.join(',')},
+      );
+      for (final item in asMapList(data['item'])) {
+        final snapshot = FundNavSnapshot.fromJson(item);
+        if (snapshot.thscode.isNotEmpty) {
+          snapshots[snapshot.thscode] = snapshot;
+        }
+      }
+    }
+    return snapshots;
+  }
+
+  /// 场内基金批量前复权日线（单批 ≤10 只，窗口 ≤5 年）。
+  Future<Map<String, List<Kline>>> fetchFundPriceBatch(
+    List<String> thscodes, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    if (thscodes.isEmpty) {
+      return const <String, List<Kline>>{};
+    }
+    final series = <String, List<Kline>>{};
+    for (final chunk in _chunk(thscodes, AppConfig.batchCodeLimit)) {
+      final data = await _getObject(
+        ApiEndpoints.fundHistoricalBatch,
+        query: {
+          'thscodes': chunk.join(','),
+          'interval': '1d',
+          'start': start.millisecondsSinceEpoch,
+          'end': end.millisecondsSinceEpoch,
+        },
+      );
+      for (final item in asMapList(data['item'])) {
+        final code = asString(item['thscode']);
+        if (code == null || code.isEmpty) {
+          continue;
+        }
+        series[code] = [
+          for (final bar in asMapList(item['item'])) Kline.fromJson(bar),
+        ];
+      }
+    }
+    return series;
   }
 
   /// 指数成分股（`data.item`：thscode / ticker / name）。

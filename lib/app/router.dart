@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_backtest_page.dart';
+import '../features/fund/presentation/fund_compare_page.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/fund/presentation/fund_manager_page.dart';
 import '../features/fund/presentation/fund_offerings_page.dart';
@@ -322,6 +323,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           FundManagerPage(managerId: state.pathParameters['managerId']!),
         ),
+      ),
+      GoRoute(
+        path: '/fund/compare',
+        builder: (context, state) {
+          final extra = state.extra;
+          return FundComparePage(
+            args: extra is FundCompareArgs
+                ? extra
+                : const FundCompareArgs(
+                    codes: <String>[],
+                    names: <String, String>{},
+                  ),
+          );
+        },
       ),
       GoRoute(
         path: '/fund/:thscode',

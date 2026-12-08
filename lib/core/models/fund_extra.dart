@@ -15,6 +15,22 @@ class FundNavPoint {
   final double? adjNav;
 }
 
+/// 基金最新净值快照（`/api/fund/performance/nav-snapshot`）。
+class FundNavSnapshot {
+  const FundNavSnapshot({required this.thscode, this.unitNav, this.adjNav});
+
+  factory FundNavSnapshot.fromJson(Map<String, Object?> json) =>
+      FundNavSnapshot(
+        thscode: asString(json['thscode']) ?? '',
+        unitNav: asDouble(json['unit_nav']),
+        adjNav: asDouble(json['adj_nav']),
+      );
+
+  final String thscode;
+  final double? unitNav;
+  final double? adjNav;
+}
+
 /// 基金净值序列（按日期升序）。
 class FundNavSeries {
   const FundNavSeries({this.points = const <FundNavPoint>[]});

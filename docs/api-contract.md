@@ -588,7 +588,9 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `news/article-list`：`has_more` + `item[]`；`diagnostics/detail` 另有 `peer_dimensions`（同类平均，`integrate_score` 常 null）与 `resilience/peer_resilience`（`time_type` → hYear/oYear/tYear/fYear）。
 - 涨跌停池（`special-data/limit-up-pool|limit-down-pool|limit-break-pool`）：`date_ms` **必填**（交易日零点毫秒；缺省时 `pagination.total=0`），另有 `page/size/sort_field/sort_dir`；`sort_field` 实测可用 `limit_up_time`/`last_limit_time`/`price_change_ratio_pct`；`item[]` 见 `special_market.dart`。
 - QDII 额度（`quota/summary|list`）：两套 `tab` 枚举不同——`summary` 用 `nazhi100/meigukeji/biaopu/yatai/ouzhou`（可一次传 5 个，返回 5 条汇总），`list` 用 **`remen/meiguo/yatai/ouzhou`**（传其它值返回空数组）；`list` 的 `item[].sub_tab[].fund_list[]` 是分组结构，客户端已展开；`buy=true` 过滤可购；字段均为上游原样字符串。
-- 仍未接入：`market/historical-batch`、`financials` 批量端点、`performance/nav-snapshot`（`backtest/*` 已接入）。
+- `market/historical-batch`：`thscodes` **≤10**、`interval` 仅 `1d`、`start/end` 毫秒；返回 `data.item[]{thscode, timestamp, item[]{date_ms,open_price,high_price,low_price,close_price,volume,turnover}}`（基金对比页用）。
+- `performance/nav-snapshot`：`thscodes` 逗号分隔 **1–20 只**；返回 `data.item[]{thscode,unit_nav,adj_nav}`（场内/场外均可，自选 `.OF` 净值兜底）。
+- 仍未接入：`financials` 批量端点（本轮只做单标的）。
 
 
 ## futures

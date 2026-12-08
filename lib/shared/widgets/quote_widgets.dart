@@ -63,6 +63,8 @@ class QuoteRow extends StatelessWidget {
     required this.quote,
     this.onTap,
     this.trailing,
+    this.priceText,
+    this.noteText,
   });
 
   final String name;
@@ -71,10 +73,20 @@ class QuoteRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
 
+  /// 覆盖价格文本（场外基金用净值，行情为空时避免显示 `--`）。
+  final String? priceText;
+
+  /// 覆盖第二行文本（如「最新净值」），默认展示涨跌幅。
+  final String? noteText;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final color = palette.riseFall(quote?.priceChange);
+    final changeColor = palette.riseFall(quote?.priceChange);
+    final displayPrice = priceText ?? Fmt.price(quote?.lastPrice);
+    final displayNote = noteText ?? Fmt.percent(quote?.priceChangeRatioPct);
+    final priceColor = priceText == null ? changeColor : palette.text;
+    final noteColor = noteText == null ? changeColor : palette.muted;
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadius.mdAll,
@@ -112,10 +124,10 @@ class QuoteRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  Fmt.price(quote?.lastPrice),
+                  displayPrice,
                   style: tabular(
                     TextStyle(
-                      color: color,
+                      color: priceColor,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -123,8 +135,8 @@ class QuoteRow extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  Fmt.percent(quote?.priceChangeRatioPct),
-                  style: tabular(TextStyle(color: color, fontSize: 12)),
+                  displayNote,
+                  style: tabular(TextStyle(color: noteColor, fontSize: 12)),
                 ),
               ],
             ),

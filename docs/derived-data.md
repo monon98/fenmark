@@ -26,6 +26,12 @@
 | 8 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_visibleForPreset` + `klinePresetsFor` | 周期预设（近1月/3月/…）换算成可见根数 | 以最新一根时间往前推 N 个自然日，数出落在窗口内的 K 线根数（至少 2 根） | 已加载的日/周/月 K | 接口只有日期区间，没有「最近 N 天几根」 | 自然日近似交易日；节假日附近根数会略少 |
 | 9 | `lib/core/config/market_clock.dart` `MarketClock.status/isTrading/isTradingDay` | 「交易中/已收盘/休市」三态文案与行情缓存 TTL | 交易日历（`calendar/trading-days`，本地缓存） → 未覆盖时回退「周一至周五」+ 09:15–11:30、13:00–15:05 | 服务端交易日历 + 本地时钟 | 接口只给日期列表，不返回交易状态；离线首次启动可能没有日历 | 日历覆盖到的日期含节假日判断；覆盖不到（离线/跨年）回退工作日近似 |
 
+## 2.1 基金图表
+
+| # | 位置 | 用途 | 算法 | 输入来源 | 为什么不由接口给 | 风险 / 降级 |
+|---|------|------|------|----------|------------------|-------------|
+| 31 | `lib/features/fund/presentation/fund_compare_page.dart`（复用 `KlineCompareChart`） | 「基金对比」归一化基准 | 取窗口内首个有值代表价为 100，其余按比例换算 | `/api/fund/market/historical-batch` | 接口只返回绝对价格，没有「相对窗口起点」 | 窗口首日停牌/缺数据时以首个有值点为准；与趋势图共用同一套算法 |
+
 ## 3. 财务/时间类（派生逻辑，非数值换算）
 
 | # | 位置 | 用途 | 算法 | 风险 |

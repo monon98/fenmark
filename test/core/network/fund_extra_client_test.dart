@@ -132,4 +132,64 @@ void main() {
     expect(history.items.single.name, '中际旭创');
     expect(history.items.single.ratioPct, 3.56);
   });
+
+  test('净值快照：按 20 只分批，解析 unit/adj', () async {
+    final calls = <List<String>>[];
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/fund/performance/nav-snapshot');
+      final codes = (options.queryParameters['thscodes'] as String).split(',');
+      calls.add(codes);
+      return _json(
+        _ok({
+          'item': [
+            for (final code in codes)
+              {'thscode': code, 'unit_nav': 4.1, 'adj_nav': 4.3},
+          ],
+        }),
+      );
+    });
+    final codes = [for (var i = 0; i < 25; i++) '00000$i.OF'];
+    final snapshots = await _client(adapter).fetchFundNavSnapshots(codes);
+    expect(calls.map((call) => call.length), [20, 5]);
+    expect(snapshots, hasLength(25));
+    expect(snapshots[codes.first]?.unitNav, 4.1);
+  });
+
+  test('批量日线：thscodes/interval/窗口透传，按代码归组', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/fund/market/historical-batch');
+      expect(options.queryParameters['interval'], '1d');
+      expect(options.queryParameters['thscodes'], '510300.SH,159915.SZ');
+      expect(options.queryParameters['start'], isNotNull);
+      expect(options.queryParameters['end'], isNotNull);
+      return _json(
+        _ok({
+          'item': [
+            {
+              'thscode': '510300.SH',
+              'timestamp': 1790000000000,
+              'item': [
+                {'date_ms': 1790000000000, 'close_price': 4.1},
+              ],
+            },
+            {
+              'thscode': '159915.SZ',
+              'timestamp': 1790000000000,
+              'item': [
+                {'date_ms': 1790000000000, 'close_price': 2.2},
+              ],
+            },
+          ],
+        }),
+      );
+    });
+    final series = await _client(adapter).fetchFundPriceBatch(
+      ['510300.SH', '159915.SZ'],
+      start: DateTime(2025, 12, 1),
+      end: DateTime(2026, 12, 1),
+    );
+    expect(series.keys, containsAll(['510300.SH', '159915.SZ']));
+    expect(series['510300.SH']!.single.closePrice, 4.1);
+    expect(series['159915.SZ']!.single.closePrice, 2.2);
+  });
 }

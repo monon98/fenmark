@@ -4,6 +4,7 @@ import '../config/app_config.dart';
 import '../config/market_clock.dart';
 import '../config/market_indices.dart';
 import '../error/app_error.dart';
+import '../models/fund_extra.dart';
 import '../models/instrument.dart';
 import '../models/quote.dart';
 import '../network/hithink_client.dart';
@@ -20,6 +21,7 @@ class WatchlistEntry {
     required this.thscode,
     required this.name,
     this.quote,
+    this.navSnapshot,
     this.sortOrder = 0,
     this.pinned = false,
     this.category = AssetType.stock,
@@ -28,6 +30,10 @@ class WatchlistEntry {
   final String thscode;
   final String name;
   final Quote? quote;
+
+  /// 场外基金最新净值（`nav-snapshot`）；场内基金为 `null`，走 [quote]。
+  final FundNavSnapshot? navSnapshot;
+
   final int sortOrder;
 
   /// 所属分组类别（由列表决定，用于详情页路由与行情来源）。
@@ -40,6 +46,7 @@ class WatchlistEntry {
     thscode: thscode,
     name: name,
     quote: quote,
+    navSnapshot: navSnapshot,
     sortOrder: sortOrder,
     pinned: pinned ?? this.pinned,
     category: category,
@@ -244,6 +251,19 @@ class WatchlistRepository {
         // 同上。
       }
     }
+    // 场外基金没有行情快照，改取最新净值（单批 ≤20）。
+    final navSnapshots = <String, FundNavSnapshot>{};
+    final otcFunds = <String>[
+      for (final code in fundCodes)
+        if (code.endsWith('.OF')) code,
+    ];
+    if (otcFunds.isNotEmpty) {
+      try {
+        navSnapshots.addAll(await _client.fetchFundNavSnapshots(otcFunds));
+      } on AppException {
+        // 同上：净值失败时列表仍展示名称。
+      }
+    }
 
     return <WatchlistEntry>[
       for (var i = 0; i < codes.length; i++)
@@ -251,6 +271,7 @@ class WatchlistRepository {
           thscode: codes[i],
           name: instruments[codes[i]]?.name ?? '',
           quote: quotes[codes[i]],
+          navSnapshot: navSnapshots[codes[i]],
           sortOrder: i,
           pinned: pinnedByCode[codes[i]] ?? false,
           category:

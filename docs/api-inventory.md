@@ -99,7 +99,7 @@
 | 前十大持仓 | `GET /api/fund/portfolio/holdings` | 报告期可选 | ✅ `fetchFundHoldings` |
 | 净值快照 | `GET /api/fund/market/snapshot` | 单值或逗号；批量 ≤100（超 `1003`）；仅场内 ETF/LOF，`.OF` → `3004` | ✅ `fetchFundSnapshot(s)` |
 | 历史净值（场内价格，前复权） | `GET /api/fund/market/historical` | 单只；窗口 ≤5 自然年；仅场内 ETF，`.OF` → `3004` | ✅ `fetchFundPriceHistory` |
-| 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上 | ⚪ |
+| 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上；`thscodes` ≤10、`interval` 仅 `1d` | ✅ `fetchFundPriceBatch`（基金对比） |
 | 区间收益（8 档 + 同类均值/排名） | `GET /api/fund/performance/returns` | `thscode` | ✅ `fetchFundReturns` |
 | 最大回撤（8 档） | `GET /api/fund/performance/drawdowns` | `thscode` | ✅ `fetchFundDrawdowns` |
 | 业绩指标历史（RSI/唐奇安/PE 分位） | `GET /api/fund/performance/indicators-historical` | `start`/`end` 毫秒 | ✅ `fetchFundIndicatorHistory` |
@@ -112,13 +112,13 @@
 | 基金财务（指标/利润表/资产负债表） | `GET /api/fund/financials/{indicators,income-statements,balance-sheets}` | 85 期（季度） | ✅ `fetchFundFinancials` / `fetchFundIncomeStatement` / `fetchFundBalanceSheet` |
 | 基金公司 | `GET /api/fund/companies/detail` | `company_id`（来自 profile） | ✅ `fetchFundCompany` |
 | 净值曲线 | `GET /api/fund/performance/nav` | `range` 7 档、`nav_type=unit|adj`；`nav_date` 毫秒；场外 `.OF` 的唯一走势来源 | ✅ `fetchFundNav` |
-| 净值快照（单日） | `GET /api/fund/performance/nav-snapshot` | 未接入（`fetchFundNav` 不传 `range` 已覆盖） | ⚪ |
+| 净值快照（单日） | `GET /api/fund/performance/nav-snapshot` | 1–20 只；场内/场外均可 | ✅ `fetchFundNavSnapshots`（自选 `.OF` 净值兜底） |
 | 历史分红 | `GET /api/fund/corporate-actions/dividends` | `thscode` | ✅ `fetchFundDividends` |
 | 新发基金（募集列表） | `GET /api/fund/offerings/list?subscribe=active` | 仅代码/募集起止日，**无名称字段** | ✅ `fetchFundOfferings` |
 | 基金资讯 | `GET /api/fund/news/article-list` | 游标分页（`has_more`） | ✅ `fetchFundNews` |
 | 全量标的表 | `GET /api/meta/tickers/list` | 79072 条、8 页 | ✅ `fetchTickerCatalogPage`（后台构建本地索引） |
 | 持仓报告期列表 | `GET /api/fund/portfolio/{stock,bond}-report-dates` | `report_type=quarter` | ✅ `fetchFundReportDates` |
-| ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | — | 🟡 端内专用 |
+| ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | 公开 Key → `2004` | ❌ 端内专用（U-21） |
 | 基金在线回测 | `GET /api/fund/backtest/{result,indicators}` | 条件 JSON；频率仅 WEEKLY/MONTHLY；指标 4 项 | ✅ `fetchFundBacktest/fetchFundBacktestIndicators`（基金详情「在线回测」） |
 | QDII 额度 | `GET /api/fund/quota/{summary,list}` | summary tab 5 类（nazhi100/meigukeji/biaopu/yatai/ouzhou）；list tab 4 类（remen/meiguo/yatai/ouzhou）；金额为原样字符串 | ✅ `fetchQdiiQuotaSummary/fetchQdiiQuotaList` |
 

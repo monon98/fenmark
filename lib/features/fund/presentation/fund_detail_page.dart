@@ -14,6 +14,7 @@ import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/fund_extra_providers.dart';
 import '../application/fund_providers.dart';
 import 'fund_extra_sections.dart';
+import 'fund_compare_page.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
 /// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
@@ -60,6 +61,17 @@ class FundDetailPage extends ConsumerWidget {
           titleSpacing: 0,
           title: Text(displayName),
           actions: [
+            IconButton(
+              tooltip: '基金对比',
+              onPressed: () => context.push(
+                '/fund-compare',
+                extra: FundCompareArgs(
+                  codes: <String>[thscode],
+                  names: <String, String>{thscode: displayName},
+                ),
+              ),
+              icon: const Icon(Icons.compare_arrows_rounded),
+            ),
             IconButton(
               tooltip: '在线回测',
               onPressed: () => context.push('/fund/$thscode/backtest'),

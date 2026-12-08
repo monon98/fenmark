@@ -11,6 +11,8 @@ import '../../../core/error/app_error.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../core/utils/formatters.dart';
+import '../../fund/presentation/fund_compare_page.dart';
 import '../../market/application/special_data_providers.dart';
 import '../application/watchlist_providers.dart';
 import 'widgets/watchlist_anomaly_card.dart';
@@ -134,6 +136,13 @@ class _WatchlistList extends ConsumerWidget {
         if (_aShareCodePattern.hasMatch(entry.thscode))
           entry.thscode.toUpperCase(),
     ];
+    // 基金对比只支持场内日线：.OF 无法取到 K 线。
+    final compareFunds = <WatchlistEntry>[
+      for (final entry in entries)
+        if (entry.category == AssetType.fund &&
+            (entry.thscode.endsWith('.SH') || entry.thscode.endsWith('.SZ')))
+          entry,
+    ];
 
     return ReorderableListView.builder(
       // 手柄显式指定，行内其余区域保持原有点击 / 侧滑手势。
@@ -153,9 +162,35 @@ class _WatchlistList extends ConsumerWidget {
               AppSpacing.page,
               AppSpacing.sm,
             ),
-            child: Text(
-              '共 ${entries.length} 只',
-              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '共 ${entries.length} 只',
+                    style: TextStyle(
+                      color: palette.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                if (compareFunds.length >= 2)
+                  TextButton.icon(
+                    onPressed: () => context.push(
+                      '/fund-compare',
+                      extra: FundCompareArgs(
+                        codes: <String>[
+                          for (final entry in compareFunds) entry.thscode,
+                        ],
+                        names: <String, String>{
+                          for (final entry in compareFunds)
+                            entry.thscode: entry.label,
+                        },
+                      ),
+                    ),
+                    icon: const Icon(Icons.compare_arrows_rounded, size: 18),
+                    label: const Text('对比'),
+                  ),
+              ],
             ),
           ),
           if (needsFreshnessHint)
@@ -206,6 +241,7 @@ class _WatchlistEntryTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
+    final nav = entry.navSnapshot?.unitNav;
     return Dismissible(
       key: ValueKey<String>('dismiss-${entry.thscode}'),
       direction: DismissDirection.endToStart,
@@ -217,6 +253,8 @@ class _WatchlistEntryTile extends ConsumerWidget {
           name: entry.label,
           code: entry.thscode,
           quote: entry.quote,
+          priceText: nav == null ? null : Fmt.price(nav, highPrecision: true),
+          noteText: nav == null ? null : '最新净值',
           onTap: () => context.push(
             entry.category == AssetType.fund
                 ? '/fund/${entry.thscode}'
