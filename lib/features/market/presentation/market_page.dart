@@ -29,7 +29,8 @@ class MarketPage extends ConsumerStatefulWidget {
   ConsumerState<MarketPage> createState() => _MarketPageState();
 }
 
-class _MarketPageState extends ConsumerState<MarketPage> {
+class _MarketPageState extends ConsumerState<MarketPage>
+    with WidgetsBindingObserver {
   /// 盘中自动刷新间隔。开盘时段 30s 与行情缓存 TTL（盘中 30s）对齐，
   /// 一次自动刷新最多产生一次真实请求。
   static const Duration _autoRefreshInterval = Duration(seconds: 30);
@@ -40,13 +41,33 @@ class _MarketPageState extends ConsumerState<MarketPage> {
   @override
   void initState() {
     super.initState();
-    _autoTimer = Timer.periodic(_autoRefreshInterval, (_) => _autoRefresh());
+    WidgetsBinding.instance.addObserver(this);
+    _startAutoTimer();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _autoTimer?.cancel();
     super.dispose();
+  }
+
+  /// 后台 / 息屏期间停掉轮询，回到前台再恢复并补一次刷新。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startAutoTimer();
+      _autoRefresh();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _autoTimer?.cancel();
+      _autoTimer = null;
+    }
+  }
+
+  void _startAutoTimer() {
+    _autoTimer?.cancel();
+    _autoTimer = Timer.periodic(_autoRefreshInterval, (_) => _autoRefresh());
   }
 
   /// 计时器到点：只在交易时段、且没有刷新在途时触发，盘后空转一次请求都不发。

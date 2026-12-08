@@ -10,6 +10,7 @@
 
 | 路径 | 页面 | 说明 |
 |---|---|---|
+| `/splash` | SplashPage | 启动过渡：安全存储读完 Key 前停留，读完自动进 `/market` 或 `/onboarding` |
 | `/onboarding` | OnboardingPage | 首次配置 Token |
 | `/` | ShellRoute | 底部四 Tab：市场 / 自选 / 资讯 / 设置 |
 | `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生」分组） |
@@ -50,8 +51,10 @@
 
 ### 1.3 路由守卫
 
-- `redirect`：若 `apiTokenProvider` 为空且目标非 `/onboarding`，重定向到 `/onboarding`。
-- Token 配置成功后重定向回原目标或 `/market`。
+- `redirect`：Key 尚在读取（`AsyncLoading` 且首次启动未完成）时停 `/splash`，避免数据页先发无 Key 请求；
+  读取完成后若无 Key 且目标非 `/onboarding` 重定向到 `/onboarding`，有 Key 则离开 `/splash` / `/onboarding` 回 `/market`。
+- 路由使用 `refreshListenable` 监听 Key 状态（不重建 `GoRouter`），保存 Key 后自动重新走 `redirect`；
+  首次读取完成后同一监听器把 `/splash` 放行。
 - 深链：`financialapp://stock/600519.SH` → `/stock/600519.SH`。
 
 ### 1.4 错误页

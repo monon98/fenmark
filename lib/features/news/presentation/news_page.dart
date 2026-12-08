@@ -412,27 +412,47 @@ class _FlashList extends ConsumerStatefulWidget {
   ConsumerState<_FlashList> createState() => _FlashListState();
 }
 
-class _FlashListState extends ConsumerState<_FlashList> {
+class _FlashListState extends ConsumerState<_FlashList>
+    with WidgetsBindingObserver {
   final _controller = ScrollController();
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_onScroll);
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (!mounted) return;
-      ref.read(flashFeedProvider.notifier).refreshNewest();
-    });
+    _startTimer();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _controller
       ..removeListener(_onScroll)
       ..dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startTimer();
+      ref.read(flashFeedProvider.notifier).refreshNewest();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (!mounted) return;
+      ref.read(flashFeedProvider.notifier).refreshNewest();
+    });
   }
 
   void _onScroll() {
