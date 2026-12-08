@@ -426,6 +426,59 @@ class WatchlistRepository {
     return (lists: lists, activeId: await _activeListId(db));
   }
 
+  /// 首次启动（本地一个分组都没有）时播种默认「指数」分组。
+  ///
+  /// 只在分组表为空时写入：用户已有任何分组就完全不动，重复调用无副作用。
+  Future<void> seedDefaultsIfNeeded() async {
+    final db = await _database.database;
+    final existing = await db.query(
+      DbTables.watchlist,
+      columns: const <String>['id'],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      return;
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      final again = await txn.query(
+        DbTables.watchlist,
+        columns: const <String>['id'],
+        limit: 1,
+      );
+      if (again.isNotEmpty) {
+        return;
+      }
+      final id = await txn.insert(DbTables.watchlist, <String, Object?>{
+        'name': '指数',
+        'category': AssetType.marketIndex.wire,
+        'sort_order': 0,
+        'created_at': now,
+        'updated_at': now,
+      });
+      await _writeSetting(txn, activeListKey, '$id', now);
+      final seeds = kMarketIndices.take(3).toList();
+      for (var index = 0; index < seeds.length; index++) {
+        final def = seeds[index];
+        await txn.insert(DbTables.watchlistItems, <String, Object?>{
+          'watchlist_id': id,
+          'thscode': def.code,
+          'sort_order': index,
+          'pinned': 0,
+          'added_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        await txn.insert(DbTables.instruments, <String, Object?>{
+          'thscode': def.code,
+          'ticker': def.code.split('.').first,
+          'name': def.name,
+          'asset_type': AssetType.marketIndex.wire,
+          'currency': 'CNY',
+          'updated_at': now,
+        }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+    });
+  }
+
   /// 新建列表（排在最后）并切换过去；[category] 决定该分组接受的标的类别。
   Future<int> createList(
     String name, {

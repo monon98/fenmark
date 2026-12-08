@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:fin_pulse/core/data/instrument_repository.dart';
 import 'package:fin_pulse/core/data/watchlist_repository.dart';
+import 'package:fin_pulse/core/models/instrument.dart';
 import 'package:fin_pulse/core/network/hithink_client.dart';
 import 'package:fin_pulse/core/storage/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,5 +122,44 @@ void main() {
       '第三',
       '第一',
     ]);
+  });
+
+  test('首次启动播种「指数」分组：三条指数、设为激活、写入名称', () async {
+    await repository.seedDefaultsIfNeeded();
+
+    final lists = await repository.listWatchlists();
+    expect(lists.lists, hasLength(1));
+    expect(lists.lists.single.name, '指数');
+    expect(lists.lists.single.category, AssetType.marketIndex);
+    expect(lists.activeId, lists.lists.single.id);
+
+    final db = await database.database;
+    final rows = await db.query(
+      DbTables.watchlistItems,
+      columns: <String>['thscode'],
+      orderBy: 'sort_order ASC',
+    );
+    expect(rows.map((row) => row['thscode']).toList(), <String>[
+      '000001.SH',
+      '399001.SZ',
+      '399006.SZ',
+    ]);
+    final names = await db.query(
+      DbTables.instruments,
+      columns: <String>['thscode', 'name'],
+      where: 'thscode = ?',
+      whereArgs: <Object?>['000001.SH'],
+    );
+    expect(names.single['name'], '上证指数');
+  });
+
+  test('已有分组时不播种，重复调用无副作用', () async {
+    await repository.createList('我的自选');
+    await repository.seedDefaultsIfNeeded();
+    await repository.seedDefaultsIfNeeded();
+
+    final lists = await repository.listWatchlists();
+    expect(lists.lists, hasLength(1));
+    expect(lists.lists.single.name, '我的自选');
   });
 }

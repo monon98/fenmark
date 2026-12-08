@@ -28,8 +28,10 @@ typedef WatchlistListsState = ({List<WatchlistSummary> lists, int? activeId});
 /// 每次变更都 `invalidateSelf`，[WatchlistController] 通过 watch 它自动重载条目。
 class WatchlistListsController extends AsyncNotifier<WatchlistListsState> {
   @override
-  Future<WatchlistListsState> build() {
-    return ref.watch(watchlistRepositoryProvider).listWatchlists();
+  Future<WatchlistListsState> build() async {
+    final repository = ref.watch(watchlistRepositoryProvider);
+    await repository.seedDefaultsIfNeeded();
+    return repository.listWatchlists();
   }
 
   Future<void> activate(int id) async {
