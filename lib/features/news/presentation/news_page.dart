@@ -11,11 +11,13 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
+import '../../../core/models/fund_extra.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
 
-/// 资讯页：三个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
-/// 热门话题（`hot-list` 单流，`cursor` 翻页）与公告。
+/// 资讯页：四个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
+/// 热门话题（`hot-list` 单流，`cursor` 翻页）、基金（自选基金 `fund/news/article-list`
+/// 汇总）与公告。
 ///
 /// 上游 2026-12 起 `hot-list` 不再接受 `tab_id`，栏目过滤不可用（U-20）。
 class NewsPage extends ConsumerStatefulWidget {
@@ -34,7 +36,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
     super.initState();
     // 默认快讯；偏好加载完成前也先展示快讯，避免闪一下热门。
     _controller = TabController(
-      length: 3,
+      length: 4,
       vsync: this,
       initialIndex: ref.read(newsChannelProvider).valueOrNull ?? 0,
     )..addListener(_onControllerChanged);
@@ -77,6 +79,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
         children: const [
           _FlashList(key: ValueKey<String>('flash')),
           _NewsList(key: ValueKey<String>('hot')),
+          _FundChannelList(key: ValueKey<String>('fund')),
           _NoticeEntry(key: ValueKey<String>('notice')),
         ],
       ),
@@ -108,10 +111,117 @@ class _ChannelTabBar extends ConsumerWidget {
       tabs: const [
         Tab(text: '快讯'),
         Tab(text: '热门话题'),
+        Tab(text: '基金'),
         Tab(text: '公告'),
       ],
     );
   }
+}
+
+/// 「基金」频道：自选基金的资讯汇总（按发布时间倒序）。
+class _FundChannelList extends ConsumerWidget {
+  const _FundChannelList({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    return ref
+        .watch(fundNewsChannelProvider)
+        .when(
+          loading: () => const LoadingView(message: '正在加载基金资讯…'),
+          error: (error, _) => ErrorView(
+            error: error is AppException ? error.error : const UnknownError(),
+            onRetry: () => ref.invalidate(fundNewsChannelProvider),
+          ),
+          data: (items) {
+            if (items.isEmpty) {
+              return const EmptyView(
+                title: '暂无基金资讯',
+                message: '自选里加入基金后，这里会汇总它们的资讯',
+              );
+            }
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(fundNewsChannelProvider);
+                await ref.read(fundNewsChannelProvider.future);
+              },
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                  vertical: AppSpacing.md,
+                ),
+                itemCount: items.length,
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, color: palette.line),
+                itemBuilder: (context, index) =>
+                    _FundNewsTile(item: items[index]),
+              ),
+            );
+          },
+        );
+  }
+}
+
+class _FundNewsTile extends StatelessWidget {
+  const _FundNewsTile({required this.item});
+
+  final FundNewsItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final url = item.url ?? '';
+    return InkWell(
+      onTap: url.isEmpty ? null : () => _openFundNews(context, item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.title ?? '--',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.4,
+                color: palette.text,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                if ((item.source ?? '').isNotEmpty) ...[
+                  Text(
+                    item.source!,
+                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Text(
+                  Fmt.msDateTime(item.createdAtMs),
+                  style: TextStyle(fontSize: 11, color: palette.muted),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void _openFundNews(BuildContext context, FundNewsItem item) {
+  final url = item.url ?? '';
+  if (url.isEmpty) {
+    return;
+  }
+  context.push(
+    '/news/web?url=${Uri.encodeComponent(url)}'
+    '&title=${Uri.encodeComponent(item.title ?? '')}',
+  );
 }
 
 class _NewsList extends ConsumerStatefulWidget {

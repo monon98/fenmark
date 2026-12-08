@@ -20,6 +20,20 @@ final watchlistCodesProvider = FutureProvider.autoDispose<List<String>>(
   (ref) => ref.watch(watchlistRepositoryProvider).listCodes(),
 );
 
+/// 自选里的基金代码（场内 ETF/LOF、场外 `.OF`），保持自选顺序。
+///
+/// 资讯模块「基金」频道用它汇总自选基金的资讯。
+final watchlistFundCodesProvider = FutureProvider.autoDispose<List<String>>((
+  ref,
+) async {
+  final entries = await ref.watch(watchlistRepositoryProvider).loadEntries();
+  return [
+    for (final entry in entries)
+      if (entry.category == AssetType.fund || entry.thscode.endsWith('.OF'))
+        entry.thscode,
+  ];
+});
+
 /// 自选分组状态：所有列表 + 当前激活列表 id。
 typedef WatchlistListsState = ({List<WatchlistSummary> lists, int? activeId});
 

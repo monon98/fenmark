@@ -22,9 +22,11 @@ void main() {
       expect(NewsTabPrefs.parse('   '), 0);
     });
 
-    test('flash/hot 与旧版单栏目值', () {
+    test('flash/hot/fund/notice 与旧版单栏目值', () {
       expect(NewsTabPrefs.parse('flash'), 0);
       expect(NewsTabPrefs.parse('hot'), 1);
+      expect(NewsTabPrefs.parse('fund'), 2);
+      expect(NewsTabPrefs.parse('notice'), 3);
       for (var i = 1; i <= 9; i++) {
         expect(NewsTabPrefs.parse('$i'), 1);
       }
@@ -49,10 +51,16 @@ void main() {
     addTearDown(first.dispose);
     expect(await first.read(newsChannelProvider.future), 0);
 
-    await first.read(newsChannelProvider.notifier).select(1);
+    await first.read(newsChannelProvider.notifier).select(2);
 
     final second = createContainer(database);
     addTearDown(second.dispose);
-    expect(await second.read(newsChannelProvider.future), 1);
+    expect(await second.read(newsChannelProvider.future), 2);
+
+    await second.read(newsChannelProvider.notifier).select(3);
+
+    final third = createContainer(database);
+    addTearDown(third.dispose);
+    expect(await third.read(newsChannelProvider.future), 3);
   });
 }

@@ -339,6 +339,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 | `GET /api/news/flash/refresh` | `tag_id`、`seq`（已知最新）、`create_time_ms`（须整除 1000） | `items`（同 `flash/list`，仅更新的条目） | 客户端 60s 无感增量，失败静默；重复记录由调用方按 `seq` 去重 |
 | `GET /api/news/notice/detail` | `seq`（仅此参数） | `title/report_period/seq/guid`、`summary{notice_type,items[]}`、`monthly_report_interpretation{notice_type,has_findings,findings[].title/blocks[].sub_title,content_html,summary_html}` | `seq` 只能是外部提供的公告序号（`0/1/快讯 seq` → `3001`）；**没有公开的公告列表端点**（U-9） |
 | `GET /api/news/events/search` | — | — | 端内专用（`2004`） |
+| `GET /api/fund/news/article-list` | `thscode`、`limit`、`offset`（不透明游标，原样回传） | `item[{id,content_type,title,summary,source,author,url,image_url,publish_time_ms,top}]`、`offset/has_more` | 单只基金单流；**资讯模块「基金」频道**汇总自选基金（最多 10 只、`limit=8`）按 `id` 去重后按发布时间倒序 |
 
 ### 3.7 市场特色数据 `special-data/*`（2026-12-06 实测）
 

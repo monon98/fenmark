@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:fin_pulse/core/di/providers.dart';
+import 'package:fin_pulse/core/models/fund_extra.dart';
 import 'package:fin_pulse/core/models/news_article.dart';
 import 'package:fin_pulse/core/network/hithink_client.dart';
 import 'package:fin_pulse/features/news/application/news_providers.dart';
+import 'package:fin_pulse/features/watchlist/application/watchlist_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,6 +30,29 @@ class _FakeNewsClient extends HithinkFinanceClient {
       nextCursor: 'cursor-1',
       hasMore: true,
     );
+  }
+}
+
+FundNewsItem _fundNews(String id, String time) => FundNewsItem(
+  id: id,
+  title: '基金资讯 $id',
+  url: 'https://example.com/fund/$id',
+  createdAtMs: DateTime.parse(time).millisecondsSinceEpoch,
+);
+
+class _FakeFundNewsClient extends HithinkFinanceClient {
+  _FakeFundNewsClient({required this.byCode}) : super(dio: Dio());
+
+  final Map<String, List<FundNewsItem>> byCode;
+  final List<String> requestedCodes = <String>[];
+
+  @override
+  Future<List<FundNewsItem>> fetchFundNews(
+    String thscode, {
+    int limit = 20,
+  }) async {
+    requestedCodes.add(thscode);
+    return byCode[thscode] ?? const <FundNewsItem>[];
   }
 }
 
@@ -71,6 +96,50 @@ void main() {
     expect(next.nextCursor, isNull);
   });
 
+  group('基金频道', () {
+    test('汇总自选基金资讯：按时间倒序、按 id 去重、最多 10 只基金', () async {
+      final client = _FakeFundNewsClient(
+        byCode: {
+          '510300.SH': [
+            _fundNews('a', '2026-12-05 10:00:00'),
+            _fundNews('b', '2026-12-06 10:00:00'),
+          ],
+          '000001.OF': [
+            _fundNews('b', '2026-12-06 10:00:00'),
+            _fundNews('c', '2026-12-07 09:00:00'),
+          ],
+        },
+      );
+      final container = ProviderContainer(
+        overrides: [
+          hithinkClientProvider.overrideWithValue(client),
+          watchlistFundCodesProvider.overrideWith(
+            (ref) async => ['510300.SH', '000001.OF'],
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final items = await container.read(fundNewsChannelProvider.future);
+      expect(items.map((item) => item.id), ['c', 'b', 'a']);
+      expect(client.requestedCodes, ['510300.SH', '000001.OF']);
+    });
+
+    test('自选没有基金时返回空列表且不请求', () async {
+      final client = _FakeFundNewsClient(byCode: const {});
+      final container = ProviderContainer(
+        overrides: [
+          hithinkClientProvider.overrideWithValue(client),
+          watchlistFundCodesProvider.overrideWith((ref) async => const []),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final items = await container.read(fundNewsChannelProvider.future);
+      expect(items, isEmpty);
+      expect(client.requestedCodes, isEmpty);
+    });
+  });
   test('首屏失败时抛出错误', () async {
     final container = ProviderContainer(
       overrides: [hithinkClientProvider.overrideWithValue(_FailingClient())],

@@ -66,7 +66,7 @@
 | 财务指标 / 三表 / 分红 | `financials/indicators|income-statements|balance-sheets`、`corporate-actions/dividends` | ✅ 全字段展示（指标可切报告期；三表含期初/期末/发布日；分红含全部日期与税前/税后） | 财务 Tab |
 | 分红 | `corporate-actions/dividends` | ✅ 已接入：`dividend_total` 累计汇总、每 10 份税前/税后、进度、发布/登记/除息/派息/再投资/收益基准日 | 财务 Tab |
 | 申购状态/新发 | `quota/summary|list`、`offerings/list` | ✅ 新发已接入（`subscribe=active`，仅代码/募集期）；申购状态未接入 | 申购状态、新发列表 |
-| 基金新闻 | `news/article-list` | ✅ 已接入（概览 Tab 最多 5 条） | 基金资讯 |
+| 基金新闻 | `news/article-list` | ✅ 已接入（基金详情资料 Tab 最多 5 条；资讯模块「基金」频道汇总自选基金，最多 10 只、按时间倒序去重） | 基金资讯 |
 | 回测 | `backtest/result|indicators` | ⚪ 公开（条件 JSON 复杂） | 定投/条件回测（进阶） |
 
 ### 2.4 期货（公开，已实测核心链路）

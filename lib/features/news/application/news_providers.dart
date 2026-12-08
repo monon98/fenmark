@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
+import '../../../core/models/fund_extra.dart';
 import '../../../core/models/news_article.dart';
+import '../../watchlist/application/watchlist_providers.dart';
 import '../data/news_tab_prefs.dart';
 
 /// 资讯页当前频道：0 = 快讯，1 = 热门话题。
@@ -22,6 +24,36 @@ class NewsChannelController extends AsyncNotifier<int> {
 final newsChannelProvider = AsyncNotifierProvider<NewsChannelController, int>(
   NewsChannelController.new,
 );
+
+/// 「基金」频道：拉取自选里最多 10 只基金的 `fund/news/article-list`，
+/// 按发布时间倒序合并去重；单只基金失败不影响其余基金。
+final fundNewsChannelProvider = FutureProvider.autoDispose<List<FundNewsItem>>((
+  ref,
+) async {
+  final codes = await ref.watch(watchlistFundCodesProvider.future);
+  if (codes.isEmpty) {
+    return const <FundNewsItem>[];
+  }
+  final client = ref.watch(hithinkClientProvider);
+  final batches = await Future.wait([
+    for (final code in codes.take(10))
+      client
+          .fetchFundNews(code, limit: 8)
+          .catchError((Object _) => const <FundNewsItem>[]),
+  ]);
+  final merged = <String, FundNewsItem>{};
+  for (final batch in batches) {
+    for (final item in batch) {
+      final key = item.id ?? item.url ?? item.title ?? '';
+      if (key.isNotEmpty) {
+        merged.putIfAbsent(key, () => item);
+      }
+    }
+  }
+  final items = merged.values.toList()
+    ..sort((a, b) => (b.createdAtMs ?? 0).compareTo(a.createdAtMs ?? 0));
+  return items;
+});
 
 /// 热门话题首屏 / 翻页状态。
 class NewsFeedState {
