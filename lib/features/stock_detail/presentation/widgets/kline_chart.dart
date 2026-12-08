@@ -9,6 +9,15 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/numeric.dart';
 
+/// 详情页 K 线区块的默认高度（含成交量副图）。
+const double kKlineChartHeight = 300;
+
+/// 主图（蜡烛）与成交量副图的高度配比：价格 4 : 成交量 1。
+///
+/// 成交量只用于判断「放量/缩量」，占比过大会挤压价格形态。
+const int kKlinePriceFlex = 4;
+const int kKlineVolumeFlex = 1;
+
 /// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
 ///
 /// 设计取舍：
@@ -20,7 +29,7 @@ class KlineChart extends StatelessWidget {
   const KlineChart({
     super.key,
     required this.bars,
-    this.height = 260,
+    this.height = kKlineChartHeight,
     this.interactive = true,
     this.tooltipIndex,
   });
@@ -264,10 +273,10 @@ class KlineChart extends StatelessWidget {
               );
               return Column(
                 children: [
-                  Expanded(flex: 3, child: chart),
+                  Expanded(flex: kKlinePriceFlex, child: chart),
                   const SizedBox(height: 2),
                   Expanded(
-                    flex: 2,
+                    flex: kKlineVolumeFlex,
                     child: KlineVolumeBars(
                       bars: bars,
                       bodyWidth: bodyWidth,
@@ -385,7 +394,7 @@ class PannableKlineChart extends StatefulWidget {
   const PannableKlineChart({
     super.key,
     required this.bars,
-    this.height = 260,
+    this.height = kKlineChartHeight,
     this.window = 60,
     this.onLoadEarlier,
     this.loadingEarlier = false,

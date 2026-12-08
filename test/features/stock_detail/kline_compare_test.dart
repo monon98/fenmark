@@ -2,6 +2,7 @@ import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/stock_detail/application/stock_detail_provider.dart';
 import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_compare_chart.dart';
+import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:fin_pulse/shared/tokens/app_palette.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -197,5 +198,14 @@ void main() {
   test('趋势图基准包含沪深300/上证/深证成指/创业板指且代码正确', () {
     final codes = [for (final b in kCompareBenchmarks) b.thscode];
     expect(codes, ['000300.SH', '000001.SH', '399001.SZ', '399006.SZ']);
+  });
+
+  testWidgets('不传 volumeBars 时不展示成交量副图', (tester) async {
+    final palette = AppPalette.dark;
+    await tester.pumpWidget(wrap(KlineCompareChart(lines: lines(palette))));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KlineCompareChart), findsOneWidget);
+    expect(find.byType(KlineVolumeBars), findsNothing);
   });
 }

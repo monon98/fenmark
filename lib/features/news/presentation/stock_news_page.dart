@@ -28,9 +28,9 @@ class StockNewsSection extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     return SectionCard(
       title: '个股新闻',
-      trailing: TextButton(
+      trailing: SectionActionButton(
+        label: '查看全部',
         onPressed: () => context.push('/stock/$thscode/news'),
-        child: const Text('查看全部'),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

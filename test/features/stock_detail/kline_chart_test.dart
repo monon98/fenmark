@@ -177,4 +177,14 @@ void main() {
     expect(zoomed, lessThan(30));
     expect(zoomed, greaterThanOrEqualTo(8));
   });
+
+  testWidgets('价格区高度约为成交量区的 4 倍', (tester) async {
+    await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
+    await tester.pumpAndSettle();
+
+    final price = tester.getSize(find.byType(CandlestickChart)).height;
+    final volume = tester.getSize(find.byType(BarChart)).height;
+    expect(volume, greaterThan(0));
+    expect(price / volume, closeTo(4, 0.35));
+  });
 }

@@ -16,7 +16,7 @@
 
 | # | 位置 | 用途 | 算法 | 输入来源 | 为什么不由接口给 | 风险 / 降级 |
 |---|------|------|------|----------|------------------|-------------|
-| 1 | `lib/features/stock_detail/application/stock_detail_provider.dart` `stockRecentKlinesProvider`（`RecentKline.prevClose`） | 详情页「最近日 K」卡片每根的昨收 | 取同一序列里**更早一根**的 `lastPrice`；第一根为 `null` | `/api/a-share/prices/historical`（日 K） | 历史 K 线返回的 `Quote` 没有 `prev_price` 字段 | 第一根显示 `--`；停牌/缺根时该根 `--`（不猜测） |
+| 1 | `lib/features/stock_detail/application/stock_detail_provider.dart` `stockRecentKlinesProvider`（`RecentKline.prevClose`） | 详情页「近期数据」卡片每根的昨收 | 取同一序列里**更早一根**的 `lastPrice`；第一根为 `null` | `/api/a-share/prices/historical`（日 K） | 历史 K 线返回的 `Quote` 没有 `prev_price` 字段 | 第一根显示 `--`；停牌/缺根时该根 `--`（不猜测） |
 | 2 | `lib/features/stock_detail/presentation/stock_detail_page.dart` `_KlineRow` | 卡片内涨跌额/涨跌幅与红绿 | `change = close - prevClose`；`pct = change / prevClose * 100` | 同 #1 | 同 #1 | `prevClose` 为空 → 显示 `--`、颜色取中性 |
 | 3 | `lib/features/stock_detail/presentation/daily_klines_page.dart` `dailyChangePct` | 「最近日 K」全量页每根涨跌幅 | `(close / base - 1) * 100`，`base` 依次取：列表更早一根收盘 → `bar.prevPrice` → 接口 `priceChangeRatioPct` | 日 K 历史 + 快照字段 | 历史接口不带昨收 | 翻页边界那一根可能缺 `base`；`base=0` 不除零，回退接口涨跌幅 |
 | 4 | `lib/features/stock_detail/presentation/widgets/kline_chart.dart` `volumeIsUp` | 成交量柱红/绿 | 依次：`priceChange > 0` → `lastPrice >= prevPrice` → `lastPrice >= openPrice` → 默认涨 | K 线 `Quote` | 成交量接口不返回方向，只能由价格推 | 极端缺字段时可能同色；默认按涨处理 |

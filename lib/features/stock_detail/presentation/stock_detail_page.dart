@@ -553,11 +553,11 @@ class _ConstituentsCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          TextButton(
+          SectionActionButton(
+            label: '查看全部',
             onPressed: count == null
                 ? null
                 : () => context.push('/index/$thscode/constituents'),
-            child: const Text('查看全部'),
           ),
         ],
       ),
@@ -886,7 +886,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   ) {
     final async = ref.watch(compareBenchmarksProvider);
     return async.when(
-      loading: () => const SizedBox(height: 260, child: LoadingView()),
+      loading: () =>
+          const SizedBox(height: kKlineChartHeight, child: LoadingView()),
       error: (error, _) => EmptyView(
         title: '对比指数加载失败',
         message: error is AppException ? error.error.userMessage : '可切回单图或稍后重试',
@@ -897,6 +898,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         }
         // 交给图表自己按视窗切窗口：拖动/捏合后的 tooltip 也才与横轴一致。
         return KlineCompareChart(
+          height: kKlineChartHeight,
           lines: <CompareLine>[
             CompareLine(
               label: widget.name,
@@ -912,7 +914,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   color: palette.chartSeries[i % palette.chartSeries.length],
                 ),
           ],
-          volumeBars: allBars,
           visibleBars: visible,
           zoomToken: _zoomToken,
           onZoomChanged: (_) {
@@ -1035,7 +1036,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   ? _buildCompareChart(palette, allBars, previewVisible)
                   : holdingOldChart
                   ? SizedBox(
-                      height: 260,
+                      height: kKlineChartHeight,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -1052,8 +1053,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                       ),
                     )
                   : async.when(
-                      loading: () =>
-                          const SizedBox(height: 260, child: LoadingView()),
+                      loading: () => const SizedBox(
+                        height: kKlineChartHeight,
+                        child: LoadingView(),
+                      ),
                       error: (error, _) => EmptyView(
                         title: 'K 线加载失败',
                         message: error is AppException
@@ -1100,10 +1103,10 @@ class _RecentKlineSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(stockRecentKlinesProvider(thscode));
     return SectionCard(
-      title: '最近日 K',
-      trailing: TextButton(
+      title: '近期数据',
+      trailing: SectionActionButton(
+        label: '查看全部',
         onPressed: () => context.push('/stock/$thscode/daily-k'),
-        child: const Text('查看全部'),
       ),
       child: async.when(
         loading: () => const Padding(

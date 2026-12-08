@@ -297,3 +297,29 @@ class SectionCard extends StatelessWidget {
     );
   }
 }
+
+/// 区块标题右侧的「查看全部」类操作：紧凑文本按钮。
+///
+/// 默认 [TextButton] 的最小点击高度是 48、左右还有内边距；放进标题行或单行
+/// 卡片会把行高撑到 48，看起来像标题上下多了一圈空白。这里统一压到 32 高、
+/// 去掉水平内边距，让标题行回到「一行文字」的高度。
+class SectionActionButton extends StatelessWidget {
+  const SectionActionButton({super.key, required this.label, this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, AppSpacing.xxl),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+      child: Text(label),
+    );
+  }
+}
