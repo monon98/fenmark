@@ -73,12 +73,21 @@ class WatchlistSwitcher extends ConsumerWidget {
             ),
             if (active != null) ...[
               const SizedBox(width: AppSpacing.xs),
-              GestureDetector(
-                onLongPress: () => _showActions(context, ref, active),
-                child: Icon(
-                  Icons.more_horiz_rounded,
-                  size: 18,
-                  color: palette.muted,
+              // 分组管理入口：点击、长按都打开「排序 / 重命名 / 删除」。
+              Tooltip(
+                message: '分组管理',
+                child: InkWell(
+                  borderRadius: AppRadius.smAll,
+                  onTap: () => _showActions(context, ref, active),
+                  onLongPress: () => _showActions(context, ref, active),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.xs),
+                    child: Icon(
+                      Icons.more_horiz_rounded,
+                      size: 18,
+                      color: palette.muted,
+                    ),
+                  ),
                 ),
               ),
             ],

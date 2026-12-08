@@ -6,6 +6,7 @@ import '../../../../core/models/instrument.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/name_input_dialog.dart';
 import '../../../../shared/widgets/state_views.dart';
+import '../../../../shared/widgets/top_toast.dart';
 import '../../application/watchlist_providers.dart';
 
 /// 当前标的的操作中标记（防止连点 / 重复请求）。
@@ -79,7 +80,9 @@ class WatchlistToggleButton extends ConsumerWidget {
   }
 
   /// 加入自选前先选分组：同类别分组列表 → 选择 / 新建；无分组时自动建默认组。
-  Future<void> _pickGroupAndAdd(BuildContext context, WidgetRef ref) async {
+  ///
+  /// 返回是否真正加入（用户取消分组选择时为 `false`，不提示「已加入」）。
+  Future<bool> _pickGroupAndAdd(BuildContext context, WidgetRef ref) async {
     final lists =
         ref.read(watchlistListsProvider).valueOrNull?.lists ??
         const <WatchlistSummary>[];
@@ -113,7 +116,7 @@ class WatchlistToggleButton extends ConsumerWidget {
         ),
       );
       if (create != true) {
-        return;
+        return false;
       }
     } else {
       final choice = await showModalBottomSheet<Object>(
@@ -140,13 +143,13 @@ class WatchlistToggleButton extends ConsumerWidget {
         ),
       );
       if (choice == null) {
-        return;
+        return false;
       }
       if (choice is int) {
         listId = choice;
       } else if (choice == 'new') {
         if (!context.mounted) {
-          return;
+          return false;
         }
         final created = await showNameInputDialog(
           context,
@@ -154,7 +157,7 @@ class WatchlistToggleButton extends ConsumerWidget {
           hint: '分组名称',
         );
         if (created == null || created.isEmpty) {
-          return;
+          return false;
         }
         listId = await ref
             .read(watchlistListsProvider.notifier)
@@ -165,6 +168,7 @@ class WatchlistToggleButton extends ConsumerWidget {
     await ref
         .read(watchlistControllerProvider.notifier)
         .add(thscode, name: name, category: assetType, listId: listId);
+    return true;
   }
 
   Future<void> _toggle(
@@ -172,7 +176,6 @@ class WatchlistToggleButton extends ConsumerWidget {
     WidgetRef ref,
     bool isAdded,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
     final pending = ref.read(_togglePendingProvider(thscode).notifier);
     pending.state = true;
     try {
@@ -180,15 +183,25 @@ class WatchlistToggleButton extends ConsumerWidget {
       if (isAdded) {
         await controller.remove(thscode);
       } else {
-        await _pickGroupAndAdd(context, ref);
+        final added = await _pickGroupAndAdd(context, ref);
+        if (!added) {
+          return;
+        }
       }
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(isAdded ? '已移出自选' : '已加入自选')));
+      // 分组计数来自 watchlistListsProvider，加入后必须失效，回到自选页才是新数量。
+      ref.invalidate(watchlistListsProvider);
+      if (context.mounted) {
+        showTopToast(context, isAdded ? '已移出自选' : '已加入自选');
+      }
     } catch (_) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('操作失败，请稍后重试')));
+      if (context.mounted) {
+        showTopToast(
+          context,
+          '操作失败，请稍后重试',
+          icon: Icons.error_outline_rounded,
+          success: false,
+        );
+      }
     } finally {
       try {
         pending.state = false;

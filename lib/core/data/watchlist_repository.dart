@@ -485,15 +485,29 @@ class WatchlistRepository {
     AssetType category = AssetType.stock,
   }) async {
     final trimmed = name.trim();
+    final effectiveName = trimmed.isEmpty ? defaultNameFor(category) : trimmed;
     final db = await _database.database;
     final now = DateTime.now().millisecondsSinceEpoch;
     return db.transaction((txn) async {
+      // 幂等：同类别下同名分组直接复用，避免快速连点/并发加入时建出两个「A 股」。
+      final same = await txn.query(
+        DbTables.watchlist,
+        columns: const <String>['id'],
+        where: 'category = ? AND name = ?',
+        whereArgs: <Object?>[category.wire, effectiveName],
+        limit: 1,
+      );
+      if (same.isNotEmpty) {
+        final id = same.first['id']! as int;
+        await _writeSetting(txn, activeListKey, '$id', now);
+        return id;
+      }
       final maxRows = await txn.rawQuery(
         'SELECT MAX(sort_order) AS max_order FROM ${DbTables.watchlist}',
       );
       final maxOrder = (maxRows.first['max_order'] as int?) ?? -1;
       final id = await txn.insert(DbTables.watchlist, <String, Object?>{
-        'name': trimmed.isEmpty ? defaultNameFor(category) : trimmed,
+        'name': effectiveName,
         'category': category.wire,
         'sort_order': maxOrder + 1,
         'created_at': now,

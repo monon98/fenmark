@@ -103,6 +103,20 @@ void main() {
     expect(rows.single['pinned'], 1);
   });
 
+  test('createList 幂等：同类别同名分组复用同一条，不重复创建', () async {
+    final first = await repository.createList('科技');
+    final again = await repository.createList('科技');
+    expect(again, first);
+
+    // 空名称走默认名，同样按「类别 + 名称」去重。
+    final defaultName = await repository.createList('');
+    final sameDefault = await repository.createList('');
+    expect(sameDefault, defaultName);
+
+    final snapshot = await repository.listWatchlists();
+    expect(snapshot.lists.where((list) => list.name == '科技').length, 1);
+  });
+
   test('分组排序：按给定顺序重写 sort_order 并持久化', () async {
     final first = await repository.createList('第一');
     final second = await repository.createList('第二');

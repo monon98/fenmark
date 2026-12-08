@@ -212,7 +212,7 @@ class KlineChart extends StatelessWidget {
                   candlestickTouchData: CandlestickTouchData(
                     enabled: interactive,
                     touchTooltipData: CandlestickTouchTooltipData(
-                      maxContentWidth: 180,
+                      maxContentWidth: 190,
                       tooltipBorderRadius: AppRadius.mdAll,
                       tooltipPadding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.md,
@@ -220,19 +220,38 @@ class KlineChart extends StatelessWidget {
                       ),
                       tooltipBorder: BorderSide(color: palette.line),
                       getTooltipColor: (_) => palette.panel2,
+                      // 靠边时把 tooltip 拉回图内，避免在窄屏被裁掉。
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
                       getTooltipItems: (painter, spot, index) {
                         if (index < 0 || index >= bars.length) {
                           return null;
                         }
                         final bar = bars[index];
                         final date = bar.asOf;
-                        final label = date == null
+                        final header = date == null
                             ? ''
-                            : '${date.month}/${date.day}  ';
+                            : '${date.month}/${date.day}';
+                        final prevClose = index > 0
+                            ? bars[index - 1].lastPrice
+                            : null;
+                        final change = prevClose == null || prevClose == 0
+                            ? null
+                            : (spot.close / prevClose - 1) * 100;
+                        final changeText = change == null
+                            ? ''
+                            : '  涨跌 ${Fmt.percent(change)}';
+                        final volume = bar.volume == null
+                            ? ''
+                            : '  量 ${Fmt.compact(bar.volume!)}';
+                        final amount = bar.turnover == null
+                            ? ''
+                            : '  额 ${Fmt.compact(bar.turnover!)}';
                         return CandlestickTooltipItem(
-                          '$label开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
-                          '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}'
-                          '${bar.volume == null ? '' : '\n量 ${Fmt.compact(bar.volume!)}'}',
+                          '$header$changeText\n'
+                          '开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
+                          '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}\n'
+                          '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}',
                           textStyle: tabular(
                             Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: palette.text, fontSize: 11),
