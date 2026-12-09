@@ -592,7 +592,15 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `financials/income-statements`：19 个字段（`income/total_income/investment_income/stock|bond|fund_investment_income/dividend_income/interest_income/fair_value_income/exchange_income/other_income/fee/total_fee/manager_reward/custodian_fee/transaction_cost/tax_surcharge/total_profit/net_profit`）。
 - `financials/balance-sheets`：12 个字段（`total_assets/bank_deposit/fund|stock|bond_investment/transactional_financial_assets/other_assets/total_liability/other_liability/owner_total_equity/undistributed_profit/liability_and_owner_equity`）；三表展示接口返回的全部报告期（胶囊切换，最多 4 个），右上角标注所选期发布日。
 - `corporate-actions/dividends`：`dividend_total` 是**累计每份分红（元/份）**，等于各期 `per_ten_cash_before_tax` 之和 ÷ 10（2026-12-09 实测 510300.SH：14 期合计 8.8 元/10 份 → `dividend_total=0.88`），不要与每 10 份现金分红混用；`dividend_count` 是记录总数。`item[].progress` 上游仅注明「分红进度」，实测返回字符串数字（如 `"2"`）或中文（如「实施」），**编码含义未公开**，客户端原样展示、不做映射、不参与派生计算。`item[]` 全部日期（发布/权益登记/除息/派息/红利再投资/收益基准/分红相关）与税前/税后均展示。
-- `portfolio/stock-report-dates|bond-report-dates`：`report_type=quarter|year`（年报为 `year`，`annual` 返回 5003）；`stock-history|bond-history` 需 `end_date=yyyy-MM-dd`（取报告期 `end_date_ms` 转换）；ETF 的 `bond-history` 返回空。
+- `portfolio/stock-report-dates|bond-report-dates`：`report_type` 枚举（**上游文档未给取值，2026-12-10 实测**）：
+
+  | 取值 | 含义 | 实测结果 |
+  | --- | --- | --- |
+  | `quarter` | 季度报告期 | `code=0`，`report_type_name=季度` |
+  | `year` | 年度报告期（年报） | `code=0`，`report_type_name=年度`；510300.SH 返回 5 个年度报告期 |
+  | `annual` 等其它值 | 非法 | `code=5003`，`message="Fund stock report dates status 9100"` |
+
+  `stock-history`/`bond-history` 的 `report_type` 必须与日期查询一致，否则同样 5003；`stock-history|bond-history` 需 `end_date=yyyy-MM-dd`（取报告期 `end_date_ms` 转换）；ETF 的 `bond-history` 返回空。
 - `news/article-list`：`has_more` + `item[]`；`diagnostics/detail` 另有 `peer_dimensions`（同类平均，`integrate_score` 常 null）与 `resilience/peer_resilience`（`time_type` → hYear/oYear/tYear/fYear）。
 - 涨跌停池（`special-data/limit-up-pool|limit-down-pool|limit-break-pool`）：`date_ms` **必填**（交易日零点毫秒；缺省时 `pagination.total=0`），另有 `page/size/sort_field/sort_dir`；`sort_field` 实测可用 `limit_up_time`/`last_limit_time`/`price_change_ratio_pct`；`item[]` 见 `special_market.dart`。
 - QDII 额度（`quota/summary|list`）：两套 `tab` 枚举不同——`summary` 用 `nazhi100/meigukeji/biaopu/yatai/ouzhou`（可一次传 5 个，返回 5 条汇总），`list` 用 **`remen/meiguo/yatai/ouzhou`**（传其它值返回空数组）；`list` 的 `item[].sub_tab[].fund_list[]` 是分组结构，客户端已展开；`buy=true` 过滤可购；字段均为上游原样字符串。
