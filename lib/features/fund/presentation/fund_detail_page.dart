@@ -65,7 +65,7 @@ class FundDetailPage extends ConsumerWidget {
             IconButton(
               tooltip: '基金对比',
               onPressed: () => context.push(
-                '/fund-compare',
+                '/fund/compare',
                 extra: FundCompareArgs(
                   codes: <String>[thscode],
                   names: <String, String>{thscode: displayName},

@@ -176,7 +176,7 @@ class _WatchlistList extends ConsumerWidget {
                 if (compareFunds.length >= 2)
                   TextButton.icon(
                     onPressed: () => context.push(
-                      '/fund-compare',
+                      '/fund/compare',
                       extra: FundCompareArgs(
                         codes: <String>[
                           for (final entry in compareFunds) entry.thscode,
