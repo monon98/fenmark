@@ -23,9 +23,14 @@ void _check(bool condition, String message) {
   }
 }
 
-Map<String, dynamic> _load(String name) =>
-    jsonDecode(File('test/fixtures/api/$name').readAsStringSync())
-        as Map<String, dynamic>;
+/// 夹具优先取 `tool/fixtures/api`（工具专用），其次回退到测试夹具。
+Map<String, dynamic> _load(String name) {
+  final toolFile = File('tool/fixtures/api/$name');
+  final file = toolFile.existsSync()
+      ? toolFile
+      : File('test/fixtures/api/$name');
+  return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+}
 
 void main() {
   // 1. 行情快照

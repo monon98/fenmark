@@ -1,7 +1,6 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/fund.dart';
 import 'package:fin_pulse/core/models/fund_extra.dart';
-import 'package:fin_pulse/core/models/kline.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/fund/application/fund_extra_providers.dart';
 import 'package:fin_pulse/features/fund/application/fund_providers.dart';
@@ -149,7 +148,6 @@ List<Override> _overrides({bool snapshotNull = false}) => [
       ],
     ),
   ),
-  fundPriceHistoryProvider.overrideWith((ref, code) async => const <Kline>[]),
   fundNewsProvider.overrideWith(_EmptyFundNewsController.new),
   fundHolderDetailProvider.overrideWith(
     (ref, code) async => const FundHolderDetail(
@@ -329,17 +327,19 @@ List<Override> _overrides({bool snapshotNull = false}) => [
   ),
 ];
 
-void main() {
-  testWidgets('基金详情：概览/持仓/评价/财务/资料', (tester) async {
-    tester.view.physicalSize = const Size(800, 5200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final container = ProviderContainer(overrides: _overrides());
-    addTearDown(container.dispose);
-    await tester.pumpWidget(_app(container));
-    await tester.pumpAndSettle();
+Future<void> _pumpDetail(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(800, 5200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer(overrides: _overrides());
+  addTearDown(container.dispose);
+  await tester.pumpWidget(_app(container));
+  await tester.pumpAndSettle();
+}
 
-    // 概览：收益表 + 回撤表。
+void main() {
+  testWidgets('基金详情概览：收益表与净值走势', (tester) async {
+    await _pumpDetail(tester);
     expect(find.text('区间收益'), findsOneWidget);
     expect(find.text('最大回撤'), findsOneWidget);
     expect(find.text('近1周'), findsNWidgets(2)); // 收益表一行 + 净值区间胶囊
@@ -348,8 +348,10 @@ void main() {
     expect(find.text('复权净值'), findsOneWidget);
     expect(find.text('场内价格'), findsNothing);
     expect(find.text('-1.41%'), findsOneWidget);
+  });
 
-    // 持仓 Tab。
+  testWidgets('基金详情持仓：持仓行弹层与资产配置', (tester) async {
+    await _pumpDetail(tester);
     await tester.tap(find.text('持仓'));
     await tester.pumpAndSettle();
     expect(find.text('重仓持仓'), findsOneWidget);
@@ -371,8 +373,10 @@ void main() {
     expect(find.text('资产配置'), findsOneWidget);
     expect(find.text('行业配置'), findsOneWidget);
     expect(find.text('通信'), findsOneWidget);
+  });
 
-    // 评价 Tab：诊断五组 + 历史业绩指标折线。
+  testWidgets('基金详情评价：诊断五组与指标折线', (tester) async {
+    await _pumpDetail(tester);
     await tester.tap(find.text('评价'));
     await tester.pumpAndSettle();
     expect(find.text('基金诊断'), findsOneWidget);
@@ -407,8 +411,10 @@ void main() {
     expect(find.text('-2.30'), findsOneWidget);
     expect(find.text('估值百分位（跟踪指数 PE TTM 五年分位）'), findsWidgets);
     expect(find.text('88.00%'), findsOneWidget);
+  });
 
-    // 财务 Tab：指标 / 利润表 / 资产负债表 / 分红。
+  testWidgets('基金详情财务：多期报表切换与分红弹层', (tester) async {
+    await _pumpDetail(tester);
     await tester.tap(find.text('财务'));
     await tester.pumpAndSettle();
     expect(find.text('财务指标'), findsOneWidget);
@@ -435,8 +441,10 @@ void main() {
     expect(find.text('派息日'), findsOneWidget);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
+  });
 
-    // 资料 Tab：档案 / 公司 / 经理 / 交易规则与费率。
+  testWidgets('基金详情资料：基本资料顺序与费率', (tester) async {
+    await _pumpDetail(tester);
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
     expect(find.text('基金基本资料'), findsOneWidget);

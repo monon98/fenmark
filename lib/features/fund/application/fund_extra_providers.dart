@@ -31,20 +31,6 @@ final fundNavProvider = FutureProvider.autoDispose
           .fetchFundNav(q.thscode, range: q.range, navType: q.navType);
     });
 
-/// 场内基金前复权日线（最近一年）。
-final fundPriceHistoryProvider = FutureProvider.autoDispose
-    .family<List<Kline>, String>((ref, thscode) {
-      _keepAlive(ref);
-      final now = DateTime.now();
-      return ref
-          .watch(hithinkClientProvider)
-          .fetchFundPriceHistory(
-            thscode,
-            start: now.subtract(const Duration(days: 366)),
-            end: now,
-          );
-    });
-
 /// 历史分红。
 final fundDividendsProvider = FutureProvider.autoDispose
     .family<FundDividends, String>((ref, thscode) {

@@ -1,6 +1,7 @@
 import 'package:fin_pulse/core/models/instrument.dart';
 import 'package:fin_pulse/core/models/kline.dart';
 import 'package:fin_pulse/core/models/quote.dart';
+import 'package:fin_pulse/core/models/special_market.dart';
 import 'package:fin_pulse/core/models/valuation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,6 +112,46 @@ void main() {
       expect(instrument.currency, 'CNY');
       expect(instrument.listDate, '2001-08-27');
       expect(instrument.copyWith(name: '茅台').name, '茅台');
+    });
+  });
+
+  group('Instrument.typeLabel', () {
+    Instrument of(String raw, {String code = '510300.SH'}) =>
+        Instrument.fromJson({'thscode': code, 'name': '测试', 'asset_type': raw});
+
+    test('细分基金/指数类型', () {
+      expect(of('fund-etf').typeLabel, 'ETF');
+      expect(of('fund-lof').typeLabel, 'LOF');
+      expect(of('fund-otc', code: '012619.OF').typeLabel, '场外基金');
+      expect(of('fund-reits').typeLabel, 'REITs');
+      expect(of('a-share-index', code: '885000.TI').typeLabel, '指数');
+      expect(of('a-share', code: '600519.SH').typeLabel, 'A股');
+      expect(of('unknown-thing').typeLabel, '其他');
+    });
+  });
+
+  group('AuctionSnapshot.isReady', () {
+    AuctionSnapshot snapshot(String status) => AuctionSnapshot.fromJson({
+      'timestamp': 1,
+      'auction_phase': 'closed',
+      'data_status': status,
+      'total': 1,
+      'item': [
+        {'thscode': '600519.SH', 'name': '贵州茅台', 'auction_price': 1518.0},
+      ],
+    });
+
+    test('终态 final / 实时 live / 空状态都视为就绪', () {
+      expect(snapshot('final').isReady, isTrue);
+      expect(snapshot('final').items.single.thscode, '600519.SH');
+      expect(snapshot('live').isReady, isTrue);
+      expect(snapshot('ready').isReady, isTrue);
+      expect(snapshot('').isReady, isTrue);
+    });
+
+    test('明确的未生成状态不算就绪', () {
+      expect(snapshot('pending').isReady, isFalse);
+      expect(snapshot('empty').isReady, isFalse);
     });
   });
 

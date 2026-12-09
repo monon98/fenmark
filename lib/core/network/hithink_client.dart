@@ -447,24 +447,6 @@ class HithinkFinanceClient {
     return FundNavSeries.fromJson(data);
   }
 
-  /// 场内 ETF 前复权日线（窗口最长 5 年）。
-  Future<List<Kline>> fetchFundPriceHistory(
-    String thscode, {
-    required DateTime start,
-    required DateTime end,
-  }) async {
-    final data = await _getObject(
-      ApiEndpoints.fundPriceHistorical,
-      query: {
-        'thscode': thscode,
-        'interval': '1d',
-        'start': start.millisecondsSinceEpoch,
-        'end': end.millisecondsSinceEpoch,
-      },
-    );
-    return [for (final item in asMapList(data['item'])) Kline.fromJson(item)];
-  }
-
   /// 历史分红记录。
   Future<FundDividends> fetchFundDividends(String thscode) async {
     final data = await _getObject(
