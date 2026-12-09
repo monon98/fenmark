@@ -4,8 +4,9 @@ import '../../../core/storage/app_database.dart';
 
 /// 资讯页「当前频道」偏好（`app_settings.key='news_selected_tab'`）。
 ///
-/// 取值：`'flash'` 快讯、`'hot'` 热门话题（单流）、`'fund'` 基金资讯、
-/// `'notice'` 公告。旧版本存过 `'1'..'9'`（单栏目），读取时统一升级为热门话题。
+/// 取值：`'flash'` 快讯、`'hot'` 热门话题（单流）、`'notice'` 公告。
+/// 旧版本存过 `'1'..'9'`（单栏目）与 `'fund'`（基金频道，已迁到基金详情页），
+/// 读取时都统一升级为热门话题。
 /// 读取到非法值时退回默认频道（快讯）。
 class NewsTabPrefs {
   NewsTabPrefs({required AppDatabase database}) : _database = database;
@@ -48,12 +49,11 @@ class NewsTabPrefs {
   static String _nameOf(int channel) => switch (channel) {
     0 => 'flash',
     1 => 'hot',
-    2 => 'fund',
     _ => 'notice',
   };
 
-  /// 把存储值解析成频道号；`'flash'`→0、`'hot'`→1、`'fund'`→2、`'notice'`→3，
-  /// 旧版 `'1'..'9'` 统一升级为热门话题，其余 → 0。
+  /// 把存储值解析成频道号；`'flash'`→0、`'hot'`→1、`'notice'`→2，
+  /// 旧版 `'1'..'9'` 与 `'fund'` 统一升级为热门话题，其余 → 0。
   static int parse(String? raw) {
     final value = raw?.trim();
     if (value == null || value.isEmpty) {
@@ -66,10 +66,11 @@ class NewsTabPrefs {
       return 1;
     }
     if (value == 'fund') {
-      return 2;
+      // 基金频道已迁到单只基金详情页，读回时落到热门话题。
+      return 1;
     }
     if (value == 'notice') {
-      return 3;
+      return 2;
     }
     final parsed = int.tryParse(value);
     if (parsed != null && parsed >= 1 && parsed <= 9) {

@@ -115,7 +115,7 @@
 | 净值快照（单日） | `GET /api/fund/performance/nav-snapshot` | 1–20 只；场内/场外均可 | ✅ `fetchFundNavSnapshots`（自选 `.OF` 净值兜底） |
 | 历史分红 | `GET /api/fund/corporate-actions/dividends` | `thscode` | ✅ `fetchFundDividends` |
 | 基金募集（募集列表） | `GET /api/fund/offerings/list?subscribe=active|upcoming` | 仅代码/募集起止日，**无名称字段** | ✅ `fetchFundOfferings`（按状态切换） |
-| 基金资讯 | `GET /api/fund/news/article-list` | 游标分页（`has_more`） | ✅ `fetchFundNews` |
+| 基金资讯 | `GET /api/fund/news/article-list` | 游标分页（`has_more`） | ✅ `fetchFundNewsPage`（详情卡 3 条 + 全量页滚动加载） |
 | 全量标的表 | `GET /api/meta/tickers/list` | 79072 条、8 页 | ✅ `fetchTickerCatalogPage`（后台构建本地索引） |
 | 持仓报告期列表 | `GET /api/fund/portfolio/{stock,bond}-report-dates` | `report_type=quarter` | ✅ `fetchFundReportDates` |
 | ETF 资金流 | `GET /api/fund/etf-flow/net-inflow-historical` | 公开 Key → `2004` | ❌ 端内专用（U-21） |

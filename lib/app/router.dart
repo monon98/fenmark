@@ -7,6 +7,7 @@ import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_backtest_page.dart';
 import '../features/fund/presentation/fund_compare_page.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
+import '../features/fund/presentation/fund_news_page.dart';
 import '../features/fund/presentation/fund_manager_page.dart';
 import '../features/fund/presentation/fund_offerings_page.dart';
 import '../features/market/presentation/index_constituents_page.dart';
@@ -337,6 +338,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
           );
         },
+      ),
+      GoRoute(
+        path: '/fund/:thscode/news',
+        pageBuilder: (context, state) => _detailPage(
+          state,
+          FundNewsListPage(thscode: state.pathParameters['thscode']!),
+        ),
       ),
       GoRoute(
         path: '/fund/:thscode',

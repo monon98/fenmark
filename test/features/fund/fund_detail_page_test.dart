@@ -139,7 +139,7 @@ List<Override> _overrides() => [
     ),
   ),
   fundPriceHistoryProvider.overrideWith((ref, code) async => const <Kline>[]),
-  fundNewsProvider.overrideWith((ref, code) async => const <FundNewsItem>[]),
+  fundNewsProvider.overrideWith(_EmptyFundNewsController.new),
   fundHolderDetailProvider.overrideWith(
     (ref, code) async => const FundHolderDetail(
       items: [
@@ -458,4 +458,9 @@ void main() {
     expect(find.text('中国证券金融股份有限公司'), findsOneWidget);
     expect(find.text('中央汇金资产管理有限责任公司'), findsNothing);
   });
+}
+
+class _EmptyFundNewsController extends FundNewsController {
+  @override
+  Future<List<FundNewsItem>> build(String arg) async => const <FundNewsItem>[];
 }

@@ -898,6 +898,29 @@ const List<(String, String)> fundBalanceFields = [
 ];
 
 /// 基金资讯条目（`GET /api/fund/news/article-list`）。
+/// 基金资讯分页（`/api/fund/news/article-list`，`offset` 为不透明游标）。
+class FundNewsPage {
+  const FundNewsPage({
+    this.items = const <FundNewsItem>[],
+    this.nextOffset,
+    this.hasMore = false,
+  });
+
+  factory FundNewsPage.fromJson(Map<String, Object?> json) => FundNewsPage(
+    items: [
+      for (final item in asMapList(json['item'])) FundNewsItem.fromJson(item),
+    ],
+    nextOffset: asString(json['offset']),
+    hasMore: json['has_more'] == true,
+  );
+
+  final List<FundNewsItem> items;
+
+  /// 下一页游标；`hasMore=false` 时为 null。
+  final String? nextOffset;
+  final bool hasMore;
+}
+
 class FundNewsItem {
   const FundNewsItem({
     this.id,

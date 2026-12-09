@@ -186,4 +186,46 @@ void main() {
     expect(allocation.rows, hasLength(1));
     expect(allocation.rows.first.stockPct, closeTo(98.13, 1e-9));
   });
+
+  test('基金资讯分页：offset 原样回传、读取下一页游标与 has_more', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/fund/news/article-list');
+      if (options.queryParameters['offset'] == 'cursor-1') {
+        expect(options.queryParameters, {
+          'thscode': '510300.SH',
+          'limit': 20,
+          'offset': 'cursor-1',
+        });
+        return _json(
+          _ok({
+            'item': [
+              {'id': 'n2', 'title': '第二页', 'publish_time_ms': 1765000000000},
+            ],
+            'offset': null,
+            'has_more': false,
+          }),
+        );
+      }
+      expect(options.queryParameters, {'thscode': '510300.SH', 'limit': 20});
+      return _json(
+        _ok({
+          'item': [
+            {'id': 'n1', 'title': '第一页', 'publish_time_ms': 1764900000000},
+          ],
+          'offset': 'cursor-1',
+          'has_more': true,
+        }),
+      );
+    });
+    final first = await _client(adapter).fetchFundNewsPage('510300.SH');
+    expect(first.items.single.id, 'n1');
+    expect(first.hasMore, isTrue);
+    expect(first.nextOffset, 'cursor-1');
+
+    final second = await _client(adapter)
+        .fetchFundNewsPage('510300.SH', offset: first.nextOffset);
+    expect(second.items.single.id, 'n2');
+    expect(second.hasMore, isFalse);
+    expect(second.nextOffset, isNull);
+  });
 }

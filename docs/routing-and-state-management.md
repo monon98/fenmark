@@ -15,7 +15,7 @@
 | `/` | ShellRoute | 底部四 Tab：市场 / 自选 / 资讯 / 设置 |
 | `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生」分组） |
 | `/watchlist` | WatchlistPage | 自选（含当日异动卡、就地展开解读） |
-| `/news` | NewsPage | 资讯四频道（快讯 / 热门话题 / 公告） |
+| `/news` | NewsPage | 资讯三频道（快讯 / 热门话题 / 公告） |
 | `/settings` | SettingsPage | 设置（五组） |
 | `/search` | SearchPage | 搜索 |
 | `/news/notice` | NoticeDetailPage | 公告详情 |
@@ -38,6 +38,7 @@
 | `/stock/:thscode/news` | StockNewsPage | 个股新闻 |
 | `/stock/:thscode/kline` | KlineFullScreenPage | K 线全屏 |
 | `/stock/:thscode/daily-k` | DailyKlinesPage | 最近日 K 全量 |
+| `/fund/:thscode/news` | FundNewsListPage | 单只基金全量资讯（游标分页） |
 | `/fund/:thscode` | FundDetailPage | 基金详情（概览 / 持仓 / 评价 / 资料） |
 | `/fund/:thscode/backtest` | FundBacktestPage | 基金在线回测 |
 | `/fund/qdii-quota` | QdiiQuotaPage | QDII 额度 |

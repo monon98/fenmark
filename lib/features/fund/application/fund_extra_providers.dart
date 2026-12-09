@@ -194,12 +194,51 @@ final fundHoldingHistoryProvider = FutureProvider.autoDispose
             );
     });
 
-/// 基金资讯。
-final fundNewsProvider = FutureProvider.autoDispose
-    .family<List<FundNewsItem>, String>((ref, thscode) {
-      _keepAlive(ref);
-      return ref.watch(hithinkClientProvider).fetchFundNews(thscode);
-    });
+/// 基金资讯：`offset` 游标逐页累加，详情页首屏取前 3 条、全量页滚动加载。
+class FundNewsController
+    extends FamilyAsyncNotifier<List<FundNewsItem>, String> {
+  String? _offset;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+
+  @override
+  Future<List<FundNewsItem>> build(String arg) async {
+    _keepAlive(ref);
+    final page = await ref.watch(hithinkClientProvider).fetchFundNewsPage(arg);
+    _offset = page.nextOffset;
+    _hasMore = page.hasMore;
+    return page.items;
+  }
+
+  bool get hasMore => _hasMore;
+  bool get loadingMore => _loadingMore;
+
+  Future<void> loadMore() async {
+    final offset = _offset;
+    if (_loadingMore || !_hasMore || offset == null) return;
+    _loadingMore = true;
+    try {
+      final page = await ref
+          .read(hithinkClientProvider)
+          .fetchFundNewsPage(arg, offset: offset);
+      _offset = page.nextOffset;
+      _hasMore = page.hasMore;
+      final current = state.valueOrNull ?? const <FundNewsItem>[];
+      state = AsyncData([...current, ...page.items]);
+    } catch (_) {
+      // 保留已加载内容。
+    } finally {
+      _loadingMore = false;
+    }
+  }
+}
+
+final fundNewsProvider =
+    AsyncNotifierProvider.family<
+      FundNewsController,
+      List<FundNewsItem>,
+      String
+    >(FundNewsController.new);
 
 /// 基金对比查询：代码集合 + 窗口天数（不同组合独立缓存）。
 class FundCompareQuery {

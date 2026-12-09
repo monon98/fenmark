@@ -320,11 +320,18 @@ class FundNewsSection extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final items = ref.watch(fundNewsProvider(thscode)).valueOrNull ?? const [];
     if (items.isEmpty) return const SizedBox.shrink();
+    final textTheme = Theme.of(context).textTheme;
     return SectionCard(
       title: '基金资讯',
+      trailing: SectionActionButton(
+        label: '查看全部',
+        onPressed: () => context.push('/fund/$thscode/news'),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final item in items.take(5))
+          for (final (index, item) in items.take(3).indexed) ...[
+            if (index > 0) Divider(color: palette.line),
             InkWell(
               onTap: (item.url ?? '').isEmpty
                   ? null
@@ -333,26 +340,33 @@ class FundNewsSection extends ConsumerWidget {
                       '&title=${Uri.encodeComponent(item.title ?? '')}',
                     ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Text(
                         item.title ?? '--',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: palette.text),
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: palette.text,
+                          height: 1.5,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: AppSpacing.md),
                     Text(
-                      _dateLabel(item.createdAtMs),
-                      style: TextStyle(fontSize: 11, color: palette.muted),
+                      Fmt.msDateTime(item.createdAtMs),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.muted,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
+          ],
         ],
       ),
     );

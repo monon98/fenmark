@@ -561,13 +561,25 @@ class HithinkFinanceClient {
     String thscode, {
     int limit = 20,
   }) async {
+    final page = await fetchFundNewsPage(thscode, limit: limit);
+    return page.items;
+  }
+
+  /// 基金资讯分页（`offset` 原样回传上一页 `data.offset`）。
+  Future<FundNewsPage> fetchFundNewsPage(
+    String thscode, {
+    int limit = 20,
+    String? offset,
+  }) async {
     final data = await _getObject(
       ApiEndpoints.fundNews,
-      query: {'thscode': thscode, 'limit': limit},
+      query: {
+        'thscode': thscode,
+        'limit': limit,
+        if (offset != null && offset.isNotEmpty) 'offset': offset,
+      },
     );
-    return [
-      for (final item in asMapList(data['item'])) FundNewsItem.fromJson(item),
-    ];
+    return FundNewsPage.fromJson(data);
   }
 
   /// 基金财务指标（按报告期倒序）。
