@@ -17,6 +17,7 @@ class _FakeNewsClient extends HithinkFinanceClient {
   _FakeNewsClient({this.nextPage}) : super(dio: Dio());
 
   final NewsFeedPage? nextPage;
+  final List<bool> importantFlags = <bool>[];
 
   @override
   Future<NewsFeedPage> fetchHotTopics({
@@ -24,6 +25,7 @@ class _FakeNewsClient extends HithinkFinanceClient {
     int limit = 10,
     bool importantOnly = false,
   }) async {
+    importantFlags.add(importantOnly);
     if (cursor != null) {
       return nextPage ?? const NewsFeedPage(articles: [], hasMore: false);
     }
@@ -84,6 +86,34 @@ void main() {
 
     expect((await container.read(flashFeedProvider.future)).single.id, 'a');
     expect(client.tagIds, [21103]);
+  });
+
+  test('热门话题：切换仅重要后按 importantOnly 重新请求', () async {
+    final client = _FakeNewsClient();
+    final container = ProviderContainer(
+      overrides: [hithinkClientProvider.overrideWithValue(client)],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(newsFeedProvider.future);
+    container.read(hotImportantOnlyProvider.notifier).state = true;
+    await container.read(newsFeedProvider.future);
+
+    expect(client.importantFlags, [false, true]);
+  });
+
+  test('快讯：切换栏目胶囊后按 tagId 重新请求', () async {
+    final client = _FlashClient();
+    final container = ProviderContainer(
+      overrides: [hithinkClientProvider.overrideWithValue(client)],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(flashFeedProvider.future);
+    container.read(flashTagProvider.notifier).state = 21105;
+    await container.read(flashFeedProvider.future);
+
+    expect(client.tagIds, [21103, 21105]);
   });
 
   test('首屏失败时抛出错误', () async {
