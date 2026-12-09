@@ -12,7 +12,7 @@ import 'news_detail_page.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import 'web_page.dart';
 
-/// 个股详情页里的「新闻」卡片：最近 3 条 + 查看全部。
+/// 个股详情页里的「新闻」卡片：最近 4 条 + 查看全部。
 class StockNewsSection extends ConsumerWidget {
   const StockNewsSection({super.key, required this.thscode});
 
@@ -35,7 +35,7 @@ class StockNewsSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (index, item) in items.take(3).indexed) ...[
+          for (final (index, item) in items.take(4).indexed) ...[
             if (index > 0) Divider(color: palette.line),
             InkWell(
               onTap: () => _open(context, item),

@@ -31,7 +31,7 @@
 | 涨停/跌停/炸板池 | `limit-up-pool` / `limit-down-pool` / `limit-break-pool` | 🟡 公开；`limit-up-pool` 用 `date=2026-12-04` 返回 `total=0`，参数（板块/类型）待核实 | 打板复盘列表（需先定参数） |
 | 热股榜 | `special-data/hot-stock-list`、`skyrocket-list` | ✅ `rank/heat/rank_change/rank_trend`，`limit` 取 100；热度可能带小数 | 同花顺热榜页（飙升榜/热股榜/历史排行）+ 排名变化箭头 |
 | 个股排名走势 | `special-data/hot-stock-rank-trend` | ✅ 近一年日线排名点位，无排名日期跳过 | 个股详情排名折线（30 天/1 年切换） |
-| 个股公告列表 | `news/notice/list` | ✅ `thscode` 必填、`classify` 分类、`ctime` 游标分页 | 个股详情「资讯」Tab 公告（分类筛选 + 加载更多 → `notice/detail`） |
+| 个股公告列表 | `news/notice/list` | ✅ `thscode` 必填、`classify` 分类、`ctime` 游标分页 | 个股详情「资讯」Tab 公告（4 条 +「查看全部」→ 公告页，分类筛选 + 加载更多 → `notice/detail`） |
 | 异动 | `special-data/abnormal-monitor-list` + `special-data/anomaly-analysis-list` + `news/anomaly/analysis` | ✅ 监控列表分页、当日解读、历史资讯（≤30 天） | 统一入口 `/anomaly`：监控 / 当日解读 / 历史回顾；自选页「异动解读」卡可在当前页展开全文；个股详情异动卡支持按标签过滤 |
 | 集合竞价 | `auction/snapshot`、`auction/short-term-benchmark`、`special-data/auction-stock-opportunities`、`auction-opportunity-dates` | ✅ 快照完整字段（含 `open_price/turnover/yesterday_ratio/float_market_cap`、`auction_phase/data_status`）+ 风向标基准 + 机会筛选/日期 | 集合竞价页 3 Tab：短线风向标基准（可按日期筛选） / 竞价机会 / 自选快照 |
 | 复权因子 | `corporate-actions/adjustment-factors` | ✅ `ex_date_ms/dividend_per_share/per_share_bonus` | 分红送转时间线（个股基本面补充） |
@@ -106,7 +106,7 @@
 | 涨跌停专题（统计 / 天梯 / 三池） | `/limit-up` | 五 Tab 共享交易日；`/limit-pool`、`/sentiment` 重定向 |
 | 龙虎榜三榜 + 行详情 | `/dragon-tiger` | 全部 / 机构榜 / 游资榜；游资行展开营业部明细；个股机构买卖 `/dragon-tiger/:thscode`、营业部 `/department/:id` |
 | 同花顺热榜三 Tab + 个股排名走势 | `/hot-stocks`；个股详情 | 飙升 / 热股 / 历史排行，日榜/小时榜；走势 30 天 / 1 年 |
-| 个股公告列表 | 个股详情「资讯」Tab | 分类筛选、游标分页、点按进公告解读 |
+| 个股公告列表 | 个股详情「资讯」Tab（最近 4 条 +「查看全部」进公告页）/ `/stock/:thscode/notices` | 分类筛选、游标分页、点按进公告解读 |
 | 异动（监控中 / 当日解读 / 历史回顾） | `/anomaly` | 自选页与详情页就地展开解读；`/abnormal`、`/anomaly-insight` 重定向 |
 | 集合竞价（基准 / 机会 / 快照） | `/auction` | 基准按交易日；机会 ST 过滤 + 分页；快照自选/手输代码 |
 | 新股与募资（A 股 / 港股 / 基金募集） | `/new-shares` | 港股：认购中 / 待上市 / 递表 + 招股详情；基金募集：当前募集 / 即将募集切换 |

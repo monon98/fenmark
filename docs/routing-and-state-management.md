@@ -36,6 +36,7 @@
 | `/stock/:thscode` | StockDetailPage | 个股详情（行情 / 资讯 / 基本面） |
 | `/stock/:thscode/financials` | FinancialStatementsPage | 完整财务报表 |
 | `/stock/:thscode/news` | StockNewsPage | 个股新闻 |
+| `/stock/:thscode/notices` | StockNoticesPage | 个股公告（分类筛选 + 游标分页） |
 | `/stock/:thscode/kline` | KlineFullScreenPage | K 线全屏 |
 | `/stock/:thscode/daily-k` | DailyKlinesPage | 最近日 K 全量 |
 | `/fund/:thscode/news` | FundNewsListPage | 单只基金全量资讯（游标分页） |

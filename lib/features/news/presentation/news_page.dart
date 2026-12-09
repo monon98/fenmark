@@ -87,7 +87,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
   }
 }
 
-/// 一级频道用 TabBar（快讯/热门话题），与内容区共用同一个
+/// 二级频道用胶囊（快讯/热门话题），与内容区共用同一个
 /// `TabController`：点标签与左右滑动都能切频道，选中结果写回偏好。
 class _ChannelTabBar extends ConsumerWidget {
   const _ChannelTabBar({required this.controller});
@@ -96,25 +96,31 @@ class _ChannelTabBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
-    return TabBar(
-      controller: controller,
-      onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
-      labelColor: palette.text,
-      unselectedLabelColor: palette.muted,
-      labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      unselectedLabelStyle: const TextStyle(fontSize: 15),
-      indicatorSize: TabBarIndicatorSize.label,
-      indicatorColor: palette.brand,
-      dividerColor: palette.line,
-      dividerHeight: 1,
-      tabs: const [
-        Tab(text: '快讯'),
-        Tab(text: '热门话题'),
-      ],
+    // 二级 Tab 用左对齐胶囊：频道数 1~N 都同样紧凑，不与一级底部导航竞争视觉。
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: Row(
+        children: [
+          for (final (index, label) in _channelLabels.indexed)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: AppFilterChip(
+                label: label,
+                selected: controller.index == index,
+                onTap: () {
+                  ref.read(newsChannelProvider.notifier).select(index);
+                  controller.animateTo(index);
+                },
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
+
+const List<String> _channelLabels = <String>['快讯', '热门话题'];
 
 class _NewsList extends ConsumerStatefulWidget {
   const _NewsList({super.key});

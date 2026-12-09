@@ -9,31 +9,26 @@ import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../application/stock_notice_providers.dart';
 
-/// 个股详情「资讯」Tab 里的公告列表：分类筛选 + 分页加载。
+/// 个股详情「资讯」Tab 里的「公告」卡片：最近 4 条 + 查看全部。
 ///
-/// 分类来自接口 `types[]`（全部/业绩/重大事项/其他），`value` 原样回传
-/// `classify`；点击条目进入现成的公告详情解读页（`/news/notice`）。
-class StockNoticesSection extends ConsumerStatefulWidget {
+/// 全量列表在 [StockNoticesPage]（分类筛选 + 游标分页），点条目进入公告解读页。
+class StockNoticesSection extends ConsumerWidget {
   const StockNoticesSection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
-  ConsumerState<StockNoticesSection> createState() =>
-      _StockNoticesSectionState();
-}
-
-class _StockNoticesSectionState extends ConsumerState<StockNoticesSection> {
-  String _classify = 'all';
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final query = (thscode: widget.thscode, classify: _classify);
+    final query = (thscode: thscode, classify: 'all');
     final async = ref.watch(stockNoticesProvider(query));
     return SectionCard(
       title: '公告',
+      trailing: SectionActionButton(
+        label: '查看全部',
+        onPressed: () => context.push('/stock/$thscode/notices'),
+      ),
       child: async.when(
         loading: () => const Padding(
           padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
@@ -62,40 +57,10 @@ class _StockNoticesSectionState extends ConsumerState<StockNoticesSection> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (feed.types.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      for (final type in feed.types)
-                        AppFilterChip(
-                          label: type.name,
-                          selected: type.value == _classify,
-                          fontSize: 11,
-                          onTap: () => setState(() => _classify = type.value),
-                        ),
-                    ],
-                  ),
-                ),
-              for (final (index, item) in feed.items.indexed) ...[
+              for (final (index, item) in feed.items.take(4).indexed) ...[
                 if (index > 0) Divider(color: palette.line),
                 _NoticeRow(item: item),
               ],
-              if (feed.hasMore)
-                Center(
-                  child: TextButton(
-                    onPressed: feed.loadingMore
-                        ? null
-                        : () => ref
-                              .read(stockNoticesProvider(query).notifier)
-                              .loadMore(),
-                    child: feed.loadingMore
-                        ? const AppSpinner(size: 16)
-                        : const Text('加载更多'),
-                  ),
-                ),
             ],
           );
         },
@@ -138,6 +103,122 @@ class _NoticeRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 公告全量列表：分类 chips + 游标分页。
+class StockNoticesPage extends ConsumerStatefulWidget {
+  const StockNoticesPage({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  ConsumerState<StockNoticesPage> createState() => _StockNoticesPageState();
+}
+
+class _StockNoticesPageState extends ConsumerState<StockNoticesPage> {
+  final _controller = ScrollController();
+  String _classify = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_onScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_controller.hasClients) return;
+    if (_controller.position.extentAfter < 240) {
+      ref
+          .read(
+            stockNoticesProvider((thscode: widget.thscode, classify: _classify))
+                .notifier,
+          )
+          .loadMore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final query = (thscode: widget.thscode, classify: _classify);
+    final async = ref.watch(stockNoticesProvider(query));
+    return Scaffold(
+      appBar: AppBar(title: const Text('公告')),
+      body: async.when(
+        loading: () => const LoadingView(message: '正在加载公告…'),
+        error: (error, _) => ErrorView(
+          error: error is AppError ? error : const UnknownError(),
+          onRetry: () => ref.invalidate(stockNoticesProvider(query)),
+        ),
+        data: (feed) {
+          final types = feed.types;
+          return Column(
+            children: [
+              if (types.isNotEmpty)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.page,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Row(
+                    children: [
+                      for (final type in types)
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.xs),
+                          child: AppFilterChip(
+                            label: type.name,
+                            fontSize: 11,
+                            selected: type.value == _classify,
+                            onTap: () => setState(() => _classify = type.value),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: feed.items.isEmpty
+                    ? const EmptyView(title: '暂无公告', message: '换个分类试试')
+                    : ListView.separated(
+                        controller: _controller,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.page,
+                          vertical: AppSpacing.md,
+                        ),
+                        itemCount: feed.items.length + (feed.hasMore ? 1 : 0),
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: palette.line),
+                        itemBuilder: (context, index) {
+                          if (index >= feed.items.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.lg,
+                              ),
+                              child: Center(
+                                child: feed.loadingMore
+                                    ? const AppSpinner()
+                                    : const SizedBox.shrink(),
+                              ),
+                            );
+                          }
+                          return _NoticeRow(item: feed.items[index]);
+                        },
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

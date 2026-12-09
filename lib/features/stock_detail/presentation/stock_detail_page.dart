@@ -264,9 +264,9 @@ class StockDetailPage extends ConsumerWidget {
                     AppSpacing.page,
                   ),
                   children: [
-                    StockNoticesSection(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
                     StockNewsSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    StockNoticesSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     const _HintCard(message: '公告与新闻来自公开接口；解读仅供参考。'),
                   ],

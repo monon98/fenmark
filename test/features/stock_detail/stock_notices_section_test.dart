@@ -87,7 +87,7 @@ Widget _wrap(Widget child, HithinkFinanceClient client) {
 }
 
 void main() {
-  testWidgets('个股公告：展示条目、分类切换后重新拉取', (tester) async {
+  testWidgets('个股公告：展示最近条目与「查看全部」', (tester) async {
     final client = _NoticeClient();
     await tester.pumpWidget(
       _wrap(const StockNoticesSection(thscode: '300033.SZ'), client),
@@ -95,17 +95,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('公告'), findsOneWidget);
+    expect(find.text('查看全部'), findsOneWidget);
     expect(find.textContaining('三季度报告'), findsOneWidget);
     expect(find.text('2026-10-23'), findsOneWidget);
-    expect(find.text('全部'), findsOneWidget);
-    expect(find.text('业绩'), findsOneWidget);
-
-    await tester.tap(find.text('业绩'));
-    await tester.pumpAndSettle();
-
-    expect(client.calls, ['all', 'eq-f1001']);
-    expect(find.textContaining('半年度分红派息'), findsOneWidget);
-    expect(find.textContaining('三季度报告'), findsNothing);
+    // 分类 chips 已迁至「查看全部」后的公告页，卡片内不再渲染。
+    expect(find.text('业绩'), findsNothing);
     expect(tester.takeException(), isNull);
     // 释放公告列表的 5 分钟 keepAlive Timer。
     await tester.pump(const Duration(minutes: 6));
@@ -122,6 +116,33 @@ void main() {
 
     expect(find.text('公告'), findsOneWidget);
     expect(find.text('暂无公告'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(minutes: 6));
+  });
+
+  testWidgets('公告页：默认列表与分类切换重新拉取', (tester) async {
+    final client = _NoticeClient();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [hithinkClientProvider.overrideWithValue(client)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const StockNoticesPage(thscode: '300033.SZ'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('全部'), findsOneWidget);
+    expect(find.text('业绩'), findsOneWidget);
+    expect(find.textContaining('三季度报告'), findsOneWidget);
+
+    await tester.tap(find.text('业绩'));
+    await tester.pumpAndSettle();
+
+    expect(client.calls, ['all', 'eq-f1001']);
+    expect(find.textContaining('半年度分红派息'), findsOneWidget);
+    expect(find.textContaining('三季度报告'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(minutes: 6));
   });

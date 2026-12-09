@@ -17,7 +17,6 @@ class WatchlistSwitcher extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     final state = ref.watch(watchlistListsProvider);
     final lists = state.valueOrNull?.lists ?? const <WatchlistSummary>[];
     final activeId = state.valueOrNull?.activeId;
@@ -37,7 +36,6 @@ class WatchlistSwitcher extends ConsumerWidget {
         ),
       );
     }
-    final active = lists.where((list) => list.id == activeId).firstOrNull;
     return SizedBox(
       height: 44,
       child: Padding(
@@ -71,26 +69,6 @@ class WatchlistSwitcher extends ConsumerWidget {
                 ),
               ),
             ),
-            if (active != null) ...[
-              const SizedBox(width: AppSpacing.xs),
-              // 分组管理入口：点击、长按都打开「排序 / 重命名 / 删除」。
-              Tooltip(
-                message: '分组管理',
-                child: InkWell(
-                  borderRadius: AppRadius.smAll,
-                  onTap: () => _showActions(context, ref, active),
-                  onLongPress: () => _showActions(context, ref, active),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: Icon(
-                      Icons.more_horiz_rounded,
-                      size: 18,
-                      color: palette.muted,
-                    ),
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(width: AppSpacing.sm),
             _NewListButton(label: '新建', onPressed: () => _create(context, ref)),
           ],

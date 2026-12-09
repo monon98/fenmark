@@ -238,9 +238,7 @@ class KlineChart extends StatelessWidget {
                         }
                         final bar = bars[index];
                         final date = bar.asOf;
-                        final header = date == null
-                            ? ''
-                            : '${date.month}/${date.day}';
+                        final header = date == null ? '' : Fmt.date(date);
                         final prevClose = index > 0
                             ? bars[index - 1].lastPrice
                             : null;
