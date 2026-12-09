@@ -380,8 +380,8 @@ class _HeaderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // 价格最多占满整行，实际宽度不够时等比缩小，保证价格与涨跌幅同处一行。
-              Expanded(
+              // 价格与涨跌幅紧邻左对齐（与基金详情一致），超长时等比缩小。
+              Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,

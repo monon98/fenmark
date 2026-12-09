@@ -22,16 +22,20 @@ Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
   ),
 );
 
-List<Override> _overrides() => [
-  fundSnapshotProvider.overrideWith(
-    (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
-  ),
+List<Override> _overrides({bool snapshotNull = false}) => [
+  if (snapshotNull)
+    fundSnapshotProvider.overrideWith((ref, code) async => null)
+  else
+    fundSnapshotProvider.overrideWith(
+      (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
+    ),
   fundProfileProvider.overrideWith(
     (ref, code) async => const FundProfile(
       thscode: _thscode,
       name: '沪深300ETF',
       management: '华泰柏瑞',
       managerName: '柳军',
+      unitNav: 4.08,
       scale: 2.36e11,
       managers: [
         FundManagerEntry(
@@ -40,6 +44,13 @@ List<Override> _overrides() => [
           tenureReturnPct: 12.3,
           tenureDays: 860,
           startDateMs: 1704067200000,
+        ),
+        FundManagerEntry(
+          managerId: 'H009999999',
+          name: '陈晨',
+          tenureReturnPct: -3.5,
+          tenureDays: 365,
+          startDateMs: 1735689600000,
         ),
       ],
       tradeRules: [FundTradeRule(title: '申购起始日', displayTime: '2012-05-04')],
@@ -431,14 +442,48 @@ void main() {
     expect(find.text('基金基本资料'), findsOneWidget);
     expect(find.text('华泰柏瑞'), findsOneWidget);
     expect(find.text('基金经理'), findsOneWidget);
-    expect(find.text('基金经理引用列表'), findsOneWidget);
-    expect(find.text('柳军'), findsNWidgets(2));
+    expect(find.text('柳军'), findsOneWidget);
+    expect(find.text('等 2 人'), findsOneWidget);
+    expect(find.text('任职回报'), findsOneWidget);
+    expect(find.text('+12.30%'), findsOneWidget);
+    expect(find.text('任职天数'), findsOneWidget);
+    expect(find.text('860 天'), findsOneWidget);
+    expect(find.text('任职起止'), findsOneWidget);
+    expect(find.textContaining('2024-01-01 ~ 至今'), findsOneWidget);
+    expect(find.text('查看更多经理'), findsOneWidget);
+    // 基本资料顺序：规模 → 成立日期 → 单位净值 → 基金经理。
+    final sizeY = tester.getTopLeft(find.text('基金规模')).dy;
+    final estabY = tester.getTopLeft(find.text('成立日期')).dy;
+    final navY = tester.getTopLeft(find.text('单位净值')).dy;
+    final managerY = tester.getTopLeft(find.text('基金经理')).dy;
+    expect(sizeY < estabY, isTrue);
+    expect(estabY < navY, isTrue);
+    expect(navY < managerY, isTrue);
     expect(find.text('交易规则'), findsOneWidget);
     expect(find.text('费率'), findsOneWidget);
     expect(find.text('管理费'), findsOneWidget);
     expect(find.text('0.50%/年'), findsOneWidget);
     expect(find.text('申购费 · 买入时收取'), findsOneWidget);
     expect(find.text('1.50% → 0.15%'), findsOneWidget);
+  });
+
+  testWidgets('场外基金：头部数据时间取最新净值日期', (tester) async {
+    final container = ProviderContainer(
+      overrides: _overrides(snapshotNull: true),
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const FundDetailPage(thscode: _thscode),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('4.08'), findsOneWidget);
+    expect(find.textContaining('净值日期 2025-12-02 · 场外基金无实时行情'), findsOneWidget);
   });
 
   testWidgets('基金档案：点经理名称进入经理详情', (tester) async {
@@ -471,12 +516,14 @@ void main() {
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
     // 引用列表里的姓名与「基金经理」行一致：点按进入经理详情页。
-    await tester.tap(find.text('柳军').at(1));
+    await tester.tap(find.text('柳军'));
     await tester.pumpAndSettle();
     expect(find.text('经理页 H002417139'), findsOneWidget);
   });
 
-  testWidgets('基金档案：引用列表行点按弹出 manager_info', (tester) async {
+  testWidgets('基金档案：查看更多经理弹出选择并以所选经理刷新任职信息', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(overrides: _overrides());
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -491,10 +538,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('基金经理引用列表'));
+    await tester.ensureVisible(find.text('查看更多经理'));
+    await tester.tap(find.text('查看更多经理'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('任职 860 天'), findsOneWidget);
-    expect(find.text('任职回报 +12.30%'), findsOneWidget);
+    expect(find.text('选择基金经理'), findsOneWidget);
+    expect(find.text('陈晨'), findsOneWidget);
+    await tester.tap(find.text('陈晨'));
+    await tester.pumpAndSettle();
+    expect(find.text('等 2 人'), findsOneWidget);
+    expect(find.text('任职回报'), findsOneWidget);
+    expect(find.text('-3.50%'), findsOneWidget);
+    expect(find.text('365 天'), findsOneWidget);
   });
 
   testWidgets('基金持仓：持有人结构与前十大按报告期分组', (tester) async {
