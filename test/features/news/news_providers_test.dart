@@ -75,7 +75,7 @@ void main() {
     expect(next.nextCursor, isNull);
   });
 
-  test('快讯：切换栏目后按新 tag 重新请求', () async {
+  test('快讯：使用上游默认栏目加载', () async {
     final client = _FlashClient();
     final container = ProviderContainer(
       overrides: [hithinkClientProvider.overrideWithValue(client)],
@@ -84,10 +84,6 @@ void main() {
 
     expect((await container.read(flashFeedProvider.future)).single.id, 'a');
     expect(client.tagIds, [21103]);
-
-    container.read(flashTagProvider.notifier).state = 21105;
-    await container.read(flashFeedProvider.future);
-    expect(client.tagIds.last, 21105);
   });
 
   test('首屏失败时抛出错误', () async {

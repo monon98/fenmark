@@ -357,22 +357,28 @@ void main() {
     expect(find.text('行业配置'), findsOneWidget);
     expect(find.text('通信'), findsOneWidget);
 
-    // 评价 Tab：诊断（五维 / 同类 / 概率 / 区间 / 韧性）+ 历史业绩指标。
+    // 评价 Tab：诊断五组 + 历史业绩指标折线。
     await tester.tap(find.text('评价'));
     await tester.pumpAndSettle();
     expect(find.text('基金诊断'), findsOneWidget);
-    expect(find.text('五维评分'), findsOneWidget);
-    expect(find.text('同类对比（peer_dimensions）'), findsOneWidget);
-    expect(find.text('上涨概率（probabilities）'), findsOneWidget);
+    expect(find.text('基金诊断维度数据'), findsOneWidget);
+    expect(find.text('同类基金诊断维度数据'), findsOneWidget);
+    expect(find.text('上涨概率'), findsOneWidget);
     expect(find.text('60.86%'), findsOneWidget);
-    expect(find.text('盈利区间（ranges）'), findsOneWidget);
+    expect(find.text('盈利区间'), findsOneWidget);
     expect(find.text('5.96%'), findsOneWidget);
-    expect(find.text('韧性指标（resilience）'), findsOneWidget);
+    expect(find.text('韧性指标'), findsOneWidget);
     expect(find.text('21.93%'), findsOneWidget);
-    expect(find.text('竞争对手类夏普'), findsNothing);
+    expect(find.text('同类回撤'), findsOneWidget);
+    expect(find.text('22.95%'), findsOneWidget);
+    expect(find.text('暂无数据'), findsNothing);
     expect(find.text('历史业绩指标'), findsOneWidget);
-    expect(find.text('查看全部 2 条'), findsOneWidget);
-    expect(find.textContaining('RSI 55.10'), findsOneWidget);
+    expect(find.text('净值波动（RSI）'), findsWidgets);
+    expect(find.text('55.10'), findsOneWidget);
+    expect(find.text('趋势强弱（唐奇安通道）'), findsWidgets);
+    expect(find.text('-2.30'), findsOneWidget);
+    expect(find.text('估值百分位（跟踪指数 PE TTM 五年分位）'), findsWidgets);
+    expect(find.text('88.00%'), findsOneWidget);
 
     // 财务 Tab：指标 / 利润表 / 资产负债表 / 分红。
     await tester.tap(find.text('财务'));

@@ -460,46 +460,81 @@ class _DiagnosticsCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (data!.years.isNotEmpty) ...[
-                  const FundSectionSubtitle('五维评分'),
-                  const SizedBox(height: AppSpacing.xs),
-                  _ScoreTable(years: data.years, palette: palette),
-                  Text(
-                    '评分来自接口 dimensions（1/3/5 年，满分 100）。',
-                    style: _caption(palette),
-                  ),
-                ],
-                if (data.peerYears.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  const FundSectionSubtitle('同类对比（peer_dimensions）'),
-                  const SizedBox(height: AppSpacing.xs),
-                  _ScoreTable(years: data.peerYears, palette: palette),
-                ],
-                if (data.probabilities.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  const FundSectionSubtitle('上涨概率（probabilities）'),
-                  const SizedBox(height: AppSpacing.xs),
-                  _OutlookTable(items: data.probabilities, palette: palette),
-                ],
-                if (data.ranges.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  const FundSectionSubtitle('盈利区间（ranges）'),
-                  const SizedBox(height: AppSpacing.xs),
-                  _OutlookTable(items: data.ranges, palette: palette),
-                ],
-                if (data.resiliences.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  const FundSectionSubtitle('韧性指标（resilience）'),
-                  const SizedBox(height: AppSpacing.xs),
-                  _ResilienceTable(items: data.resiliences, palette: palette),
-                ],
+                _DiagnosticGroup(
+                  label: '基金诊断维度数据',
+                  palette: palette,
+                  child: data!.years.isEmpty
+                      ? null
+                      : _ScoreTable(years: data.years, palette: palette),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _DiagnosticGroup(
+                  label: '同类基金诊断维度数据',
+                  palette: palette,
+                  child: data.peerYears.isEmpty
+                      ? null
+                      : _ScoreTable(years: data.peerYears, palette: palette),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _DiagnosticGroup(
+                  label: '上涨概率',
+                  palette: palette,
+                  child: data.probabilities.isEmpty
+                      ? null
+                      : _OutlookTable(
+                          items: data.probabilities,
+                          palette: palette,
+                        ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _DiagnosticGroup(
+                  label: '盈利区间',
+                  palette: palette,
+                  child: data.ranges.isEmpty
+                      ? null
+                      : _OutlookTable(items: data.ranges, palette: palette),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _DiagnosticGroup(
+                  label: '韧性指标',
+                  palette: palette,
+                  child: data.resiliences.isEmpty
+                      ? null
+                      : _ResilienceTable(
+                          items: data.resiliences,
+                          palette: palette,
+                        ),
+                ),
               ],
             ),
     );
   }
+}
 
-  static TextStyle _caption(AppPalette palette) =>
-      TextStyle(fontSize: 11, color: palette.muted);
+/// 诊断卡内的子标题分组：无数据时统一展示「暂无数据」。
+class _DiagnosticGroup extends StatelessWidget {
+  const _DiagnosticGroup({
+    required this.label,
+    required this.palette,
+    this.child,
+  });
+
+  final String label;
+  final AppPalette palette;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FundSectionSubtitle(label),
+        const SizedBox(height: AppSpacing.xs),
+        child ??
+            Text('暂无数据', style: TextStyle(fontSize: 12, color: palette.muted)),
+      ],
+    );
+  }
 }
 
 class _ScoreTable extends StatelessWidget {
@@ -624,17 +659,12 @@ class _ResilienceTable extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('区间', style: caption)),
-            const SizedBox(width: 64),
-            Expanded(
-              child: Text('最大回撤', textAlign: TextAlign.end, style: caption),
-            ),
-            Expanded(
-              child: Text('夏普', textAlign: TextAlign.end, style: caption),
-            ),
-            Expanded(
-              child: Text('同类夏普', textAlign: TextAlign.end, style: caption),
-            ),
+            Expanded(flex: 3, child: Text('区间', style: caption)),
+            for (final label in const ['最大回撤', '同类回撤', '夏普', '同类夏普'])
+              Expanded(
+                flex: 4,
+                child: Text(label, textAlign: TextAlign.end, style: caption),
+              ),
           ],
         ),
         for (final item in items)
@@ -643,37 +673,26 @@ class _ResilienceTable extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
+                  flex: 3,
                   child: Text(
                     item.label,
                     style: TextStyle(fontSize: 12, color: palette.text),
                   ),
                 ),
-                const SizedBox(width: 64),
-                Expanded(
-                  child: Text(
-                    item.maxDown == null ? '--' : Fmt.ratio(item.maxDown!),
-                    textAlign: TextAlign.end,
-                    style: style,
+                for (final value in [
+                  item.maxDown == null ? '--' : Fmt.ratio(item.maxDown!),
+                  item.peerMaxDown == null
+                      ? '--'
+                      : Fmt.ratio(item.peerMaxDown!),
+                  item.sharpe == null ? '--' : item.sharpe!.toStringAsFixed(2),
+                  item.peerSharpe == null
+                      ? '--'
+                      : item.peerSharpe!.toStringAsFixed(2),
+                ])
+                  Expanded(
+                    flex: 4,
+                    child: Text(value, textAlign: TextAlign.end, style: style),
                   ),
-                ),
-                Expanded(
-                  child: Text(
-                    item.sharpe == null
-                        ? '--'
-                        : item.sharpe!.toStringAsFixed(2),
-                    textAlign: TextAlign.end,
-                    style: style,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    item.peerSharpe == null
-                        ? '--'
-                        : item.peerSharpe!.toStringAsFixed(2),
-                    textAlign: TextAlign.end,
-                    style: style,
-                  ),
-                ),
               ],
             ),
           ),
@@ -1343,6 +1362,7 @@ String _rateTypeLabel(String? value) => switch (value) {
   'recurring_investment' => '定投费',
   'management' => '管理费',
   'custody' => '托管费',
+  'sales_service' => '销售服务费',
   null || '' => '',
   _ => value,
 };
@@ -1356,7 +1376,10 @@ String _chargeModeLabel(String? value) => switch (value) {
 
 String _ratePairLabel(FundRateInfo rate) {
   final standard = rate.standardRate ?? '--';
-  final annual = rate.rateType == 'management' || rate.rateType == 'custody';
+  final annual =
+      rate.rateType == 'management' ||
+      rate.rateType == 'custody' ||
+      rate.rateType == 'sales_service';
   final base = annual && !standard.endsWith('/年') ? '$standard/年' : standard;
   final discounted = rate.discountedRate;
   if (discounted == null || discounted == standard) return base;

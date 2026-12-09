@@ -8,7 +8,6 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
-import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
@@ -87,7 +86,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
   }
 }
 
-/// 二级频道用胶囊（快讯/热门话题），与内容区共用同一个
+/// 一级频道用 TabBar（快讯/热门话题），与内容区共用同一个
 /// `TabController`：点标签与左右滑动都能切频道，选中结果写回偏好。
 class _ChannelTabBar extends ConsumerWidget {
   const _ChannelTabBar({required this.controller});
@@ -96,31 +95,26 @@ class _ChannelTabBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 二级 Tab 用左对齐胶囊：频道数 1~N 都同样紧凑，不与一级底部导航竞争视觉。
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-      child: Row(
-        children: [
-          for (final (index, label) in _channelLabels.indexed)
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: AppFilterChip(
-                label: label,
-                selected: controller.index == index,
-                onTap: () {
-                  ref.read(newsChannelProvider.notifier).select(index);
-                  controller.animateTo(index);
-                },
-              ),
-            ),
-        ],
-      ),
+    final palette = AppPalette.of(context);
+    return TabBar(
+      controller: controller,
+      onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
+      labelColor: palette.text,
+      unselectedLabelColor: palette.muted,
+      labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      unselectedLabelStyle: const TextStyle(fontSize: 15),
+      indicatorSize: TabBarIndicatorSize.label,
+      indicatorColor: palette.brand,
+      dividerColor: palette.line,
+      dividerHeight: 1,
+      tabs: const [
+        Tab(text: '快讯'),
+        Tab(text: '热门话题'),
+      ],
     );
   }
 }
 
-const List<String> _channelLabels = <String>['快讯', '热门话题'];
 
 class _NewsList extends ConsumerStatefulWidget {
   const _NewsList({super.key});
@@ -171,7 +165,6 @@ class _NewsListState extends ConsumerState<_NewsList> {
             }
             return Column(
               children: [
-                const _HotFilterBar(),
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: () =>
@@ -465,7 +458,6 @@ class _FlashListState extends ConsumerState<_FlashList>
             }
             return Column(
               children: [
-                const _FlashTagBar(),
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: () =>
@@ -622,69 +614,3 @@ class _FlashTile extends StatelessWidget {
   }
 }
 
-/// 快讯栏目切换：A 股 / 港股 / 美股 / 期货 / 异动 / 公告。
-class _FlashTagBar extends ConsumerWidget {
-  const _FlashTagBar();
-
-  static const List<(int, String)> _tags = <(int, String)>[
-    (21103, 'A股'),
-    (21105, '港股'),
-    (21107, '美股'),
-    (33775, '期货'),
-    (21111, '异动'),
-    (34843, '公告'),
-  ];
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(flashTagProvider);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.page,
-        vertical: AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          for (final (tagId, label) in _tags)
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: AppFilterChip(
-                label: label,
-                fontSize: 11,
-                selected: tagId == current,
-                onTap: () {
-                  ref.read(flashTagProvider.notifier).state = tagId;
-                },
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 热门话题「仅重要」开关。
-class _HotFilterBar extends ConsumerWidget {
-  const _HotFilterBar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final importantOnly = ref.watch(hotImportantOnlyProvider);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.page,
-        vertical: AppSpacing.xs,
-      ),
-      child: AppFilterChip(
-        label: '仅重要',
-        fontSize: 11,
-        selected: importantOnly,
-        onTap: () {
-          ref.read(hotImportantOnlyProvider.notifier).state = !importantOnly;
-        },
-      ),
-    );
-  }
-}
