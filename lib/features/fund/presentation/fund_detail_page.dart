@@ -425,14 +425,7 @@ class _ReturnsCard extends StatelessWidget {
               ],
               signedValues: [
                 for (final metric in periods)
-                  [
-                    null,
-                    metric.value,
-                    drawdownByLabel[metric.label],
-                    metric.peerAverage,
-                    null,
-                    null,
-                  ],
+                  [null, metric.value, null, metric.peerAverage, null, null],
               ],
               palette: palette,
             ),
@@ -1206,28 +1199,34 @@ class _ManagerReferenceBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FundSectionSubtitle('基金经理'),
-        const SizedBox(height: AppSpacing.xs),
         InkWell(
           onTap: selected.managerId == null
               ? null
               : () => context.push('/fund/managers/${selected.managerId}'),
-          borderRadius: AppRadius.smAll,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    selected.name ?? '--',
-                    style: TextStyle(fontSize: 14, color: palette.brand),
+                    '基金经理',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: palette.textSecondary,
+                    ),
                   ),
                 ),
-                if (managers.length > 1)
+                Text(
+                  selected.name ?? '--',
+                  style: TextStyle(fontSize: 13, color: palette.brand),
+                ),
+                if (managers.length > 1) ...[
+                  const SizedBox(width: AppSpacing.xs),
                   Text(
                     '等 ${managers.length} 人',
                     style: TextStyle(fontSize: 12, color: palette.muted),
                   ),
+                ],
               ],
             ),
           ),
@@ -1237,6 +1236,7 @@ class _ManagerReferenceBlock extends StatelessWidget {
           value: selected.tenureReturnPct == null
               ? '--'
               : Fmt.percent(selected.tenureReturnPct!),
+          valueColor: _signColor(palette, selected.tenureReturnPct),
         ),
         _ManagerDetailRow(
           label: '任职天数',
@@ -1269,10 +1269,15 @@ String _tenureRange(FundManagerEntry manager) {
 }
 
 class _ManagerDetailRow extends StatelessWidget {
-  const _ManagerDetailRow({required this.label, required this.value});
+  const _ManagerDetailRow({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
 
   final String label;
   final String value;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -1291,7 +1296,7 @@ class _ManagerDetailRow extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 13,
-              color: palette.textSecondary,
+              color: valueColor ?? palette.textSecondary,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),

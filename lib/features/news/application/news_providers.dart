@@ -23,6 +23,12 @@ final newsChannelProvider = AsyncNotifierProvider<NewsChannelController, int>(
   NewsChannelController.new,
 );
 
+/// 快讯栏目 `tag_id`（上游共用六个公开栏目）。
+final flashTagProvider = StateProvider<int>((_) => 21103);
+
+/// 热门话题「仅重要」开关。
+final hotImportantOnlyProvider = StateProvider<bool>((_) => false);
+
 /// 热门话题首屏 / 翻页状态。
 class NewsFeedState {
   const NewsFeedState({
@@ -52,7 +58,10 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
   Future<NewsFeedState> build() => _fetchFirst();
 
   Future<NewsFeedState> _fetchFirst() async {
-    final page = await ref.read(hithinkClientProvider).fetchHotTopics();
+    final importantOnly = ref.watch(hotImportantOnlyProvider);
+    final page = await ref
+        .read(hithinkClientProvider)
+        .fetchHotTopics(importantOnly: importantOnly);
     return NewsFeedState(
       articles: _merge(page.articles),
       nextCursor: page.nextCursor,
@@ -88,7 +97,10 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
     try {
       final page = await ref
           .read(hithinkClientProvider)
-          .fetchHotTopics(cursor: current.nextCursor);
+          .fetchHotTopics(
+            cursor: current.nextCursor,
+            importantOnly: ref.read(hotImportantOnlyProvider),
+          );
       state = AsyncData(
         NewsFeedState(
           articles: _merge(page.articles, base: current.articles),
@@ -117,7 +129,10 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
 
   @override
   Future<List<FlashItem>> build() async {
-    final items = await ref.watch(hithinkClientProvider).fetchFlashList();
+    final tagId = ref.watch(flashTagProvider);
+    final items = await ref
+        .watch(hithinkClientProvider)
+        .fetchFlashList(tagId: tagId);
     _seq = items.isEmpty ? '0' : items.last.seq;
     _hasMore = items.length >= 20;
     return items;
@@ -166,9 +181,10 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
     if (_loadingMore || !_hasMore) return;
     _loadingMore = true;
     try {
+      final tagId = ref.read(flashTagProvider);
       final items = await ref
           .read(hithinkClientProvider)
-          .fetchFlashList(seq: _seq);
+          .fetchFlashList(tagId: tagId, seq: _seq);
       if (items.isEmpty) {
         _hasMore = false;
       } else {
