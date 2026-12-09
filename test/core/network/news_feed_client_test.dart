@@ -49,6 +49,16 @@ void main() {
     expect(page.hasMore, isTrue);
   });
 
+  test('热门话题：仅重要透传 important_only=true', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/news/topic/hot-list');
+      expect(options.queryParameters['important_only'], 'true');
+      return _json(_ok({'items': const <Object?>[], 'has_more': false}));
+    });
+    final page = await _client(adapter).fetchHotTopics(importantOnly: true);
+    expect(page.articles, isEmpty);
+  });
+
   test('资讯正文：带 client_type/encoded_seq，正文是 HTML', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/news/article/detail');

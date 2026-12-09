@@ -8,6 +8,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
@@ -162,28 +163,38 @@ class _NewsListState extends ConsumerState<_NewsList> {
             if (articles.isEmpty) {
               return const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看');
             }
-            return RefreshIndicator(
-              onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
-              child: ListView.separated(
-                controller: _controller,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.page,
-                  vertical: AppSpacing.md,
+            return Column(
+              children: [
+                const _HotFilterBar(),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () =>
+                        ref.read(newsFeedProvider.notifier).refresh(),
+                    child: ListView.separated(
+                      controller: _controller,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                        vertical: AppSpacing.md,
+                      ),
+                      itemCount: articles.length + 1,
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, color: palette.line),
+                      itemBuilder: (context, index) {
+                        if (index == articles.length) {
+                          return _ListFooter(
+                            loading: ref
+                                .read(newsFeedProvider.notifier)
+                                .loadingMore,
+                            hasMore: feed.canLoadMore,
+                          );
+                        }
+                        return _NewsTile(article: articles[index]);
+                      },
+                    ),
+                  ),
                 ),
-                itemCount: articles.length + 1,
-                separatorBuilder: (_, _) =>
-                    Divider(height: 1, color: palette.line),
-                itemBuilder: (context, index) {
-                  if (index == articles.length) {
-                    return _ListFooter(
-                      loading: ref.read(newsFeedProvider.notifier).loadingMore,
-                      hasMore: feed.canLoadMore,
-                    );
-                  }
-                  return _NewsTile(article: articles[index]);
-                },
-              ),
+              ],
             );
           },
         );
@@ -446,20 +457,29 @@ class _FlashListState extends ConsumerState<_FlashList>
                 ),
               );
             }
-            return RefreshIndicator(
-              onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
-              child: ListView.separated(
-                controller: _controller,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.page,
-                  vertical: AppSpacing.md,
+            return Column(
+              children: [
+                const _FlashTagBar(),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: () =>
+                        ref.read(flashFeedProvider.notifier).refresh(),
+                    child: ListView.separated(
+                      controller: _controller,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.page,
+                        vertical: AppSpacing.md,
+                      ),
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) =>
+                          Divider(height: 1, color: palette.line),
+                      itemBuilder: (context, index) =>
+                          _FlashTile(item: items[index]),
+                    ),
+                  ),
                 ),
-                itemCount: items.length,
-                separatorBuilder: (_, _) =>
-                    Divider(height: 1, color: palette.line),
-                itemBuilder: (context, index) => _FlashTile(item: items[index]),
-              ),
+              ],
             );
           },
         );
@@ -591,6 +611,73 @@ class _FlashTile extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 快讯栏目切换：A 股 / 港股 / 美股 / 期货 / 异动 / 公告。
+class _FlashTagBar extends ConsumerWidget {
+  const _FlashTagBar();
+
+  static const List<(int, String)> _tags = <(int, String)>[
+    (21103, 'A股'),
+    (21105, '港股'),
+    (21107, '美股'),
+    (33775, '期货'),
+    (21111, '异动'),
+    (34843, '公告'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(flashTagProvider);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.page,
+        vertical: AppSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          for (final (tagId, label) in _tags)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: AppFilterChip(
+                label: label,
+                fontSize: 11,
+                selected: tagId == current,
+                onTap: () {
+                  ref.read(flashTagProvider.notifier).state = tagId;
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 热门话题「仅重要」开关。
+class _HotFilterBar extends ConsumerWidget {
+  const _HotFilterBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final importantOnly = ref.watch(hotImportantOnlyProvider);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.page,
+        vertical: AppSpacing.xs,
+      ),
+      child: AppFilterChip(
+        label: '仅重要',
+        fontSize: 11,
+        selected: importantOnly,
+        onTap: () {
+          ref.read(hotImportantOnlyProvider.notifier).state = !importantOnly;
+        },
       ),
     );
   }

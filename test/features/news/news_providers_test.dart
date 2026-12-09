@@ -19,7 +19,11 @@ class _FakeNewsClient extends HithinkFinanceClient {
   final NewsFeedPage? nextPage;
 
   @override
-  Future<NewsFeedPage> fetchHotTopics({String? cursor, int limit = 10}) async {
+  Future<NewsFeedPage> fetchHotTopics({
+    String? cursor,
+    int limit = 10,
+    bool importantOnly = false,
+  }) async {
     if (cursor != null) {
       return nextPage ?? const NewsFeedPage(articles: [], hasMore: false);
     }
@@ -71,6 +75,21 @@ void main() {
     expect(next.nextCursor, isNull);
   });
 
+  test('快讯：切换栏目后按新 tag 重新请求', () async {
+    final client = _FlashClient();
+    final container = ProviderContainer(
+      overrides: [hithinkClientProvider.overrideWithValue(client)],
+    );
+    addTearDown(container.dispose);
+
+    expect((await container.read(flashFeedProvider.future)).single.id, 'a');
+    expect(client.tagIds, [21103]);
+
+    container.read(flashTagProvider.notifier).state = 21105;
+    await container.read(flashFeedProvider.future);
+    expect(client.tagIds.last, 21105);
+  });
+
   test('首屏失败时抛出错误', () async {
     final container = ProviderContainer(
       overrides: [hithinkClientProvider.overrideWithValue(_FailingClient())],
@@ -84,11 +103,40 @@ void main() {
   });
 }
 
+class _FlashClient extends HithinkFinanceClient {
+  _FlashClient() : super(dio: Dio());
+
+  final List<int> tagIds = <int>[];
+
+  @override
+  Future<List<FlashItem>> fetchFlashList({
+    int tagId = 21103,
+    String seq = '0',
+  }) async {
+    tagIds.add(tagId);
+    return [
+      FlashItem(
+        id: 'a',
+        seq: '1',
+        title: '快讯',
+        url: 'https://x/1',
+        createdAtMs: 1,
+        source: '同花顺',
+        summary: '',
+      ),
+    ];
+  }
+}
+
 class _FailingClient extends HithinkFinanceClient {
   _FailingClient() : super(dio: Dio());
 
   @override
-  Future<NewsFeedPage> fetchHotTopics({String? cursor, int limit = 10}) async {
+  Future<NewsFeedPage> fetchHotTopics({
+    String? cursor,
+    int limit = 10,
+    bool importantOnly = false,
+  }) async {
     throw StateError('network down');
   }
 }

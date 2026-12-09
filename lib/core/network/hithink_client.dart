@@ -1266,12 +1266,17 @@ class HithinkFinanceClient {
   ///
   /// 上游 2026-12 起不再接受 `tab_id`（传即 `1002 Invalid parameter format`），
   /// 热门话题合并成一条流；这里不再传栏目，靠 `cursor` 翻页（见 U-20）。
-  Future<NewsFeedPage> fetchHotTopics({String? cursor, int limit = 10}) async {
+  Future<NewsFeedPage> fetchHotTopics({
+    String? cursor,
+    int limit = 10,
+    bool importantOnly = false,
+  }) async {
     final data = await _getObject(
       ApiEndpoints.newsHotList,
       query: {
         'limit': '$limit',
         if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+        if (importantOnly) 'important_only': 'true',
       },
     );
     return NewsFeedPage.fromJson(data);

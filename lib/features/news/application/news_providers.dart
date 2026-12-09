@@ -23,6 +23,12 @@ final newsChannelProvider = AsyncNotifierProvider<NewsChannelController, int>(
   NewsChannelController.new,
 );
 
+/// 快讯栏目 `tag_id`（上游共用六个公开栏目）。
+final flashTagProvider = StateProvider<int>((_) => 21103);
+
+/// 热门话题「仅重要」开关。
+final hotImportantOnlyProvider = StateProvider<bool>((_) => false);
+
 /// 热门话题首屏 / 翻页状态。
 class NewsFeedState {
   const NewsFeedState({
@@ -52,7 +58,10 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
   Future<NewsFeedState> build() => _fetchFirst();
 
   Future<NewsFeedState> _fetchFirst() async {
-    final page = await ref.read(hithinkClientProvider).fetchHotTopics();
+    final importantOnly = ref.watch(hotImportantOnlyProvider);
+    final page = await ref
+        .read(hithinkClientProvider)
+        .fetchHotTopics(importantOnly: importantOnly);
     return NewsFeedState(
       articles: _merge(page.articles),
       nextCursor: page.nextCursor,
@@ -88,7 +97,10 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
     try {
       final page = await ref
           .read(hithinkClientProvider)
-          .fetchHotTopics(cursor: current.nextCursor);
+          .fetchHotTopics(
+            cursor: current.nextCursor,
+            importantOnly: ref.read(hotImportantOnlyProvider),
+          );
       state = AsyncData(
         NewsFeedState(
           articles: _merge(page.articles, base: current.articles),
@@ -117,7 +129,10 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
 
   @override
   Future<List<FlashItem>> build() async {
-    final items = await ref.watch(hithinkClientProvider).fetchFlashList();
+    final tagId = ref.watch(flashTagProvider);
+    final items = await ref
+        .watch(hithinkClientProvider)
+        .fetchFlashList(tagId: tagId);
     _seq = items.isEmpty ? '0' : items.last.seq;
     _hasMore = items.length >= 20;
     return items;
@@ -137,10 +152,12 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
           .read(hithinkClientProvider)
           .refreshFlash(seq: first.seq, createTimeMs: base);
       if (fresh.isEmpty) return;
-      final known = {for (final item in current) item.seq};
+      final known = <String>{
+        for (final item in current) ...[item.seq, item.id],
+      };
       final added = <FlashItem>[
         for (final item in fresh)
-          if (!known.contains(item.seq)) item,
+          if (!known.contains(item.seq) && !known.contains(item.id)) item,
       ];
       if (added.isEmpty) return;
       state = AsyncData([...added, ...current]);
@@ -164,16 +181,22 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
     if (_loadingMore || !_hasMore) return;
     _loadingMore = true;
     try {
+      final tagId = ref.read(flashTagProvider);
       final items = await ref
           .read(hithinkClientProvider)
-          .fetchFlashList(seq: _seq);
+          .fetchFlashList(tagId: tagId, seq: _seq);
       if (items.isEmpty) {
         _hasMore = false;
       } else {
         _seq = items.last.seq;
         _hasMore = items.length >= 20;
         final current = state.valueOrNull ?? const <FlashItem>[];
-        state = AsyncData([...current, ...items]);
+        final known = <String>{for (final item in current) item.id};
+        state = AsyncData([
+          ...current,
+          for (final item in items)
+            if (known.add(item.id)) item,
+        ]);
       }
     } catch (_) {
       // 保留已加载内容。

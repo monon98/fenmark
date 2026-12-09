@@ -31,6 +31,7 @@ docs/
 ├── update-check-feature.md          更新检查功能设计
 ├── unsupported-features.md          不支持/受限能力登记（U-x：现象、证据、绕过）
 ├── derived-data.md                  派生数据与手工计算登记（算法、来源、风险、维护约定）
+├── compat-and-legacy-inventory.md   兼容性代码 / 一次性方案登记（后续统一清理批次）
 ├── llms.txt                         同花顺官方 API 文档（精简版，随接口更新）
 └── llms-full.txt                    同花顺官方 API 文档（完整版，随接口更新）
 ```
