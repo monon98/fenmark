@@ -15,6 +15,7 @@ import '../models/index_ref.dart';
 import '../models/instrument.dart';
 import '../models/json_utils.dart';
 import '../models/news_article.dart';
+import '../models/stock_notice.dart';
 import '../models/kline.dart';
 import '../models/quote.dart';
 import '../models/special_market.dart';
@@ -40,6 +41,7 @@ abstract final class ApiEndpoints {
   static const String newsArticleDetail = '/api/news/article/detail';
   static const String newsFlashList = '/api/news/flash/list';
   static const String newsNoticeDetail = '/api/news/notice/detail';
+  static const String newsNoticeList = '/api/news/notice/list';
   static const String newsFlashRefresh = '/api/news/flash/refresh';
   static const String newsStockTimeline = '/api/news/stock/timeline-list';
   static const String tradingDays = '/api/a-share/calendar/trading-days';
@@ -1347,6 +1349,25 @@ class HithinkFinanceClient {
     return [
       for (final item in asMapList(data['items'])) FlashItem.fromJson(item),
     ];
+  }
+
+  /// 个股公告列表；`ctime` 为不透明游标（首屏 `0`），`classify` 取 `types[].value`。
+  Future<StockNoticePage> fetchStockNotices(
+    String thscode, {
+    String ctime = '0',
+    String classify = 'all',
+    int limit = 20,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.newsNoticeList,
+      query: {
+        'thscode': thscode,
+        'ctime': ctime,
+        'classify': classify,
+        'limit': '$limit',
+      },
+    );
+    return StockNoticePage.fromJson(data);
   }
 
   /// 公告详情与结构化解读；`seq` 为调用方提供的公告序号。

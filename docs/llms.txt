@@ -78,7 +78,7 @@
 - [资讯详情](https://fuyao.aicubes.cn/docs/api-reference/news-article-detail/): 资讯详情查询接口与字段说明
 - [资讯事件库](https://fuyao.aicubes.cn/docs/api-reference/news-events/): 仅供同花顺AI客户端内使用的资讯事件检索
 - [快讯](https://fuyao.aicubes.cn/docs/api-reference/news-flash/): 快讯查询接口与字段说明
-- [公告详情与解读](https://fuyao.aicubes.cn/docs/api-reference/news-notice-detail/): 公告详情与解读查询接口与字段说明
+- [公告](https://fuyao.aicubes.cn/docs/api-reference/news-notice/): 个股公告列表、分页与公告详情解读的接口和字段说明
 - [个股分时新闻](https://fuyao.aicubes.cn/docs/api-reference/news-stock-timeline/): 个股分时新闻查询接口与字段说明
 - [热门深度专题](https://fuyao.aicubes.cn/docs/api-reference/news-topics/): 热门深度专题查询接口与字段说明
 - [期权总览](https://fuyao.aicubes.cn/docs/api-reference/options-overview/): 期权基础资料、行情与交易时间 API 总览
@@ -206,4 +206,3 @@
 - [CLI 快速开始](https://fuyao.aicubes.cn/docs/developer-tools/cli/): 安装 hithink-finance CLI，完成认证并发起第一次数据查询。
 - [Python SDK 快速开始](https://fuyao.aicubes.cn/docs/developer-tools/python-sdk/): 在 Python 项目中使用远程数据 toolkit 和本地 marketdb。
 - [Agent Skill 快速开始](https://fuyao.aicubes.cn/docs/developer-tools/agent-skill/): 为 Codex、Claude Code 等 Agent 安装 hithink-finance Skill。
-

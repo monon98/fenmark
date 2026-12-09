@@ -30,7 +30,7 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 flutter pub get
 flutter analyze                      # 必须 0 issue
 dart format --set-exit-if-changed lib test
-flutter test                         # 必须全绿（当前 394 例）
+flutter test                         # 必须全绿（当前 397 例）
 flutter test --coverage              # 行覆盖率基线 70.5%（coverage/lcov.info）
 flutter run -d windows|chrome|<android-device>
 ```
@@ -74,7 +74,7 @@ flutter run -d windows|chrome|<android-device>
 
 ## 6. 已知限制（摘要）
 
-- 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表公开接口不可得（U-9）；资讯正文仅新版密文文章页（U-11）。
+- 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表已开放（原 U-9 关闭，个股维度 `news/notice/list`）；资讯正文仅新版密文文章页（U-11）。
 - 异动解读历史区间上游 `5003` 不稳定（U-13），客户端按单日 / ≤30 天查询。
 - 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日，U-15）；热榜排名走势最多近一年（U-16）；
   集合竞价盘前无数据，`data_status=final/live/ready/''` 才算就绪（U-18）。

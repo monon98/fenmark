@@ -372,7 +372,8 @@ export API_KEY="<your-api-key>"
 | [资讯事件库](./news-events.mdx) | `/api/news/events/search` | 按标题、正文、时间、评级与关联板块检索资讯事件，仅在同花顺AI客户端内提供。 |
 | [资讯详情](./news-article-detail.mdx) | `/api/news/article/detail` | 资讯域公开查询能力，字段及限制见接口说明。 |
 | [快讯列表](./news-flash.mdx) | `/api/news/flash/list` | 资讯域公开查询能力，字段及限制见接口说明。 |
-| [公告详情与解读](./news-notice-detail.mdx) | `/api/news/notice/detail` | 资讯域公开查询能力，字段及限制见接口说明。 |
+| [个股公告列表](./news-notice.mdx#个股公告列表) | `/api/news/notice/list` | 按个股查询公告列表并用列表返回的 `seq` 取公告详情，字段及限制见接口说明。 |
+| [公告详情与解读](./news-notice.mdx#公告详情与解读) | `/api/news/notice/detail` | 查询公告基本信息及结构化解读，字段及限制见接口说明。 |
 | [热门深度专题](./news-topics.mdx) | `/api/news/topic/hot-list` | 资讯域公开查询能力，字段及限制见接口说明。 |
 | [日期范围异动解读](./news-anomaly-analysis.mdx) | `/api/news/anomaly/analysis` | 资讯域公开查询能力，字段及限制见接口说明。 |
 | [个股分时新闻](./news-stock-timeline.mdx) | `/api/news/stock/timeline-list` | 资讯域公开查询能力，字段及限制见接口说明。 |
@@ -4312,8 +4313,8 @@ curl 'https://fuyao.aicubes.cn/api/a-share/financials/indicators?thscode=300033.
 |---|---|---|
 | 缺少 `thscode` 或 `report` | `1001` | 必填参数缺失。 |
 | `report` 格式非法 | `1002` | 必须匹配 `yyyy-1`、`yyyy-2`、`yyyy-3`、`yyyy-4`。 |
-| 上游服务超时 | `5002` | Arsenal 财务指标数据源超时。 |
-| 上游服务不可用 | `5003` | Arsenal 财务指标数据源返回异常或非 0 状态码。 |
+| 数据源超时 | `5002` | 数据源响应超时，请稍后重试。 |
+| 数据源不可用 | `5003` | 数据源暂时不可用，请稍后重试。 |
 
 ## 基金在线回测
 
@@ -9988,62 +9989,66 @@ curl 'https://fuyao.aicubes.cn/api/a-share-index/baseinfo/new-concepts?page=1&si
 - **Base URL**：`https://fuyao.aicubes.cn`。
 - **必需请求头**：`X-api-key`。
 - 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
-- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它字符串时间或未确认单位的原值按字段说明处理。
+- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它时间字段详见返回字段说明。
 - 可空字段保留 null；长整数内容标识使用字符串，游标原样回传。
+- `thscode` 为项目统一的完整同花顺代码（例如 `300033.SZ`），可通过标的检索取得；未知代码或格式不符返回 `1002`。
+- `begin_date` 晚于 `end_date` 返回 `1004`；日期格式非法返回 `1002`。
 :::
 
 ```text
 GET /api/news/anomaly/analysis
 ```
 
-查询日期范围异动解读。指定标的最多返回 365 天范围，全量最多 30 天；超范围由数据提供方向结束日期截取，was_truncated 表示截断。四个时间字段保留原值，单位及标的编码格式待核实。空列表也可能表示服务降级，不能据此断言期间没有异动。
+按日期区间查询异动解读，可用 `thscode` 限定单只标的；省略 `thscode` 表示查询全量。四个时间字段（`create_time`、`last_anomaly_time`、`first_publish_time`、`tag_code_update_time`）均为 Unix 毫秒时间戳。查询较长区间时，可按 1 至 3 天分段，便于整理结果。
 
 ## 请求参数
 
 | 参数 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `begin_date` | string | 是 | — | 开始日期，格式yyyy-MM-dd。 |
-| `end_date` | string | 是 | — | 结束日期，格式yyyy-MM-dd。 |
-| `thscode` | string | 否 | — | 按上游要求提供的同花顺标的编码，格式待核实；省略查询全量。 |
+| `begin_date` | string | 是 | — | 开始日期，格式 yyyy-MM-dd。建议与 `end_date` 相距 1 至 3 天。 |
+| `end_date` | string | 是 | — | 结束日期，格式 yyyy-MM-dd。 |
+| `thscode` | string | 否 | — | 完整同花顺代码，例如 `300033.SZ`；可通过标的检索取得，省略查询全量。 |
 
 ## 请求示例
 
-栏目和内容标识为示例值，请替换为实际值。
+以下命令查询全市场 3 天窗口的异动解读；加 `thscode` 可限定单只标的。
 
 ```bash
-curl 'https://fuyao.aicubes.cn/api/news/anomaly/analysis?begin_date=2026-10-01&end_date=2026-10-15' \
+curl 'https://fuyao.aicubes.cn/api/news/anomaly/analysis?begin_date=2026-12-03&end_date=2026-12-05' \
   -H 'X-api-key: <your-api-key>'
 ```
 
-## 响应示例
+以下响应节选展示一条异动解读；请求标识按次返回。
 
-以下为说明字段形状的合成示例。
+## 响应示例
 
 ```json
 {
   "code": 0,
   "message": "success",
-  "request_id": "example-request-id",
+  "request_id": "request-id",
   "data": {
     "items": [
       {
-        "analysis_id": "合成示例",
-        "domain": "合成示例",
-        "analysis_content": "<p>合成示例正文</p>",
+        "analysis_id": "22017513",
+        "domain": "FUTURES",
+        "analysis_content": "1、AI算力需求预期，据上海金属网12月2日报道，人工智能股票延续复苏态势，锡市得到提振继续上行；据2026年12月2日异动解读援引市场分析，AI与半导体产业需求爆发式增长，从终端传导至上游锡焊料环节，显著强化了锡的刚需放量逻辑，AI服务器、数据中心建设正迎来爆发式增长，直接带动高端PCB和先进封装用锡焊料需求扩容；中信期货认为，AI与半导体需求扩张是锡价中长期上行的核心驱动\n2、低库存，据上海有色12月2日报道，锡价由于两市显性库存接近低位区，且价格在整数关下方的跌势相当充分，盘面情绪领先于铜，两市周K线转阳；据同花顺iFinD数据，12月2日LME锡库存录得3475吨，较均值减少41.86%，最近一周累计减少330吨、降幅8.67%；11月27日沪锡期货库存录得3038吨，较上一交易日减少566吨\n3、矿端供应偏紧，据华闻期货研究所12月2日报告，10月我国锡矿砂及精矿进口量为18095吨，环比减少16.24%，其中自缅甸进口4738吨，环比减少13.96%，矿端约束仍存；锡精矿加工费10月下旬开始再次转跌且跌势快，部分中小炼厂开工承压，11月27日当周云南、江西两地精炼锡合计开工率为61.36%，环比下降0.19个百分点",
         "key_word_list": [
-          "合成示例"
+          "AI算力需求预期",
+          "低库存",
+          "矿端供应偏紧"
         ],
-        "anomaly_type": "合成示例",
-        "tag_code": "合成示例",
-        "tag_name": "合成示例",
-        "link_url": "https://example.org/content",
-        "create_time": 1000,
-        "last_anomaly_time": 1000,
-        "first_publish_time": 1000,
-        "tag_code_update_time": 1000
+        "anomaly_type": null,
+        "tag_code": "SHARP_RISE",
+        "tag_name": "大涨",
+        "link_url": "https://flow.10jqka.com.cn/app/anomaly_analysis/?marketId=65&thsHqCode=sn9999&date=2026-12-03",
+        "create_time": 1796218442659,
+        "last_anomaly_time": 1796218440051,
+        "first_publish_time": 1796222223390,
+        "tag_code_update_time": 1796218442659
       }
     ],
-    "was_truncated": true
+    "was_truncated": false
   }
 }
 ```
@@ -10054,20 +10059,20 @@ curl 'https://fuyao.aicubes.cn/api/news/anomaly/analysis?begin_date=2026-10-01&e
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `items` | array | 异动解读列表 |
-| `items[].analysis_id` | string | 异动解读 ID，可作为业务方幂等键使用 |
-| `items[].domain` | string 或 null | 域 |
-| `items[].analysis_content` | string 或 null | 解读内容 |
-| `items[].key_word_list` | array 或 null | 关键词列表 |
-| `items[].anomaly_type` | string 或 null | 异动类型 |
-| `items[].tag_code` | string 或 null | 标签编码 |
-| `items[].tag_name` | string 或 null | 标签名称 |
-| `items[].link_url` | string | 相关内容链接地址（结果页地址） |
-| `items[].create_time` | integer 或 null | 异动解读发生时间 |
-| `items[].last_anomaly_time` | integer 或 null | 最后一次异动时间 |
-| `items[].first_publish_time` | integer 或 null | 第一次进行解读的时间 |
-| `items[].tag_code_update_time` | integer 或 null | 标签编码变更时间 |
-| `was_truncated` | boolean | 响应数据是否被截断；true 表示结果已截断 |
+| `items` | array | 异动解读列表。 |
+| `items[].analysis_id` | string | 异动解读 ID，可作为业务方幂等键使用。 |
+| `items[].domain` | string 或 null | 域。 |
+| `items[].analysis_content` | string 或 null | 解读内容。 |
+| `items[].key_word_list` | array 或 null | 关键词列表。 |
+| `items[].anomaly_type` | string 或 null | 异动类型。 |
+| `items[].tag_code` | string 或 null | 标签编码。 |
+| `items[].tag_name` | string 或 null | 标签名称。 |
+| `items[].link_url` | string | 相关内容链接地址（结果页地址）。 |
+| `items[].create_time` | integer 或 null | 异动解读发生时间，Unix 毫秒时间戳。 |
+| `items[].last_anomaly_time` | integer 或 null | 最后一次异动时间，Unix 毫秒时间戳。 |
+| `items[].first_publish_time` | integer 或 null | 第一次进行解读的时间，Unix 毫秒时间戳。 |
+| `items[].tag_code_update_time` | integer 或 null | 标签编码变更时间，Unix 毫秒时间戳。 |
+| `was_truncated` | boolean | 响应数据是否被截断；true 表示结果已截断。 |
 
 ## 资讯详情
 
@@ -10079,49 +10084,60 @@ curl 'https://fuyao.aicubes.cn/api/news/anomaly/analysis?begin_date=2026-10-01&e
 - **Base URL**：`https://fuyao.aicubes.cn`。
 - **必需请求头**：`X-api-key`。
 - 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
-- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它字符串时间或未确认单位的原值按字段说明处理。
+- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它时间字段详见返回字段说明。
 - 可空字段保留 null；长整数内容标识使用字符串，游标原样回传。
+- `encoded_seq` 只能是单个路径段，允许字符为字母、数字及 `. _ ~ + = -`，且不得为 `.` 或 `..`；其它取值返回 `1002`。
 :::
 
 ```text
 GET /api/news/article/detail
 ```
 
-仅返回可对外提供的资讯。正文保留 HTML；展示时按内容安全策略处理。不存在或不可提供时返回业务错误。
+仅返回可对外提供的资讯。正文保留 HTML；展示时按内容安全策略处理。不存在或不可提供时返回 `3001`。
+
+从[快讯列表](./news-flash.mdx)的 `items[].encoded_url` 取得 `encoded_seq`：
+
+1. 取 `encoded_url` 路径的最后一段文件名；
+2. 去掉 `.shtml` 后缀，所得字符串即 `encoded_seq`；
+3. 原样作为本接口的 `encoded_seq` 传入。
+
+例如快讯列表的 `encoded_url` 为 `https://news.10jqka.com.cn/20261205/ec85927569519375fa0.shtml`，末段文件名为 `ec85927569519375fa0.shtml`，则 `encoded_seq` 为 `ec85927569519375fa0`。
+
+`client_type` 取 `WEB`、`WEB_ENCRYPTED`、`PC`、`PC_LIST`（不区分大小写），推荐使用 `WEB`；也可按实际接入的客户端形态选择。
 
 ## 请求参数
 
 | 参数 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `client_type` | string | 是 | — | 客户端类型：WEB、WEB_ENCRYPTED、PC、PC_LIST，不区分大小写。 |
-| `encoded_seq` | string | 是 | — | 密文资讯标识。 |
+| `client_type` | string | 是 | — | 客户端类型：WEB、WEB_ENCRYPTED、PC、PC_LIST，不区分大小写；推荐 WEB。 |
+| `encoded_seq` | string | 是 | — | 密文资讯标识，取自快讯列表 `items[].encoded_url` 末段文件名去掉 `.shtml`。 |
 
 ## 请求示例
 
-栏目和内容标识为示例值，请替换为实际值。
+以下命令的 `encoded_seq` 取自快讯列表首条 `encoded_url` 末段文件名去掉 `.shtml`，可直接执行。
 
 ```bash
-curl 'https://fuyao.aicubes.cn/api/news/article/detail?client_type=WEB&encoded_seq=example-encoded-id' \
+curl 'https://fuyao.aicubes.cn/api/news/article/detail?client_type=WEB&encoded_seq=ec85927569519375fa0' \
   -H 'X-api-key: <your-api-key>'
 ```
 
-## 响应示例
+以下响应展示资讯详情及 HTML 正文；请求标识按次返回。
 
-以下为说明字段形状的合成示例。
+## 响应示例
 
 ```json
 {
   "code": 0,
   "message": "success",
-  "request_id": "example-request-id",
+  "request_id": "request-id",
   "data": {
-    "encoded_seq": "合成示例",
-    "title": "合成示例",
-    "author": "合成示例",
-    "summary": "合成示例",
-    "content": "<p>合成示例正文</p>",
-    "source": "合成示例",
-    "publish_time_ms": 1000000,
+    "encoded_seq": "ec85927569519375fa0",
+    "title": "乌克兰国家石油天然气公司：俄罗斯袭击了三个地区的天然气和石油设施",
+    "author": null,
+    "summary": "乌克兰国家石油天然气公司称，俄罗斯袭击了三个地区的天然气和石油设施。",
+    "content": "<p>乌克兰国家石油<a data-code=\"885430\" data-position=\"stock.2\" data-marketid=\"48\" data-type=\"stock\" href=\"#*f:885430:sc*#\">天然气</a>公司称，俄罗斯袭击了三个地区的<a data-code=\"885430\" data-position=\"stock.2\" data-marketid=\"48\" data-type=\"stock\" href=\"#*f:885430:sc*#\">天然气</a>和石油设施。</p>****",
+    "source": "同花顺7x24快讯",
+    "publish_time_ms": 1796471231000,
     "is_kuaixun": true
   }
 }
@@ -10133,13 +10149,13 @@ curl 'https://fuyao.aicubes.cn/api/news/article/detail?client_type=WEB&encoded_s
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `encoded_seq` | string | 请求中的密文资讯序列号；不返回明文 seq。 |
+| `encoded_seq` | string | 请求中的密文资讯标识。 |
 | `title` | string | 资讯标题。 |
 | `author` | string 或 null | 作者；缺失时显式返回 null。 |
 | `summary` | string 或 null | 摘要；缺失时显式返回 null。 |
 | `content` | string | HTML 正文。 |
 | `source` | string 或 null | 来源名称；缺失时显式返回 null。 |
-| `publish_time_ms` | integer | Unix毫秒级时间戳；由上游秒级值精确乘1000。 |
+| `publish_time_ms` | integer | 发布时间，Unix 毫秒时间戳。 |
 | `is_kuaixun` | boolean 或 null | 是否为快讯；缺失时显式返回 null。 |
 
 ## 资讯事件库
@@ -10166,7 +10182,7 @@ curl 'https://fuyao.aicubes.cn/api/news/article/detail?client_type=WEB&encoded_s
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
 - 本页接口结构用于说明同花顺AI客户端内的数据契约，当前不作为端外接入入口。
-- 返回统一 `ApiResponse` 信封；超出单实例每秒 5 次的请求返回 `code=4001`。
+- 返回统一 `ApiResponse` 信封；请求过于频繁时返回 `code=4001`。
 - 仅支持下表查询参数，不预设新闻来源或主体影响范围；响应保留完整已声明业务字段。
 - 标准时间查询使用 `yyyy-MM-dd`；其他时间字段保留数据源原始字符串格式。
 :::
@@ -10190,7 +10206,7 @@ GET /api/news/events/search
 
 ## 请求示例
 
-以下命令仅展示接口路径与参数格式，当前不可用于外部调用；AI 客户端会自动携带已登录身份。
+以下命令展示接口路径与参数格式，用于理解客户端内的查询方式。
 
 ```bash
 curl 'https://fuyao.aicubes.cn/api/news/events/search?query=%E6%B5%99%E6%B1%9F&search_param=event_name&size=1'
@@ -10309,7 +10325,7 @@ curl 'https://fuyao.aicubes.cn/api/news/events/search?query=%E6%B5%99%E6%B1%9F&s
 
 ## 返回字段
 
-查询不预设新闻来源或主体影响范围。响应继续提供以下完整业务字段；`news_source` 是返回字段，不是本接口的查询参数。
+响应包含以下业务字段，`news_source` 表示新闻来源。
 
 `data` 元数据：
 
@@ -10340,7 +10356,7 @@ curl 'https://fuyao.aicubes.cn/api/news/events/search?query=%E6%B5%99%E6%B1%9F&s
 | `is_core` | string \| null | 数据源给出的核心事件标记，保留原始字符串。 |
 | `same_events` | array of object \| null | 同类事件摘要列表，子字段见下表。 |
 | `related_events` | array of object \| null | 关联事件摘要列表，子字段见下表。 |
-| `news_source` | string \| null | 新闻来源名称，查询不固定限定某个来源。 |
+| `news_source` | string \| null | 新闻来源名称。 |
 | `raw_semantic_score` | number \| null | 数据源给出的原始语义匹配分数。 |
 
 `event_grading` 子字段：
@@ -10401,7 +10417,7 @@ curl 'https://fuyao.aicubes.cn/api/news/events/search?query=%E6%B5%99%E6%B1%9F&s
 | `url` | string \| null | 链接。 |
 | `news_source` | string \| null | 新闻来源。 |
 
-可选扩展字段缺失或类型不匹配时省略，显式 `null` 仍返回 `null`；主体、关联股票与关联事件不递归展开其他字段。原有基础字段缺失时保留既有空值语义，关联行业或概念无数据时返回空数组。
+可选字段可能省略；显式 `null` 保留为 `null`，关联行业或概念无数据时返回空数组。
 
 ## 快讯
 
@@ -10413,8 +10429,9 @@ curl 'https://fuyao.aicubes.cn/api/news/events/search?query=%E6%B5%99%E6%B1%9F&s
 - **Base URL**：`https://fuyao.aicubes.cn`。
 - **必需请求头**：`X-api-key`。
 - 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
-- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它字符串时间或未确认单位的原值按字段说明处理。
+- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它时间字段详见返回字段说明。
 - 可空字段保留 null；长整数内容标识使用字符串，游标原样回传。
+- 未在下方声明为参数的查询参数一律返回 `1002`；必填参数为空白返回 `1001`。
 :::
 
 ## 快讯列表
@@ -10423,51 +10440,91 @@ curl 'https://fuyao.aicubes.cn/api/news/events/search?query=%E6%B5%99%E6%B1%9F&s
 GET /api/news/flash/list
 ```
 
-首屏 seq 传字符串 `0`。后续传入约定序号；单次数量及翻页边界以数据提供方为准。快讯 id、seq 为字符串，tags.id 为整数。
+拉取指定栏目的最新快讯，并沿历史逐页向前。首屏 `seq` 传字符串 `0`；翻历史时传入上一页最后一条的 `items[].seq`。当 `items` 为空数组时表示没有更多历史数据。快讯 `id`、`seq` 为十进制字符串（精确保留 64 位整数各位），`tags.id` 为整数。
 
 ### 请求参数
 
 | 参数 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `tag_id` | integer | 是 | — | 快讯栏目ID。 |
-| `seq` | string | 是 | — | 不透明序号；快讯首屏传字符串0。 |
+| `tag_id` | integer | 是 | — | 快讯栏目 ID。共用六个公开栏目：21103（A股）、34843（公告）、33775（期货）、21111（异动）、21105（港股）、21107（美股）。 |
+| `seq` | string | 是 | — | 十进制数字串。首屏传字符串 0；翻历史时传入上一页最后一条的 `items[].seq`；非数字返回 `1002`，超出 64 位整数范围返回 `1003`。 |
 
 ### 请求示例
 
-栏目和内容标识为示例值，请替换为实际值。
+以下命令请求 A 股栏目首屏；`tag_id` 可替换为上表任一栏目值。
 
 ```bash
 curl 'https://fuyao.aicubes.cn/api/news/flash/list?tag_id=21103&seq=0' \
   -H 'X-api-key: <your-api-key>'
 ```
 
-### 响应示例
+翻历史：把上一页最后一条的 `items[].seq` 作为 `seq` 传入（下例取首屏末条 `682578572`）。
 
-以下为说明字段形状的合成示例。
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/flash/list?tag_id=21103&seq=682578572' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+以下响应节选展示快讯条目；请求标识按次返回。
+
+### 响应示例
 
 ```json
 {
   "code": 0,
   "message": "success",
-  "request_id": "example-request-id",
+  "request_id": "request-id",
   "data": {
     "items": [
       {
-        "id": "1000",
-        "seq": "9007199254740993",
-        "title": "合成示例",
-        "encoded_url": "https://example.org/content",
-        "summary": "合成示例",
+        "id": "5833519",
+        "seq": "682579071",
+        "title": "乌克兰国家石油天然气公司：俄罗斯袭击了三个地区的天然气和石油设施",
+        "encoded_url": "https://news.10jqka.com.cn/20261205/ec85927569519375fa0.shtml",
+        "summary": "乌克兰国家石油天然气公司称，俄罗斯袭击了三个地区的天然气和石油设施。",
         "tags": [
           {
-            "id": 1000,
-            "name": "合成示例"
+            "id": 21107,
+            "name": "美股"
+          },
+          {
+            "id": 21105,
+            "name": "港股"
+          },
+          {
+            "id": 21103,
+            "name": "A股"
           }
         ],
-        "type": 1000,
-        "create_time_ms": 1000000,
-        "update_time_ms": 1000000,
-        "pic_url": "https://example.org/content"
+        "type": 0,
+        "create_time_ms": 1796471231000,
+        "update_time_ms": 1796471355000,
+        "pic_url": null
+      },
+      {
+        "id": "5833503",
+        "seq": "682579051",
+        "title": "今日已有71个沉寂16至17年的比特币地址被激活 合计3550枚BTC",
+        "encoded_url": "https://news.10jqka.com.cn/20261205/0719498072789973765.shtml",
+        "summary": "据Whale Alert监测，北京时间12月5日0时至18:17，共有71个沉寂约16至17年的地址被激活，每个地址内含50枚BTC，合计3550枚BTC，按目前比特币44896.8美元计算，合计约1.59亿美元。",
+        "tags": [
+          {
+            "id": 21107,
+            "name": "美股"
+          },
+          {
+            "id": 21105,
+            "name": "港股"
+          },
+          {
+            "id": 21103,
+            "name": "A股"
+          }
+        ],
+        "type": 0,
+        "create_time_ms": 1796470612000,
+        "update_time_ms": 1796470643000,
+        "pic_url": null
       }
     ]
   }
@@ -10480,18 +10537,18 @@ curl 'https://fuyao.aicubes.cn/api/news/flash/list?tag_id=21103&seq=0' \
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `items` | array | 快讯列表。 |
-| `items[].id` | string | 不透明标识的十进制字符串，精确保留上游整数各位。 |
-| `items[].seq` | string | 不透明标识的十进制字符串，精确保留上游整数各位。 |
+| `items` | array | 快讯列表；为空数组表示没有更多历史数据。 |
+| `items[].id` | string | 快讯标识，十进制字符串，保留完整精度。 |
+| `items[].seq` | string | 快讯序号，十进制字符串；翻历史时原样回传。 |
 | `items[].title` | string | 快讯标题。 |
-| `items[].encoded_url` | string | 密文文章详情跳转地址，非空。 |
+| `items[].encoded_url` | string | 密文文章详情跳转地址，非空；其文件名去掉 `.shtml` 即资讯详情的 `encoded_seq`。 |
 | `items[].summary` | string 或 null | 快讯摘要。 |
 | `items[].tags` | array | 快讯栏目标签。 |
-| `items[].tags[].id` | integer | 栏目标签 ID，保持上游整数类型。 |
+| `items[].tags[].id` | integer | 栏目标签 ID。 |
 | `items[].tags[].name` | string | 栏目名称。 |
 | `items[].type` | integer | 快讯类型。 |
-| `items[].create_time_ms` | integer | Unix毫秒级时间戳；由上游秒级值精确乘1000。 |
-| `items[].update_time_ms` | integer | Unix毫秒级时间戳；由上游秒级值精确乘1000。 |
+| `items[].create_time_ms` | integer | 创建时间，Unix 毫秒时间戳。 |
+| `items[].update_time_ms` | integer | 更新时间，Unix 毫秒时间戳。 |
 | `items[].pic_url` | string 或 null | 封面地址，无配图时可能为空。 |
 
 ## 快讯刷新
@@ -10500,54 +10557,371 @@ curl 'https://fuyao.aicubes.cn/api/news/flash/list?tag_id=21103&seq=0' \
 GET /api/news/flash/refresh
 ```
 
-传入已知最新 seq 和创建时间。create_time_ms 为毫秒值，须能整除 1000；调用方按业务需要处理重复记录。
+获取最新已知记录之后的新快讯。`seq` 与 `create_time_ms` 必须取自**同一条**最新已知记录。查询历史记录时，使用快讯列表并传入上一页末条 `seq`；展示结果可按 `items[].id` 去重。
+
+`create_time_ms` 必须为非负整数且能被 1000 整除：不能被 1000 整除返回 `1002`，为负返回 `1003`。
 
 ### 请求参数
 
 | 参数 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `tag_id` | integer | 是 | — | 快讯栏目ID。 |
-| `seq` | string | 是 | — | 不透明序号；快讯首屏传字符串0。 |
-| `create_time_ms` | integer | 是 | — | 客户端已知快讯创建时间，毫秒值须能整除1000。 |
+| `tag_id` | integer | 是 | — | 快讯栏目 ID，与快讯列表共用六个公开栏目：21103（A股）、34843（公告）、33775（期货）、21111（异动）、21105（港股）、21107（美股）。 |
+| `seq` | string | 是 | — | 十进制数字串，必须与 `create_time_ms` 取自同一条最新已知记录。 |
+| `create_time_ms` | integer | 是 | — | 该条记录的创建时间，Unix 毫秒时间戳，须能被 1000 整除。 |
 
 ### 请求示例
 
-栏目和内容标识为示例值，请替换为实际值。
+以下命令用同一条最新已知记录的 `seq` 与 `create_time_ms` 取增量；两个取值必须来自同一条记录。
 
 ```bash
-curl 'https://fuyao.aicubes.cn/api/news/flash/refresh?tag_id=21103&seq=667642844&create_time_ms=1788868800000' \
+curl 'https://fuyao.aicubes.cn/api/news/flash/refresh?tag_id=21103&seq=682579051&create_time_ms=1796470612000' \
   -H 'X-api-key: <your-api-key>'
 ```
 
-### 响应示例
+以下请求使用列表中同一条记录的 `seq=682579051` 和 `create_time_ms=1796470612000`，响应展示该记录之后的新快讯。请求标识按次返回。
 
-以下为说明字段形状的合成示例。
+### 响应示例
 
 ```json
 {
   "code": 0,
   "message": "success",
-  "request_id": "example-request-id",
+  "request_id": "request-id",
   "data": {
     "items": [
       {
-        "id": "1000",
-        "seq": "9007199254740993",
-        "title": "合成示例",
-        "encoded_url": "https://example.org/content",
-        "summary": "合成示例",
+        "id": "5833519",
+        "seq": "682579071",
+        "title": "乌克兰国家石油天然气公司：俄罗斯袭击了三个地区的天然气和石油设施",
+        "encoded_url": "https://news.10jqka.com.cn/20261205/ec85927569519375fa0.shtml",
+        "summary": "乌克兰国家石油天然气公司称，俄罗斯袭击了三个地区的天然气和石油设施。",
         "tags": [
           {
-            "id": 1000,
-            "name": "合成示例"
+            "id": 21107,
+            "name": "美股"
+          },
+          {
+            "id": 21105,
+            "name": "港股"
+          },
+          {
+            "id": 21103,
+            "name": "A股"
           }
         ],
-        "type": 1000,
-        "create_time_ms": 1000000,
-        "update_time_ms": 1000000,
-        "pic_url": "https://example.org/content"
+        "type": 0,
+        "create_time_ms": 1796471231000,
+        "update_time_ms": 1796471355000,
+        "pic_url": null
       }
     ]
+  }
+}
+```
+
+### 返回字段
+
+`data` 及其嵌套字段与快讯列表一致：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `items` | array | 该条最新已知记录之后的新快讯；为空数组表示没有更新。 |
+| `items[].id` | string | 快讯标识，十进制字符串，保留完整精度。 |
+| `items[].seq` | string | 快讯序号，十进制字符串，保留完整精度。 |
+| `items[].title` | string | 快讯标题。 |
+| `items[].encoded_url` | string | 密文文章详情跳转地址，非空；其文件名去掉 `.shtml` 即资讯详情的 `encoded_seq`。 |
+| `items[].summary` | string 或 null | 快讯摘要。 |
+| `items[].tags` | array | 快讯栏目标签。 |
+| `items[].tags[].id` | integer | 栏目标签 ID。 |
+| `items[].tags[].name` | string | 栏目名称。 |
+| `items[].type` | integer | 快讯类型。 |
+| `items[].create_time_ms` | integer | 创建时间，Unix 毫秒时间戳。 |
+| `items[].update_time_ms` | integer | 更新时间，Unix 毫秒时间戳。 |
+| `items[].pic_url` | string 或 null | 封面地址，无配图时可能为空。 |
+
+## 公告
+
+来源：https://fuyao.aicubes.cn/docs/api-reference/news-notice/
+
+> 个股公告列表、分页与公告详情解读的接口和字段说明
+
+:::info 通用约定
+- **Base URL**：`https://fuyao.aicubes.cn`。
+- **必需请求头**：`X-api-key`。
+- 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
+- 公告列表查询 A 股个股，`thscode` 使用完整同花顺代码，例如 `300033.SZ`，可通过标的检索取得；未知代码或格式不符返回 `1002`。
+- `ctime`、`time` 为字符串游标，使用时保持原值；`date` 为日期字符串。
+- 可空字段保留 null；从列表取得 `items[].seq`，再将其原样传给公告详情。
+:::
+
+## 个股公告列表
+
+```text
+GET /api/news/notice/list
+```
+
+按个股查询公告列表。`ctime` 是分页游标：首屏传字符串 `0`，之后传入上一页响应返回的 `next_ctime`；当 `items` 为空数组时结束。`items[].seq` 可直接用于[公告详情与解读](./news-notice.mdx#公告详情与解读)。
+
+### 请求参数
+
+| 参数 | 类型 | 必需 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `thscode` | string | 是 | — | 完整同花顺代码，例如 `300033.SZ`；可通过标的检索取得。 |
+| `ctime` | string | 否 | `0` | 不透明字符串。首屏传 `0`，后续原样回传 `next_ctime`，包括科学计数法游标；空白值返回 `1002`。 |
+| `limit` | integer | 否 | `20` | 每页条数，范围 1 至 100；越界返回 `1003`。 |
+| `classify` | string | 否 | `all` | 公告分类，`all` 表示全部。 |
+
+### 请求示例
+
+首屏传字符串 `0`。以下请求将每页条数设为 3。
+
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/notice/list?thscode=300033.SZ&ctime=0&limit=3&classify=all' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+### 响应示例
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "e23a7ec036c4460b921ada073a9e5b80",
+  "data": {
+    "items": [
+      {
+        "seq": "60233885",
+        "guid": "4614ce997a1a1ae",
+        "title": "同花顺：2026年三季度报告",
+        "time": "1.792685248233885E9",
+        "date": "2026-10-23",
+        "type": null,
+        "pc_url": "http://news.10jqka.com.cn/field/sn/20261023/60233885.shtml",
+        "note_type": "001001001002001"
+      },
+      {
+        "seq": "59886703",
+        "guid": "52a4f0b228ca1f1c",
+        "title": "同花顺：2026年半年度分红派息实施公告",
+        "time": "1.789402004886703E9",
+        "date": "2026-09-15",
+        "type": null,
+        "pc_url": "http://news.10jqka.com.cn/field/sn/20260915/59886703.shtml",
+        "note_type": "001006003"
+      },
+      {
+        "seq": "59689449",
+        "guid": "c493da54ebe5fb8",
+        "title": "同花顺：第六届董事会第十三次会议决议公告",
+        "time": "1.788797014689449E9",
+        "date": "2026-09-08",
+        "type": null,
+        "pc_url": "http://news.10jqka.com.cn/field/sn/20260908/59689449.shtml",
+        "note_type": "001011001"
+      }
+    ],
+    "total": 1041,
+    "is_classify": true,
+    "types": [
+      {
+        "name": "全部公告",
+        "value": "all",
+        "stat": "qbgg"
+      },
+      {
+        "name": "业绩公告",
+        "value": "eq-f1001",
+        "stat": "yjgg"
+      },
+      {
+        "name": "重大事项",
+        "value": "eq-f1002",
+        "stat": "zdsx"
+      },
+      {
+        "name": "其他公告",
+        "value": "nin-f1001-f1002",
+        "stat": "qtgg"
+      }
+    ],
+    "next_ctime": "1.788797014689449E9"
+  }
+}
+```
+
+### 返回字段
+
+`data` 元数据与列表条目：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `items` | array | 公告列表；可能为空。 |
+| `total` | integer | 数量参考值，可随游标变化；分页结束以空 `items` 为准。 |
+| `is_classify` | boolean | 是否存在公告分类。 |
+| `types` | array | 公告分类列表；无分类时为空数组。 |
+| `next_ctime` | string 或 null | 下一页游标，取本页末条 `time`；本页为空时不回填。 |
+
+`data.items[]` 字段：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `seq` | string | 公告序号，原样传给公告详情。 |
+| `guid` | string 或 null | 公告 GUID。 |
+| `title` | string | 公告标题。 |
+| `time` | string | 分页时间游标，可用于回填下一页 `ctime`。 |
+| `date` | string 或 null | 发布日期。 |
+| `pc_url` | string | 公告详情最终跳转地址，非空。 |
+| `type` | string 或 null | 公告分类。 |
+| `note_type` | string 或 null | 公告类型。 |
+
+`data.types[]` 字段：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `name` | string | 分类名称。 |
+| `value` | string | 分类取值。 |
+| `stat` | string | 分类英文简称。 |
+
+### 分页与详情联合使用
+
+1. 首屏请求取得 `data.items` 和 `data.next_ctime`。游标始终保留为字符串，不进行数值转换。
+2. 将本次响应中的 `next_ctime` 原样回填到下一页的 `ctime`；下面的值取自上方真实响应。
+
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/notice/list?thscode=300033.SZ&ctime=1.788797014689449E9&limit=3&classify=all' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+该游标对应的真实下一页响应：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "3dada7c8149142c587499660eef641ad",
+  "data": {
+    "items": [
+      {
+        "seq": "59689469",
+        "guid": "306a88cb585b2582",
+        "title": "同花顺：2026年第二次临时股东会决议公告",
+        "time": "1.788797011689469E9",
+        "date": "2026-09-08",
+        "type": null,
+        "pc_url": "http://news.10jqka.com.cn/field/sn/20260908/59689469.shtml",
+        "note_type": "001011003001"
+      },
+      {
+        "seq": "59689465",
+        "guid": "1d397ef5d222dc62",
+        "title": "同花顺：关于调整第六届董事会专门委员会委员的公告",
+        "time": "1.788796958689465E9",
+        "date": "2026-09-08",
+        "type": null,
+        "pc_url": "http://news.10jqka.com.cn/field/sn/20260908/59689465.shtml",
+        "note_type": "001031001"
+      },
+      {
+        "seq": "59689475",
+        "guid": "d3cc4f7e38bcfc5b",
+        "title": "同花顺：同花顺2026年第二次临时股东会法律意见书",
+        "time": "1.788796852689475E9",
+        "date": "2026-09-08",
+        "type": null,
+        "pc_url": "http://news.10jqka.com.cn/field/sn/20260908/59689475.shtml",
+        "note_type": "001011022001,001014003"
+      }
+    ],
+    "total": 1038,
+    "is_classify": true,
+    "types": [
+      {
+        "name": "全部公告",
+        "value": "all",
+        "stat": "qbgg"
+      },
+      {
+        "name": "业绩公告",
+        "value": "eq-f1001",
+        "stat": "yjgg"
+      },
+      {
+        "name": "重大事项",
+        "value": "eq-f1002",
+        "stat": "zdsx"
+      },
+      {
+        "name": "其他公告",
+        "value": "nin-f1001-f1002",
+        "stat": "qtgg"
+      }
+    ],
+    "next_ctime": "1.788796852689475E9"
+  }
+}
+```
+
+3. 从列表中选取 `items[].seq` 查询[公告详情与解读](./news-notice.mdx#公告详情与解读)。例如，上方首条公告的 `seq` 为 `60233885`，详情页使用相同值，并核对返回的 `seq`、`title` 与列表一致。
+
+继续翻页时，每次都使用刚收到的 `next_ctime`；返回空 `items` 时结束。`total` 是数量参考值，可能随游标变化，不用于推算固定总页数。
+
+## 公告详情与解读
+
+```text
+GET /api/news/notice/detail
+```
+
+返回公告基本信息及结构化解读。`report_period`、`summary`、`monthly_report_interpretation` 可能为 null。阅读全文时，请打开列表记录中 `pc_url` 指向的公告页。
+
+从[个股公告列表](./news-notice.mdx#个股公告列表)返回的 `items[].seq` 取得公告序号，并原样传入。公告不存在或不可对外提供时返回 `3001`。
+
+### 请求参数
+
+| 参数 | 类型 | 必需 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `seq` | string | 是 | — | 公告序号，取自列表 `items[].seq` 并原样传入。允许字母、数字及 `. _ ~ + = -`，且不得为 `.` 或 `..`；其它取值返回 `1002`。 |
+
+### 请求示例
+
+先调用[个股公告列表](./news-notice.mdx#个股公告列表)，从响应的 `items[].seq` 取得公告序号。下面的 `seq=60233885` 来自列表页真实示例的首条记录；实际调用时使用本次列表响应中的值。
+
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/notice/detail?seq=60233885' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+### 响应示例
+
+以下响应的 `seq` 和 `title` 对应列表页示例中的首条记录。
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "request_id": "f29855f0b0c140cdb2dd12aafe7b66a9",
+  "data": {
+    "seq": "60233885",
+    "guid": "4614ce997a1a1ae",
+    "title": "同花顺：2026年三季度报告",
+    "report_period": "2026Q3",
+    "summary": {
+      "notice_type": "FINANCIAL_REPORT",
+      "items": [
+        {
+          "title": "业务规模扩张",
+          "content": "报告期内公司紧抓市场机遇，业务规模持续扩大，增值电信业务及广告与互联网推广业务等收入增加，推动营业收入增长。"
+        },
+        {
+          "title": "产品能力升级",
+          "content": "公司以人工智能为驱动，持续推进产品创新与服务模式升级，深化金融数据挖掘及大模型应用，提升产品竞争力和用户体验，进而带动收入与利润提升。"
+        },
+        {
+          "title": "经营效率增强",
+          "content": "经营活动现金流量净额大幅增加，体现公司经营韧性和现金流管理能力较强，支撑利润实现稳健提升；同时所得税费用随利润总额增加而上升，但整体仍推动净利润增长。"
+        }
+      ]
+    },
+    "monthly_report_interpretation": null
   }
 }
 ```
@@ -10558,105 +10932,7 @@ curl 'https://fuyao.aicubes.cn/api/news/flash/refresh?tag_id=21103&seq=667642844
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `items` | array | 快讯列表。 |
-| `items[].id` | string | 不透明标识的十进制字符串，精确保留上游整数各位。 |
-| `items[].seq` | string | 不透明标识的十进制字符串，精确保留上游整数各位。 |
-| `items[].title` | string | 快讯标题。 |
-| `items[].encoded_url` | string | 密文文章详情跳转地址，非空。 |
-| `items[].summary` | string 或 null | 快讯摘要。 |
-| `items[].tags` | array | 快讯栏目标签。 |
-| `items[].tags[].id` | integer | 栏目标签 ID，保持上游整数类型。 |
-| `items[].tags[].name` | string | 栏目名称。 |
-| `items[].type` | integer | 快讯类型。 |
-| `items[].create_time_ms` | integer | Unix毫秒级时间戳；由上游秒级值精确乘1000。 |
-| `items[].update_time_ms` | integer | Unix毫秒级时间戳；由上游秒级值精确乘1000。 |
-| `items[].pic_url` | string 或 null | 封面地址，无配图时可能为空。 |
-
-## 公告详情与解读
-
-来源：https://fuyao.aicubes.cn/docs/api-reference/news-notice-detail/
-
-> 公告详情与解读查询接口与字段说明
-
-:::info 通用约定
-- **Base URL**：`https://fuyao.aicubes.cn`。
-- **必需请求头**：`X-api-key`。
-- 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
-- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它字符串时间或未确认单位的原值按字段说明处理。
-- 可空字段保留 null；长整数内容标识使用字符串，游标原样回传。
-:::
-
-```text
-GET /api/news/notice/detail
-```
-
-返回公告基本信息及结构化解读。report_period、summary、monthly_report_interpretation 可能为 null。公告序号由调用方提供。
-
-## 请求参数
-
-| 参数 | 类型 | 必需 | 默认值 | 说明 |
-|---|---|---|---|---|
-| `seq` | string | 是 | — | 不透明序号；快讯首屏传字符串0。 |
-
-## 请求示例
-
-栏目和内容标识为示例值，请替换为实际值。
-
-```bash
-curl 'https://fuyao.aicubes.cn/api/news/notice/detail?seq=example-notice-id' \
-  -H 'X-api-key: <your-api-key>'
-```
-
-## 响应示例
-
-以下为说明字段形状的合成示例。
-
-```json
-{
-  "code": 0,
-  "message": "success",
-  "request_id": "example-request-id",
-  "data": {
-    "seq": "合成示例",
-    "guid": "合成示例",
-    "title": "合成示例",
-    "report_period": "合成示例",
-    "summary": {
-      "notice_type": "合成示例",
-      "items": [
-        {
-          "title": "合成示例",
-          "content": "<p>合成示例正文</p>"
-        }
-      ]
-    },
-    "monthly_report_interpretation": {
-      "notice_type": "合成示例",
-      "has_findings": true,
-      "findings": [
-        {
-          "title": "合成示例",
-          "blocks": [
-            {
-              "sub_title": "合成示例",
-              "content_html": "<p>合成示例正文</p>"
-            }
-          ]
-        }
-      ],
-      "summary_html": "<p>合成示例正文</p>"
-    }
-  }
-}
-```
-
-## 返回字段
-
-`data` 及其嵌套字段：
-
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `seq` | string | 公告序号。 |
+| `seq` | string | 公告序号，与请求中的取值一致。 |
 | `guid` | string 或 null | 公告 GUID。 |
 | `title` | string | 公告标题。 |
 | `report_period` | string 或 null | 报告期，仅财报类公告有值。 |
@@ -10685,58 +10961,81 @@ curl 'https://fuyao.aicubes.cn/api/news/notice/detail?seq=example-notice-id' \
 - **Base URL**：`https://fuyao.aicubes.cn`。
 - **必需请求头**：`X-api-key`。
 - 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
-- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它字符串时间或未确认单位的原值按字段说明处理。
+- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它时间字段详见返回字段说明。
 - 可空字段保留 null；长整数内容标识使用字符串，游标原样回传。
+- `thscode` 使用完整同花顺代码，可通过标的检索取得。
 :::
 
 ```text
 GET /api/news/stock/timeline-list
 ```
 
-使用完整同花顺代码 thscode 查询。首屏 offset=first，后续原样回传 offset；size 省略时使用数据提供方行为。jump_url 保留原值，不保证可用于资讯详情查询。
+查询个股分时新闻。`offset` 首屏传 `first`，之后把上一页响应的 `offset` 原样回传，直到 `has_more` 为 `false`。可通过 `size` 指定每页条数；相邻页可能包含重复记录，跨页展示时可按 `items[].id` 去重。
+
+本接口返回与标的相关的资讯条目，包括标题、摘要、来源和跳转地址。查询公告请使用[个股公告列表](./news-notice.mdx#个股公告列表)。
+
+使用 `jump_url` 打开对应的新闻内容。
 
 ## 请求参数
 
 | 参数 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `thscode` | string | 是 | — | 完整同花顺代码，例如300033.SZ。 |
-| `offset` | string | 是 | — | 分页偏移量，首屏first；后续原样回传。 |
-| `size` | integer | 否 | — | 每页条数，范围1至100；省略使用上游行为。 |
+| `thscode` | string | 是 | — | 完整同花顺代码，例如 `300033.SZ`；由标的检索取得。 |
+| `offset` | string | 是 | — | 分页偏移量，首屏 `first`；后续原样回传上一页响应的 `offset`。 |
+| `size` | integer | 否 | — | 每页条数，范围 1 至 100。 |
 
 ## 请求示例
 
-以下示例查询同花顺的分时新闻。
+以下示例查询同花顺分时新闻首屏；`thscode` 可直接替换为标的检索得到的代码。
 
 ```bash
 curl 'https://fuyao.aicubes.cn/api/news/stock/timeline-list?thscode=300033.SZ&offset=first' \
   -H 'X-api-key: <your-api-key>'
 ```
 
-## 响应示例
+下一页：把上一页响应的 `offset` 原样回传（下例取自首屏返回的 `offset`）。
 
-以下为说明字段形状的合成示例。
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/stock/timeline-list?thscode=300033.SZ&offset=1793592163.347126' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+以下响应节选展示新闻条目和分页游标；请求标识按次返回。
+
+## 响应示例
 
 ```json
 {
   "code": 0,
   "message": "success",
-  "request_id": "example-request-id",
+  "request_id": "request-id",
   "data": {
     "items": [
       {
-        "id": "合成示例",
-        "type": 1000,
-        "title": "合成示例",
-        "author": "合成示例",
-        "source": "合成示例",
-        "summary": "合成示例",
-        "publish_time_ms": 1000,
-        "jump_url": "https://example.org/content",
-        "pic_url": "https://example.org/content"
+        "id": "1_682576263",
+        "type": 1,
+        "title": "“六张网”+AI应用低估值绩优潜力股出炉，仅12只",
+        "author": "",
+        "source": "证券时报网",
+        "summary": "　　机构对A股持谨慎乐观态度。　　综合来看，券商机构在结构与节奏方面虽有一定分歧，但对2027年中国资产普遍持谨慎偏乐观态度。多家券商认为，今年下半年以来，A股市场已经历一轮深度调整，估值回调，风险得到释放。　　在上涨动力上，机构判断市场风",
+        "publish_time_ms": 1796429352000,
+        "jump_url": "https://news.10jqka.com.cn/20261205/c682576263.shtml",
+        "pic_url": "https://u.thsi.cn/imgsrc/news/43770cc949ca2e658dd8cdc6fdeb385e.jpg"
+      },
+      {
+        "id": "1_682530613",
+        "type": 1,
+        "title": "同花顺：12月3日获融资买入2.09亿元",
+        "author": "两融研究",
+        "source": "同花顺iNews",
+        "summary": "据同花顺iFinD数据显示，同花顺12月3日获融资买入2.09亿元，该股当前融资余额50.02亿元，占流通市值的5.61%，超过历史80%分位水平。交易日期融资买入额融资偿还额融资余额2026-12-03208909751.00259858",
+        "publish_time_ms": 1796346384000,
+        "jump_url": "https://news.10jqka.com.cn/20261204/c682530613.shtml",
+        "pic_url": ""
       }
     ],
     "has_more": true,
-    "offset": "合成示例"
+    "offset": "1793592163.347126"
   }
 }
 ```
@@ -10754,8 +11053,8 @@ curl 'https://fuyao.aicubes.cn/api/news/stock/timeline-list?thscode=300033.SZ&of
 | `items[].author` | string 或 null | 作者。 |
 | `items[].source` | string 或 null | 新闻来源。 |
 | `items[].summary` | string 或 null | 新闻摘要。 |
-| `items[].publish_time_ms` | integer 或 null | Unix毫秒级时间戳；保持上游毫秒数值。 |
-| `items[].jump_url` | string | 新闻跳转地址，非空 HTTP/HTTPS URL；不保证为密文 URL。 |
+| `items[].publish_time_ms` | integer 或 null | 发布时间，Unix 毫秒时间戳。 |
+| `items[].jump_url` | string | 新闻内容跳转地址，HTTP/HTTPS URL。 |
 | `items[].pic_url` | string 或 null | 新闻图片地址。 |
 | `has_more` | boolean | 是否还有下一页。 |
 | `offset` | string | 下一页偏移量，用于后续分页请求。 |
@@ -10770,7 +11069,7 @@ curl 'https://fuyao.aicubes.cn/api/news/stock/timeline-list?thscode=300033.SZ&of
 - **Base URL**：`https://fuyao.aicubes.cn`。
 - **必需请求头**：`X-api-key`。
 - 响应为 `{ code, message, request_id, data }`；业务结果通过 code 表达。已处理业务错误返回 HTTP 200，接入限流也可能返回 HTTP 429。
-- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它字符串时间或未确认单位的原值按字段说明处理。
+- 带 `_ms` 的时间字段为 Unix 毫秒时间戳；日期为 `yyyy-MM-dd`。其它时间字段详见返回字段说明。
 - 可空字段保留 null；长整数内容标识使用字符串，游标原样回传。
 :::
 
@@ -10778,53 +11077,94 @@ curl 'https://fuyao.aicubes.cn/api/news/stock/timeline-list?thscode=300033.SZ&of
 GET /api/news/topic/hot-list
 ```
 
-按热门栏目查询专题，tab_id 由调用方提供。默认且最多 10 条，next_cursor 用于继续查询，has_more 表示是否还有下一页。时间字符串保持原格式。
+查询热门深度专题。首屏不传 `cursor`；后续把上一页响应的 `next_cursor` 原样传回。`has_more` 表示是否还有下一页，为 `false` 时结束。`limit` 默认且最多 10 条，只约束普通条目；置顶条目不计入该名额，因此单页返回条数可能多于 `limit`。后续分页不重复返回置顶条目。`important_only=true` 时，普通条目只保留 `important_flag=1` 的内容，置顶条目仍会返回。`source_created_at`、`source_updated_at` 为日期时间字符串。
 
 ## 请求参数
 
 | 参数 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `tab_id` | integer | 是 | — | 热门专题栏目ID。 |
-| `cursor` | string | 否 | — | 分页游标，后续查询原样回传。 |
-| `limit` | integer | 否 | `10` | 每页条数，范围1至10。 |
+| `cursor` | string | 否 | — | 分页游标，首屏不传；后续传入上一页响应的 `next_cursor`。 |
+| `limit` | integer | 否 | `10` | 每页条数，范围 1 至 10。 |
 | `important_only` | boolean | 否 | `false` | 是否只查询重要内容。 |
 
 ## 请求示例
 
-栏目和内容标识为示例值，请替换为实际值。
+首屏（不传 `cursor`）：
 
 ```bash
-curl 'https://fuyao.aicubes.cn/api/news/topic/hot-list?tab_id=1' \
+curl 'https://fuyao.aicubes.cn/api/news/topic/hot-list?limit=3' \
   -H 'X-api-key: <your-api-key>'
 ```
 
-## 响应示例
+后续翻页（把上一页响应的 `next_cursor` 原样填入；下例取自首屏返回的 `next_cursor`）：
 
-以下为说明字段形状的合成示例。
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/topic/hot-list?limit=3&cursor=p_20261204133941_5102' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+只要重要内容（`important_only=true`）：
+
+```bash
+curl 'https://fuyao.aicubes.cn/api/news/topic/hot-list?limit=3&important_only=true' \
+  -H 'X-api-key: <your-api-key>'
+```
+
+以下首屏响应节选展示专题条目、置顶标识和分页游标；请求标识按次返回。
+
+## 响应示例
 
 ```json
 {
   "code": 0,
   "message": "success",
-  "request_id": "example-request-id",
+  "request_id": "request-id",
   "data": {
     "items": [
       {
-        "id": "9007199254740993",
-        "title": "合成示例",
-        "cover": "合成示例",
-        "url": "https://example.org/content",
-        "type": "合成示例",
-        "seo_key": "合成示例",
-        "propagation_chain": "合成示例",
-        "important_flag": 1000,
-        "pinned_flag": 1000,
-        "pin_label": "合成示例",
-        "source_created_at": "合成示例",
-        "source_updated_at": "合成示例"
+        "id": "5093",
+        "title": "MiniMax M4 发布：2.74万亿参数，显存压力转给SSD",
+        "cover": "http://u.thsi.cn/imgsrc/news/92c8f9c3809d5c49e4ca7ada363d7ce4.jpg",
+        "url": "https://news.10jqka.com.cn/deep-topic/topic/dt_01M8ZEZ1BCKWZC1E2J1N5SVA1J",
+        "type": "DEEP_TOPIC",
+        "seo_key": null,
+        "propagation_chain": "显存瓶颈->SSD扩容->存储链量升",
+        "important_flag": 0,
+        "pinned_flag": 1,
+        "pin_label": "架构升级！",
+        "source_created_at": "2026-12-04 10:43:34",
+        "source_updated_at": "2026-12-04 10:45:09"
+      },
+      {
+        "id": "5033",
+        "title": "一文看懂新央企：排名第10，专攻特种化学（附央企合并行情回顾）",
+        "cover": "http://u.thsi.cn/imgsrc/news/c8f8cb0e558f2eae09b47bf7ee0e6587.jpg",
+        "url": "https://news.10jqka.com.cn/deep-topic/topic/dt_01M8WVBYMA0JV2RDD4F4FYKYKZ",
+        "type": "DEEP_TOPIC",
+        "seo_key": null,
+        "propagation_chain": "央企重组->资产注入->估值溢价",
+        "important_flag": 1,
+        "pinned_flag": 1,
+        "pin_label": "一文看懂",
+        "source_created_at": "2026-12-03 10:22:37",
+        "source_updated_at": "2026-12-03 10:24:37"
+      },
+      {
+        "id": "5115",
+        "title": "AI眼镜放量、AI手机升级，核心零件价值占比走高",
+        "cover": "http://u.thsi.cn/imgsrc/news/075ad3653e33303f0f23aebf7a3d9847.jpg",
+        "url": "https://news.10jqka.com.cn/deep-topic/topic/dt_01M906CECPR3BKH6AATJPG5MFS",
+        "type": "DEEP_TOPIC",
+        "seo_key": null,
+        "propagation_chain": "AI端侧放量->零件价值提升->组装毛利上移",
+        "important_flag": 0,
+        "pinned_flag": 0,
+        "pin_label": "",
+        "source_created_at": "2026-12-04 17:32:51",
+        "source_updated_at": "2026-12-04 17:34:42"
       }
     ],
-    "next_cursor": "合成示例",
+    "next_cursor": "p_20261204133941_5102",
     "has_more": true
   }
 }
@@ -10837,12 +11177,12 @@ curl 'https://fuyao.aicubes.cn/api/news/topic/hot-list?tab_id=1' \
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `items` | array | 专题内容列表。 |
-| `items[].id` | string | 不透明标识的十进制字符串，精确保留上游整数各位。 |
+| `items[].id` | string | 专题标识，十进制字符串，保留完整精度。 |
 | `items[].title` | string | 标题。 |
 | `items[].cover` | string 或 null | 封面地址。 |
 | `items[].url` | string | 专题内容最终跳转地址，非空。 |
 | `items[].type` | string 或 null | 内容类型。 |
-| `items[].seo_key` | string 或 null | SEO 标识，仅配置开启时返回。 |
+| `items[].seo_key` | string 或 null | SEO 标识。 |
 | `items[].propagation_chain` | string 或 null | 传播链路字段。 |
 | `items[].important_flag` | integer 或 null | 重要标识。 |
 | `items[].pinned_flag` | integer 或 null | 置顶标识。 |
@@ -10851,6 +11191,8 @@ curl 'https://fuyao.aicubes.cn/api/news/topic/hot-list?tab_id=1' \
 | `items[].source_updated_at` | string 或 null | 来源更新时间。 |
 | `next_cursor` | string 或 null | 下一页游标。 |
 | `has_more` | boolean | 是否还有下一页。 |
+
+可根据 `pinned_flag` 和 `pin_label` 展示置顶状态，根据 `important_flag` 展示重要标识。
 
 ## 期权总览
 
@@ -11587,18 +11929,13 @@ curl 'https://fuyao.aicubes.cn/api/a-share/valuations/snapshot?thscodes=600519.S
 
 > 公开 MCP 服务、工具清单与客户端配置。港股新股和资讯目前仅提供 REST API。
 
-MCP 工具是**给 LLM Agent 用的 REST 适配器**。它不重写业务逻辑，只重新组织参数与
-响应形态，让 LLM 在对话中更容易选对工具、传对参数、解析返回值。
-
-- **薄包装原则**：工具实现层只调 REST router，不直接访问 service 层。
-- **数据语义一致**：MCP 与 REST 共享同一套后端 capability，字段含义完全相同。
-- **错误透传**：REST 错误体 `{code, message, request_id}` 原样回传给客户端。
+通过 MCP 客户端按工具名调用金融数据接口。参数和返回字段与对应 REST 接口一致，详见各工具页面；错误信息包含 `code`、`message` 和 `request_id`。
 
 ## 鉴权
 
 | 形态 | 入口 | 鉴权 |
 |---|---|---|
-| 托管 MCP Server | 上游网关代理 | 网关校验 `X-api-key` header |
+| 托管 MCP Server | 连接托管服务 | 使用 `X-api-key` 请求头 |
 | 自托管 / 本地调试 | 通过 MCP 客户端本地启动 | 环境变量 `API_KEY` 注入 |
 
 ```bash
@@ -11627,7 +11964,7 @@ API Key 与 REST API 共用，可在 [API Key 管理](/admin) 页签发。
 港股新股和资讯目前暂不支持通过公开 MCP 调用，请使用对应的 REST API。
 
 - 港股新股：[递表记录、认购日历与发行详情](/docs/api-reference/hk-share-ipo/)。
-- 资讯：[快讯](/docs/api-reference/news-flash/)、[资讯详情](/docs/api-reference/news-article-detail/)、[公告详情与解读](/docs/api-reference/news-notice-detail/)、[热门深度专题](/docs/api-reference/news-topics/)、[日期范围异动解读](/docs/api-reference/news-anomaly-analysis/)、[个股分时新闻](/docs/api-reference/news-stock-timeline/)。
+- 资讯：[快讯](/docs/api-reference/news-flash/)、[资讯详情](/docs/api-reference/news-article-detail/)、[公告](/docs/api-reference/news-notice/)、[热门深度专题](/docs/api-reference/news-topics/)、[日期范围异动解读](/docs/api-reference/news-anomaly-analysis/)、[个股分时新闻](/docs/api-reference/news-stock-timeline/)。
 
 `fuyao-meta-mcp` 提供的标的检索是其余业务工具的前置步骤，建议与任一业务 MCP 服务
 一起加载。挂载到 Claude Desktop / Cursor / 其他 MCP 客户端后即可在对话中调用以下
@@ -16225,4 +16562,3 @@ LLM 调任何数据工具都需要传 `thscode`，其自身知识对 A 股 6 位
 ## 返回
 
 返回统一数据对象；字段、空值和数组语义见 [期权品种资料](/docs/api-reference/options-varieties)。
-

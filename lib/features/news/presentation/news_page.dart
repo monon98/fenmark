@@ -14,8 +14,11 @@ import '../../../shared/widgets/throttled_image.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
 
-/// 资讯页：三个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
-/// 热门话题（`hot-list` 单流，`cursor` 翻页）与公告。
+/// 资讯页：两个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
+/// 热门话题（`hot-list` 单流，`cursor` 翻页）。
+///
+/// 公告以个股为维度（`/api/news/notice/list` 必须带 `thscode`），已迁到
+/// 个股详情「资讯」Tab，资讯页不再保留公告频道。
 ///
 /// 上游 2026-12 起 `hot-list` 不再接受 `tab_id`，栏目过滤不可用（U-20）。
 class NewsPage extends ConsumerStatefulWidget {
@@ -34,7 +37,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
     super.initState();
     // 默认快讯；偏好加载完成前也先展示快讯，避免闪一下热门。
     _controller = TabController(
-      length: 3,
+      length: 2,
       vsync: this,
       initialIndex: ref.read(newsChannelProvider).valueOrNull ?? 0,
     )..addListener(_onControllerChanged);
@@ -77,14 +80,13 @@ class _NewsPageState extends ConsumerState<NewsPage>
         children: const [
           _FlashList(key: ValueKey<String>('flash')),
           _NewsList(key: ValueKey<String>('hot')),
-          _NoticeEntry(key: ValueKey<String>('notice')),
         ],
       ),
     );
   }
 }
 
-/// 一级频道用 TabBar（快讯/热门话题/公告），与内容区共用同一个
+/// 一级频道用 TabBar（快讯/热门话题），与内容区共用同一个
 /// `TabController`：点标签与左右滑动都能切频道，选中结果写回偏好。
 class _ChannelTabBar extends ConsumerWidget {
   const _ChannelTabBar({required this.controller});
@@ -108,7 +110,6 @@ class _ChannelTabBar extends ConsumerWidget {
       tabs: const [
         Tab(text: '快讯'),
         Tab(text: '热门话题'),
-        Tab(text: '公告'),
       ],
     );
   }
@@ -591,87 +592,6 @@ class _FlashTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _NoticeEntry extends ConsumerStatefulWidget {
-  const _NoticeEntry({super.key});
-
-  @override
-  ConsumerState<_NoticeEntry> createState() => _NoticeEntryState();
-}
-
-class _NoticeEntryState extends ConsumerState<_NoticeEntry> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _open() {
-    final input = _controller.text.trim();
-    if (input.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('请先粘贴公告序号或链接')));
-      return;
-    }
-    final seq =
-        RegExp(r'[?&]seq=([^&]+)').firstMatch(input)?.group(1) ??
-        input.split('/').last;
-    if (seq.isEmpty) return;
-    FocusScope.of(context).unfocus();
-    context.push('/news/notice', extra: seq);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.lg,
-        AppSpacing.page,
-        AppSpacing.xxl,
-      ),
-      children: [
-        Text(
-          '公告解读',
-          style: textTheme.titleLarge?.copyWith(
-            color: palette.text,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '平台暂未提供公告列表接口（U-9）。可粘贴公告链接或序号，查看公告要点与结构化解读。',
-          style: textTheme.bodyMedium?.copyWith(
-            color: palette.muted,
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        TextField(
-          controller: _controller,
-          textInputAction: TextInputAction.go,
-          onSubmitted: (_) => _open(),
-          decoration: const InputDecoration(
-            labelText: '公告序号或链接',
-            hintText: '如 1224738 或 https://…?seq=1224738',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton.icon(
-          onPressed: _open,
-          icon: const Icon(Icons.article_outlined),
-          label: const Text('查看公告解读'),
-        ),
-      ],
     );
   }
 }

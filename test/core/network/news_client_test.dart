@@ -142,4 +142,48 @@ void main() {
     expect(seen, ['WEB', 'PC']);
     expect(detail.title, '正文标题');
   });
+
+  test('公告列表：透传 thscode/ctime/classify/limit 并解析分页与分类', () async {
+    final adapter = StubAdapter((options) async {
+      expect(options.path, '/api/news/notice/list');
+      expect(options.queryParameters['thscode'], '300033.SZ');
+      expect(options.queryParameters['ctime'], '0');
+      expect(options.queryParameters['classify'], 'eq-f1001');
+      expect(options.queryParameters['limit'], '20');
+      return ResponseBody.fromString(
+        jsonEncode(
+          _ok({
+            'items': [
+              {
+                'seq': '60233885',
+                'title': '同花顺：2026年三季度报告',
+                'date': '2026-10-23',
+                'guid': 'g1',
+                'pc_url': 'http://x/60233885.shtml',
+              },
+            ],
+            'total': 1041,
+            'is_classify': true,
+            'types': [
+              {'name': '全部', 'value': 'all', 'stat': 1041},
+              {'name': '业绩', 'value': 'eq-f1001', 'stat': 5},
+            ],
+            'next_ctime': 'D2',
+          }),
+        ),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    });
+    final page = await _client(adapter)
+        .fetchStockNotices('300033.SZ', classify: 'eq-f1001');
+    expect(page.items.single.seq, '60233885');
+    expect(page.items.single.date, '2026-10-23');
+    expect(page.types.last.value, 'eq-f1001');
+    expect(page.total, 1041);
+    expect(page.nextCtime, 'D2');
+    expect(page.hasMore, isTrue);
+  });
 }

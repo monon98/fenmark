@@ -87,15 +87,15 @@
 | 证据 | 真实 Key（2026-12-04）：20/30/50/100/300/500/600 全成功；650、700 → HTTP 400，URL 长度约 7.9KB/8.5KB（600 时约 7.3KB）。基金快照 `fund/market/snapshot` 单次超过 100 个返回 `code=1003`。 |
 | 绕过 | 客户端 `AppConfig.snapshotBatchLimit=500`（A 股/指数）、`fundSnapshotBatchLimit=100`（基金），超出自动分片；成分股 300 只、自选常规规模均一次请求完成。 |
 | 后续 | 若服务端调整 URL 限制需重测；不要把 10 当作快照上限（历史/估值的 `thscodes` 仍为 ≤10）。 |
-### U-9 公告列表 —— 公开接口不可得（2026-12-05 复测）
+### U-9 公告列表 —— 已接入（2026-12-09 复核关闭）
 
 | 项 | 内容 |
 | --- | --- |
-| 现象 | 平台没有公开的公告**列表**端点；`notice/detail` 只能按调用方提供的 `seq` 打开单条公告 |
-| 证据 | `notice/list`、`hot-list`、`timeline-list`、`recent`、`announcement/list`、`notice/latest` 全部 HTTP 404；`notice/detail` 用 `seq=0/1/快讯 seq/热门 id` 均返回 `3001 Target not found`；`news/events/search` 为端内专用（`2004`） |
-| 影响 | App 无法自主发现公告；「公告」Tab 只能做粘贴序号/链接的入口 |
-| 绕过 | 公告 Tab 提供「输入序号或链接 → `notice/detail` 展示要点与结构化解读」（已实现）；不提供列表 |
-| 后续 | 若平台开放公告列表或端内数据源，再补「列表 → 详情」；公告正文 PDF 渲染不在本缺口内 |
+| 现象 | 平台已开放 `GET /api/news/notice/list`（个股维度，`thscode` 必填，`ctime` 游标），`notice/detail` 的 `seq` 由列表给出 |
+| 证据 | 2026-12-09 实测 `notice/list?thscode=300033.SZ&ctime=0&limit=2&classify=all` 返回 `code=0`、真实公告与 `total/types/next_ctime`；无效 `seq` 仍返回 `3001` |
+| 影响 | 已无此限制；公告以个股为维度浏览，资讯页不再保留公告频道 |
+| 处理 | 个股详情「资讯」Tab：分类 chips + 游标分页 → `notice/detail`；`docs/llms-full.txt` 已同步说明 |
+| 后续 | 公告正文仍走 HTML 解读；PDF 渲染不在本缺口内 |
 
 ### U-10 快讯栏目词表 —— 未公开
 

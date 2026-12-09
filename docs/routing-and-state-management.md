@@ -33,7 +33,7 @@
 | `/auction` | AuctionPage | 集合竞价三 Tab |
 | `/futures/receipts` | FuturesReceiptsPage | 期货仓单 |
 | `/index/:thscode/constituents` | IndexConstituentsPage | 指数成分股 |
-| `/stock/:thscode` | StockDetailPage | 个股详情（行情 / 基本面） |
+| `/stock/:thscode` | StockDetailPage | 个股详情（行情 / 资讯 / 基本面） |
 | `/stock/:thscode/financials` | FinancialStatementsPage | 完整财务报表 |
 | `/stock/:thscode/news` | StockNewsPage | 个股新闻 |
 | `/stock/:thscode/kline` | KlineFullScreenPage | K 线全屏 |

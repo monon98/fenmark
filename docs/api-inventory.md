@@ -67,6 +67,7 @@
 | 集合竞价 / 竞价机会 | `/api/a-share/auction/*`、`special-data/auction-*` | ✅ 已接入（市场 → 集合竞价，3 个 Tab：基准（可按日期筛选） / 机会 / 快照） |
 | 涨跌停池 | `/api/a-share/special-data/{limit-up,limit-down,limit-break}-pool` | `date_ms` 必填（交易日毫秒，缺省 total=0）、page/size/sort | ✅ `fetchLimitUpPool/fetchLimitDownPool/fetchLimitBreakPool` |
 | 龙虎榜机构详情 | `/api/a-share/special-data/dragon-tiger-stock-institution` | `thscode` + `date=yyyy-MM-dd`（可省略） | ✅ `fetchDragonTigerInstitution`（龙虎榜行「机构买卖」） |
+| 个股公告列表 | `/api/news/notice/list` | `thscode` 必填、`classify` 分类、`ctime` 不透明游标 | ✅ `fetchStockNotices`（个股详情「资讯」Tab 公告列表） |
 | 营业部战绩 | `/api/a-share/special-data/dragon-tiger-department-{classic-record,history}` | 经典按 `department_id`；历史 `page/size≤30/min_net_buy_amount` | ✅ `fetchDragonTigerDepartmentClassic/History`（`/department/:id`） |
 | 期货仓单 | `/api/futures/warehouse-receipts/historical` | 只有在库合约可用（`CU2612.SHF` 等）；`start_date/end_date` | ✅ `fetchWarehouseReceipts`（`/futures/receipts`） |
 | 复权因子 | `/api/a-share/corporate-actions/adjustment-factors` | 单只代码；仅除权除息事件 | ✅ `fetchAdjustmentFactors`（基本面 Tab「复权事件」，接口默认返回全部历史，客户端不截断） |
@@ -162,4 +163,4 @@
 2. 历史窗口 ≤10 年；单标的 `interval` 仅 `1d`。
 3. 指数周/月 K 线 ❌（U-1）；指数批量 K 线仅 `1d`；分时 ❌（U-3）；估值无市值字段（U-5）。
 4. 搜索 `limit` ≤50；代码表 `limit` ≤10000。
-5. 资讯：公告无列表端点（U-9）、正文仅新版密文可展开（U-11）；`hot-list` 的 `tab_id` 已废弃（传即 `1002`，U-20），只能单流 `cursor` 翻页。
+5. 资讯：公告按个股维度可列表（原 U-9 于 2026-12-09 关闭）、正文仅新版密文可展开（U-11）；`hot-list` 的 `tab_id` 已废弃（传即 `1002`，U-20），只能单流 `cursor` 翻页。

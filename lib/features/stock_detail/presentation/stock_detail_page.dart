@@ -26,6 +26,7 @@ import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../news/presentation/stock_news_page.dart';
+import 'widgets/stock_notices_section.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
 import 'stock_special_sections.dart';
@@ -184,7 +185,7 @@ class StockDetailPage extends ConsumerWidget {
     }
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Column(
         children: [
           Padding(
@@ -211,6 +212,7 @@ class StockDetailPage extends ConsumerWidget {
           const TabBar(
             tabs: [
               Tab(text: '行情'),
+              Tab(text: '资讯'),
               Tab(text: '基本面'),
             ],
           ),
@@ -248,12 +250,25 @@ class StockDetailPage extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.md),
                     // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。
                     _SectorLinksCard(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
-                    StockNewsSection(thscode: thscode),
                     if (instrument == null) ...[
                       const SizedBox(height: AppSpacing.md),
                       _HintCard(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
                     ],
+                  ],
+                ),
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.md,
+                    AppSpacing.page,
+                    AppSpacing.page,
+                  ),
+                  children: [
+                    StockNoticesSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    StockNewsSection(thscode: thscode),
+                    const SizedBox(height: AppSpacing.md),
+                    const _HintCard(message: '公告与新闻来自公开接口；解读仅供参考。'),
                   ],
                 ),
                 ListView(
