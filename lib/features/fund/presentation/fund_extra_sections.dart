@@ -65,49 +65,42 @@ class FundNavSection extends ConsumerStatefulWidget {
 }
 
 class _FundNavSectionState extends ConsumerState<FundNavSection> {
-  bool _price = false;
-  String _range = 'year';
+  static const _ranges = <(String, String)>[
+    ('week', '近1周'),
+    ('month', '近1月'),
+    ('tmonth', '近3月'),
+    ('hyear', '近半年'),
+    ('year', '近1年'),
+    ('twoyear', '近2年'),
+    ('tyear', '近3年'),
+    ('fyear', '近5年'),
+  ];
 
-  bool get _canPrice =>
-      widget.thscode.endsWith('.SH') || widget.thscode.endsWith('.SZ');
+  var _range = 'year';
+  var _navType = 'unit';
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final List<Quote> bars;
-    final AsyncValue<Object?> async;
-    if (_price) {
-      final history = ref.watch(fundPriceHistoryProvider(widget.thscode));
-      async = history;
-      bars = [
-        for (final kline in history.valueOrNull ?? const [])
-          if (kline.timestamp != null && kline.lastPrice != null)
-            Quote(
-              thscode: widget.thscode,
-              timestamp: kline.timestamp,
-              lastPrice: kline.lastPrice,
-            ),
-      ];
-    } else {
-      final nav = ref.watch(
-        fundNavProvider((
-          thscode: widget.thscode,
-          range: _range,
-          navType: 'unit',
-        )),
-      );
-      async = nav;
-      bars = [
-        for (final point in nav.valueOrNull?.points ?? const <FundNavPoint>[])
-          if (point.dateMs != null && (point.unitNav ?? point.adjNav) != null)
-            Quote(
-              thscode: widget.thscode,
-              timestamp: point.dateMs,
-              lastPrice: point.unitNav ?? point.adjNav,
-            ),
-      ];
-    }
-
+    final nav = ref.watch(
+      fundNavProvider((
+        thscode: widget.thscode,
+        range: _range,
+        navType: _navType,
+      )),
+    );
+    final bars = [
+      for (final point in nav.valueOrNull?.points ?? const <FundNavPoint>[])
+        if (point.dateMs != null && (point.unitNav ?? point.adjNav) != null)
+          Quote(
+            thscode: widget.thscode,
+            timestamp: point.dateMs,
+            lastPrice: _navType == 'adj'
+                ? (point.adjNav ?? point.unitNav)
+                : (point.unitNav ?? point.adjNav),
+          ),
+    ];
+    final label = _navType == 'adj' ? '复权净值' : '单位净值';
     return SectionCard(
       title: '净值走势',
       child: Column(
@@ -117,39 +110,38 @@ class _FundNavSectionState extends ConsumerState<FundNavSection> {
             children: [
               AppFilterChip(
                 label: '单位净值',
-                selected: !_price,
-                onTap: () => setState(() => _price = false),
+                selected: _navType == 'unit',
+                onTap: () => setState(() => _navType = 'unit'),
               ),
               const SizedBox(width: AppSpacing.sm),
-              if (_canPrice)
-                AppFilterChip(
-                  label: '场内价格',
-                  selected: _price,
-                  onTap: () => setState(() => _price = true),
-                ),
-              const Spacer(),
-              for (final (range, label) in const [
-                ('hyear', '6月'),
-                ('year', '1年'),
-                ('tyear', '3年'),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.xs),
-                  child: AppFilterChip(
-                    label: label,
-                    selected: !_price && _range == range,
-                    onTap: () => setState(() {
-                      _price = false;
-                      _range = range;
-                    }),
-                  ),
-                ),
+              AppFilterChip(
+                label: '复权净值',
+                selected: _navType == 'adj',
+                onTap: () => setState(() => _navType = 'adj'),
+              ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (range, text) in _ranges)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.xs),
+                    child: AppFilterChip(
+                      label: text,
+                      selected: _range == range,
+                      onTap: () => setState(() => _range = range),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.md),
-          if (async.isLoading)
+          if (nav.isLoading)
             Text('加载中…', style: _mutedStyle(palette))
-          else if (async.hasError)
+          else if (nav.hasError)
             Text('走势加载失败，请稍后重试', style: _mutedStyle(palette))
           else if (bars.length < 2)
             Text('暂无走势数据', style: _mutedStyle(palette))
@@ -157,11 +149,7 @@ class _FundNavSectionState extends ConsumerState<FundNavSection> {
             KlineCompareChart(
               height: 200,
               lines: [
-                CompareLine(
-                  label: _price ? '场内价格' : '单位净值',
-                  bars: bars,
-                  color: palette.brand,
-                ),
+                CompareLine(label: label, bars: bars, color: palette.brand),
               ],
             ),
         ],
@@ -957,7 +945,7 @@ class _FundIndicatorHistorySectionState
     (1826, '近5年'),
   ];
 
-  var _days = 365;
+  var _days = 90;
 
   @override
   Widget build(BuildContext context) {
@@ -1072,70 +1060,137 @@ class _LatestIndicatorRow extends StatelessWidget {
 }
 
 /// 三条指标折线：各自按区间 min/max 归一化到同一画布。
-class _IndicatorChart extends StatelessWidget {
+class _IndicatorChart extends StatefulWidget {
   const _IndicatorChart({required this.points, required this.palette});
 
   final List<FundIndicatorPoint> points;
   final AppPalette palette;
 
   @override
+  State<_IndicatorChart> createState() => _IndicatorChartState();
+}
+
+class _IndicatorChartState extends State<_IndicatorChart> {
+  int? _selected;
+
+  @override
   Widget build(BuildContext context) {
-    final series = <(String, List<double?>, Color)>[
-      ('净值波动（RSI）', [for (final p in points) p.rsi], palette.chartSeries[0]),
-      (
-        '趋势强弱（唐奇安通道）',
-        [for (final p in points) p.donchian],
-        palette.chartSeries[1],
-      ),
-      (
-        '估值百分位（跟踪指数 PE TTM 五年分位）',
-        [for (final p in points) p.pePercentile],
-        palette.chartSeries[2],
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: CustomPaint(
-            painter: _IndicatorChartPainter(
-              series: [
-                for (final (_, values, color) in series) (values, color),
-              ],
-              grid: palette.line,
-            ),
-            child: const SizedBox.expand(),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.xs,
-          children: [
-            for (final (label, _, color) in series)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 10, height: 3, color: color),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 11, color: palette.muted),
+    final palette = widget.palette;
+    final points = widget.points;
+    if (points.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final selected = _selected;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        double xOf(int index) => points.length == 1
+            ? width / 2
+            : width * index / (points.length - 1);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (details) => _select(details.localPosition, width),
+          onHorizontalDragUpdate: (details) =>
+              _select(details.localPosition, width),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _IndicatorChartPainter(
+                    series: [
+                      (
+                        [for (final point in points) point.rsi],
+                        palette.chartSeries[0],
+                      ),
+                      (
+                        [for (final point in points) point.donchian],
+                        palette.chartSeries[1],
+                      ),
+                      (
+                        [for (final point in points) point.pePercentile],
+                        palette.chartSeries[2],
+                      ),
+                    ],
+                    grid: palette.line,
+                    selected: selected,
+                    selectedX: selected == null ? null : xOf(selected),
                   ),
-                ],
+                ),
               ),
-          ],
-        ),
-      ],
+              if (selected != null)
+                Positioned(
+                  left: (xOf(selected) - 72).clamp(
+                    0.0,
+                    (width - 150).clamp(0.0, double.infinity),
+                  ),
+                  top: 0,
+                  child: _tooltip(points[selected], palette),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _select(Offset local, double width) {
+    final count = widget.points.length;
+    if (count == 0 || width <= 0) {
+      return;
+    }
+    final ratio = (local.dx / width).clamp(0.0, 1.0);
+    setState(
+      () => _selected = (ratio * (count - 1)).round().clamp(0, count - 1),
+    );
+  }
+
+  Widget _tooltip(FundIndicatorPoint point, AppPalette palette) {
+    final style = TextStyle(fontSize: 11, color: palette.text);
+    return Container(
+      width: 150,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: palette.panel,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: palette.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _indicatorDate(point.dateMs),
+            style: TextStyle(fontSize: 11, color: palette.muted),
+          ),
+          Text(
+            '净值波动（RSI） ${point.rsi?.toStringAsFixed(2) ?? '--'}',
+            style: style,
+          ),
+          Text(
+            '趋势强弱（唐奇安） ${point.donchian?.toStringAsFixed(2) ?? '--'}',
+            style: style,
+          ),
+          Text(
+            '估值百分位 ${point.pePercentile?.toStringAsFixed(2) ?? '--'}%',
+            style: style,
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _IndicatorChartPainter extends CustomPainter {
-  _IndicatorChartPainter({required this.series, required this.grid});
+  _IndicatorChartPainter({
+    required this.series,
+    required this.grid,
+    this.selected,
+    this.selectedX,
+  });
 
   final List<(List<double?>, Color)> series;
   final Color grid;
+  final int? selected;
+  final double? selectedX;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1148,7 +1203,9 @@ class _IndicatorChartPainter extends CustomPainter {
     }
     for (final (values, color) in series) {
       final present = [for (final value in values) ?value];
-      if (present.length < 2) continue;
+      if (present.length < 2) {
+        continue;
+      }
       final min = present.reduce((a, b) => a < b ? a : b);
       final max = present.reduce((a, b) => a > b ? a : b);
       final span = max - min;
@@ -1180,6 +1237,38 @@ class _IndicatorChartPainter extends CustomPainter {
         }
       }
       canvas.drawPath(path, paint);
+    }
+    final x = selectedX;
+    final index = selected;
+    if (x == null || index == null) {
+      return;
+    }
+    final dashPaint = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (var y = 0.0; y < size.height; y += 6) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x, (y + 3).clamp(0, size.height)),
+        dashPaint,
+      );
+    }
+    for (final (values, color) in series) {
+      if (index >= values.length || values[index] == null) {
+        continue;
+      }
+      final present = [for (final value in values) ?value];
+      if (present.length < 2) {
+        continue;
+      }
+      final min = present.reduce((a, b) => a < b ? a : b);
+      final max = present.reduce((a, b) => a > b ? a : b);
+      final span = max - min;
+      final value = values[index]!;
+      final y = span.abs() < 1e-9
+          ? size.height / 2
+          : size.height - (value - min) / span * size.height;
+      canvas.drawCircle(Offset(x, y), 3, Paint()..color = color);
     }
   }
 

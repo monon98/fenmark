@@ -36,7 +36,6 @@ class FundDetailPage extends ConsumerWidget {
     ref.invalidate(fundIndustryAllocationProvider(thscode));
     ref.invalidate(fundDiagnosticsProvider(thscode));
     ref.invalidate(fundNavProvider);
-    ref.invalidate(fundPriceHistoryProvider(thscode));
     ref.invalidate(fundDividendsProvider(thscode));
     ref.invalidate(fundNewsProvider(thscode));
     ref.invalidate(fundHolderDetailProvider(thscode));
@@ -163,9 +162,10 @@ class _OverviewTab extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          _ReturnsCard(returns: ref.watch(fundReturnsProvider(thscode))),
-          const SizedBox(height: AppSpacing.md),
-          _DrawdownsCard(drawdowns: ref.watch(fundDrawdownsProvider(thscode))),
+          _ReturnsCard(
+            returns: ref.watch(fundReturnsProvider(thscode)),
+            drawdowns: ref.watch(fundDrawdownsProvider(thscode)),
+          ),
           const SizedBox(height: AppSpacing.md),
           FundNavSection(thscode: thscode),
         ],
@@ -371,36 +371,54 @@ class _Header extends StatelessWidget {
 }
 
 class _ReturnsCard extends StatelessWidget {
-  const _ReturnsCard({required this.returns});
+  const _ReturnsCard({required this.returns, required this.drawdowns});
 
   final AsyncValue<FundReturns> returns;
+  final AsyncValue<FundDrawdowns> drawdowns;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final data = returns.valueOrNull;
+    final drawdownData = drawdowns.valueOrNull;
+    final loading = returns.isLoading || drawdowns.isLoading;
+    final periods = data?.periods ?? const <FundPeriodMetric>[];
+    final drawdownByLabel = <String, double?>{
+      for (final metric in drawdownData?.periods ?? const <FundPeriodMetric>[])
+        metric.label: metric.value,
+    };
     return SectionCard(
       title: '区间收益',
-      child: _tableOrPlaceholder(
-        context,
-        isLoading: returns.isLoading,
-        hasData: data?.hasData ?? false,
-        header: const ['周期', '本基金', '同类均值', '排名'],
-        rows: [
-          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
-            [
-              metric.label,
-              _pct(metric.value),
-              _pct(metric.peerAverage),
-              metric.rank == null ? '--' : '${metric.rank}',
-            ],
-        ],
-        signedValues: [
-          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
-            [null, metric.value, metric.peerAverage, null],
-        ],
-        palette: palette,
-      ),
+      child: loading
+          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          : periods.every((metric) => !metric.hasValue)
+          ? Text('暂无数据', style: TextStyle(color: palette.muted))
+          : _FrozenColumnTable(
+              header: const ['周期', '收益率', '同类均值', '排名', '同类总数', '最大回撤'],
+              rows: [
+                for (final metric in periods)
+                  [
+                    metric.label,
+                    _pct(metric.value),
+                    _pct(metric.peerAverage),
+                    metric.rank == null ? '--' : '${metric.rank}',
+                    metric.rankTotal == null ? '--' : '${metric.rankTotal}',
+                    _pct(drawdownByLabel[metric.label]),
+                  ],
+              ],
+              signedValues: [
+                for (final metric in periods)
+                  [
+                    null,
+                    metric.value,
+                    metric.peerAverage,
+                    null,
+                    null,
+                    drawdownByLabel[metric.label],
+                  ],
+              ],
+              palette: palette,
+            ),
     );
   }
 
@@ -408,36 +426,116 @@ class _ReturnsCard extends StatelessWidget {
       value == null ? '--' : Fmt.percent(value);
 }
 
-class _DrawdownsCard extends StatelessWidget {
-  const _DrawdownsCard({required this.drawdowns});
+/// 首列冻结、其余列可左右滑动的表格（行高固定，保证两列对齐）。
+class _FrozenColumnTable extends StatelessWidget {
+  const _FrozenColumnTable({
+    required this.header,
+    required this.rows,
+    required this.signedValues,
+    required this.palette,
+  });
 
-  final AsyncValue<FundDrawdowns> drawdowns;
+  final List<String> header;
+  final List<List<String>> rows;
+  final List<List<double?>> signedValues;
+  final AppPalette palette;
+
+  static const _headerHeight = 28.0;
+  static const _rowHeight = 30.0;
+  static const _firstWidth = 84.0;
+  static const _cellWidth = 88.0;
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final data = drawdowns.valueOrNull;
-    return SectionCard(
-      title: '最大回撤',
-      child: _tableOrPlaceholder(
-        context,
-        isLoading: drawdowns.isLoading,
-        hasData: data?.hasData ?? false,
-        header: const ['区间', '回撤'],
-        rows: [
-          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
-            [
-              metric.label,
-              metric.value == null ? '--' : Fmt.percent(metric.value),
+    final headerStyle = TextStyle(fontSize: 11, color: palette.muted);
+    final scrollableHeader = [
+      for (final label in header.skip(1))
+        SizedBox(
+          width: _cellWidth,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Text(label, style: headerStyle),
+          ),
+        ),
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: _firstWidth,
+          child: Column(
+            children: [
+              SizedBox(
+                height: _headerHeight,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(header.first, style: headerStyle),
+                ),
+              ),
+              for (final row in rows)
+                SizedBox(
+                  height: _rowHeight,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      row.first,
+                      style: TextStyle(fontSize: 12, color: palette.text),
+                    ),
+                  ),
+                ),
             ],
-        ],
-        signedValues: [
-          for (final metric in data?.periods ?? const <FundPeriodMetric>[])
-            [null, metric.value],
-        ],
-        palette: palette,
-      ),
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: _cellWidth * (header.length - 1),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: _headerHeight,
+                    child: Row(children: scrollableHeader),
+                  ),
+                  for (var r = 0; r < rows.length; r++)
+                    SizedBox(
+                      height: _rowHeight,
+                      child: Row(
+                        children: [
+                          for (var i = 1; i < rows[r].length; i++)
+                            SizedBox(
+                              width: _cellWidth,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  rows[r][i],
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: _color(signedValues[r][i]),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  Color _color(double? value) {
+    if (value == null || value == 0) {
+      return palette.textSecondary;
+    }
+    return value > 0 ? palette.up : palette.down;
   }
 }
 
@@ -931,71 +1029,6 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
             ),
     );
   }
-}
-
-/// 表格通用渲染：加载中 / 无数据 / 表头 + 行。
-Widget _tableOrPlaceholder(
-  BuildContext context, {
-  required bool isLoading,
-  required bool hasData,
-  required List<String> header,
-  required List<List<String>> rows,
-  List<List<double?>> signedValues = const <List<double?>>[],
-  required AppPalette palette,
-}) {
-  if (isLoading) {
-    return Text('加载中…', style: TextStyle(color: palette.muted));
-  }
-  if (!hasData) {
-    return Text('暂无数据', style: TextStyle(color: palette.muted));
-  }
-  final textTheme = Theme.of(context).textTheme;
-  return Column(
-    children: [
-      Row(
-        children: [
-          for (var i = 0; i < header.length; i++)
-            Expanded(
-              flex: i == 0 ? 3 : 3,
-              child: Text(
-                header[i],
-                textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-                style: TextStyle(fontSize: 11, color: palette.muted),
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      for (final (r, row) in rows.indexed)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            children: [
-              for (var i = 0; i < row.length; i++)
-                Expanded(
-                  flex: i == 0 ? 3 : 3,
-                  child: Text(
-                    row[i],
-                    textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: i == 0
-                          ? palette.text
-                          : _signColor(
-                              palette,
-                              r < signedValues.length &&
-                                      i < signedValues[r].length
-                                  ? signedValues[r][i]
-                                  : null,
-                            ),
-                      fontWeight: i == 0 ? FontWeight.w500 : FontWeight.w400,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-    ],
-  );
 }
 
 class _ProfileCard extends ConsumerWidget {

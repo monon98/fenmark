@@ -38,19 +38,28 @@ void main() {
               'return_week': -1.41,
               'peer_average_week': -0.44,
               'rank_week': 3741,
+              'rank_total_week': 5000,
               'return_month': -2.32,
               'return_year': -10.11,
+              'return_nowyear': 2.49,
+              'return_now': 121.58,
             },
           ],
         }),
       );
     });
     final returns = await _client(adapter).fetchFundReturns('510300.SH');
-    expect(returns.periods, hasLength(8));
+    expect(returns.periods, hasLength(10));
     expect(returns.periods.first.label, '近1周');
     expect(returns.periods.first.value, closeTo(-1.41, 1e-9));
     expect(returns.periods.first.peerAverage, closeTo(-0.44, 1e-9));
     expect(returns.periods.first.rank, 3741);
+    expect(returns.periods.first.rankTotal, 5000);
+    expect(returns.periods[8].label, '今年以来');
+    expect(returns.periods[8].value, closeTo(2.49, 1e-9));
+    expect(returns.periods[8].peerAverage, isNull);
+    expect(returns.periods[8].rank, isNull);
+    expect(returns.periods[9].label, '成立以来');
     // 缺省字段为 null，页面显示 --。
     expect(returns.periods[2].value, isNull);
   });

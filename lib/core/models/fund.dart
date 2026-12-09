@@ -258,6 +258,7 @@ class FundPeriodMetric {
     this.value,
     this.peerAverage,
     this.rank,
+    this.rankTotal,
   });
 
   final String label;
@@ -271,6 +272,9 @@ class FundPeriodMetric {
   /// 同类排名（仅收益有）。
   final int? rank;
 
+  /// 参与同类排名的基金总数（仅收益的 8 个区间有）。
+  final int? rankTotal;
+
   bool get hasValue => value != null;
 }
 
@@ -282,29 +286,74 @@ class FundReturns {
     final item =
         asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
     const specs = <(String, String, String, String, String)>[
-      ('week', '近1周', 'return_week', 'peer_average_week', 'rank_week'),
-      ('month', '近1月', 'return_month', 'peer_average_month', 'rank_month'),
-      ('tmonth', '近3月', 'return_tmonth', 'peer_average_tmonth', 'rank_tmonth'),
-      ('hyear', '近半年', 'return_hyear', 'peer_average_hyear', 'rank_hyear'),
-      ('year', '近1年', 'return_year', 'peer_average_year', 'rank_year'),
       (
-        'twoyear',
+        '近1周',
+        'return_week',
+        'peer_average_week',
+        'rank_week',
+        'rank_total_week',
+      ),
+      (
+        '近1月',
+        'return_month',
+        'peer_average_month',
+        'rank_month',
+        'rank_total_month',
+      ),
+      (
+        '近3月',
+        'return_tmonth',
+        'peer_average_tmonth',
+        'rank_tmonth',
+        'rank_total_tmonth',
+      ),
+      (
+        '近半年',
+        'return_hyear',
+        'peer_average_hyear',
+        'rank_hyear',
+        'rank_total_hyear',
+      ),
+      (
+        '近1年',
+        'return_year',
+        'peer_average_year',
+        'rank_year',
+        'rank_total_year',
+      ),
+      (
         '近2年',
         'return_twoyear',
         'peer_average_twoyear',
         'rank_twoyear',
+        'rank_total_twoyear',
       ),
-      ('tyear', '近3年', 'return_tyear', 'peer_average_tyear', 'rank_tyear'),
-      ('fyear', '近5年', 'return_fyear', 'peer_average_fyear', 'rank_fyear'),
+      (
+        '近3年',
+        'return_tyear',
+        'peer_average_tyear',
+        'rank_tyear',
+        'rank_total_tyear',
+      ),
+      (
+        '近5年',
+        'return_fyear',
+        'peer_average_fyear',
+        'rank_fyear',
+        'rank_total_fyear',
+      ),
+      ('今年以来', 'return_nowyear', '', '', ''),
+      ('成立以来', 'return_now', '', '', ''),
     ];
     return FundReturns(
       periods: [
-        for (final (_, label, valueKey, peerKey, rankKey) in specs)
+        for (final (label, valueKey, peerKey, rankKey, totalKey) in specs)
           FundPeriodMetric(
             label: label,
             value: asDouble(item[valueKey]),
             peerAverage: asDouble(item[peerKey]),
             rank: asInt(item[rankKey]),
+            rankTotal: asInt(item[totalKey]),
           ),
       ],
     );

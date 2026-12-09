@@ -53,8 +53,8 @@
 
 | 能力 | 端点 | 实测 | 可做功能 |
 |---|---|---|---|
-| 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 7 档 | 基金净值曲线（单位/复权） |
-| 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 | 收益对比表 |
+| 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 8 档、`nav_type` 单位/复权；无场内价格（场外基金无场内行情） | 基金净值曲线 |
+| 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 + 排名 + 同类总数；最大回撤并入同表（首列冻结、横向滑动） | 收益对比表 |
 | 回撤 | `performance/drawdowns` | ✅ 各周期回撤 | 风险卡 |
 | 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | ✅ 已接入（先取 `*-report-dates` 再按报告期拉） | 最新报告期持仓 |
 | 资产配置 | `portfolio/asset-allocation` | ✅ 股/债/现金/其他占比 | 配置饼图 |
@@ -62,7 +62,7 @@
 | 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（全字段 + 合并/独立口径 + 前十大持有人） | 持有人结构 / 前十大持有人 |
 | 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（档案卡经理姓名进经理页；经理页含性别/学历/头像/雷达对比/行业偏好/业绩区间切换，代表持仓含重仓/从业/获奖） | 经理档案页 |
 | 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` 全量，子标题分组（五维/同类/上涨概率/盈利区间/韧性） | 诊断评分卡 |
-| 历史业绩指标 | `performance/indicators-historical` | ✅ 近1月/近3月/近1年/近5年切换；最新一日三项指标全称数值 + 净值波动（RSI）/趋势强弱（唐奇安通道）/估值百分位（跟踪指数 PE TTM 五年分位）三条归一化折线 | 评价 Tab |
+| 历史业绩指标 | `performance/indicators-historical` | ✅ 默认近3月（可切近1月/近1年/近5年）；最新一日三项指标全称数值 + 净值波动（RSI）/趋势强弱（唐奇安通道）/估值百分位（跟踪指数 PE TTM 五年分位）三条归一化折线，点按/拖动显示 tooltip | 评价 Tab |
 | 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（点公司名称底部弹层展示） | 公司页 |
 | 基金基本资料 / 经理引用 / 交易与费率 | `profile/detail` | ✅ 基本资料卡含「基金经理引用列表」（点按弹层）与合并的「交易与费率」分区：`trade_rule[]`、`rate_info[]`（front→买入时收取、back→后端收费，管理/托管追加 `/年`） | 资料 Tab |
 | 财务指标 / 三表 / 分红 | `financials/indicators|income-statements|balance-sheets`、`corporate-actions/dividends` | ✅ 全字段展示（指标可切报告期；三表含期初/期末/发布日；分红含全部日期与税前/税后） | 财务 Tab |

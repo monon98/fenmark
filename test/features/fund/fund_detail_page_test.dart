@@ -331,7 +331,11 @@ void main() {
     // 概览：收益表 + 回撤表。
     expect(find.text('区间收益'), findsOneWidget);
     expect(find.text('最大回撤'), findsOneWidget);
-    expect(find.text('近1周'), findsNWidgets(2)); // 收益表 + 回撤表各一行
+    expect(find.text('近1周'), findsNWidgets(2)); // 收益表一行 + 净值区间胶囊
+    expect(find.text('同类总数'), findsOneWidget);
+    expect(find.text('净值走势'), findsOneWidget);
+    expect(find.text('复权净值'), findsOneWidget);
+    expect(find.text('场内价格'), findsNothing);
     expect(find.text('-1.41%'), findsOneWidget);
 
     // 持仓 Tab。
@@ -373,6 +377,19 @@ void main() {
     expect(find.text('22.95%'), findsOneWidget);
     expect(find.text('暂无数据'), findsNothing);
     expect(find.text('历史业绩指标'), findsOneWidget);
+
+    // 指标折线：点按任意位置展示 tooltip（默认近 3 月）。
+    final chart = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString() == '_IndicatorChartPainter',
+    );
+    expect(chart, findsOneWidget);
+    await tester.ensureVisible(chart);
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(chart));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('趋势强弱（唐奇安） -2.30'), findsOneWidget);
     expect(find.text('净值波动（RSI）'), findsWidgets);
     expect(find.text('55.10'), findsOneWidget);
     expect(find.text('趋势强弱（唐奇安通道）'), findsWidgets);
