@@ -72,7 +72,20 @@ List<Override> _overrides() => [
     (ref, code) async => const FundHoldings(
       stockRatioPct: 97.02,
       mainIndustry: '均衡',
-      items: [FundHolding(thscode: '300308.SZ', name: '中际旭创', ratio: 3.56)],
+      items: [
+        FundHolding(
+          thscode: '300308.SZ',
+          name: '中际旭创',
+          assetType: 'stock',
+          ratio: 3.56,
+          changePct: 12.5,
+          marketValue: 1200000000,
+          positionCount: 1200000,
+          securityMarketValueRatePct: 3.5,
+          rank: 1,
+          endDateMs: 1760457600000,
+        ),
+      ],
     ),
   ),
   fundReturnsProvider.overrideWith(
@@ -250,8 +263,22 @@ void main() {
     // 持仓 Tab。
     await tester.tap(find.text('持仓'));
     await tester.pumpAndSettle();
-    expect(find.text('持仓明细'), findsOneWidget);
+    expect(find.text('重仓持仓'), findsOneWidget);
+    expect(find.text('股票（1）'), findsOneWidget);
+    expect(find.text('主要持仓行业 均衡'), findsOneWidget);
+    expect(find.text('债券资产 0.00%'), findsNothing);
     expect(find.text('中际旭创'), findsOneWidget);
+
+    // 点击持仓行：底部弹层展示全部字段。
+    await tester.tap(find.text('中际旭创'));
+    await tester.pumpAndSettle();
+    expect(find.text('资产名称'), findsOneWidget);
+    expect(find.text('代码'), findsOneWidget);
+    expect(find.text('占净值比'), findsOneWidget);
+    expect(find.text('报告期增减'), findsOneWidget);
+    expect(find.text('+12.50%'), findsOneWidget);
+    Navigator.of(tester.element(find.text('资产名称'))).pop();
+    await tester.pumpAndSettle();
     expect(find.text('资产配置'), findsOneWidget);
     expect(find.text('行业配置'), findsOneWidget);
     expect(find.text('通信'), findsOneWidget);

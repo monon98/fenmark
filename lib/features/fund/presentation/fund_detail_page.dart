@@ -1278,14 +1278,9 @@ class _HoldingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final data = holdings.valueOrNull;
+    final stockRatio = data?.totalStockRatioPct ?? data?.stockRatioPct;
     return SectionCard(
-      title: '持仓明细',
-      trailing: data?.mainIndustry == null
-          ? null
-          : Text(
-              '主行业 ${data!.mainIndustry}',
-              style: TextStyle(fontSize: 11, color: palette.muted),
-            ),
+      title: '重仓持仓',
       child: data == null || !data.hasData
           ? Text(
               holdings.isLoading ? '加载中…' : '暂无持仓数据',
@@ -1298,73 +1293,41 @@ class _HoldingsCard extends StatelessWidget {
                   spacing: AppSpacing.md,
                   runSpacing: AppSpacing.xs,
                   children: [
-                    _kv(
-                      palette,
-                      '股票',
-                      Fmt.ratio(data.totalStockRatioPct ?? data.stockRatioPct),
-                    ),
-                    _kv(palette, '债券', Fmt.ratio(data.totalBondRatioPct)),
-                    _kv(palette, '基金', Fmt.ratio(data.totalFundRatioPct)),
-                    _kv(palette, '换手率', Fmt.ratio(data.turnoverRatePct)),
-                    _kv(
-                      palette,
-                      '集中度',
-                      data.concentrationRatio == null
-                          ? '--'
-                          : '${data.concentrationRatio!.toStringAsFixed(2)}%',
-                    ),
+                    if (stockRatio != null)
+                      _kv(palette, '股票资产', Fmt.ratio(stockRatio)),
+                    if (data.totalBondRatioPct != null)
+                      _kv(palette, '债券资产', Fmt.ratio(data.totalBondRatioPct)),
+                    if (data.totalFundRatioPct != null)
+                      _kv(palette, '基金资产', Fmt.ratio(data.totalFundRatioPct)),
+                    if (data.turnoverRatePct != null)
+                      _kv(palette, '换手率', Fmt.ratio(data.turnoverRatePct)),
+                    if (data.concentrationRatio != null)
+                      _kv(
+                        palette,
+                        '集中度',
+                        '${data.concentrationRatio!.toStringAsFixed(2)}%',
+                      ),
+                    _kv(palette, '主要持仓行业', data.mainIndustry ?? '--'),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                for (final item in data.items)
+                for (final group in _holdingGroups(data.items)) ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (item.rank != null)
-                          SizedBox(
-                            width: 22,
-                            child: Text(
-                              '${item.rank}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: palette.muted,
-                              ),
-                            ),
-                          ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.name ?? item.ticker ?? item.thscode,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: palette.text),
-                              ),
-                              Text(
-                                '市值 ${Fmt.amount(item.marketValue)}'
-                                ' · 证券占比 ${item.securityMarketValueRatePct == null ? '--' : '${item.securityMarketValueRatePct!.toStringAsFixed(2)}%'}'
-                                '${item.changePct == null ? '' : ' · 较上期 ${Fmt.percent(item.changePct)}'}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: palette.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          item.ratio == null
-                              ? '--'
-                              : '${item.ratio!.toStringAsFixed(2)}%',
-                          style: TextStyle(color: palette.textSecondary),
-                        ),
-                      ],
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.xs,
+                      bottom: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      '${group.label}（${group.items.length}）',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: palette.textSecondary,
+                      ),
                     ),
                   ),
+                  for (final item in group.items) _HoldingRow(item: item),
+                ],
               ],
             ),
     );
@@ -1373,6 +1336,168 @@ class _HoldingsCard extends StatelessWidget {
   Widget _kv(AppPalette palette, String label, String value) => Text(
     '$label $value',
     style: TextStyle(fontSize: 12, color: palette.muted),
+  );
+}
+
+class _HoldingGroup {
+  const _HoldingGroup({required this.label, required this.items});
+
+  final String label;
+  final List<FundHolding> items;
+}
+
+const _holdingTypeOrder = ['stock', 'bond', 'fund'];
+
+List<_HoldingGroup> _holdingGroups(List<FundHolding> items) {
+  const labels = {'stock': '股票', 'bond': '债券', 'fund': '基金'};
+  final Map<String, List<FundHolding>> grouped = {};
+  for (final item in items) {
+    (grouped[item.assetType ?? 'other'] ??= []).add(item);
+  }
+  final keys = grouped.keys.toList()
+    ..sort((a, b) {
+      final ai = _holdingTypeOrder.indexOf(a);
+      final bi = _holdingTypeOrder.indexOf(b);
+      final ra = ai == -1 ? _holdingTypeOrder.length : ai;
+      final rb = bi == -1 ? _holdingTypeOrder.length : bi;
+      return ra != rb ? ra.compareTo(rb) : a.compareTo(b);
+    });
+  return [
+    for (final key in keys)
+      _HoldingGroup(
+        label: labels[key] ?? (key == 'other' ? '其他' : key),
+        items: grouped[key]!,
+      ),
+  ];
+}
+
+String _assetTypeLabel(String? assetType) => switch (assetType) {
+  'stock' => '股票',
+  'bond' => '债券',
+  'fund' => '基金',
+  _ => assetType ?? '--',
+};
+
+class _HoldingRow extends StatelessWidget {
+  const _HoldingRow({required this.item});
+
+  final FundHolding item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final parts = <String>['市值 ${Fmt.amount(item.marketValue)}'];
+    if (item.securityMarketValueRatePct != null) {
+      parts.add('证券占比 ${item.securityMarketValueRatePct!.toStringAsFixed(2)}%');
+    }
+    if (item.changePct != null) {
+      parts.add('较上期 ${Fmt.percent(item.changePct)}');
+    }
+    return InkWell(
+      onTap: () => _showHoldingDetail(context, item),
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (item.rank != null)
+              SizedBox(
+                width: 22,
+                child: Text(
+                  '${item.rank}',
+                  style: TextStyle(fontSize: 12, color: palette.muted),
+                ),
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name ?? item.ticker ?? item.thscode,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.text),
+                  ),
+                  Text(
+                    parts.join(' · '),
+                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              item.ratio == null ? '--' : '${item.ratio!.toStringAsFixed(2)}%',
+              style: TextStyle(color: palette.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
+  final palette = AppPalette.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: palette.panel,
+    builder: (sheetContext) {
+      final sheetPalette = AppPalette.of(sheetContext);
+      String ratioText(double? value) =>
+          value == null ? '--' : '${value.toStringAsFixed(2)}%';
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.name ?? item.ticker ?? item.thscode,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: sheetPalette.text,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              InfoRow(label: '资产名称', value: item.name ?? item.ticker ?? '--'),
+              InfoRow(label: '代码', value: item.thscode),
+              InfoRow(label: '资产类型', value: _assetTypeLabel(item.assetType)),
+              InfoRow(label: '占净值比', value: ratioText(item.ratio)),
+              InfoRow(label: '持仓市值', value: Fmt.amount(item.marketValue)),
+              InfoRow(
+                label: '持仓数量',
+                value: item.positionCount == null
+                    ? '--'
+                    : Fmt.amount(item.positionCount),
+              ),
+              InfoRow(
+                label: '证券市值占比',
+                value: ratioText(item.securityMarketValueRatePct),
+              ),
+              InfoRow(
+                label: '报告期增减',
+                value: item.changePct == null
+                    ? '--'
+                    : Fmt.percent(item.changePct),
+              ),
+              InfoRow(label: '持仓排名', value: item.rank?.toString() ?? '--'),
+              InfoRow(label: '报告期', value: _reportDateLabel(item.endDateMs)),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
