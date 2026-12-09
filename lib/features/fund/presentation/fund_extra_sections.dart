@@ -367,42 +367,71 @@ class FundHoldersSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     final detail = ref.watch(fundHolderDetailProvider(thscode)).valueOrNull;
-    final top =
-        ref.watch(fundTopHoldersProvider(thscode)).valueOrNull ?? const [];
-    if (!(detail?.hasData ?? false) && top.isEmpty) {
+    if (!(detail?.hasData ?? false)) {
       return const SizedBox.shrink();
     }
     return SectionCard(
-      title: '持有人',
+      title: '持有人结构',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final entry in detail?.items ?? const <FundHolderEntry>[]) ...[
+          for (final entry in detail!.items) ...[
             FundSectionSubtitle(
               '${entry.scopeLabel} · 报告期 ${_dateLabel(entry.reportDateMs)}',
             ),
-            InfoRow(label: '机构持有', value: Fmt.ratio(entry.insPositionPct)),
-            InfoRow(label: '个人持有', value: Fmt.ratio(entry.psnlRatePct)),
+            InfoRow(label: '机构投资者占比', value: Fmt.ratio(entry.insPositionPct)),
+            InfoRow(label: '个人投资者占比', value: Fmt.ratio(entry.psnlRatePct)),
             InfoRow(
-              label: '持有人户数',
+              label: '基金份额持有人户数',
               value: entry.holderAmount == null
                   ? '--'
                   : '${entry.holderAmount} 户',
             ),
             InfoRow(
-              label: '户均持有份额',
+              label: '平均每户持有基金份额',
               value: entry.avgHolderShare == null
                   ? '--'
                   : '${Fmt.compact(entry.avgHolderShare)} 份',
             ),
-            InfoRow(label: '管理人员工持有', value: Fmt.ratio(entry.staffHoldRatePct)),
+            InfoRow(
+              label: '管理人员工持有比例',
+              value: Fmt.ratio(entry.staffHoldRatePct),
+            ),
             const SizedBox(height: AppSpacing.sm),
           ],
-          if (top.isNotEmpty) ...[
-            const FundSectionSubtitle('前十大持有人'),
-            for (final holder in top)
+        ],
+      ),
+    );
+  }
+}
+
+/// 前十大持有人：按报告期客户端分组展示。
+class FundTopHoldersSection extends ConsumerWidget {
+  const FundTopHoldersSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    final top =
+        ref.watch(fundTopHoldersProvider(thscode)).valueOrNull ?? const [];
+    if (top.isEmpty) return const SizedBox.shrink();
+    final groups = <int?, List<FundTopHolder>>{};
+    for (final holder in top) {
+      groups.putIfAbsent(holder.reportDateMs, () => []).add(holder);
+    }
+    final dates = groups.keys.toList()
+      ..sort((a, b) => (b ?? 0).compareTo(a ?? 0));
+    return SectionCard(
+      title: '前十大持有人',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final date in dates) ...[
+            FundSectionSubtitle('报告期 ${_dateLabel(date)}'),
+            for (final holder in groups[date]!)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
@@ -416,34 +445,18 @@ class FundHoldersSection extends ConsumerWidget {
                       ),
                     ),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            holder.name ?? '--',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: palette.text, fontSize: 13),
-                          ),
-                          Text(
-                            '${_holderTypeLabel(holder.type)} · 持有 '
-                            '${holder.holdShare == null ? '--' : '${Fmt.compact(holder.holdShare)} 份'}'
-                            ' · 报告 ${_dateLabel(holder.reportDateMs)}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: palette.muted,
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        holder.name ?? '--',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.text, fontSize: 13),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      Fmt.ratio(holder.holdRatePct),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: palette.textSecondary,
-                      ),
+                      '${_holderTypeLabel(holder.type)} · '
+                      '${Fmt.ratio(holder.holdRatePct)}',
+                      style: TextStyle(fontSize: 11, color: palette.muted),
                     ),
                   ],
                 ),

@@ -389,6 +389,11 @@ class FundAssetAllocation {
         ].where((row) => row.hasData).toList()..sort(
           (a, b) => (b.reportDateMs ?? 0).compareTo(a.reportDateMs ?? 0),
         );
+    // 上游 report_date_ms 目前恒为 null，无法区分报告期：只保留首个报告期，
+    // API 修复返回多期报告日后自动恢复多行切换（见 U-22）。
+    if (rows.length > 1 && rows.every((row) => row.reportDateMs == null)) {
+      return FundAssetAllocation(rows: [rows.first]);
+    }
     return FundAssetAllocation(rows: rows);
   }
 

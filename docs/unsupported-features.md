@@ -216,3 +216,12 @@
 | 现象 | 场外基金 `.OF`（如 `000001.OF`）返回 `3004 This fund does not support market data`；A 股端点返回 `1002`（`Invalid parameter format: thscodes` / `Unknown thscode`）。批量混入 `.OF` 时被静默省略、其余目标 `code=0`；场内 ETF/LOF 正常（快照支持 ETF/LOF，日线仅 ETF） |
 | 影响 | 场外基金无实时行情与历史 K 线，不能画场内价格走势 |
 | 绕过 | 用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit\|adj`）代替；详情页头部以最新单位净值兜底并提示；`fundPriceHistoryProvider` 仅对 `.SH/.SZ` 发起 |
+
+### U-22 基金资产配置 `report_date_ms` 恒为 null（2026-12-09 实测）
+
+| 项 | 内容 |
+| --- | --- |
+| 接口 | `GET /api/fund/portfolio/asset-allocation` |
+| 现象 | 文档要求返回多报告期 `report_date_ms`，实测（如 `510300.SH`）`item[]` 多行但 `report_date_ms` 全为 null，客户端无法区分报告期 |
+| 影响 | 资产配置只能展示一个报告期，报告期胶囊切换无意义 |
+| 绕过 | 模型仅在「多行且全部 `report_date_ms == null`」时保留首个报告期，胶囊自动隐藏；上游修复返回日期后自动恢复多期切换 |

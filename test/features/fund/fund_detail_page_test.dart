@@ -6,6 +6,7 @@ import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/fund/application/fund_extra_providers.dart';
 import 'package:fin_pulse/features/fund/application/fund_providers.dart';
 import 'package:fin_pulse/features/fund/presentation/fund_detail_page.dart';
+import 'package:fin_pulse/features/fund/presentation/fund_extra_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,10 +141,37 @@ List<Override> _overrides() => [
   fundPriceHistoryProvider.overrideWith((ref, code) async => const <Kline>[]),
   fundNewsProvider.overrideWith((ref, code) async => const <FundNewsItem>[]),
   fundHolderDetailProvider.overrideWith(
-    (ref, code) async => const FundHolderDetail(),
+    (ref, code) async => const FundHolderDetail(
+      items: [
+        FundHolderEntry(
+          mergeScope: 'merged',
+          reportDateMs: 1790726400000,
+          insPositionPct: 12.34,
+          psnlRatePct: 87.66,
+          holderAmount: 123456,
+          avgHolderShare: 4567.8,
+          staffHoldRatePct: 0.02,
+        ),
+      ],
+    ),
   ),
   fundTopHoldersProvider.overrideWith(
-    (ref, code) async => const <FundTopHolder>[],
+    (ref, code) async => const <FundTopHolder>[
+      FundTopHolder(
+        rank: 1,
+        name: '中央汇金资产管理有限责任公司',
+        type: 'institution',
+        holdRatePct: 23.45,
+        reportDateMs: 1790726400000,
+      ),
+      FundTopHolder(
+        rank: 1,
+        name: '中国证券金融股份有限公司',
+        type: 'institution',
+        holdRatePct: 21.0,
+        reportDateMs: 1782777600000,
+      ),
+    ],
   ),
   fundReportDatesProvider.overrideWith(
     (ref, q) async => const <FundReportDate>[],
@@ -391,5 +419,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('任职 860 天'), findsOneWidget);
     expect(find.text('任职回报 +12.30%'), findsOneWidget);
+  });
+
+  testWidgets('基金持仓：持有人结构与前十大按报告期分组', (tester) async {
+    final container = ProviderContainer(overrides: _overrides());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  FundHoldersSection(thscode: _thscode),
+                  FundTopHoldersSection(thscode: _thscode),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('持有人结构'), findsOneWidget);
+    expect(find.text('机构投资者占比'), findsOneWidget);
+    expect(find.text('个人投资者占比'), findsOneWidget);
+    expect(find.text('基金份额持有人户数'), findsOneWidget);
+    expect(find.text('平均每户持有基金份额'), findsOneWidget);
+    expect(find.text('管理人员工持有比例'), findsOneWidget);
+    expect(find.text('前十大持有人'), findsOneWidget);
+    expect(find.text('报告期 2026-09-30'), findsOneWidget);
+    expect(find.text('报告期 2026-06-30'), findsOneWidget);
   });
 }

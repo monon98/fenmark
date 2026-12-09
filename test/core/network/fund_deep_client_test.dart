@@ -79,11 +79,13 @@ void main() {
         _ok({
           'item': [
             {
+              'report_date_ms': 1000,
               'stock_ratio_pct': 0,
               'bond_ratio_pct': 0,
               'other_ratio_pct': 0.34,
             },
             {
+              'report_date_ms': 2000,
               'stock_ratio_pct': 98.13,
               'bond_ratio_pct': 0,
               'deposit_ratio_pct': 1.72,
@@ -166,5 +168,22 @@ void main() {
     expect(year.performance, closeTo(49, 1e-9));
     expect(year.antiRisk, closeTo(90, 1e-9));
     expect(year.integrate, closeTo(85, 1e-9));
+  });
+
+  test('资产配置：report_date_ms 缺失时只保留首个报告期', () async {
+    final adapter = StubAdapter((options) async {
+      return _json(
+        _ok({
+          'item': [
+            {'stock_ratio_pct': 98.13, 'deposit_ratio_pct': 1.72},
+            {'stock_ratio_pct': 60.0, 'deposit_ratio_pct': 10.0},
+          ],
+        }),
+      );
+    });
+    final allocation = await _client(adapter)
+        .fetchFundAssetAllocation('510300.SH');
+    expect(allocation.rows, hasLength(1));
+    expect(allocation.rows.first.stockPct, closeTo(98.13, 1e-9));
   });
 }

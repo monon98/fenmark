@@ -569,7 +569,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - 基金深度页（`/fund/:thscode` 五 Tab：概览/持仓/评价/财务/资料）接入的端点与字段：
   - `performance/returns`：`item[0]` 的 8 档收益（`return_week/month/tmonth/hyear/year/twoyear/tyear/fyear`）+ 同类均值（`peer_average_*`）+ 排名（`rank_*`，整数）。
   - `performance/drawdowns`：`item[0]` 的 8 档百分比原值（`week/month/tmonth/hyear/year/twoyear/tyear/fyear`，客户端直接展示，不再 ×100）。
-  - `portfolio/asset-allocation`：`item[]` 每行一个报告期（`report_date_ms` + 股票/债券/存款/其他占比），部分行四项全 0；客户端过滤全 0 行、按报告期倒序，报告期胶囊切换、默认最新一期。
+  - `portfolio/asset-allocation`：`item[]` 每行一个报告期（`report_date_ms` + 股票/债券/存款/其他占比），部分行四项全 0；客户端过滤全 0 行、按报告期倒序。**2026-12-09 实测 `report_date_ms` 恒为 null**（无法区分报告期），客户端暂只展示首个报告期、不渲染报告期胶囊；待上游修复后自动恢复多期切换（见 U-22）。
   - `portfolio/industry-allocation`：`item[]` 含 `report_period`（如 `2026Q3`）/`industry_name`/`ratio_pct`；客户端按报告期分组倒序、每期全部行业展示，报告期胶囊切换。
   - `portfolio/holdings`：`item[]` 全字段展示（`asset_type/position_capital/position_count/security_market_value_rate_pct/investment_rank/end_date_ms`），摘要含总股票/债券/基金仓位与换手率；`stock-history|bond-history` 按报告期胶囊切换（报告日来自 `stock-report-dates|bond-report-dates`）。
   - `diagnostics/detail`：`item[0].dimensions[]` 为 1/3/5 年五维评分（`performance_capability_score`/`anti_risk_score`/`fundamentals_score`/`company_score`/`manager_score`/`integrate_score`，字符串数字，满分 100）。
@@ -582,7 +582,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 - `market/historical`：仅场内基金、单只、前复权、窗口 ≤5 自然年；`item[]` 含 `date_ms/close_price/volume/turnover`。
 - **场外基金 `.OF` 无行情快照/历史日线**：`market/snapshot`、`market/historical` 单只返回 `3004 This fund does not support market data`；A 股 `prices/snapshot|historical` 返回 `1002`；批量混入 `.OF` 时被静默省略（其余有效目标 `code=0`）。场外基金只能用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit|adj`）代替走势（2026-12-08 实测）。
 - `corporate-actions/dividends`：`dividend_count/dividend_total` + `item[]{per_ten_cash_before_tax,per_ten_cash_after_tax,progress,ex_dividend_date_ms,...}`。
-- `holders/detail`：`merge_scope`（all/merged/separate）最多返回两条（合并/独立份额），字段 `report_date_ms/ins_position/holder_amount/avg_holder_share/psnl_rate/mgmt_staff_hold_rate`，`timestamp` 为最新报告日；`holders/top`：`limit` ≤10，`item[]` 含 `holder_id/holder_code/holder_name/holder_type/rank/hold_share/hold_rate_pct/report_date_ms/publish_date_ms`；客户端全字段展示持有人结构与前十大持有人。
+- `holders/detail`：`merge_scope`（all/merged/separate）最多返回两条（合并/独立份额），字段 `report_date_ms/ins_position/holder_amount/avg_holder_share/psnl_rate/mgmt_staff_hold_rate`（分别为机构占比/户数/户均份额/个人占比/管理人员工持有比例，百分数原值），`timestamp` 为最新报告日；`holders/top`：`limit` ≤10，`item[]` 含 `holder_id/holder_code/holder_name/holder_type/rank/hold_share/hold_rate_pct/report_date_ms/publish_date_ms`。客户端拆成「持有人结构」「前十大持有人」两张卡片，后者按 `report_date_ms` 客户端分组。
 - `managers/detail|experience|investment-style|performance`：`manager_id` 来自 `profile/detail` 的 `manager_info[].manager_id`；`performance` 的 `benchmark` 值疑似指数点位，客户端不画。
 - `companies/detail`：`company_id` 来自 `profile/detail`；返回 `company_name/type/established_date_ms/fund_count/scale`。
 - `offerings/list`：`subscribe` 必填，`active`（当前募集）/ `upcoming`（即将募集）；`item[]{thscode,ticker,subscription_start_ms,subscription_end_ms}`，**无名称**。
