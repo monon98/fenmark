@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/models/fund.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
@@ -673,81 +672,6 @@ class _FundHoldingHistorySectionState
   }
 }
 
-/// 同类对比与韧性（评价）。
-class FundResilienceSection extends StatelessWidget {
-  const FundResilienceSection({super.key, required this.diagnostics});
-
-  final AsyncValue<FundDiagnostics> diagnostics;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final data = diagnostics.valueOrNull;
-    final items = data?.resiliences ?? const <FundResilience>[];
-    return SectionCard(
-      title: '韧性指标',
-      child: items.isEmpty
-          ? Text('暂无韧性数据', style: _mutedStyle(palette))
-          : Column(
-              children: [
-                InfoRow(label: '统计区间', value: '最大回撤 / 夏普 / 同类夏普'),
-                for (final item in items)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.label,
-                            style: TextStyle(fontSize: 13, color: palette.text),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 72,
-                          child: Text(
-                            Fmt.percent(item.maxDown),
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.textSecondary,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 64,
-                          child: Text(
-                            item.sharpe == null
-                                ? '--'
-                                : item.sharpe!.toStringAsFixed(2),
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.textSecondary,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 64,
-                          child: Text(
-                            item.peerSharpe == null
-                                ? '--'
-                                : item.peerSharpe!.toStringAsFixed(2),
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: palette.muted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-    );
-  }
-}
-
 /// 基金财务（评价）。
 class FundFinancialsSection extends ConsumerStatefulWidget {
   const FundFinancialsSection({super.key, required this.thscode});
@@ -1013,53 +937,254 @@ Color _growthColor(AppPalette palette, double? value) {
   return palette.textSecondary;
 }
 
-class FundIndicatorHistorySection extends ConsumerWidget {
+/// 历史业绩指标：区间切换 + 最新值 + 区间统计 + 全量明细。
+class FundIndicatorHistorySection extends ConsumerStatefulWidget {
   const FundIndicatorHistorySection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FundIndicatorHistorySection> createState() =>
+      _FundIndicatorHistorySectionState();
+}
+
+class _FundIndicatorHistorySectionState
+    extends ConsumerState<FundIndicatorHistorySection> {
+  static const _ranges = <(int, String)>[
+    (30, '近1月'),
+    (90, '近3月'),
+    (365, '近1年'),
+    (1826, '近5年'),
+  ];
+
+  var _days = 365;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final query = (thscode: widget.thscode, days: _days);
     final points =
-        ref.watch(fundIndicatorHistoryProvider(thscode)).valueOrNull?.points ??
-        const [];
-    if (points.isEmpty) return const SizedBox.shrink();
-    final recent = points.length <= 5
-        ? points
-        : points.sublist(points.length - 5);
+        ref.watch(fundIndicatorHistoryProvider(query)).valueOrNull?.points ??
+        const <FundIndicatorPoint>[];
     return SectionCard(
-      title: '指标历史（近 5 期）',
-      child: Column(
-        children: [
-          for (final point in recent.reversed)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _dateLabel(point.dateMs),
-                      style: TextStyle(fontSize: 12, color: palette.text),
+      title: '历史业绩指标',
+      child: points.isEmpty
+          ? Text('暂无历史业绩指标', style: _mutedStyle(palette))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final (days, label) in _ranges)
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.xs),
+                          child: AppFilterChip(
+                            label: label,
+                            selected: _days == days,
+                            onTap: () => setState(() => _days = days),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _IndicatorSummary(points: points),
+                if (points.length > 1)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => _showAll(context, points),
+                      child: Text('查看全部 ${points.length} 条'),
                     ),
                   ),
-                  Text(
-                    'RSI ${point.rsi == null ? '--' : point.rsi!.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    point.pePercentile == null
-                        ? 'PE 分位 --'
-                        : 'PE 分位 ${point.pePercentile!.toStringAsFixed(1)}%',
-                    style: TextStyle(fontSize: 11, color: palette.muted),
-                  ),
-                ],
+              ],
+            ),
+    );
+  }
+
+  void _showAll(BuildContext context, List<FundIndicatorPoint> points) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.72,
+        maxChildSize: 0.92,
+        builder: (_, controller) => Column(
+          children: [
+            ListTile(
+              title: Text('历史业绩指标 · ${points.length} 个交易日'),
+              subtitle: const Text('RSI / 唐奇安通道 / 跟踪指数 PE 五年分位'),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.separated(
+                controller: controller,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                ),
+                itemCount: points.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (_, index) =>
+                    _IndicatorRow(item: points[points.length - 1 - index]),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IndicatorSummary extends StatelessWidget {
+  const _IndicatorSummary({required this.points});
+
+  final List<FundIndicatorPoint> points;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final latest = points.last;
+    final metrics = <(String, double? Function(FundIndicatorPoint))>[
+      ('RSI', (p) => p.rsi),
+      ('唐奇安通道', (p) => p.donchian),
+      ('PE 五年分位', (p) => p.pePercentile),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '最新 ${_dateText(latest.dateMs)}'
+          ' · RSI ${_format(latest.rsi)}'
+          ' · 唐奇安 ${_format(latest.donchian)}'
+          ' · PE 分位 ${_percent(latest.pePercentile)}',
+          style: TextStyle(fontSize: 12, color: palette.text),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: [
+            Expanded(flex: 2, child: Text('区间统计', style: _mutedStyle(palette))),
+            for (final label in const ['最小', '最大', '平均'])
+              Expanded(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.end,
+                  style: _mutedStyle(palette),
+                ),
+              ),
+          ],
+        ),
+        for (final (label, getter) in metrics)
+          _StatRow(label: label, values: [for (final p in points) getter(p)]),
+        Text(
+          'RSI 为 0–100 波动指标；唐奇安通道为区间位置；PE 分位为跟踪指数 PE TTM 五年分位。',
+          style: _mutedStyle(palette).copyWith(fontSize: 11),
+        ),
+      ],
+    );
+  }
+
+  static String _dateText(int? ms) =>
+      ms == null ? '--' : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
+
+  static String _format(double? value) =>
+      value == null ? '--' : value.toStringAsFixed(2);
+
+  static String _percent(double? value) =>
+      value == null ? '--' : '${value.toStringAsFixed(2)}%';
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.label, required this.values});
+
+  final String label;
+  final List<double?> values;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final present = [for (final value in values) ?value];
+    final min = present.isEmpty
+        ? null
+        : present.reduce((a, b) => a < b ? a : b);
+    final max = present.isEmpty
+        ? null
+        : present.reduce((a, b) => a > b ? a : b);
+    final avg = present.isEmpty
+        ? null
+        : present.fold<double>(0, (sum, value) => sum + value) / present.length;
+    final style = TextStyle(fontSize: 12, color: palette.textSecondary);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(flex: 2, child: Text(label, style: style)),
+          Expanded(
+            child: Text(_fmt(min), textAlign: TextAlign.end, style: style),
+          ),
+          Expanded(
+            child: Text(_fmt(max), textAlign: TextAlign.end, style: style),
+          ),
+          Expanded(
+            child: Text(_fmt(avg), textAlign: TextAlign.end, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _fmt(double? value) =>
+      value == null ? '--' : value.toStringAsFixed(2);
+}
+
+class _IndicatorRow extends StatelessWidget {
+  const _IndicatorRow({required this.item});
+
+  final FundIndicatorPoint item;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final style = TextStyle(fontSize: 12, color: palette.textSecondary);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.dateMs == null
+                ? '--'
+                : Fmt.date(DateTime.fromMillisecondsSinceEpoch(item.dateMs!)),
+            style: TextStyle(fontSize: 12, color: palette.text),
+          ),
+          const SizedBox(height: 2),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: 2,
+            children: [
+              Text(
+                item.rsi == null
+                    ? 'RSI --'
+                    : 'RSI ${item.rsi!.toStringAsFixed(2)}',
+                style: style,
+              ),
+              Text(
+                item.donchian == null
+                    ? '唐奇安 --'
+                    : '唐奇安 ${item.donchian!.toStringAsFixed(2)}',
+                style: style,
+              ),
+              Text(
+                item.pePercentile == null
+                    ? 'PE --'
+                    : 'PE ${item.pePercentile!.toStringAsFixed(2)}%',
+                style: style,
+              ),
+            ],
+          ),
         ],
       ),
     );

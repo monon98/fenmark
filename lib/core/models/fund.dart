@@ -498,11 +498,38 @@ class FundDiagnosticYear {
   final double? integrate;
 }
 
+/// 诊断里的概率 / 盈利区间条目（`profits` 为 0–1 小数）。
+class FundDiagnosticOutlook {
+  const FundDiagnosticOutlook({this.timeType, this.profits});
+
+  factory FundDiagnosticOutlook.fromJson(Map<String, Object?> json) =>
+      FundDiagnosticOutlook(
+        timeType: asString(json['time_type']),
+        profits: asDouble(json['profits']),
+      );
+
+  final String? timeType;
+  final double? profits;
+
+  String get label => switch (timeType) {
+    'oMonth' => '近1月',
+    'tMonth' => '近3月',
+    'hYear' => '近半年',
+    'oYear' => '近1年',
+    'twoYear' => '近2年',
+    'tYear' => '近3年',
+    'fYear' => '近5年',
+    _ => timeType ?? '--',
+  };
+}
+
 /// 基金诊断（`/api/fund/diagnostics/detail`）。
 class FundDiagnostics {
   const FundDiagnostics({
     this.years = const <FundDiagnosticYear>[],
     this.peerYears = const <FundDiagnosticYear>[],
+    this.probabilities = const <FundDiagnosticOutlook>[],
+    this.ranges = const <FundDiagnosticOutlook>[],
     this.resiliences = const <FundResilience>[],
   });
 
@@ -521,6 +548,14 @@ class FundDiagnostics {
           if ((asString(row['year']) ?? '').isNotEmpty)
             FundDiagnosticYear.fromJson(row),
       ],
+      probabilities: [
+        for (final row in asMapList(item['probabilities']))
+          FundDiagnosticOutlook.fromJson(row),
+      ],
+      ranges: [
+        for (final row in asMapList(item['ranges']))
+          FundDiagnosticOutlook.fromJson(row),
+      ],
       resiliences: [
         for (final row in asMapList(item['resilience']))
           FundResilience.fromJson(row, peers: peerRows),
@@ -533,8 +568,19 @@ class FundDiagnostics {
   /// 同类平均（`peer_dimensions`），用于「本基金 vs 同类」对比。
   final List<FundDiagnosticYear> peerYears;
 
-  /// 韧性指标（最大回撤 / 夏普，含同类夏普）。
+  /// 上涨概率（`probabilities`，`profits` 为 0–1 小数）。
+  final List<FundDiagnosticOutlook> probabilities;
+
+  /// 盈利区间（`ranges`，`profits` 为 0–1 小数）。
+  final List<FundDiagnosticOutlook> ranges;
+
+  /// 韧性指标（最大回撤 / 夏普，含同类值）。
   final List<FundResilience> resiliences;
 
-  bool get hasData => years.isNotEmpty;
+  bool get hasData =>
+      years.isNotEmpty ||
+      peerYears.isNotEmpty ||
+      probabilities.isNotEmpty ||
+      ranges.isNotEmpty ||
+      resiliences.isNotEmpty;
 }

@@ -61,7 +61,8 @@
 | 行业配置 | `portfolio/industry-allocation` | ✅ 已接入（最新报告期 Top10） | 行业暴露 |
 | 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（全字段 + 合并/独立口径 + 前十大持有人） | 持有人结构 / 前十大持有人 |
 | 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（档案卡经理姓名进经理页；经理页含性别/学历/头像/雷达对比/行业偏好/业绩区间切换，代表持仓含重仓/从业/获奖） | 经理档案页 |
-| 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
+| 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` 全量，子标题分组（五维/同类/上涨概率/盈利区间/韧性） | 诊断评分卡 |
+| 历史业绩指标 | `performance/indicators-historical` | ✅ 近1月/近3月/近1年/近5年切换，最新值与区间极值/均值 + 查看全部弹层 | 评价 Tab |
 | 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（点公司名称底部弹层展示） | 公司页 |
 | 基金基本资料 / 经理引用 / 交易与费率 | `profile/detail` | ✅ 基本资料卡含「基金经理引用列表」（点按弹层）与合并的「交易与费率」分区：`trade_rule[]`、`rate_info[]`（front→买入时收取、back→后端收费，管理/托管追加 `/年`） | 资料 Tab |
 | 财务指标 / 三表 / 分红 | `financials/indicators|income-statements|balance-sheets`、`corporate-actions/dividends` | ✅ 全字段展示（指标可切报告期；三表含期初/期末/发布日；分红含全部日期与税前/税后） | 财务 Tab |

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/fund.dart';
+import '../../../core/models/fund_extra.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
@@ -45,7 +46,7 @@ class FundDetailPage extends ConsumerWidget {
     ref.invalidate(fundFinancialsProvider(thscode));
     ref.invalidate(fundIncomeStatementProvider(thscode));
     ref.invalidate(fundBalanceSheetProvider(thscode));
-    ref.invalidate(fundIndicatorHistoryProvider(thscode));
+    ref.invalidate(fundIndicatorHistoryProvider);
   }
 
   @override
@@ -212,10 +213,6 @@ class _RatingTab extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         _DiagnosticsCard(
-          diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        FundResilienceSection(
           diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -444,6 +441,7 @@ class _DrawdownsCard extends StatelessWidget {
   }
 }
 
+/// 基金诊断：五维评分 / 同类对比 / 上涨概率 / 盈利区间 / 韧性指标。
 class _DiagnosticsCard extends StatelessWidget {
   const _DiagnosticsCard({required this.diagnostics});
 
@@ -452,7 +450,6 @@ class _DiagnosticsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final data = diagnostics.valueOrNull;
     return SectionCard(
       title: '基金诊断',
@@ -463,75 +460,39 @@ class _DiagnosticsCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 36,
-                      child: Text('周期', style: _caption(palette)),
-                    ),
-                    for (final label in const [
-                      '收益',
-                      '抗风险',
-                      '基本面',
-                      '公司',
-                      '经理',
-                      '综合',
-                    ])
-                      Expanded(
-                        child: Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: _caption(palette),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                for (final year in data!.years) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 36,
-                          child: Text(
-                            '${year.year}年',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: palette.text,
-                            ),
-                          ),
-                        ),
-                        for (final score in [
-                          year.performance,
-                          year.antiRisk,
-                          year.fundamentals,
-                          year.company,
-                          year.manager,
-                          year.integrate,
-                        ])
-                          Expanded(
-                            child: Text(
-                              score == null ? '--' : score.toStringAsFixed(0),
-                              textAlign: TextAlign.center,
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: score == null
-                                    ? palette.muted
-                                    : palette.text,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+                if (data!.years.isNotEmpty) ...[
+                  const FundSectionSubtitle('五维评分'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _ScoreTable(years: data.years, palette: palette),
+                  Text(
+                    '评分来自接口 dimensions（1/3/5 年，满分 100）。',
+                    style: _caption(palette),
                   ),
-                  if (year != data.years.last)
-                    Divider(height: 1, color: palette.line),
                 ],
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '评分来自接口 dimensions（1/3/5 年，满分 100）。',
-                  style: _caption(palette),
-                ),
+                if (data.peerYears.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const FundSectionSubtitle('同类对比（peer_dimensions）'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _ScoreTable(years: data.peerYears, palette: palette),
+                ],
+                if (data.probabilities.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const FundSectionSubtitle('上涨概率（probabilities）'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _OutlookTable(items: data.probabilities, palette: palette),
+                ],
+                if (data.ranges.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const FundSectionSubtitle('盈利区间（ranges）'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _OutlookTable(items: data.ranges, palette: palette),
+                ],
+                if (data.resiliences.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const FundSectionSubtitle('韧性指标（resilience）'),
+                  const SizedBox(height: AppSpacing.xs),
+                  _ResilienceTable(items: data.resiliences, palette: palette),
+                ],
               ],
             ),
     );
@@ -539,6 +500,186 @@ class _DiagnosticsCard extends StatelessWidget {
 
   static TextStyle _caption(AppPalette palette) =>
       TextStyle(fontSize: 11, color: palette.muted);
+}
+
+class _ScoreTable extends StatelessWidget {
+  const _ScoreTable({required this.years, required this.palette});
+
+  final List<FundDiagnosticYear> years;
+  final AppPalette palette;
+
+  static const _labels = ['收益', '抗风险', '基本面', '公司', '经理', '综合'];
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = TextStyle(fontSize: 11, color: palette.muted);
+    return Column(
+      children: [
+        Row(
+          children: [
+            SizedBox(width: 36, child: Text('周期', style: caption)),
+            for (final label in _labels)
+              Expanded(
+                child: Text(label, textAlign: TextAlign.center, style: caption),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        for (final year in years) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 36,
+                  child: Text(
+                    '${year.year}年',
+                    style: TextStyle(fontSize: 12, color: palette.text),
+                  ),
+                ),
+                for (final score in [
+                  year.performance,
+                  year.antiRisk,
+                  year.fundamentals,
+                  year.company,
+                  year.manager,
+                  year.integrate,
+                ])
+                  Expanded(
+                    child: Text(
+                      score == null ? '--' : score.toStringAsFixed(0),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: score == null ? palette.muted : palette.text,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (year != years.last) Divider(height: 1, color: palette.line),
+        ],
+      ],
+    );
+  }
+}
+
+class _OutlookTable extends StatelessWidget {
+  const _OutlookTable({required this.items, required this.palette});
+
+  final List<FundDiagnosticOutlook> items;
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = TextStyle(fontSize: 11, color: palette.muted);
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('区间', style: caption)),
+            Text('数值', style: caption),
+          ],
+        ),
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.label,
+                    style: TextStyle(fontSize: 12, color: palette.text),
+                  ),
+                ),
+                Text(
+                  item.profits == null ? '--' : Fmt.ratio(item.profits! * 100),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: palette.textSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ResilienceTable extends StatelessWidget {
+  const _ResilienceTable({required this.items, required this.palette});
+
+  final List<FundResilience> items;
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = TextStyle(fontSize: 11, color: palette.muted);
+    final style = TextStyle(fontSize: 12, color: palette.textSecondary);
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('区间', style: caption)),
+            const SizedBox(width: 64),
+            Expanded(
+              child: Text('最大回撤', textAlign: TextAlign.end, style: caption),
+            ),
+            Expanded(
+              child: Text('夏普', textAlign: TextAlign.end, style: caption),
+            ),
+            Expanded(
+              child: Text('同类夏普', textAlign: TextAlign.end, style: caption),
+            ),
+          ],
+        ),
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.label,
+                    style: TextStyle(fontSize: 12, color: palette.text),
+                  ),
+                ),
+                const SizedBox(width: 64),
+                Expanded(
+                  child: Text(
+                    item.maxDown == null ? '--' : Fmt.ratio(item.maxDown!),
+                    textAlign: TextAlign.end,
+                    style: style,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    item.sharpe == null
+                        ? '--'
+                        : item.sharpe!.toStringAsFixed(2),
+                    textAlign: TextAlign.end,
+                    style: style,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    item.peerSharpe == null
+                        ? '--'
+                        : item.peerSharpe!.toStringAsFixed(2),
+                    textAlign: TextAlign.end,
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _AssetAllocationCard extends ConsumerStatefulWidget {

@@ -823,6 +823,7 @@ class FundResilience {
   const FundResilience({
     this.timeType,
     this.maxDown,
+    this.peerMaxDown,
     this.sharpe,
     this.peerSharpe,
   });
@@ -839,6 +840,7 @@ class FundResilience {
     return FundResilience(
       timeType: timeType,
       maxDown: asDouble(json['max_down']),
+      peerMaxDown: asDouble(peer['max_down']),
       sharpe: asDouble(json['sharpe']),
       peerSharpe: asDouble(peer['sharpe']),
     );
@@ -846,12 +848,14 @@ class FundResilience {
 
   final String? timeType;
   final double? maxDown;
+  final double? peerMaxDown;
   final double? sharpe;
   final double? peerSharpe;
 
   String get label => switch (timeType) {
     'hYear' => '近半年',
     'oYear' => '近1年',
+    'twoYear' => '近2年',
     'tYear' => '近3年',
     'fYear' => '近5年',
     _ => timeType ?? '--',

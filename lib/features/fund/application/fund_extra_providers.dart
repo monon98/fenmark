@@ -140,16 +140,18 @@ final fundBalanceSheetProvider = FutureProvider.autoDispose
       return ref.watch(hithinkClientProvider).fetchFundBalanceSheet(thscode);
     });
 
-/// 业绩指标历史（最近 5 年）。
+/// 业绩指标历史查询（窗口天数：30/90/365/1826）。
+typedef FundIndicatorQuery = ({String thscode, int days});
+
 final fundIndicatorHistoryProvider = FutureProvider.autoDispose
-    .family<FundIndicatorHistory, String>((ref, thscode) {
+    .family<FundIndicatorHistory, FundIndicatorQuery>((ref, query) {
       _keepAlive(ref);
       final now = DateTime.now();
       return ref
           .watch(hithinkClientProvider)
           .fetchFundIndicatorHistory(
-            thscode,
-            start: now.subtract(const Duration(days: 1826)),
+            query.thscode,
+            start: now.subtract(Duration(days: query.days)),
             end: now,
           );
     });

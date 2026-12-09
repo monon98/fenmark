@@ -261,7 +261,22 @@ List<Override> _overrides() => [
     ),
   ),
   fundIndicatorHistoryProvider.overrideWith(
-    (ref, code) async => const FundIndicatorHistory(),
+    (ref, query) async => const FundIndicatorHistory(
+      points: [
+        FundIndicatorPoint(
+          dateMs: 1765296000000,
+          rsi: 72.88,
+          donchian: 1.472,
+          pePercentile: 85.21,
+        ),
+        FundIndicatorPoint(
+          dateMs: 1765382400000,
+          rsi: 55.1,
+          donchian: -2.3,
+          pePercentile: 88,
+        ),
+      ],
+    ),
   ),
   fundDiagnosticsProvider.overrideWith(
     (ref, code) async => const FundDiagnostics(
@@ -270,7 +285,33 @@ List<Override> _overrides() => [
           year: '1',
           performance: 49,
           antiRisk: 90,
+          fundamentals: 68,
+          company: 85,
+          manager: 92,
           integrate: 85,
+        ),
+      ],
+      peerYears: [
+        FundDiagnosticYear(
+          year: '1',
+          performance: 50,
+          antiRisk: 50,
+          fundamentals: 45,
+          company: 66,
+          manager: 85,
+        ),
+      ],
+      probabilities: [
+        FundDiagnosticOutlook(timeType: 'oYear', profits: 0.6086),
+      ],
+      ranges: [FundDiagnosticOutlook(timeType: 'oYear', profits: 0.0596)],
+      resiliences: [
+        FundResilience(
+          timeType: 'oYear',
+          maxDown: 21.934824,
+          peerMaxDown: 22.954566,
+          sharpe: 0.38902,
+          peerSharpe: 0.2339,
         ),
       ],
     ),
@@ -316,10 +357,22 @@ void main() {
     expect(find.text('行业配置'), findsOneWidget);
     expect(find.text('通信'), findsOneWidget);
 
-    // 评价 Tab。
+    // 评价 Tab：诊断（五维 / 同类 / 概率 / 区间 / 韧性）+ 历史业绩指标。
     await tester.tap(find.text('评价'));
     await tester.pumpAndSettle();
     expect(find.text('基金诊断'), findsOneWidget);
+    expect(find.text('五维评分'), findsOneWidget);
+    expect(find.text('同类对比（peer_dimensions）'), findsOneWidget);
+    expect(find.text('上涨概率（probabilities）'), findsOneWidget);
+    expect(find.text('60.86%'), findsOneWidget);
+    expect(find.text('盈利区间（ranges）'), findsOneWidget);
+    expect(find.text('5.96%'), findsOneWidget);
+    expect(find.text('韧性指标（resilience）'), findsOneWidget);
+    expect(find.text('21.93%'), findsOneWidget);
+    expect(find.text('竞争对手类夏普'), findsNothing);
+    expect(find.text('历史业绩指标'), findsOneWidget);
+    expect(find.text('查看全部 2 条'), findsOneWidget);
+    expect(find.textContaining('RSI 55.10'), findsOneWidget);
 
     // 财务 Tab：指标 / 利润表 / 资产负债表 / 分红。
     await tester.tap(find.text('财务'));
