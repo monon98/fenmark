@@ -7,6 +7,30 @@ import 'package:flutter/material.dart';
 /// - 涨跌色按 **A 股惯例：涨红 / 跌绿**（`docs/ui-design-spec.md` 中的
 ///   “green=涨”为欧美惯例，已在 `docs/development-plan.md` 中标注为待产品确认的差异项）。
 /// - 深浅色通过 `AppPalette.of(context)` 读取，随 `ThemeMode` 自动切换。
+/// 可选主题色（品牌色）预设：只换品牌色与其浅色底，涨跌 / 图表语义色不动。
+enum AppAccent {
+  blue('blue', '金融蓝', Color(0xFF1F5EFF)),
+  teal('teal', '深海青', Color(0xFF0E7490)),
+  violet('violet', '稳健紫', Color(0xFF6D28D9)),
+  amber('amber', '暖金', Color(0xFFB45309)),
+  slate('slate', '石墨', Color(0xFF334155)),
+  rose('rose', '玫红', Color(0xFFBE185D));
+
+  const AppAccent(this.wire, this.label, this.seed);
+
+  /// 持久化值（`app_settings.theme_accent`）。
+  final String wire;
+  final String label;
+  final Color seed;
+
+  static AppAccent fromWire(String? raw) {
+    for (final value in values) {
+      if (value.wire == raw) return value;
+    }
+    return AppAccent.blue;
+  }
+}
+
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -151,6 +175,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// 读取当前主题调色板；未注入时回退暗色（金融场景默认暗色优先）。
   static AppPalette of(BuildContext context) =>
       Theme.of(context).extension<AppPalette>() ?? dark;
+
+  /// 以 [accent] 为品牌色的副本：仅替换 brand / brandSoft，涨跌与图表色保持不变。
+  AppPalette withAccent(AppAccent accent) {
+    return copyWith(
+      brand: accent.seed,
+      brandSoft: Color.alphaBlend(accent.seed.withValues(alpha: 0.14), panel),
+    );
+  }
 
   @override
   AppPalette copyWith({

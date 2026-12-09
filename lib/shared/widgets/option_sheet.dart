@@ -4,10 +4,18 @@ import '../tokens/tokens.dart';
 
 /// 弹窗选项的一项。
 class OptionItem<T> {
-  const OptionItem({required this.value, required this.label, this.hint});
+  const OptionItem({
+    required this.value,
+    required this.label,
+    this.hint,
+    this.color,
+  });
 
   final T value;
   final String label;
+
+  /// 可选的色块（主题色等选项用于预览）。
+  final Color? color;
 
   /// 可选的补充说明（第二行小字）。
   final String? hint;
@@ -68,17 +76,35 @@ Future<T?> showOptionSheet<T>({
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.page,
                         ),
-                        title: Text(
-                          item.label,
-                          style: TextStyle(
-                            color: item.value == selected
-                                ? palette.brand
-                                : palette.text,
-                            fontSize: 14,
-                            fontWeight: item.value == selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
+                        title: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (item.color != null) ...[
+                              Container(
+                                width: 14,
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: item.color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                item.label,
+                                style: TextStyle(
+                                  color: item.value == selected
+                                      ? palette.brand
+                                      : palette.text,
+                                  fontSize: 14,
+                                  fontWeight: item.value == selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         subtitle: item.hint == null
                             ? null

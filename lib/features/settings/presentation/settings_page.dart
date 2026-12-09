@@ -20,6 +20,7 @@ import '../application/cache_stats_provider.dart';
 import '../application/color_prefs.dart';
 import '../application/refresh_prefs.dart';
 import '../application/throttle_prefs.dart';
+import '../application/theme_accent_controller.dart';
 import '../application/theme_mode_controller.dart';
 import '../application/instrument_index_controller.dart';
 import '../data/settings_store.dart';
@@ -214,6 +215,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _buildAppearanceCard(AppPalette palette) {
     final modeAsync = ref.watch(themeModeProvider);
     final mode = modeAsync.valueOrNull ?? ThemeMode.system;
+    final accentAsync = ref.watch(themeAccentProvider);
+    final accent = accentAsync.valueOrNull ?? AppAccent.blue;
     return SectionCard(
       title: '外观',
       child: Column(
@@ -238,6 +241,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             '跟随系统会随手机的深色模式切换；浅色 / 深色只影响本应用。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          OptionField<AppAccent>(
+            label: '主题色',
+            valueLabel: accent.label,
+            selected: accent,
+            enabled: !accentAsync.isLoading,
+            items: [
+              for (final item in AppAccent.values)
+                OptionItem(value: item, label: item.label, color: item.seed),
+            ],
+            onChanged: _setAccent,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '只替换品牌色（按钮 / 选中态 / 链接），涨跌色与图表色不随主题色变化；浅色与深色共用同一档。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -269,6 +289,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text('配色保存失败，请重试')));
+    }
+  }
+
+  Future<void> _setAccent(AppAccent accent) async {
+    try {
+      await ref.read(themeAccentProvider.notifier).setAccent(accent);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('主题色保存失败，请重试')));
     }
   }
 

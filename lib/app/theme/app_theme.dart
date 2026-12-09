@@ -7,9 +7,11 @@ import '../../shared/tokens/tokens.dart';
 /// 所有主题差异只允许通过 [AppPalette] 表达（`docs/ui-design-spec.md` §2），
 /// 组件层禁止再出现硬编码颜色 / 字体尺寸。
 abstract final class AppTheme {
-  static ThemeData dark() => _base(AppPalette.dark, Brightness.dark);
+  static ThemeData dark({AppAccent accent = AppAccent.blue}) =>
+      _base(AppPalette.dark.withAccent(accent), Brightness.dark);
 
-  static ThemeData light() => _base(AppPalette.light, Brightness.light);
+  static ThemeData light({AppAccent accent = AppAccent.blue}) =>
+      _base(AppPalette.light.withAccent(accent), Brightness.light);
 
   static ThemeData _base(AppPalette palette, Brightness brightness) {
     final scheme =

@@ -20,6 +20,7 @@
 - 面板：`AppPalette.of(context).panel` / `panel2`
 - 文本：`AppPalette.of(context).text` / `muted`
 - 边框：`AppPalette.of(context).line`
+- 主题色：`AppAccent` 六档预设（金融蓝 / 深海青 / 稳健紫 / 暖金 / 石墨 / 玫红），设置页「外观 → 主题色」切换；只替换 `brand` / `brandSoft`，涨跌色与多序列图表色不随主题色变化，浅色与深色共用同一档。
 - 语义：`green`（涨）、`red`（跌）、`amber`（警告）、`sky`（信息）
 - 多序列图表：`palette.chartSeries`（紫/青/橙/玫红四条），只用于趋势图等基准线，不得作涨跌语义色
 - 禁止 `Color(0x...)`、`Colors.xxx`（除 white/black/transparent）
