@@ -31,7 +31,7 @@ void main() {
     await tester.pumpWidget(_app(const []));
     expect(find.text('A 股'), findsOneWidget);
     expect(find.text('指数'), findsOneWidget);
-    expect(find.text('基金'), findsOneWidget);
+    expect(find.text('场内基金'), findsOneWidget);
     expect(find.text('尚未选择A 股标的'), findsWidgets);
     expect(find.text('添加A 股标的'), findsOneWidget);
 
@@ -62,15 +62,36 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(queries.single.market, CompareMarket.stock);
-    expect(queries.single.days, 90);
+    expect(
+      queries.single.end.difference(queries.single.start).inDays,
+      inInclusiveRange(88, 90),
+    );
+    expect(queries.single.interval, KlineInterval.day);
     expect(find.text('贵州茅台'), findsWidgets);
     expect(find.text('平安银行'), findsWidgets);
     expect(find.text('+20.00%'), findsWidgets);
     expect(find.text('+10.00%'), findsWidgets);
 
-    await tester.tap(find.text('近 1 月'));
+    await tester.tap(find.text('1 月'));
     await tester.pumpAndSettle();
-    expect(queries.last.days, 30);
+    expect(
+      queries.last.end.difference(queries.last.start).inDays,
+      inInclusiveRange(28, 30),
+    );
+
+    await tester.tap(find.text('周线'));
+    await tester.pumpAndSettle();
+    expect(queries.last.interval, KlineInterval.week);
+  });
+
+  testWidgets('指数/场内基金只提供日线周期', (tester) async {
+    await tester.pumpWidget(_app(const []));
+    await tester.tap(find.text('指数'));
+    await tester.pumpAndSettle();
+    expect(find.text('周线'), findsNothing);
+    await tester.tap(find.text('场内基金'));
+    await tester.pumpAndSettle();
+    expect(find.text('周线'), findsNothing);
   });
 
   testWidgets('只选一只时提示至少两只', (tester) async {
@@ -84,7 +105,7 @@ void main() {
         },
       ),
     );
-    await tester.tap(find.text('基金'));
+    await tester.tap(find.text('场内基金'));
     await tester.pumpAndSettle();
     expect(find.text('至少选择 2 个标的'), findsOneWidget);
     expect(find.text('添加标的'), findsOneWidget);

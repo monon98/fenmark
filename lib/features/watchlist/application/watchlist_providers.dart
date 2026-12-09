@@ -278,3 +278,9 @@ final watchlistContainsProvider = FutureProvider.autoDispose
           await ref.watch(watchlistControllerProvider.future);
       return list.any((entry) => entry.thscode == thscode);
     });
+
+/// 所有分组内的自选条目（不含行情），供跨分组的选择器使用。
+final watchlistAllEntriesProvider =
+    FutureProvider.autoDispose<List<WatchlistEntry>>(
+      (ref) => ref.watch(watchlistRepositoryProvider).loadAllEntries(),
+    );

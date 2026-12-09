@@ -13,7 +13,7 @@
 | `/splash` | SplashPage | 启动过渡：安全存储读完 Key 前停留，读完自动进 `/market` 或 `/onboarding` |
 | `/onboarding` | OnboardingPage | 首次配置 Token |
 | `/` | ShellRoute | 底部四 Tab：市场 / 自选 / 资讯 / 设置 |
-| `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生 / 工具」分组，工具组含批量对比 `/compare`） |
+| `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生 / 工具」分组，工具组含批量对比 `/compare` 与基金回测 `/fund-backtest`） |
 | `/watchlist` | WatchlistPage | 自选（含当日异动卡、就地展开解读） |
 | `/news` | NewsPage | 资讯三频道（快讯 / 热门话题 / 公告） |
 | `/settings` | SettingsPage | 设置（五组） |
@@ -41,6 +41,7 @@
 | `/stock/:thscode/daily-k` | DailyKlinesPage | 最近日 K 全量 |
 | `/fund/:thscode/news` | FundNewsListPage | 单只基金全量资讯（游标分页） |
 | `/fund/:thscode` | FundDetailPage | 基金详情（概览 / 持仓 / 评价 / 资料） |
+| `/fund-backtest` | FundBacktestPickerPage | 工具：选择基金后进入在线回测 |
 | `/fund/:thscode/backtest` | FundBacktestPage | 基金在线回测 |
 | `/fund/qdii-quota` | QdiiQuotaPage | QDII 额度 |
 | `/fund/offerings` | FundOfferingsPage | 基金募集 |

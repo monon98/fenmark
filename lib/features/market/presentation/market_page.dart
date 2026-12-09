@@ -566,9 +566,10 @@ class _SpecialDataEntry extends StatelessWidget {
         (
           Icons.compare_arrows_rounded,
           '批量对比',
-          'A 股 / 指数 / 基金区间走势对比',
+          'A 股 / 指数 / 场内基金区间走势对比',
           '/compare',
         ),
+        (Icons.insights_rounded, '基金回测', '选择基金后运行在线回测', '/fund-backtest'),
       ],
     ),
   ];

@@ -8,7 +8,6 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
@@ -19,10 +18,11 @@ import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/compare_providers.dart';
 
-/// 批量对比：A 股 / 指数 / 基金三类标的的归一化走势对比。
+/// 批量对比：A 股 / 指数 / 场内基金三类标的的归一化走势对比。
 ///
-/// 数据统一走三类批量日线接口（每类单批 ≤10 只）；支持搜索添加与从自选池
-/// 快速勾选，选中组合不同窗口独立缓存。入口统一在市场页「市场数据」底部。
+/// 数据统一走三类批量行情接口（每类单批 ≤10 只）：A 股支持 10 年窗口与
+/// 日/周/月线，指数与场内基金支持 5 年窗口与日线。支持预设区间与手动选择
+/// 区间、搜索添加、从全部自选分组快速勾选；上方标的胶囊同时是颜色图例。
 class ComparePage extends ConsumerStatefulWidget {
   const ComparePage({
     super.key,
@@ -38,18 +38,52 @@ class ComparePage extends ConsumerStatefulWidget {
 
 class _ComparePageState extends ConsumerState<ComparePage>
     with SingleTickerProviderStateMixin {
-  static const List<(String, int)> _ranges = [
-    ('近 1 月', 30),
-    ('近 3 月', 90),
-    ('近 1 年', 365),
-  ];
+  static const Map<CompareMarket, List<(String, int)>> _presets = {
+    CompareMarket.stock: [
+      ('1 月', 30),
+      ('3 月', 90),
+      ('1 年', 365),
+      ('3 年', 1095),
+      ('5 年', 1825),
+      ('10 年', 3650),
+    ],
+    CompareMarket.marketIndex: [
+      ('1 月', 30),
+      ('3 月', 90),
+      ('1 年', 365),
+      ('3 年', 1095),
+      ('5 年', 1825),
+    ],
+    CompareMarket.fund: [
+      ('1 月', 30),
+      ('3 月', 90),
+      ('1 年', 365),
+      ('3 年', 1095),
+      ('5 年', 1825),
+    ],
+  };
   static const int _maxPicks = 5;
+
+  /// 查询区间锚点：进入页面时固定，避免每次 build 生成新的 end 让缓存失效。
+  final DateTime _anchor = DateTime.now();
 
   late final TabController _tabs;
   final Map<CompareMarket, List<ComparePick>> _picks = {
     for (final market in CompareMarket.values) market: <ComparePick>[],
   };
-  int _days = 90;
+
+  /// 当前预设区间的天数；`null` 表示使用 [ _customRanges ] 的自定义区间。
+  final Map<CompareMarket, int?> _presetDays = {
+    CompareMarket.stock: 90,
+    CompareMarket.marketIndex: 90,
+    CompareMarket.fund: 90,
+  };
+  final Map<CompareMarket, DateTimeRange> _customRanges = {};
+  final Map<CompareMarket, KlineInterval> _intervals = {
+    CompareMarket.stock: KlineInterval.day,
+    CompareMarket.marketIndex: KlineInterval.day,
+    CompareMarket.fund: KlineInterval.day,
+  };
 
   @override
   void initState() {
@@ -64,6 +98,23 @@ class _ComparePageState extends ConsumerState<ComparePage>
   void dispose() {
     _tabs.dispose();
     super.dispose();
+  }
+
+  DateTimeRange _rangeFor(CompareMarket market) {
+    final custom = _customRanges[market];
+    if (custom != null) {
+      return custom;
+    }
+    final days = _presetDays[market] ?? _presets[market]!.last.$2;
+    return DateTimeRange(
+      start: _anchor.subtract(Duration(days: days)),
+      end: _anchor,
+    );
+  }
+
+  Color _seriesColor(CompareMarket market, int index) {
+    final palette = AppPalette.of(context);
+    return palette.chartSeries[index % palette.chartSeries.length];
   }
 
   Future<void> _addPicks(CompareMarket market) async {
@@ -93,6 +144,100 @@ class _ComparePageState extends ConsumerState<ComparePage>
     });
   }
 
+  Future<void> _pickCustomRange(CompareMarket market) async {
+    final now = DateTime.now();
+    final first = now.subtract(Duration(days: market.maxYears * 365 + 1));
+    final current = _rangeFor(market);
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: first,
+      lastDate: now,
+      initialDateRange: DateTimeRange(
+        start: current.start.isBefore(first) ? first : current.start,
+        end: current.end.isAfter(now) ? now : current.end,
+      ),
+      helpText: '选择${market.label}对比区间（≤${market.maxYears} 年）',
+      saveText: '确定',
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _customRanges[market] = DateTimeRange(
+        start: DateTime(
+          picked.start.year,
+          picked.start.month,
+          picked.start.day,
+        ),
+        end: DateTime(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+          23,
+          59,
+          59,
+        ),
+      );
+      _presetDays[market] = null;
+    });
+  }
+
+  Widget _rangeRow(CompareMarket market) {
+    final palette = AppPalette.of(context);
+    final custom = _presetDays[market] == null;
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final (label, days) in _presets[market]!)
+          AppFilterChip(
+            label: label,
+            selected: _presetDays[market] == days,
+            onTap: () => setState(() {
+              _presetDays[market] = days;
+              _customRanges.remove(market);
+            }),
+          ),
+        AppFilterChip(
+          label: '自定义',
+          selected: custom,
+          onTap: () => _pickCustomRange(market),
+        ),
+        if (custom)
+          Text(
+            '${_fmtDate(_rangeFor(market).start)} ~ '
+            '${_fmtDate(_rangeFor(market).end)}',
+            style: TextStyle(color: palette.muted, fontSize: 11),
+          ),
+      ],
+    );
+  }
+
+  Widget _intervalRow(CompareMarket market) {
+    if (!market.supportsWeekMonth) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: AppSpacing.page,
+        right: AppSpacing.page,
+        bottom: AppSpacing.xs,
+      ),
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        children: [
+          for (final interval in KlineInterval.values)
+            AppFilterChip(
+              label: interval.label.replaceFirst('K', '线'),
+              selected: _intervals[market] == interval,
+              onTap: () => setState(() => _intervals[market] = interval),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _marketBody(CompareMarket market) {
     final palette = AppPalette.of(context);
     final picks = _picks[market]!;
@@ -117,10 +262,18 @@ class _ComparePageState extends ConsumerState<ComparePage>
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xs,
                         children: [
-                          for (final pick in picks)
+                          for (var i = 0; i < picks.length; i++)
                             InputChip(
+                              avatar: Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: _seriesColor(market, i),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
                               label: Text(
-                                pick.name,
+                                picks[i].name,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               labelStyle: TextStyle(
@@ -133,7 +286,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
                               ),
                               onDeleted: () => setState(
                                 () => picks.removeWhere(
-                                  (item) => item.code == pick.code,
+                                  (item) => item.code == picks[i].code,
                                 ),
                               ),
                               visualDensity: VisualDensity.compact,
@@ -181,10 +334,13 @@ class _ComparePageState extends ConsumerState<ComparePage>
         ),
       );
     }
+    final range = _rangeFor(market);
     final query = CompareQuery(
       market: market,
       codes: [for (final pick in picks) pick.code],
-      days: _days,
+      start: range.start,
+      end: range.end,
+      interval: _intervals[market]!,
     );
     return ref
         .watch(compareSeriesProvider(query))
@@ -194,8 +350,12 @@ class _ComparePageState extends ConsumerState<ComparePage>
             error: error is AppException ? error.error : const UnknownError(),
             onRetry: () => ref.invalidate(compareSeriesProvider(query)),
           ),
-          data: (series) =>
-              _CompareChartList(market: market, picks: picks, series: series),
+          data: (series) => _CompareChartList(
+            market: market,
+            picks: picks,
+            series: series,
+            interval: _intervals[market]!,
+          ),
         );
   }
 
@@ -220,17 +380,20 @@ class _ComparePageState extends ConsumerState<ComparePage>
               AppSpacing.page,
               AppSpacing.xs,
             ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final range in _ranges)
-                  AppFilterChip(
-                    label: range.$1,
-                    selected: _days == range.$2,
-                    onTap: () => setState(() => _days = range.$2),
-                  ),
-              ],
+            child: AnimatedBuilder(
+              animation: _tabs,
+              builder: (context, _) {
+                final market = CompareMarket.values[_tabs.index];
+                return _rangeRow(market);
+              },
             ),
+          ),
+          AnimatedBuilder(
+            animation: _tabs,
+            builder: (context, _) {
+              final market = CompareMarket.values[_tabs.index];
+              return _intervalRow(market);
+            },
           ),
           Expanded(
             child: TabBarView(
@@ -244,6 +407,10 @@ class _ComparePageState extends ConsumerState<ComparePage>
       ),
     );
   }
+
+  static String _fmtDate(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 }
 
 class _CompareChartList extends StatelessWidget {
@@ -251,20 +418,24 @@ class _CompareChartList extends StatelessWidget {
     required this.market,
     required this.picks,
     required this.series,
+    required this.interval,
   });
 
   final CompareMarket market;
   final List<ComparePick> picks;
   final Map<String, List<Kline>> series;
+  final KlineInterval interval;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final lines = <CompareLine>[];
+    final missing = <String>[];
     for (var i = 0; i < picks.length; i++) {
       final pick = picks[i];
       final bars = series[pick.code] ?? const <Kline>[];
       if (bars.isEmpty) {
+        missing.add(pick.name);
         continue;
       }
       lines.add(
@@ -290,7 +461,9 @@ class _CompareChartList extends StatelessWidget {
     if (lines.length < 2) {
       return EmptyView(
         title: '对比数据不足',
-        message: '窗口内至少需要两条有效日线；可缩短区间或更换标的再试。',
+        message:
+            '所选区间内至少需要两条有效${interval.label}线；'
+            '可切换区间、周期或更换标的再试。',
         action: FilledButton.tonal(
           onPressed: () => Navigator.pop(context),
           child: const Text('返回'),
@@ -300,30 +473,31 @@ class _CompareChartList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       children: [
+        if (missing.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xs,
+              AppSpacing.page,
+              0,
+            ),
+            child: Text(
+              '以下标的在所选区间内无行情：${missing.join('、')}',
+              style: TextStyle(color: palette.muted, fontSize: 12),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.sm,
           ),
-          child: KlineCompareChart(lines: lines, height: 240),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
-            0,
-          ),
-          child: Wrap(
-            spacing: AppSpacing.lg,
-            runSpacing: AppSpacing.xs,
-            children: [for (final line in lines) _LegendItem(line: line)],
-          ),
+          child: KlineCompareChart(lines: lines, height: 260),
         ),
         Padding(
           padding: const EdgeInsets.all(AppSpacing.page),
           child: Text(
-            '按各${market.label}窗口首个交易日归一化展示区间涨跌幅；拖动/捏合可缩放，点按查看当日对比。',
+            '按各${market.label}窗口首个交易日归一化展示区间涨跌幅；'
+            '${interval.label}口径，拖动/捏合可缩放，点按查看当日对比。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -332,53 +506,7 @@ class _CompareChartList extends StatelessWidget {
   }
 }
 
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.line});
-
-  final CompareLine line;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final change = line.changePct;
-    final color = change == null
-        ? palette.muted
-        : change > 0
-        ? palette.up
-        : change < 0
-        ? palette.down
-        : palette.muted;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: line.color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          line.label,
-          style: TextStyle(fontSize: 12, color: palette.textSecondary),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          change == null ? '--' : Fmt.percent(change),
-          style: TextStyle(
-            fontSize: 12,
-            color: color,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// 添加标的弹层：搜索 + 自选池两段式，多选后一次性带入。
+/// 添加标的弹层：搜索 + 全部自选分组两段式，多选后一次性带入。
 class _AddCompareSheet extends ConsumerStatefulWidget {
   const _AddCompareSheet({
     required this.market,
@@ -482,7 +610,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final entries =
-        ref.watch(watchlistControllerProvider).valueOrNull ??
+        ref.watch(watchlistAllEntriesProvider).valueOrNull ??
         const <WatchlistEntry>[];
     final watchlist = [
       for (final entry in entries)
@@ -504,6 +632,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
       for (final item in results)
         if (_matches(item)) item,
     ];
+    final marketHint = widget.market == CompareMarket.fund
+        ? '场外基金无日线行情，搜索与自选中仅展示 .SH / .SZ 场内基金。'
+        : null;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ConstrainedBox(
@@ -538,7 +669,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                   onChanged: _onKeywordChanged,
                 ),
               ),
-              if (widget.market == CompareMarket.fund)
+              if (marketHint != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
@@ -549,7 +680,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      '场外基金无日线行情，搜索与自选中仅展示 .SH / .SZ 场内基金。',
+                      marketHint,
                       style: TextStyle(color: palette.muted, fontSize: 12),
                     ),
                   ),
@@ -582,7 +713,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                           subtitle: item.thscode,
                         ),
                     ],
-                    _SectionLabel(text: '自选池'),
+                    _SectionLabel(text: '自选池（全部分组）'),
                     if (watchlist.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(
@@ -597,8 +728,8 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                     for (final entry in watchlist)
                       _checkTile(
                         code: entry.thscode,
-                        name: entry.label,
-                        subtitle: entry.thscode,
+                        name: entry.name,
+                        subtitle: '${entry.thscode} · ${entry.category.label}',
                       ),
                   ],
                 ),

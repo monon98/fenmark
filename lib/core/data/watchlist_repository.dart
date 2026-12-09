@@ -299,6 +299,46 @@ class WatchlistRepository {
   ///
   /// [name] 仅作为名称兜底：本地 instruments 表没有该代码时写入一条占位，
   /// 真正的名称 / 资产类型仍以检索接口回填为准。
+  /// 所有分组内的自选条目（仅代码/名称/类别，不含行情），供跨分组选择器使用。
+  ///
+  /// 同一代码出现在多个分组时去重，类别取任一所属分组。
+  Future<List<WatchlistEntry>> loadAllEntries() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      'SELECT i.thscode AS thscode, MAX(i.pinned) AS pinned, '
+      'MIN(i.sort_order) AS sort_order, MAX(w.category) AS category '
+      'FROM ${DbTables.watchlistItems} i '
+      'JOIN ${DbTables.watchlist} w ON w.id = i.watchlist_id '
+      'GROUP BY i.thscode '
+      'ORDER BY pinned DESC, sort_order ASC, i.thscode ASC',
+    );
+    if (rows.isEmpty) {
+      return const <WatchlistEntry>[];
+    }
+    final codes = <String>[for (final row in rows) row['thscode']! as String];
+    final byCode = <String, Map<String, Object?>>{
+      for (final row in rows) row['thscode']! as String: row,
+    };
+    final instruments = <String, Instrument>{};
+    try {
+      instruments.addAll(await _instruments.resolve(codes));
+    } on AppException {
+      // 名称解析失败降级为展示代码，不影响选择。
+    }
+    return [
+      for (final code in codes)
+        WatchlistEntry(
+          thscode: code,
+          name: instruments[code]?.name ?? code,
+          category: AssetType.fromWire(
+            (byCode[code]!['category'] as String?) ?? '',
+          ),
+          pinned: ((byCode[code]!['pinned'] as int?) ?? 0) == 1,
+          sortOrder: (byCode[code]!['sort_order'] as int?) ?? 0,
+        ),
+    ];
+  }
+
   Future<void> add(
     String thscode, {
     String? name,

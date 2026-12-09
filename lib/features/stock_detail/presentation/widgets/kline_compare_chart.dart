@@ -546,7 +546,10 @@ class _ComparePainter extends CustomPainter {
 
     // tooltip：日期 + 每条线的涨跌幅。
     final date = dates.length > picked ? dates[picked] : null;
-    final header = date == null ? '' : '${date.month}月${date.day}日';
+    final header = date == null
+        ? ''
+        : '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+              '${date.day.toString().padLeft(2, '0')}';
     final rows = <({String label, String text, Color color})>[
       for (var i = 0; i < transformed.length; i++)
         if (transformed[i][picked] != null)

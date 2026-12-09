@@ -62,11 +62,6 @@ class FundDetailPage extends ConsumerWidget {
           title: Text(displayName),
           actions: [
             IconButton(
-              tooltip: '在线回测',
-              onPressed: () => context.push('/fund/$thscode/backtest'),
-              icon: const Icon(Icons.insights_rounded),
-            ),
-            IconButton(
               tooltip: '刷新',
               onPressed: () => _invalidateAll(ref),
               icon: const Icon(Icons.refresh_rounded),

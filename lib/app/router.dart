@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_backtest_page.dart';
+import '../features/fund/presentation/fund_backtest_picker_page.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/fund/presentation/fund_news_page.dart';
 import '../features/fund/presentation/fund_manager_page.dart';
@@ -332,6 +333,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           state,
           FundManagerPage(managerId: state.pathParameters['managerId']!),
         ),
+      ),
+      GoRoute(
+        path: '/fund-backtest',
+        builder: (context, state) => const FundBacktestPickerPage(),
       ),
       GoRoute(
         path: '/compare',
