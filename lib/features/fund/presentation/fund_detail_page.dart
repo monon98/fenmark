@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/fund.dart';
-import '../../../core/models/fund_extra.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
@@ -872,7 +871,10 @@ class _ProfileCard extends ConsumerWidget {
           if (managers.isNotEmpty)
             _ManagerReferenceRow(
               managers: managers,
-              onTap: (manager) => _showManagerSheet(context, ref, manager),
+              onTapManager: (manager) => manager.managerId == null
+                  ? null
+                  : context.push('/fund/managers/${manager.managerId}'),
+              onShowManagers: () => _showManagerInfoSheet(context, managers),
             ),
           InfoRow(
             label: '成立日期',
@@ -891,8 +893,7 @@ class _ProfileCard extends ConsumerWidget {
             value: data?.unitNav == null ? '--' : Fmt.price(data!.unitNav),
           ),
           if (rules.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            _CardSubtitle('交易规则', palette: palette),
+            const FundSectionSubtitle('交易规则'),
             for (final rule in rules)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -917,8 +918,7 @@ class _ProfileCard extends ConsumerWidget {
               ),
           ],
           if (rates.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            _CardSubtitle('费率', palette: palette),
+            const FundSectionSubtitle('费率'),
             for (final rate in rates)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -950,27 +950,6 @@ class _ProfileCard extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// 卡片内子标题（交易规则 / 费率）。
-class _CardSubtitle extends StatelessWidget {
-  const _CardSubtitle(this.text, {required this.palette});
-
-  final String text;
-  final AppPalette palette;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: palette.textSecondary,
-      ),
-    ),
-  );
 }
 
 /// 「基金经理」：点击进入经理详情页（旧交互）。
@@ -1010,57 +989,67 @@ class _ManagerLinkRow extends StatelessWidget {
 
 /// 「基金经理引用列表」：左侧标签，右侧经理姓名（点按弹层）。
 class _ManagerReferenceRow extends StatelessWidget {
-  const _ManagerReferenceRow({required this.managers, required this.onTap});
+  const _ManagerReferenceRow({
+    required this.managers,
+    required this.onTapManager,
+    required this.onShowManagers,
+  });
 
   final List<FundManagerEntry> managers;
-  final ValueChanged<FundManagerEntry> onTap;
+  final ValueChanged<FundManagerEntry> onTapManager;
+  final VoidCallback onShowManagers;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '基金经理引用列表',
-            style: TextStyle(color: palette.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 4,
-              runSpacing: 2,
-              children: [
-                for (var i = 0; i < managers.length; i++) ...[
-                  if (i > 0)
-                    Text(
-                      '、',
-                      style: TextStyle(color: palette.muted, fontSize: 13),
-                    ),
-                  InkWell(
-                    onTap: managers[i].managerId == null
-                        ? null
-                        : () => onTap(managers[i]),
-                    borderRadius: AppRadius.smAll,
-                    child: Text(
-                      managers[i].name ?? '--',
-                      style: TextStyle(
-                        color: managers[i].managerId == null
-                            ? palette.text
-                            : palette.brand,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onShowManagers,
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '基金经理引用列表',
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                runSpacing: 2,
+                children: [
+                  for (var i = 0; i < managers.length; i++) ...[
+                    if (i > 0)
+                      Text(
+                        '、',
+                        style: TextStyle(color: palette.muted, fontSize: 13),
+                      ),
+                    InkWell(
+                      onTap: managers[i].managerId == null
+                          ? null
+                          : () => onTapManager(managers[i]),
+                      borderRadius: AppRadius.smAll,
+                      child: Text(
+                        managers[i].name ?? '--',
+                        style: TextStyle(
+                          color: managers[i].managerId == null
+                              ? palette.text
+                              : palette.brand,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1106,105 +1095,98 @@ class _CompanyLinkRow extends StatelessWidget {
   }
 }
 
-/// 「基金经理」行：姓名点按进入经理详情，样式与基金公司一致。
-Future<void> _showManagerSheet(
+/// 引用列表弹层：展示 `manager_info` 的任职信息，姓名点按进入经理详情页。
+Future<void> _showManagerInfoSheet(
   BuildContext context,
-  WidgetRef ref,
-  FundManagerEntry manager,
+  List<FundManagerEntry> managers,
 ) {
+  final palette = AppPalette.of(context);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    backgroundColor: AppPalette.of(context).panel,
+    backgroundColor: palette.panel,
     isScrollControlled: true,
-    builder: (sheetContext) => _ManagerSheet(manager: manager),
+    builder: (sheetContext) {
+      final sheetPalette = AppPalette.of(sheetContext);
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '基金经理引用列表',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: sheetPalette.text,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              for (final manager in managers)
+                _ManagerInfoTile(manager: manager, palette: sheetPalette),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
-/// 基金经理详情弹层（`/api/fund/managers/detail`）。
-class _ManagerSheet extends ConsumerWidget {
-  const _ManagerSheet({required this.manager});
+class _ManagerInfoTile extends StatelessWidget {
+  const _ManagerInfoTile({required this.manager, required this.palette});
 
   final FundManagerEntry manager;
+  final AppPalette palette;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
-    final managerId = manager.managerId;
-    final async = managerId == null
-        ? const AsyncValue<FundManagerProfile?>.data(null)
-        : ref.watch(fundManagerProfileProvider(managerId));
-    final detail = async.valueOrNull;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          0,
-          AppSpacing.lg,
-          AppSpacing.lg,
-        ),
+  Widget build(BuildContext context) {
+    final id = manager.managerId;
+    return InkWell(
+      onTap: id == null ? null : () => context.push('/fund/managers/$id'),
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              manager.name ?? '--',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: palette.text,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            if (async.isLoading)
-              Text('加载中…', style: TextStyle(color: palette.muted))
-            else if (async.hasError)
-              Text('经理资料加载失败', style: TextStyle(color: palette.muted))
-            else ...[
-              InfoRow(label: '所属公司', value: detail?.companyName ?? '--'),
-              InfoRow(
-                label: '性别',
-                value: switch (detail?.sex) {
-                  'm' => '男',
-                  'f' => '女',
-                  _ => '--',
-                },
-              ),
-              InfoRow(label: '学历', value: detail?.degree ?? '--'),
-              InfoRow(
-                label: '年化收益率',
-                value: detail?.annualReturnPct == null
-                    ? '--'
-                    : Fmt.percent(detail!.annualReturnPct! * 100),
-              ),
-              InfoRow(
-                label: '最大收益率',
-                value: detail?.maxReturnPct == null
-                    ? '--'
-                    : Fmt.percent(detail!.maxReturnPct! * 100),
-              ),
-              if ((detail?.resume ?? '').isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '简历',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: palette.textSecondary,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    manager.name ?? '--',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: id == null ? palette.text : palette.brand,
+                    ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  detail!.resume!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.6,
-                    color: palette.textSecondary,
+                if (manager.tenureReturnPct != null)
+                  Text(
+                    '任职回报 ${Fmt.percent(manager.tenureReturnPct)}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: _signColor(palette, manager.tenureReturnPct),
+                    ),
                   ),
-                ),
               ],
-            ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              [
+                if (manager.tenureDays != null) '任职 ${manager.tenureDays} 天',
+                '${_reportDateLabel(manager.startDateMs)} ~ ${_reportDateLabel(manager.endDateMs)}',
+              ].join(' · '),
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
           ],
         ),
       ),

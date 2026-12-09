@@ -38,6 +38,7 @@ List<Override> _overrides() => [
           name: '柳军',
           tenureReturnPct: 12.3,
           tenureDays: 860,
+          startDateMs: 1704067200000,
         ),
       ],
       tradeRules: [FundTradeRule(title: '申购起始日', displayTime: '2012-05-04')],
@@ -311,7 +312,7 @@ void main() {
     expect(find.text('资产总计'), findsWidgets);
     expect(find.text('分红记录'), findsOneWidget);
     expect(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'), findsOneWidget);
-    expect(find.text('累计分红 12.50 元/份'), findsOneWidget);
+    expect(find.textContaining('累计分红 12.50 元/份'), findsOneWidget);
     // 分红行点击弹层展示全部字段。
     await tester.tap(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'));
     await tester.pumpAndSettle();
@@ -365,12 +366,30 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
-    // 第二个「柳军」是基金经理引用列表，点按弹层展示经理资料。
+    // 引用列表里的姓名与「基金经理」行一致：点按进入经理详情页。
     await tester.tap(find.text('柳军').at(1));
     await tester.pumpAndSettle();
-    expect(find.text('所属公司'), findsOneWidget);
-    expect(find.text('年化收益率'), findsOneWidget);
-    expect(find.text('男'), findsOneWidget);
-    expect(find.text('简历'), findsOneWidget);
+    expect(find.text('经理页 H002417139'), findsOneWidget);
+  });
+
+  testWidgets('基金档案：引用列表行点按弹出 manager_info', (tester) async {
+    final container = ProviderContainer(overrides: _overrides());
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const FundDetailPage(thscode: _thscode),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('资料'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('基金经理引用列表'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('任职 860 天'), findsOneWidget);
+    expect(find.text('任职回报 +12.30%'), findsOneWidget);
   });
 }

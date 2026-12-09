@@ -20,8 +20,8 @@ const double _subtitleBarWidth = 3;
 const double _subtitleBarHeight = 14;
 
 /// 卡片内子标题：与个股「财务指标」分组标题一致的品牌色竖条 + 标题字。
-class _CardSubtitle extends StatelessWidget {
-  const _CardSubtitle(this.text);
+class FundSectionSubtitle extends StatelessWidget {
+  const FundSectionSubtitle(this.text, {super.key});
 
   final String text;
 
@@ -184,12 +184,7 @@ class FundDividendsSection extends ConsumerWidget {
     final data = async.valueOrNull;
     return SectionCard(
       title: '分红记录',
-      trailing: data == null || !data.hasData
-          ? null
-          : Text(
-              '${data.count} 次',
-              style: TextStyle(fontSize: 11, color: palette.muted),
-            ),
+      trailing: null,
       child: async.isLoading
           ? Text('加载中…', style: _mutedStyle(palette))
           : (data == null || !data.hasData)
@@ -198,7 +193,7 @@ class FundDividendsSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '累计分红 ${data.total == null ? '--' : '${data.total!.toStringAsFixed(2)} 元/份'}',
+                  '共 ${data.count} 次 · 累计分红 ${data.total == null ? '--' : '${data.total!.toStringAsFixed(2)} 元/份'}',
                   style: _mutedStyle(palette),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -385,7 +380,7 @@ class FundHoldersSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final entry in detail?.items ?? const <FundHolderEntry>[]) ...[
-            _CardSubtitle(
+            FundSectionSubtitle(
               '${entry.scopeLabel} · 报告期 ${_dateLabel(entry.reportDateMs)}',
             ),
             InfoRow(label: '机构持有', value: Fmt.ratio(entry.insPositionPct)),
@@ -406,7 +401,7 @@ class FundHoldersSection extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
           ],
           if (top.isNotEmpty) ...[
-            const _CardSubtitle('前十大持有人'),
+            const FundSectionSubtitle('前十大持有人'),
             for (final holder in top)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
