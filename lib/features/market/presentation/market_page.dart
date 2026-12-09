@@ -560,6 +560,17 @@ class _SpecialDataEntry extends StatelessWidget {
       '期货与衍生',
       [(Icons.warehouse_rounded, '期货仓单', '按合约查历史仓单变化', '/futures/receipts')],
     ),
+    (
+      '工具',
+      [
+        (
+          Icons.compare_arrows_rounded,
+          '批量对比',
+          'A 股 / 指数 / 基金区间走势对比',
+          '/compare',
+        ),
+      ],
+    ),
   ];
 
   @override

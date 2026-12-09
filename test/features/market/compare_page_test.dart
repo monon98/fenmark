@@ -1,0 +1,92 @@
+import 'package:fin_pulse/core/models/kline.dart';
+import 'package:fin_pulse/features/market/application/compare_providers.dart';
+import 'package:fin_pulse/features/market/presentation/compare_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Kline _bar(String code, int day, double close) => Kline(
+  thscode: code,
+  dateMs: DateTime(2026, 1, day).millisecondsSinceEpoch,
+  closePrice: close,
+);
+
+Widget _app(
+  List<Override> overrides, {
+  Map<CompareMarket, List<ComparePick>> picks = const {},
+}) => ProviderScope(
+  overrides: overrides,
+  child: MaterialApp(home: ComparePage(initialPicks: picks)),
+);
+
+const _aSharePicks = {
+  CompareMarket.stock: [
+    ComparePick(code: '600519.SH', name: '贵州茅台'),
+    ComparePick(code: '000001.SZ', name: '平安银行'),
+  ],
+};
+
+void main() {
+  testWidgets('三个 Tab 与对应空态', (tester) async {
+    await tester.pumpWidget(_app(const []));
+    expect(find.text('A 股'), findsOneWidget);
+    expect(find.text('指数'), findsOneWidget);
+    expect(find.text('基金'), findsOneWidget);
+    expect(find.text('尚未选择A 股标的'), findsWidgets);
+    expect(find.text('添加A 股标的'), findsOneWidget);
+
+    await tester.tap(find.text('指数'));
+    await tester.pumpAndSettle();
+    expect(find.text('尚未选择指数标的'), findsWidgets);
+    expect(find.text('添加指数标的'), findsOneWidget);
+  });
+
+  testWidgets('预置 A 股两只：归一化涨跌幅与区间切换', (tester) async {
+    final queries = <CompareQuery>[];
+    await tester.pumpWidget(
+      _app([
+        compareSeriesProvider.overrideWith((ref, query) async {
+          queries.add(query);
+          return <String, List<Kline>>{
+            '600519.SH': <Kline>[
+              _bar('600519.SH', 1, 10.0),
+              _bar('600519.SH', 2, 12.0),
+            ],
+            '000001.SZ': <Kline>[
+              _bar('000001.SZ', 1, 10.0),
+              _bar('000001.SZ', 2, 11.0),
+            ],
+          };
+        }),
+      ], picks: _aSharePicks),
+    );
+    await tester.pumpAndSettle();
+    expect(queries.single.market, CompareMarket.stock);
+    expect(queries.single.days, 90);
+    expect(find.text('贵州茅台'), findsWidgets);
+    expect(find.text('平安银行'), findsWidgets);
+    expect(find.text('+20.00%'), findsWidgets);
+    expect(find.text('+10.00%'), findsWidgets);
+
+    await tester.tap(find.text('近 1 月'));
+    await tester.pumpAndSettle();
+    expect(queries.last.days, 30);
+  });
+
+  testWidgets('只选一只时提示至少两只', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const [],
+        picks: const {
+          CompareMarket.fund: [
+            ComparePick(code: '510300.SH', name: '沪深300ETF'),
+          ],
+        },
+      ),
+    );
+    await tester.tap(find.text('基金'));
+    await tester.pumpAndSettle();
+    expect(find.text('至少选择 2 个标的'), findsOneWidget);
+    expect(find.text('添加标的'), findsOneWidget);
+  });
+}

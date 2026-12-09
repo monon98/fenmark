@@ -100,7 +100,7 @@
 | 前十大持仓 | `GET /api/fund/portfolio/holdings` | 报告期可选 | ✅ `fetchFundHoldings` |
 | 净值快照 | `GET /api/fund/market/snapshot` | 单值或逗号；批量 ≤100（超 `1003`）；仅场内 ETF/LOF，`.OF` → `3004` | ✅ `fetchFundSnapshot(s)` |
 | 历史净值（场内价格，前复权） | `GET /api/fund/market/historical` | 单只；窗口 ≤5 自然年；仅场内 ETF，`.OF` → `3004` | ✅ `fetchFundPriceHistory` |
-| 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上；`thscodes` ≤10、`interval` 仅 `1d` | ✅ `fetchFundPriceBatch`（基金对比） |
+| 批量历史净值 | `GET /api/fund/market/historical-batch` | 同上；`thscodes` ≤10、`interval` 仅 `1d` | ✅ `fetchFundPriceBatch`（批量对比） |
 | 区间收益（8 档 + 同类均值/排名） | `GET /api/fund/performance/returns` | `thscode` | ✅ `fetchFundReturns` |
 | 最大回撤（8 档） | `GET /api/fund/performance/drawdowns` | `thscode` | ✅ `fetchFundDrawdowns` |
 | 业绩指标历史（RSI/唐奇安/PE 分位） | `GET /api/fund/performance/indicators-historical` | `start`/`end` 毫秒 | ✅ `fetchFundIndicatorHistory` |

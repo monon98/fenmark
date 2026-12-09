@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/fund_extra.dart';
-import '../../../core/models/kline.dart';
 
 /// 基金数据 5 分钟内复用，切 Tab/滚动不重复请求（与 `fund_providers.dart` 同策略）。
 void _keepAlive(Ref ref) {
@@ -240,30 +239,3 @@ final fundNewsProvider =
       List<FundNewsItem>,
       String
     >(FundNewsController.new);
-
-/// 基金对比查询：代码集合 + 窗口天数（不同组合独立缓存）。
-class FundCompareQuery {
-  const FundCompareQuery({required this.codes, required this.days});
-
-  final List<String> codes;
-  final int days;
-
-  String get _key => '${codes.join(',')}|$days';
-
-  @override
-  bool operator ==(Object other) =>
-      other is FundCompareQuery && other._key == _key;
-
-  @override
-  int get hashCode => _key.hashCode;
-}
-
-/// 场内基金批量前复权日线（对比页一次拉齐，窗口按天数回推）。
-final fundCompareProvider = FutureProvider.autoDispose
-    .family<Map<String, List<Kline>>, FundCompareQuery>((ref, query) {
-      _keepAlive(ref);
-      final client = ref.watch(hithinkClientProvider);
-      final end = DateTime.now();
-      final start = end.subtract(Duration(days: query.days));
-      return client.fetchFundPriceBatch(query.codes, start: start, end: end);
-    });

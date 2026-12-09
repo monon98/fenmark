@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_backtest_page.dart';
-import '../features/fund/presentation/fund_compare_page.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/fund/presentation/fund_news_page.dart';
 import '../features/fund/presentation/fund_manager_page.dart';
@@ -17,6 +16,7 @@ import '../features/market/presentation/anomaly_insight_page.dart';
 import '../features/market/presentation/special_data_pages.dart';
 import '../features/market/presentation/market_indices_page.dart';
 import '../features/market/presentation/dragon_tiger_institution_page.dart';
+import '../features/market/presentation/compare_page.dart';
 import '../features/market/presentation/futures_receipts_page.dart';
 import '../features/market/presentation/market_page.dart';
 import 'splash_page.dart';
@@ -334,18 +334,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: '/fund/compare',
-        builder: (context, state) {
-          final extra = state.extra;
-          return FundComparePage(
-            args: extra is FundCompareArgs
-                ? extra
-                : const FundCompareArgs(
-                    codes: <String>[],
-                    names: <String, String>{},
-                  ),
-          );
-        },
+        path: '/compare',
+        builder: (context, state) => const ComparePage(),
       ),
       GoRoute(
         path: '/fund/:thscode/news',

@@ -30,7 +30,7 @@
 
 | # | 位置 | 用途 | 算法 | 输入来源 | 为什么不由接口给 | 风险 / 降级 |
 |---|------|------|------|----------|------------------|-------------|
-| 31 | `lib/features/fund/presentation/fund_compare_page.dart`（复用 `KlineCompareChart`） | 「基金对比」归一化基准 | 取窗口内首个有值代表价为 100，其余按比例换算 | `/api/fund/market/historical-batch` | 接口只返回绝对价格，没有「相对窗口起点」 | 窗口首日停牌/缺数据时以首个有值点为准；与趋势图共用同一套算法 |
+| 31 | `lib/features/market/presentation/compare_page.dart`（复用 `KlineCompareChart`） | 「批量对比」归一化基准 | 取窗口内首个有值代表价为 100，其余按比例换算 | `/api/a-share/prices/historical-batch`、`/api/a-share-index/prices/historical-batch`、`/api/fund/market/historical-batch` | 接口只返回绝对价格，没有「相对窗口起点」 | 窗口首日停牌/缺数据时以首个有值点为准；三类标的共用同一套算法 |
 
 ## 3. 财务/时间类（派生逻辑，非数值换算）
 
