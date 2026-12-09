@@ -193,6 +193,7 @@ class _HoldingTab extends ConsumerWidget {
         FundHoldingHistorySection(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
         FundHoldersSection(thscode: thscode),
+        const SizedBox(height: AppSpacing.md),
         FundTopHoldersSection(thscode: thscode),
       ],
     );

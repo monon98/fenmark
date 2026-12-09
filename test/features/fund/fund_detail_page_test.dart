@@ -450,7 +450,12 @@ void main() {
     expect(find.text('平均每户持有基金份额'), findsOneWidget);
     expect(find.text('管理人员工持有比例'), findsOneWidget);
     expect(find.text('前十大持有人'), findsOneWidget);
-    expect(find.text('报告期 2026-09-30'), findsOneWidget);
-    expect(find.text('报告期 2026-06-30'), findsOneWidget);
+    // 默认展示最新一期；切换胶囊查看上一期。
+    expect(find.text('中央汇金资产管理有限责任公司'), findsOneWidget);
+    expect(find.text('中国证券金融股份有限公司'), findsNothing);
+    await tester.tap(find.text('2026-06-30'));
+    await tester.pumpAndSettle();
+    expect(find.text('中国证券金融股份有限公司'), findsOneWidget);
+    expect(find.text('中央汇金资产管理有限责任公司'), findsNothing);
   });
 }

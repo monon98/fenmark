@@ -383,6 +383,10 @@ class FundHoldersSection extends ConsumerWidget {
             InfoRow(label: '机构投资者占比', value: Fmt.ratio(entry.insPositionPct)),
             InfoRow(label: '个人投资者占比', value: Fmt.ratio(entry.psnlRatePct)),
             InfoRow(
+              label: '管理人员工持有比例',
+              value: Fmt.ratio(entry.staffHoldRatePct),
+            ),
+            InfoRow(
               label: '基金份额持有人户数',
               value: entry.holderAmount == null
                   ? '--'
@@ -394,10 +398,6 @@ class FundHoldersSection extends ConsumerWidget {
                   ? '--'
                   : '${Fmt.compact(entry.avgHolderShare)} 份',
             ),
-            InfoRow(
-              label: '管理人员工持有比例',
-              value: Fmt.ratio(entry.staffHoldRatePct),
-            ),
             const SizedBox(height: AppSpacing.sm),
           ],
         ],
@@ -406,17 +406,26 @@ class FundHoldersSection extends ConsumerWidget {
   }
 }
 
-/// 前十大持有人：按报告期客户端分组展示。
-class FundTopHoldersSection extends ConsumerWidget {
+/// 前十大持有人：报告期胶囊切换（默认最新一期）。
+class FundTopHoldersSection extends ConsumerStatefulWidget {
   const FundTopHoldersSection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FundTopHoldersSection> createState() =>
+      _FundTopHoldersSectionState();
+}
+
+class _FundTopHoldersSectionState extends ConsumerState<FundTopHoldersSection> {
+  int? _reportDateMs;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final top =
-        ref.watch(fundTopHoldersProvider(thscode)).valueOrNull ?? const [];
+        ref.watch(fundTopHoldersProvider(widget.thscode)).valueOrNull ??
+        const <FundTopHolder>[];
     if (top.isEmpty) return const SizedBox.shrink();
     final groups = <int?, List<FundTopHolder>>{};
     for (final holder in top) {
@@ -424,44 +433,63 @@ class FundTopHoldersSection extends ConsumerWidget {
     }
     final dates = groups.keys.toList()
       ..sort((a, b) => (b ?? 0).compareTo(a ?? 0));
+    final selected = dates.contains(_reportDateMs)
+        ? _reportDateMs
+        : dates.first;
     return SectionCard(
       title: '前十大持有人',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final date in dates) ...[
-            FundSectionSubtitle('报告期 ${_dateLabel(date)}'),
-            for (final holder in groups[date]!)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 22,
-                      child: Text(
-                        '${holder.rank ?? ''}',
-                        style: TextStyle(fontSize: 12, color: palette.muted),
+          if (dates.length > 1) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final date in dates)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: AppFilterChip(
+                        label: _dateLabel(date),
+                        selected: date == selected,
+                        onTap: () => setState(() => _reportDateMs = date),
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        holder.name ?? '--',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: palette.text, fontSize: 13),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      '${_holderTypeLabel(holder.type)} · '
-                      '${Fmt.ratio(holder.holdRatePct)}',
-                      style: TextStyle(fontSize: 11, color: palette.muted),
-                    ),
-                  ],
-                ),
+                ],
               ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
           ],
+          for (final holder in groups[selected]!)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    child: Text(
+                      '${holder.rank ?? ''}',
+                      style: TextStyle(fontSize: 12, color: palette.muted),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      holder.name ?? '--',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: palette.text, fontSize: 13),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    '${_holderTypeLabel(holder.type)} · '
+                    '${Fmt.ratio(holder.holdRatePct)}',
+                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
