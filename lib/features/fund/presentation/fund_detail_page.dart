@@ -848,6 +848,8 @@ class _ProfileCard extends ConsumerWidget {
     final data = profile.valueOrNull;
     final companyId = data?.companyId;
     final managers = data?.managers ?? const <FundManagerEntry>[];
+    final managerId =
+        data?.managerId ?? (managers.isEmpty ? null : managers.first.managerId);
     final rules = data?.tradeRules ?? const <FundTradeRule>[];
     final rates = data?.rateInfos ?? const <FundRateInfo>[];
     return SectionCard(
@@ -862,6 +864,11 @@ class _ProfileCard extends ConsumerWidget {
             )
           else
             InfoRow(label: '基金公司', value: data?.management ?? '--'),
+          if (managerId != null)
+            _ManagerLinkRow(
+              name: data?.managerName ?? managers.first.name ?? '--',
+              onTap: () => context.push('/fund/managers/$managerId'),
+            ),
           if (managers.isNotEmpty)
             _ManagerReferenceRow(
               managers: managers,
@@ -883,44 +890,38 @@ class _ProfileCard extends ConsumerWidget {
             label: '单位净值',
             value: data?.unitNav == null ? '--' : Fmt.price(data!.unitNav),
           ),
-          if (rules.isNotEmpty || rates.isNotEmpty) ...[
+          if (rules.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              '交易与费率',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: palette.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            if (rules.isNotEmpty) ...[
-              for (final rule in rules)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          rule.title ?? '--',
-                          style: TextStyle(fontSize: 13, color: palette.text),
-                        ),
+            _CardSubtitle('交易规则', palette: palette),
+            for (final rule in rules)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        rule.title ?? '--',
+                        style: TextStyle(fontSize: 13, color: palette.text),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        rule.displayTime ?? '--',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: palette.textSecondary,
-                        ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      rule.displayTime ?? '--',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.textSecondary,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-            ],
+              ),
+          ],
+          if (rates.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            _CardSubtitle('费率', palette: palette),
             for (final rate in rates)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Row(
                   children: [
                     Expanded(
@@ -946,6 +947,62 @@ class _ProfileCard extends ConsumerWidget {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// 卡片内子标题（交易规则 / 费率）。
+class _CardSubtitle extends StatelessWidget {
+  const _CardSubtitle(this.text, {required this.palette});
+
+  final String text;
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: palette.textSecondary,
+      ),
+    ),
+  );
+}
+
+/// 「基金经理」：点击进入经理详情页（旧交互）。
+class _ManagerLinkRow extends StatelessWidget {
+  const _ManagerLinkRow({required this.name, required this.onTap});
+
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '基金经理',
+                style: TextStyle(fontSize: 13, color: palette.textSecondary),
+              ),
+            ),
+            Text(
+              name,
+              textAlign: TextAlign.end,
+              style: TextStyle(fontSize: 13, color: palette.brand),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1386,13 +1443,6 @@ class _HoldingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final parts = <String>['市值 ${Fmt.amount(item.marketValue)}'];
-    if (item.securityMarketValueRatePct != null) {
-      parts.add('证券占比 ${item.securityMarketValueRatePct!.toStringAsFixed(2)}%');
-    }
-    if (item.changePct != null) {
-      parts.add('较上期 ${Fmt.percent(item.changePct)}');
-    }
     return InkWell(
       onTap: () => _showHoldingDetail(context, item),
       borderRadius: AppRadius.smAll,
@@ -1419,9 +1469,22 @@ class _HoldingRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: palette.text),
                   ),
-                  Text(
-                    parts.join(' · '),
-                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  Text.rich(
+                    TextSpan(
+                      style: TextStyle(fontSize: 11, color: palette.muted),
+                      children: [
+                        TextSpan(text: '市值 ${Fmt.amount(item.marketValue)}'),
+                        if (item.changePct != null) ...[
+                          const TextSpan(text: ' · 较上期 '),
+                          TextSpan(
+                            text: Fmt.percent(item.changePct),
+                            style: TextStyle(
+                              color: _signColor(palette, item.changePct),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),

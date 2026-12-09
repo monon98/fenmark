@@ -40,6 +40,7 @@ List<Override> _overrides() => [
           tenureDays: 860,
         ),
       ],
+      tradeRules: [FundTradeRule(title: '申购起始日', displayTime: '2012-05-04')],
       rateInfos: [
         FundRateInfo(
           rateType: 'management',
@@ -175,6 +176,7 @@ List<Override> _overrides() => [
     (ref, code) async => const FundStatementSeries(
       periods: [
         FundStatementPeriod(
+          startDateMs: 1751328000000,
           endDateMs: 1760457600000,
           publishDateMs: 1760054400000,
           rows: [
@@ -183,6 +185,7 @@ List<Override> _overrides() => [
           ],
         ),
         FundStatementPeriod(
+          startDateMs: 1722441600000,
           endDateMs: 1735689600000,
           publishDateMs: 1735603200000,
           rows: [
@@ -197,6 +200,7 @@ List<Override> _overrides() => [
     (ref, code) async => const FundStatementSeries(
       periods: [
         FundStatementPeriod(
+          startDateMs: 1751328000000,
           endDateMs: 1760457600000,
           publishDateMs: 1760054400000,
           rows: [
@@ -297,7 +301,7 @@ void main() {
     expect(find.text('利润表'), findsOneWidget);
     expect(find.text('收入合计'), findsWidgets);
     expect(find.text('16.80亿'), findsWidgets);
-    expect(find.textContaining('报告期 2025-10-15'), findsWidgets);
+    expect(find.text('2025-07-01 ~ 2025-10-15'), findsNWidgets(3));
     expect(find.text('2025-01-01'), findsOneWidget);
     // 利润表切到上一报告期，数值随期数变化。
     await tester.tap(find.text('2025-01-01'));
@@ -307,7 +311,7 @@ void main() {
     expect(find.text('资产总计'), findsWidgets);
     expect(find.text('分红记录'), findsOneWidget);
     expect(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'), findsOneWidget);
-    expect(find.textContaining('累计分红'), findsOneWidget);
+    expect(find.text('累计分红 12.50 元/份'), findsOneWidget);
     // 分红行点击弹层展示全部字段。
     await tester.tap(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'));
     await tester.pumpAndSettle();
@@ -321,9 +325,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('基金基本资料'), findsOneWidget);
     expect(find.text('华泰柏瑞'), findsOneWidget);
+    expect(find.text('基金经理'), findsOneWidget);
     expect(find.text('基金经理引用列表'), findsOneWidget);
-    expect(find.text('柳军'), findsOneWidget);
-    expect(find.text('交易与费率'), findsOneWidget);
+    expect(find.text('柳军'), findsNWidgets(2));
+    expect(find.text('交易规则'), findsOneWidget);
+    expect(find.text('费率'), findsOneWidget);
     expect(find.text('管理费'), findsOneWidget);
     expect(find.text('0.50%/年'), findsOneWidget);
     expect(find.text('申购费 · 买入时收取'), findsOneWidget);
@@ -359,7 +365,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('柳军'));
+    // 第二个「柳军」是基金经理引用列表，点按弹层展示经理资料。
+    await tester.tap(find.text('柳军').at(1));
     await tester.pumpAndSettle();
     expect(find.text('所属公司'), findsOneWidget);
     expect(find.text('年化收益率'), findsOneWidget);

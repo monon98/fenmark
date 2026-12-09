@@ -198,7 +198,7 @@ class FundDividendsSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '累计分红 ${data.total == null ? '--' : Fmt.amount(data.total)}',
+                  '累计分红 ${data.total == null ? '--' : '${data.total!.toStringAsFixed(2)} 元/份'}',
                   style: _mutedStyle(palette),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -831,7 +831,7 @@ class _FundIncomeStatementSectionState
     return SectionCard(
       title: '利润表',
       trailing: Text(
-        '报告期 ${_dateLabel(period.endDateMs)} · 发布 ${_dateLabel(period.publishDateMs)}',
+        '发布 ${_dateLabel(period.publishDateMs)}',
         style: TextStyle(fontSize: 11, color: palette.muted),
       ),
       child: Column(
@@ -843,6 +843,11 @@ class _FundIncomeStatementSectionState
             onSelected: (value) => setState(() => _index = value),
           ),
           const SizedBox(height: AppSpacing.sm),
+          InfoRow(
+            label: '报告期',
+            value:
+                '${_dateLabel(period.startDateMs)} ~ ${_dateLabel(period.endDateMs)}',
+          ),
           for (final row in period.rows)
             InfoRow(
               label: row.label,
@@ -887,7 +892,7 @@ class _FundBalanceSheetSectionState
     return SectionCard(
       title: '资产负债表',
       trailing: Text(
-        '报告期 ${_dateLabel(period.endDateMs)} · 发布 ${_dateLabel(period.publishDateMs)}',
+        '发布 ${_dateLabel(period.publishDateMs)}',
         style: TextStyle(fontSize: 11, color: palette.muted),
       ),
       child: Column(
@@ -899,6 +904,11 @@ class _FundBalanceSheetSectionState
             onSelected: (value) => setState(() => _index = value),
           ),
           const SizedBox(height: AppSpacing.sm),
+          InfoRow(
+            label: '报告期',
+            value:
+                '${_dateLabel(period.startDateMs)} ~ ${_dateLabel(period.endDateMs)}',
+          ),
           for (final row in period.rows)
             InfoRow(
               label: row.label,
