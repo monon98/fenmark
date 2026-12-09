@@ -199,6 +199,16 @@ class FundHolding {
   final int? endDateMs;
 }
 
+/// 前十大（`rank` 1–10）按排名，其余 `rank=null` 按持仓占比降序。
+int _compareFundHolding(FundHolding a, FundHolding b) {
+  final ra = a.rank;
+  final rb = b.rank;
+  if (ra != null && rb != null) return ra.compareTo(rb);
+  if (ra != null) return -1;
+  if (rb != null) return 1;
+  return (b.ratio ?? -1).compareTo(a.ratio ?? -1);
+}
+
 /// 基金持仓概览（`/api/fund/portfolio/holdings`）。
 class FundHoldings {
   const FundHoldings({
@@ -221,9 +231,8 @@ class FundHoldings {
       totalBondRatioPct: asDouble(json['total_bond_ratio_pct']),
       totalFundRatioPct: asDouble(json['total_fund_ratio_pct']),
       turnoverRatePct: asDouble(json['turnover_rate_pct']),
-      items: asMapList(json['item'])
-          .map(FundHolding.fromJson)
-          .toList(growable: false),
+      items: asMapList(json['item']).map(FundHolding.fromJson).toList()
+        ..sort(_compareFundHolding),
     );
   }
 

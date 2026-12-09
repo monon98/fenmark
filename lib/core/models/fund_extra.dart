@@ -785,7 +785,8 @@ class FundHoldingHistory {
     return FundHoldingHistory(
       reportType: asString(first['report_type']),
       endDateMs: asInt(first['end_date_ms']),
-      items: [for (final item in items) FundHoldingHistoryItem.fromJson(item)],
+      items: ([for (final item in items) FundHoldingHistoryItem.fromJson(item)])
+        ..sort(_compareHistoryItem),
     );
   }
 
@@ -794,6 +795,16 @@ class FundHoldingHistory {
   final List<FundHoldingHistoryItem> items;
 
   bool get hasData => items.isNotEmpty;
+}
+
+/// 前十大（`rank` 1–10）按排名，其余 `rank=null` 按持仓占比降序。
+int _compareHistoryItem(FundHoldingHistoryItem a, FundHoldingHistoryItem b) {
+  final ra = a.rank;
+  final rb = b.rank;
+  if (ra != null && rb != null) return ra.compareTo(rb);
+  if (ra != null) return -1;
+  if (rb != null) return 1;
+  return (b.ratioPct ?? -1).compareTo(a.ratioPct ?? -1);
 }
 
 /// 报告期（`stock-report-dates` / `bond-report-dates`）。

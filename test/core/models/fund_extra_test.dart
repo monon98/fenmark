@@ -234,10 +234,17 @@ void main() {
           'period_increase_pct': '12',
           'rank': '1',
         },
+        {'thscode': 'B', 'name': '乙', 'hold_ratio': '9.9'},
+        {'thscode': 'C', 'name': '丙', 'hold_ratio': '3.0'},
       ],
     });
-    expect(holdingHistory.items.single.name, '贵州茅台');
-    expect(holdingHistory.items.single.rank, 1);
+    expect(holdingHistory.items.first.name, '贵州茅台');
+    expect(holdingHistory.items.first.rank, 1);
+    expect(holdingHistory.items.map((item) => item.code), [
+      '600519.SH',
+      'B',
+      'C',
+    ]);
     expect(holdingHistory.hasData, isTrue);
 
     final reportDate = FundReportDate.fromJson(<String, Object?>{

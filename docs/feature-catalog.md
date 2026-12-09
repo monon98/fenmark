@@ -56,7 +56,7 @@
 | 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 8 档、`nav_type` 单位/复权；无场内价格（场外基金无场内行情） | 基金净值曲线 |
 | 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 + 排名 + 同类总数；最大回撤并入同表第 3 列（首列冻结、横向滑动） | 收益对比表 |
 | 回撤 | `performance/drawdowns` | ✅ 各周期回撤 | 风险卡 |
-| 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | ✅ 已接入（先取 `*-report-dates` 再按报告期拉） | 最新报告期持仓 |
+| 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | ✅ 已接入（先取 `*-report-dates` 再按报告期拉；`report_type=quarter|year` 季度/年报切换） | 「历史持仓」：前十大按 `rank` 1–10，其余按持仓占比降序 |
 | 资产配置 | `portfolio/asset-allocation` | ✅ 股/债/现金/其他占比 | 配置饼图 |
 | 行业配置 | `portfolio/industry-allocation` | ✅ 已接入（最新报告期 Top10） | 行业暴露 |
 | 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（全字段 + 合并/独立口径 + 前十大持有人） | 持有人结构 / 前十大持有人 |

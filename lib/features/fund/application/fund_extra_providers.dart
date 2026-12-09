@@ -143,15 +143,24 @@ final fundIndicatorHistoryProvider = FutureProvider.autoDispose
     });
 
 /// 持仓可选报告期。
-typedef FundReportKind = ({String thscode, String kind});
-typedef FundHoldingQuery = ({String thscode, String kind, int? endDateMs});
+typedef FundReportKind = ({String thscode, String kind, String reportType});
+typedef FundHoldingQuery = ({
+  String thscode,
+  String kind,
+  String reportType,
+  int? endDateMs,
+});
 
 final fundReportDatesProvider = FutureProvider.autoDispose
     .family<List<FundReportDate>, FundReportKind>((ref, q) {
       _keepAlive(ref);
       return ref
           .watch(hithinkClientProvider)
-          .fetchFundReportDates(q.thscode, kind: q.kind);
+          .fetchFundReportDates(
+            q.thscode,
+            kind: q.kind,
+            reportType: q.reportType,
+          );
     });
 
 /// 某个报告期的股票/债券持仓（`endDateMs` 为空时取最新一期）。
@@ -161,7 +170,11 @@ final fundHoldingHistoryProvider = FutureProvider.autoDispose
       var endMs = q.endDateMs;
       if (endMs == null) {
         final dates = await ref.watch(
-          fundReportDatesProvider((thscode: q.thscode, kind: q.kind)).future,
+          fundReportDatesProvider((
+            thscode: q.thscode,
+            kind: q.kind,
+            reportType: q.reportType,
+          )).future,
         );
         if (dates.isEmpty) return const FundHoldingHistory();
         endMs = dates.first.endDateMs;
@@ -172,12 +185,12 @@ final fundHoldingHistoryProvider = FutureProvider.autoDispose
       return q.kind == 'bond'
           ? client.fetchFundBondHistory(
               q.thscode,
-              reportType: 'quarter',
+              reportType: q.reportType,
               endDate: endDate,
             )
           : client.fetchFundStockHistory(
               q.thscode,
-              reportType: 'quarter',
+              reportType: q.reportType,
               endDate: endDate,
             );
     });

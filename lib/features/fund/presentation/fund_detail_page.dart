@@ -1650,14 +1650,13 @@ class _HoldingRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (item.rank != null)
-              SizedBox(
-                width: 22,
-                child: Text(
-                  '${item.rank}',
-                  style: TextStyle(fontSize: 12, color: palette.muted),
-                ),
+            SizedBox(
+              width: 22,
+              child: Text(
+                item.rank?.toString() ?? '--',
+                style: TextStyle(fontSize: 12, color: palette.muted),
               ),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1672,7 +1671,7 @@ class _HoldingRow extends StatelessWidget {
                     TextSpan(
                       style: TextStyle(fontSize: 11, color: palette.muted),
                       children: [
-                        TextSpan(text: '市值 ${Fmt.amount(item.marketValue)}'),
+                        TextSpan(text: '持仓市值 ${Fmt.amount(item.marketValue)}'),
                         if (item.changePct != null) ...[
                           const TextSpan(text: ' · 较上期 '),
                           TextSpan(

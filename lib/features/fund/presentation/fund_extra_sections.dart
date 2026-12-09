@@ -518,13 +518,18 @@ class FundHoldingHistorySection extends ConsumerStatefulWidget {
 class _FundHoldingHistorySectionState
     extends ConsumerState<FundHoldingHistorySection> {
   String _kind = 'stock';
+  String _reportType = 'quarter';
   int? _endDateMs;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final datesAsync = ref.watch(
-      fundReportDatesProvider((thscode: widget.thscode, kind: _kind)),
+      fundReportDatesProvider((
+        thscode: widget.thscode,
+        kind: _kind,
+        reportType: _reportType,
+      )),
     );
     final dates = datesAsync.valueOrNull ?? const <FundReportDate>[];
     final selectedEnd = dates.isEmpty
@@ -536,13 +541,14 @@ class _FundHoldingHistorySectionState
       fundHoldingHistoryProvider((
         thscode: widget.thscode,
         kind: _kind,
+        reportType: _reportType,
         endDateMs: selectedEnd,
       )),
     );
     final history = async.valueOrNull;
     final items = history?.items ?? const <FundHoldingHistoryItem>[];
     return SectionCard(
-      title: '报告期持仓',
+      title: '历史持仓',
       trailing: history?.endDateMs == null
           ? null
           : Text(
@@ -573,6 +579,28 @@ class _FundHoldingHistorySectionState
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              AppFilterChip(
+                label: '季度',
+                selected: _reportType == 'quarter',
+                onTap: () => setState(() {
+                  _reportType = 'quarter';
+                  _endDateMs = null;
+                }),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              AppFilterChip(
+                label: '年报',
+                selected: _reportType == 'year',
+                onTap: () => setState(() {
+                  _reportType = 'year';
+                  _endDateMs = null;
+                }),
+              ),
+            ],
+          ),
           if (dates.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             SingleChildScrollView(
@@ -597,7 +625,7 @@ class _FundHoldingHistorySectionState
           if (async.isLoading)
             Text('加载中…', style: _mutedStyle(palette))
           else if (items.isEmpty)
-            Text('暂无报告期持仓', style: _mutedStyle(palette))
+            Text('暂无历史持仓', style: _mutedStyle(palette))
           else
             for (final item in items)
               Padding(
@@ -605,14 +633,13 @@ class _FundHoldingHistorySectionState
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (item.rank != null)
-                      SizedBox(
-                        width: 22,
-                        child: Text(
-                          '${item.rank}',
-                          style: TextStyle(fontSize: 12, color: palette.muted),
-                        ),
+                    SizedBox(
+                      width: 22,
+                      child: Text(
+                        item.rank?.toString() ?? '--',
+                        style: TextStyle(fontSize: 12, color: palette.muted),
                       ),
+                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +651,7 @@ class _FundHoldingHistorySectionState
                             style: TextStyle(fontSize: 13, color: palette.text),
                           ),
                           Text(
-                            '市值 ${Fmt.amount(item.marketValue)}'
+                            '持仓市值 ${Fmt.amount(item.marketValue)}'
                             '${item.changePct == null ? '' : ' · 较上期 ${Fmt.percent(item.changePct)}'}',
                             style: TextStyle(
                               fontSize: 11,
