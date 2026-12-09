@@ -62,7 +62,7 @@
 | 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（档案卡经理姓名进经理页；经理页含性别/学历/头像/雷达对比/行业偏好/业绩区间切换，代表持仓含重仓/从业/获奖） | 经理档案页 |
 | 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
 | 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（点公司名称底部弹层展示） | 公司页 |
-| 基金档案 / 交易规则与费率 | `profile/detail` | ✅ 经理任职明细合入档案卡、`trade_rule[]`、`rate_info[]`（申购/赎回/定投/管理/托管，持续计提等收费模式） | 资料 Tab |
+| 基金基本资料 / 经理引用 / 交易与费率 | `profile/detail` | ✅ 基本资料卡含「基金经理引用列表」（点按弹层）与合并的「交易与费率」分区：`trade_rule[]`、`rate_info[]`（front→买入时收取、back→后端收费，管理/托管追加 `/年`） | 资料 Tab |
 | 财务指标 / 三表 / 分红 | `financials/indicators|income-statements|balance-sheets`、`corporate-actions/dividends` | ✅ 全字段展示（指标可切报告期；三表含期初/期末/发布日；分红含全部日期与税前/税后） | 财务 Tab |
 | 分红 | `corporate-actions/dividends` | ✅ 已接入：`dividend_total` 累计汇总、每 10 份税前/税后、进度、发布/登记/除息/派息/再投资/收益基准日 | 财务 Tab |
 | 申购状态/基金募集 | `quota/summary|list`、`offerings/list` | ✅ 基金募集已接入（`subscribe`=`active` 当前募集 / `upcoming` 即将募集，仅代码/募集期、无名称）；申购状态未接入 | 申购状态、基金募集 |

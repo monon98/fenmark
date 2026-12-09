@@ -57,6 +57,17 @@ List<Override> _overrides() => [
       ],
     ),
   ),
+  fundManagerProfileProvider.overrideWith(
+    (ref, id) async => const FundManagerProfile(
+      name: '柳军',
+      companyName: '华泰柏瑞',
+      sex: 'm',
+      degree: '硕士',
+      annualReturnPct: 0.12,
+      maxReturnPct: 0.30,
+      resume: '管理华泰柏瑞沪深300ETF。',
+    ),
+  ),
   fundHoldingsProvider.overrideWith(
     (ref, code) async => const FundHoldings(
       stockRatioPct: 97.02,
@@ -259,7 +270,7 @@ void main() {
     expect(find.text('利润表'), findsOneWidget);
     expect(find.text('收入合计'), findsWidgets);
     expect(find.text('16.80亿'), findsWidgets);
-    expect(find.text('2025-10-15'), findsWidgets);
+    expect(find.textContaining('报告期 2025-10-15'), findsWidgets);
     expect(find.text('2025-01-01'), findsOneWidget);
     // 利润表切到上一报告期，数值随期数变化。
     await tester.tap(find.text('2025-01-01'));
@@ -269,20 +280,26 @@ void main() {
     expect(find.text('资产总计'), findsWidgets);
     expect(find.text('分红记录'), findsOneWidget);
     expect(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'), findsOneWidget);
-    expect(find.textContaining('累计分红汇总'), findsOneWidget);
+    expect(find.textContaining('累计分红'), findsOneWidget);
+    // 分红行点击弹层展示全部字段。
+    await tester.tap(find.text('每 10 份 税前 0.80 元 · 税后 0.80 元'));
+    await tester.pumpAndSettle();
+    expect(find.text('权益登记日'), findsOneWidget);
+    expect(find.text('派息日'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
 
     // 资料 Tab：档案 / 公司 / 经理 / 交易规则与费率。
     await tester.tap(find.text('资料'));
     await tester.pumpAndSettle();
-    expect(find.text('基金档案'), findsOneWidget);
+    expect(find.text('基金基本资料'), findsOneWidget);
     expect(find.text('华泰柏瑞'), findsOneWidget);
-    expect(find.text('基金经理'), findsOneWidget);
+    expect(find.text('基金经理引用列表'), findsOneWidget);
     expect(find.text('柳军'), findsOneWidget);
     expect(find.text('交易与费率'), findsOneWidget);
-    expect(find.text('管理费 · 持续计提'), findsOneWidget);
+    expect(find.text('管理费'), findsOneWidget);
     expect(find.text('0.50%/年'), findsOneWidget);
-    expect(find.text('申购费 · 买入时收费'), findsOneWidget);
-    expect(find.text('买入时收取 · ≤100 万'), findsOneWidget);
+    expect(find.text('申购费 · 买入时收取'), findsOneWidget);
     expect(find.text('1.50% → 0.15%'), findsOneWidget);
   });
 
@@ -317,6 +334,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('柳军'));
     await tester.pumpAndSettle();
-    expect(find.text('经理页 H002417139'), findsOneWidget);
+    expect(find.text('所属公司'), findsOneWidget);
+    expect(find.text('年化收益率'), findsOneWidget);
+    expect(find.text('男'), findsOneWidget);
+    expect(find.text('简历'), findsOneWidget);
   });
 }

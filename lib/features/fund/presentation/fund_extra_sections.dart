@@ -198,22 +198,21 @@ class FundDividendsSection extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '累计分红汇总 ${data.total == null ? '--' : Fmt.amount(data.total)}'
-                  '（服务端 dividend_total，非每 10 份口径）',
+                  '累计分红 ${data.total == null ? '--' : Fmt.amount(data.total)}',
                   style: _mutedStyle(palette),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 for (final item in data.items.take(10))
-                  _DividendTile(item: item),
+                  _DividendRow(item: item),
               ],
             ),
     );
   }
 }
 
-/// 一条分红：金额与全部日期字段。
-class _DividendTile extends StatelessWidget {
-  const _DividendTile({required this.item});
+/// 一条分红：列表只展示关键信息，点按弹层展示全部日期与金额。
+class _DividendRow extends StatelessWidget {
+  const _DividendRow({required this.item});
 
   final FundDividend item;
 
@@ -226,58 +225,94 @@ class _DividendTile extends StatelessWidget {
     final after = item.perTenAfterTax == null
         ? '--'
         : item.perTenAfterTax!.toStringAsFixed(2);
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: palette.panel2,
-        borderRadius: AppRadius.mdAll,
-        border: Border.all(color: palette.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '除息 ${_dateLabel(item.exDividendDateMs)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: palette.text,
+    return InkWell(
+      onTap: () => _showDividendSheet(context, item),
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '除息 ${_dateLabel(item.exDividendDateMs)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: palette.text),
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '每 10 份 税前 $before 元 · 税后 $after 元',
+                    style: TextStyle(fontSize: 11, color: palette.muted),
+                  ),
+                ],
               ),
-              if ((item.progress ?? '').isNotEmpty)
-                Text(
-                  item.progress!,
-                  style: TextStyle(fontSize: 11, color: palette.brand),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '每 10 份 税前 $before 元 · 税后 $after 元',
-            style: TextStyle(fontSize: 12, color: palette.textSecondary),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '发布 ${_dateLabel(item.publishDateMs)} · '
-            '权益登记 ${_dateLabel(item.registrationDateMs)} · '
-            '派息 ${_dateLabel(item.paymentDateMs)}',
-            style: TextStyle(fontSize: 11, color: palette.muted),
-          ),
-          Text(
-            '红利再投资 ${_dateLabel(item.reinvestmentDateMs)} · '
-            '收益基准 ${_dateLabel(item.profitBaseDateMs)} · '
-            '分红相关 ${_dateLabel(item.inDividendDateMs)}',
-            style: TextStyle(fontSize: 11, color: palette.muted),
-          ),
-        ],
+            ),
+            if ((item.progress ?? '').isNotEmpty)
+              Text(
+                item.progress!,
+                style: TextStyle(fontSize: 11, color: palette.brand),
+              ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(Icons.chevron_right, size: 16, color: palette.muted),
+          ],
+        ),
       ),
     );
   }
+}
+
+Future<void> _showDividendSheet(BuildContext context, FundDividend item) {
+  final palette = AppPalette.of(context);
+  String money(double? value) =>
+      value == null ? '--' : '${value.toStringAsFixed(2)} 元';
+  final rows = <(String, String)>[
+    ('除息日', _dateLabel(item.exDividendDateMs)),
+    ('权益登记日', _dateLabel(item.registrationDateMs)),
+    ('派息日', _dateLabel(item.paymentDateMs)),
+    ('红利再投资日', _dateLabel(item.reinvestmentDateMs)),
+    ('收益基准日', _dateLabel(item.profitBaseDateMs)),
+    ('分红相关日', _dateLabel(item.inDividendDateMs)),
+    ('发布日', _dateLabel(item.publishDateMs)),
+    ('每 10 份（税前）', money(item.perTenBeforeTax)),
+    ('每 10 份（税后）', money(item.perTenAfterTax)),
+    ('进度', (item.progress ?? '').isEmpty ? '--' : item.progress!),
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: palette.panel,
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '分红详情',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: palette.text,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            for (final (label, value) in rows)
+              InfoRow(label: label, value: value),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class FundNewsSection extends ConsumerWidget {
@@ -663,144 +698,6 @@ class FundResilienceSection extends StatelessWidget {
   }
 }
 
-/// 交易与费率卡片：`trade_rule[]` + `rate_info[]`。
-class FundTradeAndRateSection extends StatelessWidget {
-  const FundTradeAndRateSection({super.key, required this.profile});
-
-  final AsyncValue<FundProfile?> profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final data = profile.valueOrNull;
-    final rules = data?.tradeRules ?? const <FundTradeRule>[];
-    final rates = data?.rateInfos ?? const <FundRateInfo>[];
-    if (rules.isEmpty && rates.isEmpty) return const SizedBox.shrink();
-    return SectionCard(
-      title: '交易与费率',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (rules.isNotEmpty) ...[
-            const _CardSubtitle('交易规则'),
-            for (final rule in rules)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        rule.title ?? '--',
-                        style: TextStyle(fontSize: 13, color: palette.text),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      rule.displayTime ?? '--',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-          if (rates.isNotEmpty) ...[
-            const _CardSubtitle('费率'),
-            for (final rate in rates)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            [
-                              _rateTypeLabel(rate.rateType),
-                              _chargeModeLabel(rate.chargeMode),
-                            ].where((item) => item.isNotEmpty).join(' · '),
-                            style: TextStyle(fontSize: 13, color: palette.text),
-                          ),
-                          if (_rateSubtitle(rate).isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              _rateSubtitle(rate),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: palette.muted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      _ratePairLabel(rate),
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _rateTypeLabel(String? value) => switch (value) {
-    'purchase' => '申购费',
-    'redemption' => '赎回费',
-    'recurring_investment' => '定投费',
-    'management' => '管理费',
-    'custody' => '托管费',
-    null || '' => '',
-    _ => value,
-  };
-
-  String _chargeModeLabel(String? value) => switch (value) {
-    'front' => '买入时收费',
-    'back' => '后端收费',
-    'ongoing' => '持续计提',
-    'default' => '默认收费模式',
-    null || '' => '',
-    _ => value,
-  };
-
-  String _chargeModeHint(String? value) => switch (value) {
-    'front' => '买入时收取',
-    'back' => '卖出时收取',
-    'ongoing' => '持有期间按日从基金资产中扣除',
-    'default' => '非前端/后端，按持有条件匹配',
-    _ => '',
-  };
-
-  String _rateSubtitle(FundRateInfo rate) => [
-    _chargeModeHint(rate.chargeMode),
-    if ((rate.condition ?? '').isNotEmpty) rate.condition!,
-  ].where((item) => item.isNotEmpty).join(' · ');
-
-  String _ratePairLabel(FundRateInfo rate) {
-    final standard = rate.standardRate ?? '--';
-    final annual = rate.rateType == 'management' || rate.rateType == 'custody';
-    final base = annual && !standard.endsWith('/年') ? '$standard/年' : standard;
-    final discounted = rate.discountedRate;
-    if (discounted == null || discounted == standard) return base;
-    final discountedLabel = annual && !discounted.endsWith('/年')
-        ? '$discounted/年'
-        : discounted;
-    return '$base → $discountedLabel';
-  }
-}
-
 /// 基金财务（评价）。
 class FundFinancialsSection extends ConsumerStatefulWidget {
   const FundFinancialsSection({super.key, required this.thscode});
@@ -934,7 +831,7 @@ class _FundIncomeStatementSectionState
     return SectionCard(
       title: '利润表',
       trailing: Text(
-        '发布 ${_dateLabel(period.publishDateMs)}',
+        '报告期 ${_dateLabel(period.endDateMs)} · 发布 ${_dateLabel(period.publishDateMs)}',
         style: TextStyle(fontSize: 11, color: palette.muted),
       ),
       child: Column(
@@ -990,7 +887,7 @@ class _FundBalanceSheetSectionState
     return SectionCard(
       title: '资产负债表',
       trailing: Text(
-        '发布 ${_dateLabel(period.publishDateMs)}',
+        '报告期 ${_dateLabel(period.endDateMs)} · 发布 ${_dateLabel(period.publishDateMs)}',
         style: TextStyle(fontSize: 11, color: palette.muted),
       ),
       child: Column(

@@ -338,7 +338,7 @@ class _StyleRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 64,
+          width: 88,
           child: Text(
             label,
             style: TextStyle(
@@ -371,15 +371,21 @@ class _StyleCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InfoRow(
+                _StyleRow(
                   label: '代表基金',
-                  value: data.representativeFundName ?? '--',
+                  child: Text(
+                    data.representativeFundName ?? '--',
+                    style: TextStyle(fontSize: 12, color: palette.text),
+                  ),
                 ),
-                InfoRow(
+                _StyleRow(
                   label: '管理基金总规模',
-                  value: data.totalFundScale == null
-                      ? '--'
-                      : Fmt.amount(data.totalFundScale),
+                  child: Text(
+                    data.totalFundScale == null
+                        ? '--'
+                        : Fmt.amount(data.totalFundScale),
+                    style: TextStyle(fontSize: 12, color: palette.text),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _StyleRow(

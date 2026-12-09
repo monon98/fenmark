@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/fund.dart';
+import '../../../core/models/fund_extra.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
@@ -237,8 +238,6 @@ class _InfoTab extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         _ProfileCard(profile: profile),
-        const SizedBox(height: AppSpacing.md),
-        FundTradeAndRateSection(profile: profile),
         const SizedBox(height: AppSpacing.md),
         FundNewsSection(thscode: thscode),
       ],
@@ -845,11 +844,16 @@ class _ProfileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
     final data = profile.valueOrNull;
     final companyId = data?.companyId;
+    final managers = data?.managers ?? const <FundManagerEntry>[];
+    final rules = data?.tradeRules ?? const <FundTradeRule>[];
+    final rates = data?.rateInfos ?? const <FundRateInfo>[];
     return SectionCard(
-      title: '基金档案',
+      title: '基金基本资料',
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (companyId != null)
             _CompanyLinkRow(
@@ -858,12 +862,10 @@ class _ProfileCard extends ConsumerWidget {
             )
           else
             InfoRow(label: '基金公司', value: data?.management ?? '--'),
-          for (final manager in data?.managers ?? const <FundManagerEntry>[])
-            _ManagerLinkRow(
-              name: manager.name ?? '--',
-              onTap: manager.managerId == null
-                  ? null
-                  : () => context.push('/fund/managers/${manager.managerId}'),
+          if (managers.isNotEmpty)
+            _ManagerReferenceRow(
+              managers: managers,
+              onTap: (manager) => _showManagerSheet(context, ref, manager),
             ),
           InfoRow(
             label: '成立日期',
@@ -880,6 +882,126 @@ class _ProfileCard extends ConsumerWidget {
           InfoRow(
             label: '单位净值',
             value: data?.unitNav == null ? '--' : Fmt.price(data!.unitNav),
+          ),
+          if (rules.isNotEmpty || rates.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              '交易与费率',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: palette.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            if (rules.isNotEmpty) ...[
+              for (final rule in rules)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          rule.title ?? '--',
+                          style: TextStyle(fontSize: 13, color: palette.text),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        rule.displayTime ?? '--',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            for (final rate in rates)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        [
+                          _rateTypeLabel(rate.rateType),
+                          _chargeModeLabel(rate.chargeMode),
+                        ].where((item) => item.isNotEmpty).join(' · '),
+                        style: TextStyle(fontSize: 13, color: palette.text),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      _ratePairLabel(rate),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 「基金经理引用列表」：左侧标签，右侧经理姓名（点按弹层）。
+class _ManagerReferenceRow extends StatelessWidget {
+  const _ManagerReferenceRow({required this.managers, required this.onTap});
+
+  final List<FundManagerEntry> managers;
+  final ValueChanged<FundManagerEntry> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '基金经理引用列表',
+            style: TextStyle(color: palette.textSecondary, fontSize: 13),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                for (var i = 0; i < managers.length; i++) ...[
+                  if (i > 0)
+                    Text(
+                      '、',
+                      style: TextStyle(color: palette.muted, fontSize: 13),
+                    ),
+                  InkWell(
+                    onTap: managers[i].managerId == null
+                        ? null
+                        : () => onTap(managers[i]),
+                    borderRadius: AppRadius.smAll,
+                    child: Text(
+                      managers[i].name ?? '--',
+                      style: TextStyle(
+                        color: managers[i].managerId == null
+                            ? palette.text
+                            : palette.brand,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -928,43 +1050,138 @@ class _CompanyLinkRow extends StatelessWidget {
 }
 
 /// 「基金经理」行：姓名点按进入经理详情，样式与基金公司一致。
-class _ManagerLinkRow extends StatelessWidget {
-  const _ManagerLinkRow({required this.name, this.onTap});
+Future<void> _showManagerSheet(
+  BuildContext context,
+  WidgetRef ref,
+  FundManagerEntry manager,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppPalette.of(context).panel,
+    isScrollControlled: true,
+    builder: (sheetContext) => _ManagerSheet(manager: manager),
+  );
+}
 
-  final String name;
-  final VoidCallback? onTap;
+/// 基金经理详情弹层（`/api/fund/managers/detail`）。
+class _ManagerSheet extends ConsumerWidget {
+  const _ManagerSheet({required this.manager});
+
+  final FundManagerEntry manager;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: AppRadius.smAll,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Row(
+    final managerId = manager.managerId;
+    final async = managerId == null
+        ? const AsyncValue<FundManagerProfile?>.data(null)
+        : ref.watch(fundManagerProfileProvider(managerId));
+    final detail = async.valueOrNull;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '基金经理',
-              style: TextStyle(color: palette.textSecondary, fontSize: 13),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text(
-                name,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: onTap == null ? palette.text : palette.brand,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
+              manager.name ?? '--',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: palette.text,
               ),
             ),
+            const SizedBox(height: AppSpacing.md),
+            if (async.isLoading)
+              Text('加载中…', style: TextStyle(color: palette.muted))
+            else if (async.hasError)
+              Text('经理资料加载失败', style: TextStyle(color: palette.muted))
+            else ...[
+              InfoRow(label: '所属公司', value: detail?.companyName ?? '--'),
+              InfoRow(
+                label: '性别',
+                value: switch (detail?.sex) {
+                  'm' => '男',
+                  'f' => '女',
+                  _ => '--',
+                },
+              ),
+              InfoRow(label: '学历', value: detail?.degree ?? '--'),
+              InfoRow(
+                label: '年化收益率',
+                value: detail?.annualReturnPct == null
+                    ? '--'
+                    : Fmt.percent(detail!.annualReturnPct! * 100),
+              ),
+              InfoRow(
+                label: '最大收益率',
+                value: detail?.maxReturnPct == null
+                    ? '--'
+                    : Fmt.percent(detail!.maxReturnPct! * 100),
+              ),
+              if ((detail?.resume ?? '').isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '简历',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  detail!.resume!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.6,
+                    color: palette.textSecondary,
+                  ),
+                ),
+              ],
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+String _rateTypeLabel(String? value) => switch (value) {
+  'purchase' => '申购费',
+  'redemption' => '赎回费',
+  'recurring_investment' => '定投费',
+  'management' => '管理费',
+  'custody' => '托管费',
+  null || '' => '',
+  _ => value,
+};
+
+/// 收费模式：只保留「买入时收取 / 后端收费」，其余不展示。
+String _chargeModeLabel(String? value) => switch (value) {
+  'front' => '买入时收取',
+  'back' => '后端收费',
+  _ => '',
+};
+
+String _ratePairLabel(FundRateInfo rate) {
+  final standard = rate.standardRate ?? '--';
+  final annual = rate.rateType == 'management' || rate.rateType == 'custody';
+  final base = annual && !standard.endsWith('/年') ? '$standard/年' : standard;
+  final discounted = rate.discountedRate;
+  if (discounted == null || discounted == standard) return base;
+  final discountedLabel = annual && !discounted.endsWith('/年')
+      ? '$discounted/年'
+      : discounted;
+  return '$base → $discountedLabel';
 }
 
 Future<void> _showCompanySheet(
