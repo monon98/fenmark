@@ -83,13 +83,24 @@ List<Override> _overrides() => [
     ),
   ),
   fundAssetAllocationProvider.overrideWith(
-    (ref, code) async =>
-        const FundAssetAllocation(stockPct: 98.13, depositPct: 1.72),
+    (ref, code) async => const FundAssetAllocation(
+      rows: [
+        FundAssetAllocationRow(
+          reportDateMs: 1760457600000,
+          stockPct: 98.13,
+          depositPct: 1.72,
+        ),
+      ],
+    ),
   ),
   fundIndustryAllocationProvider.overrideWith(
     (ref, code) async => const FundIndustryAllocation(
-      reportPeriod: '2026Q3',
-      items: [FundIndustryWeight(name: '通信', ratioPct: 5.69)],
+      periods: [
+        FundIndustryPeriod(
+          reportPeriod: '2026Q3',
+          items: [FundIndustryWeight(name: '通信', ratioPct: 5.69)],
+        ),
+      ],
     ),
   ),
   fundNavProvider.overrideWith(
@@ -102,7 +113,9 @@ List<Override> _overrides() => [
   ),
   fundPriceHistoryProvider.overrideWith((ref, code) async => const <Kline>[]),
   fundNewsProvider.overrideWith((ref, code) async => const <FundNewsItem>[]),
-  fundHolderSummaryProvider.overrideWith((ref, code) async => null),
+  fundHolderDetailProvider.overrideWith(
+    (ref, code) async => const FundHolderDetail(),
+  ),
   fundTopHoldersProvider.overrideWith(
     (ref, code) async => const <FundTopHolder>[],
   ),
@@ -226,7 +239,7 @@ void main() {
     // 持仓 Tab。
     await tester.tap(find.text('持仓'));
     await tester.pumpAndSettle();
-    expect(find.text('前十大持仓'), findsOneWidget);
+    expect(find.text('持仓明细'), findsOneWidget);
     expect(find.text('中际旭创'), findsOneWidget);
     expect(find.text('资产配置'), findsOneWidget);
     expect(find.text('行业配置'), findsOneWidget);

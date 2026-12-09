@@ -142,8 +142,14 @@ class FundHolding {
     required this.thscode,
     this.ticker,
     this.name,
+    this.assetType,
     this.ratio,
     this.changePct,
+    this.marketValue,
+    this.positionCount,
+    this.securityMarketValueRatePct,
+    this.rank,
+    this.endDateMs,
   });
 
   factory FundHolding.fromJson(Map<String, Object?> json) {
@@ -151,8 +157,16 @@ class FundHolding {
       thscode: asString(json['thscode']) ?? '',
       ticker: asString(json['ticker']),
       name: asString(json['stock_name']),
+      assetType: asString(json['asset_type']),
       ratio: asDouble(json['hold_ratio']),
       changePct: asDouble(json['period_increase_rate_pct']),
+      marketValue: asDouble(json['position_capital']),
+      positionCount: asDouble(json['position_count']),
+      securityMarketValueRatePct: asDouble(
+        json['security_market_value_rate_pct'],
+      ),
+      rank: asInt(json['investment_rank']),
+      endDateMs: asInt(json['end_date_ms']),
     );
   }
 
@@ -160,11 +174,29 @@ class FundHolding {
   final String? ticker;
   final String? name;
 
+  /// 资产类型（`stock` / `bond` / `fund`）。
+  final String? assetType;
+
   /// 占净值比（%）。
   final double? ratio;
 
   /// 较上期增减（%）。
   final double? changePct;
+
+  /// 持仓市值（元）。
+  final double? marketValue;
+
+  /// 持仓数量（股/份）。
+  final double? positionCount;
+
+  /// 证券市值占比（%）。
+  final double? securityMarketValueRatePct;
+
+  /// 持仓排名。
+  final int? rank;
+
+  /// 报告期结束日期（毫秒）。
+  final int? endDateMs;
 }
 
 /// 基金持仓概览（`/api/fund/portfolio/holdings`）。
@@ -173,6 +205,10 @@ class FundHoldings {
     this.stockRatioPct,
     this.mainIndustry,
     this.concentrationRatio,
+    this.totalStockRatioPct,
+    this.totalBondRatioPct,
+    this.totalFundRatioPct,
+    this.turnoverRatePct,
     this.items = const <FundHolding>[],
   });
 
@@ -181,6 +217,10 @@ class FundHoldings {
       stockRatioPct: asDouble(json['stock_ratio_pct']),
       mainIndustry: asString(json['main_industry']),
       concentrationRatio: asDouble(json['concentration_ratio']),
+      totalStockRatioPct: asDouble(json['total_stock_ratio_pct']),
+      totalBondRatioPct: asDouble(json['total_bond_ratio_pct']),
+      totalFundRatioPct: asDouble(json['total_fund_ratio_pct']),
+      turnoverRatePct: asDouble(json['turnover_rate_pct']),
       items: asMapList(json['item'])
           .map(FundHolding.fromJson)
           .toList(growable: false),
@@ -193,6 +233,19 @@ class FundHoldings {
 
   /// 前十大集中度（0–1）。
   final double? concentrationRatio;
+
+  /// 股票资产占比（%）。
+  final double? totalStockRatioPct;
+
+  /// 债券资产占比（%）。
+  final double? totalBondRatioPct;
+
+  /// 基金资产占比（%）。
+  final double? totalFundRatioPct;
+
+  /// 换手率（%）。
+  final double? turnoverRatePct;
+
   final List<FundHolding> items;
 
   bool get hasData => items.isNotEmpty;
@@ -292,48 +345,59 @@ class FundDrawdowns {
   bool get hasData => periods.any((metric) => metric.hasValue);
 }
 
-/// 基金资产配置（`/api/fund/portfolio/asset-allocation`）。
-class FundAssetAllocation {
-  const FundAssetAllocation({
+/// 资产配置的某个报告期。
+class FundAssetAllocationRow {
+  const FundAssetAllocationRow({
+    this.reportDateMs,
     this.stockPct,
     this.bondPct,
     this.depositPct,
     this.otherPct,
   });
 
-  factory FundAssetAllocation.fromJson(Map<String, Object?> json) {
-    // 接口会返回多行，部分行全为 0；取合计最大的一行作为最新配置。
-    Map<String, Object?> best = const <String, Object?>{};
-    var bestSum = -1.0;
-    for (final item in asMapList(json['item'])) {
-      final sum =
-          (asDouble(item['stock_ratio_pct']) ?? 0) +
-          (asDouble(item['bond_ratio_pct']) ?? 0) +
-          (asDouble(item['deposit_ratio_pct']) ?? 0) +
-          (asDouble(item['other_ratio_pct']) ?? 0);
-      if (sum > bestSum) {
-        bestSum = sum;
-        best = item;
-      }
-    }
-    return FundAssetAllocation(
-      stockPct: asDouble(best['stock_ratio_pct']),
-      bondPct: asDouble(best['bond_ratio_pct']),
-      depositPct: asDouble(best['deposit_ratio_pct']),
-      otherPct: asDouble(best['other_ratio_pct']),
-    );
-  }
+  factory FundAssetAllocationRow.fromJson(Map<String, Object?> json) =>
+      FundAssetAllocationRow(
+        reportDateMs: asInt(json['report_date_ms']),
+        stockPct: asDouble(json['stock_ratio_pct']),
+        bondPct: asDouble(json['bond_ratio_pct']),
+        depositPct: asDouble(json['deposit_ratio_pct']),
+        otherPct: asDouble(json['other_ratio_pct']),
+      );
 
+  final int? reportDateMs;
   final double? stockPct;
   final double? bondPct;
   final double? depositPct;
   final double? otherPct;
 
   bool get hasData =>
-      stockPct != null ||
-      bondPct != null ||
-      depositPct != null ||
-      otherPct != null;
+      (stockPct ?? 0) > 0 ||
+      (bondPct ?? 0) > 0 ||
+      (depositPct ?? 0) > 0 ||
+      (otherPct ?? 0) > 0;
+}
+
+/// 基金资产配置（`/api/fund/portfolio/asset-allocation`），接口返回多个报告期。
+class FundAssetAllocation {
+  const FundAssetAllocation({this.rows = const <FundAssetAllocationRow>[]});
+
+  factory FundAssetAllocation.fromJson(Map<String, Object?> json) {
+    final rows =
+        <FundAssetAllocationRow>[
+          for (final item in asMapList(json['item']))
+            FundAssetAllocationRow.fromJson(item),
+        ].where((row) => row.hasData).toList()..sort(
+          (a, b) => (b.reportDateMs ?? 0).compareTo(a.reportDateMs ?? 0),
+        );
+    return FundAssetAllocation(rows: rows);
+  }
+
+  /// 按报告日倒序；全 0 行已剔除。
+  final List<FundAssetAllocationRow> rows;
+
+  bool get hasData => rows.isNotEmpty;
+
+  FundAssetAllocationRow? get latest => rows.isEmpty ? null : rows.first;
 }
 
 /// 行业配置的一项。
@@ -344,12 +408,22 @@ class FundIndustryWeight {
   final double? ratioPct;
 }
 
-/// 基金行业配置（`/api/fund/portfolio/industry-allocation`），取最新报告期。
-class FundIndustryAllocation {
-  const FundIndustryAllocation({
-    this.reportPeriod,
+/// 行业配置的某个报告期。
+class FundIndustryPeriod {
+  const FundIndustryPeriod({
+    required this.reportPeriod,
     this.items = const <FundIndustryWeight>[],
   });
+
+  final String reportPeriod;
+
+  /// 按占比降序。
+  final List<FundIndustryWeight> items;
+}
+
+/// 基金行业配置（`/api/fund/portfolio/industry-allocation`），接口返回多个报告期。
+class FundIndustryAllocation {
+  const FundIndustryAllocation({this.periods = const <FundIndustryPeriod>[]});
 
   factory FundIndustryAllocation.fromJson(Map<String, Object?> json) {
     final byPeriod = <String, List<Map<String, Object?>>>{};
@@ -358,31 +432,33 @@ class FundIndustryAllocation {
       if (period.isEmpty) continue;
       byPeriod.putIfAbsent(period, () => <Map<String, Object?>>[]).add(item);
     }
-    if (byPeriod.isEmpty) return const FundIndustryAllocation();
-    // `2026Q3` 这类报告期按字符串比较即可取到最新。
-    final latest = byPeriod.keys.reduce((a, b) => a.compareTo(b) >= 0 ? a : b);
-    final rows = byPeriod[latest]!;
-    rows.sort(
-      (a, b) => (asDouble(b['ratio_pct']) ?? 0).compareTo(
-        asDouble(a['ratio_pct']) ?? 0,
-      ),
-    );
-    return FundIndustryAllocation(
-      reportPeriod: latest,
-      items: [
-        for (final row in rows.take(10))
-          FundIndustryWeight(
-            name: asString(row['industry_name']) ?? '--',
-            ratioPct: asDouble(row['ratio_pct']),
-          ),
-      ],
-    );
+    final periods = <FundIndustryPeriod>[
+      for (final entry in byPeriod.entries)
+        FundIndustryPeriod(
+          reportPeriod: entry.key,
+          items: [
+            for (final row
+                in entry.value..sort(
+                  (a, b) => (asDouble(b['ratio_pct']) ?? 0).compareTo(
+                    asDouble(a['ratio_pct']) ?? 0,
+                  ),
+                ))
+              FundIndustryWeight(
+                name: asString(row['industry_name']) ?? '--',
+                ratioPct: asDouble(row['ratio_pct']),
+              ),
+          ],
+        ),
+    ]..sort((a, b) => b.reportPeriod.compareTo(a.reportPeriod));
+    return FundIndustryAllocation(periods: periods);
   }
 
-  final String? reportPeriod;
-  final List<FundIndustryWeight> items;
+  /// 按报告期倒序（`2026Q3` > `2026Q2`）。
+  final List<FundIndustryPeriod> periods;
 
-  bool get hasData => items.isNotEmpty;
+  bool get hasData => periods.any((period) => period.items.isNotEmpty);
+
+  FundIndustryPeriod? get latest => periods.isEmpty ? null : periods.first;
 }
 
 /// 诊断某一年的五维评分。

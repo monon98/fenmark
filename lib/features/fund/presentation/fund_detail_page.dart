@@ -8,6 +8,7 @@ import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
@@ -37,7 +38,7 @@ class FundDetailPage extends ConsumerWidget {
     ref.invalidate(fundPriceHistoryProvider(thscode));
     ref.invalidate(fundDividendsProvider(thscode));
     ref.invalidate(fundNewsProvider(thscode));
-    ref.invalidate(fundHolderSummaryProvider(thscode));
+    ref.invalidate(fundHolderDetailProvider(thscode));
     ref.invalidate(fundTopHoldersProvider(thscode));
     ref.invalidate(fundReportDatesProvider);
     ref.invalidate(fundHoldingHistoryProvider);
@@ -185,13 +186,9 @@ class _HoldingTab extends ConsumerWidget {
       children: [
         _HoldingsCard(holdings: ref.watch(fundHoldingsProvider(thscode))),
         const SizedBox(height: AppSpacing.md),
-        _AssetAllocationCard(
-          allocation: ref.watch(fundAssetAllocationProvider(thscode)),
-        ),
+        _AssetAllocationCard(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
-        _IndustryCard(
-          industry: ref.watch(fundIndustryAllocationProvider(thscode)),
-        ),
+        _IndustryCard(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
         FundHoldingHistorySection(thscode: thscode),
         const SizedBox(height: AppSpacing.md),
@@ -544,29 +541,74 @@ class _DiagnosticsCard extends StatelessWidget {
       TextStyle(fontSize: 11, color: palette.muted);
 }
 
-class _AssetAllocationCard extends StatelessWidget {
-  const _AssetAllocationCard({required this.allocation});
+class _AssetAllocationCard extends ConsumerStatefulWidget {
+  const _AssetAllocationCard({required this.thscode});
 
-  final AsyncValue<FundAssetAllocation> allocation;
+  final String thscode;
+
+  @override
+  ConsumerState<_AssetAllocationCard> createState() =>
+      _AssetAllocationCardState();
+}
+
+class _AssetAllocationCardState extends ConsumerState<_AssetAllocationCard> {
+  int? _reportDateMs;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final allocation = ref.watch(fundAssetAllocationProvider(widget.thscode));
     final data = allocation.valueOrNull;
+    final rows = data?.rows ?? const <FundAssetAllocationRow>[];
+    final selected = rows.isEmpty
+        ? null
+        : rows.firstWhere(
+            (row) => row.reportDateMs == _reportDateMs,
+            orElse: () => rows.first,
+          );
     final items = <(String, double?, Color)>[
-      ('股票', data?.stockPct, palette.brand),
-      ('债券', data?.bondPct, palette.chartSeries[0]),
-      ('现金', data?.depositPct, palette.warning),
-      ('其他', data?.otherPct, palette.muted),
+      ('股票', selected?.stockPct, palette.brand),
+      ('债券', selected?.bondPct, palette.chartSeries[0]),
+      ('现金', selected?.depositPct, palette.warning),
+      ('其他', selected?.otherPct, palette.muted),
     ];
     return SectionCard(
       title: '资产配置',
+      trailing: selected?.reportDateMs == null
+          ? null
+          : Text(
+              '报告期 ${_reportDateLabel(selected!.reportDateMs)}',
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
       child: allocation.isLoading
           ? Text('加载中…', style: TextStyle(color: palette.muted))
-          : !(data?.hasData ?? false)
+          : !(selected?.hasData ?? false)
           ? Text('暂无资产配置数据', style: TextStyle(color: palette.muted))
           : Column(
               children: [
+                if (rows.length > 1) ...[
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final row in rows)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.sm,
+                            ),
+                            child: AppFilterChip(
+                              label: _reportDateLabel(row.reportDateMs),
+                              selected: row == selected,
+                              onTap: () => setState(
+                                () => _reportDateMs = row.reportDateMs,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
                 ClipRRect(
                   borderRadius: AppRadius.smAll,
                   child: Row(
@@ -617,30 +659,69 @@ class _AssetAllocationCard extends StatelessWidget {
   }
 }
 
-class _IndustryCard extends StatelessWidget {
-  const _IndustryCard({required this.industry});
+class _IndustryCard extends ConsumerStatefulWidget {
+  const _IndustryCard({required this.thscode});
 
-  final AsyncValue<FundIndustryAllocation> industry;
+  final String thscode;
+
+  @override
+  ConsumerState<_IndustryCard> createState() => _IndustryCardState();
+}
+
+class _IndustryCardState extends ConsumerState<_IndustryCard> {
+  String? _reportPeriod;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final industry = ref.watch(fundIndustryAllocationProvider(widget.thscode));
     final data = industry.valueOrNull;
+    final periods = data?.periods ?? const <FundIndustryPeriod>[];
+    final selected = periods.isEmpty
+        ? null
+        : periods.firstWhere(
+            (period) => period.reportPeriod == _reportPeriod,
+            orElse: () => periods.first,
+          );
     return SectionCard(
       title: '行业配置',
-      trailing: data == null
+      trailing: selected == null
           ? null
           : Text(
-              '报告期 ${data.reportPeriod ?? '--'}',
+              '报告期 ${selected.reportPeriod}',
               style: TextStyle(fontSize: 11, color: palette.muted),
             ),
       child: industry.isLoading
           ? Text('加载中…', style: TextStyle(color: palette.muted))
-          : !(data?.hasData ?? false)
+          : !(selected?.items.isNotEmpty ?? false)
           ? Text('暂无行业配置数据', style: TextStyle(color: palette.muted))
           : Column(
               children: [
-                for (final item in data!.items)
+                if (periods.length > 1) ...[
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final period in periods)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.sm,
+                            ),
+                            child: AppFilterChip(
+                              label: period.reportPeriod,
+                              selected:
+                                  period.reportPeriod == selected!.reportPeriod,
+                              onTap: () => setState(
+                                () => _reportPeriod = period.reportPeriod,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                for (final item in selected!.items)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
@@ -981,60 +1062,88 @@ class _HoldingsCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final data = holdings.valueOrNull;
     return SectionCard(
-      title: '前十大持仓',
+      title: '持仓明细',
+      trailing: data?.mainIndustry == null
+          ? null
+          : Text(
+              '主行业 ${data!.mainIndustry}',
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
       child: data == null || !data.hasData
           ? Text(
               holdings.isLoading ? '加载中…' : '暂无持仓数据',
               style: TextStyle(color: palette.muted),
             )
           : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.xs,
                   children: [
-                    Expanded(
-                      child: Text(
-                        '股票仓位 ${data.stockRatioPct?.toStringAsFixed(2) ?? '--'}% · 集中在${data.mainIndustry ?? '--'}',
-                        style: TextStyle(fontSize: 12, color: palette.muted),
-                      ),
+                    _kv(
+                      palette,
+                      '股票',
+                      Fmt.ratio(data.totalStockRatioPct ?? data.stockRatioPct),
+                    ),
+                    _kv(palette, '债券', Fmt.ratio(data.totalBondRatioPct)),
+                    _kv(palette, '基金', Fmt.ratio(data.totalFundRatioPct)),
+                    _kv(palette, '换手率', Fmt.ratio(data.turnoverRatePct)),
+                    _kv(
+                      palette,
+                      '集中度',
+                      data.concentrationRatio == null
+                          ? '--'
+                          : '${data.concentrationRatio!.toStringAsFixed(2)}%',
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 for (final item in data.items)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 5),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            item.name ?? item.ticker ?? item.thscode,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: palette.text),
-                          ),
-                        ),
-                        if (item.changePct != null) ...[
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            Fmt.percent(item.changePct),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: (item.changePct ?? 0) >= 0
-                                  ? palette.up
-                                  : palette.down,
+                        if (item.rank != null)
+                          SizedBox(
+                            width: 22,
+                            child: Text(
+                              '${item.rank}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: palette.muted,
+                              ),
                             ),
                           ),
-                        ],
-                        const SizedBox(width: AppSpacing.sm),
-                        SizedBox(
-                          width: 64,
-                          child: Text(
-                            item.ratio == null
-                                ? '--'
-                                : '${item.ratio!.toStringAsFixed(2)}%',
-                            textAlign: TextAlign.end,
-                            style: TextStyle(color: palette.textSecondary),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name ?? item.ticker ?? item.thscode,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: palette.text),
+                              ),
+                              Text(
+                                '市值 ${Fmt.amount(item.marketValue)}'
+                                ' · 证券占比 ${item.securityMarketValueRatePct == null ? '--' : '${item.securityMarketValueRatePct!.toStringAsFixed(2)}%'}'
+                                '${item.changePct == null ? '' : ' · 较上期 ${Fmt.percent(item.changePct)}'}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: palette.muted,
+                                ),
+                              ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Text(
+                          item.ratio == null
+                              ? '--'
+                              : '${item.ratio!.toStringAsFixed(2)}%',
+                          style: TextStyle(color: palette.textSecondary),
                         ),
                       ],
                     ),
@@ -1043,7 +1152,15 @@ class _HoldingsCard extends StatelessWidget {
             ),
     );
   }
+
+  Widget _kv(AppPalette palette, String label, String value) => Text(
+    '$label $value',
+    style: TextStyle(fontSize: 12, color: palette.muted),
+  );
 }
+
+String _reportDateLabel(int? ms) =>
+    ms == null ? '--' : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
 
 /// 带符号数值的颜色：涨红 / 跌绿 / 零用中性色。
 Color _signColor(AppPalette palette, double? value) {

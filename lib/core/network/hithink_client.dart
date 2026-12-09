@@ -482,14 +482,13 @@ class HithinkFinanceClient {
     return items.isEmpty ? null : FundCompany.fromJson(items.first);
   }
 
-  /// 持有人结构。
-  Future<FundHolderSummary?> fetchFundHolderSummary(String thscode) async {
+  /// 持有人结构（`merge_scope=all` 时返回合并/独立两条）。
+  Future<FundHolderDetail> fetchFundHolderDetail(String thscode) async {
     final data = await _getObject(
       ApiEndpoints.fundHolderDetail,
       query: {'thscode': thscode, 'merge_scope': 'all'},
     );
-    final items = asMapList(data['item']);
-    return items.isEmpty ? null : FundHolderSummary.fromJson(items.first);
+    return FundHolderDetail.fromJson(data);
   }
 
   /// 前十大持有人。

@@ -58,7 +58,7 @@
 | 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | ✅ 已接入（先取 `*-report-dates` 再按报告期拉） | 最新报告期持仓 |
 | 资产配置 | `portfolio/asset-allocation` | ✅ 股/债/现金/其他占比 | 配置饼图 |
 | 行业配置 | `portfolio/industry-allocation` | ✅ 已接入（最新报告期 Top10） | 行业暴露 |
-| 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（510300.SH 有数据） | 持有人结构 |
+| 持有人 | `holders/top`、`holders/detail` | ✅ 已接入（全字段 + 合并/独立口径 + 前十大持有人） | 持有人结构 / 前十大持有人 |
 | 基金经理 | `managers/detail|performance|experience|investment-style` | ✅ 已接入（档案卡经理姓名进经理页；经理页含性别/学历/头像/雷达对比/行业偏好/业绩区间切换，代表持仓含重仓/从业/获奖） | 经理档案页 |
 | 基金诊断 | `diagnostics/detail` | ✅ `dimensions/peer_dimensions/probabilities/ranges/resilience` | 五维诊断雷达/评分 |
 | 基金公司 | `companies/detail` | ✅ 名称/类型/成立日/基金数/规模（点公司名称底部弹层展示） | 公司页 |

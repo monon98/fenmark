@@ -59,11 +59,11 @@ final fundCompanyProvider = FutureProvider.autoDispose
       return ref.watch(hithinkClientProvider).fetchFundCompany(companyId);
     });
 
-/// 持有人结构。
-final fundHolderSummaryProvider = FutureProvider.autoDispose
-    .family<FundHolderSummary?, String>((ref, thscode) {
+/// 持有人结构（合并/独立两个口径）。
+final fundHolderDetailProvider = FutureProvider.autoDispose
+    .family<FundHolderDetail, String>((ref, thscode) {
       _keepAlive(ref);
-      return ref.watch(hithinkClientProvider).fetchFundHolderSummary(thscode);
+      return ref.watch(hithinkClientProvider).fetchFundHolderDetail(thscode);
     });
 
 /// 前十大持有人。
@@ -155,24 +155,29 @@ final fundIndicatorHistoryProvider = FutureProvider.autoDispose
     });
 
 /// 持仓可选报告期。
-typedef FundHoldingKind = ({String thscode, String kind});
+typedef FundReportKind = ({String thscode, String kind});
+typedef FundHoldingQuery = ({String thscode, String kind, int? endDateMs});
 
 final fundReportDatesProvider = FutureProvider.autoDispose
-    .family<List<FundReportDate>, FundHoldingKind>((ref, q) {
+    .family<List<FundReportDate>, FundReportKind>((ref, q) {
       _keepAlive(ref);
       return ref
           .watch(hithinkClientProvider)
           .fetchFundReportDates(q.thscode, kind: q.kind);
     });
 
-/// 某个报告期的股票/债券持仓（取最新一期）。
+/// 某个报告期的股票/债券持仓（`endDateMs` 为空时取最新一期）。
 final fundHoldingHistoryProvider = FutureProvider.autoDispose
-    .family<FundHoldingHistory, FundHoldingKind>((ref, q) async {
+    .family<FundHoldingHistory, FundHoldingQuery>((ref, q) async {
       _keepAlive(ref);
-      final dates = await ref.watch(fundReportDatesProvider(q).future);
-      if (dates.isEmpty) return const FundHoldingHistory();
-      final latest = dates.first;
-      final endMs = latest.endDateMs;
+      var endMs = q.endDateMs;
+      if (endMs == null) {
+        final dates = await ref.watch(
+          fundReportDatesProvider((thscode: q.thscode, kind: q.kind)).future,
+        );
+        if (dates.isEmpty) return const FundHoldingHistory();
+        endMs = dates.first.endDateMs;
+      }
       if (endMs == null) return const FundHoldingHistory();
       final client = ref.watch(hithinkClientProvider);
       final endDate = _isoDate(endMs);

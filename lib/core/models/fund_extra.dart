@@ -143,9 +143,10 @@ class FundCompany {
   final double? scale;
 }
 
-/// 持有人结构（`/api/fund/holders/detail`）。
-class FundHolderSummary {
-  const FundHolderSummary({
+/// 持有人结构的单一口径（`merge_scope`）。
+class FundHolderEntry {
+  const FundHolderEntry({
+    this.mergeScope,
     this.reportDateMs,
     this.insPositionPct,
     this.holderAmount,
@@ -154,8 +155,9 @@ class FundHolderSummary {
     this.staffHoldRatePct,
   });
 
-  factory FundHolderSummary.fromJson(Map<String, Object?> json) =>
-      FundHolderSummary(
+  factory FundHolderEntry.fromJson(Map<String, Object?> json) =>
+      FundHolderEntry(
+        mergeScope: asString(json['merge_scope']),
         reportDateMs: asInt(json['report_date_ms']),
         insPositionPct: asDouble(json['ins_position']),
         holderAmount: asInt(json['holder_amount']),
@@ -164,9 +166,10 @@ class FundHolderSummary {
         staffHoldRatePct: asDouble(json['mgmt_staff_hold_rate']),
       );
 
+  final String? mergeScope;
   final int? reportDateMs;
 
-  /// 机构持仓占比（%）。
+  /// 机构投资者占比（%）。
   final double? insPositionPct;
 
   /// 持有人户数。
@@ -175,39 +178,75 @@ class FundHolderSummary {
   /// 户均持有份额。
   final double? avgHolderShare;
 
-  /// 个人持有比例（%）。
+  /// 个人投资者占比（%）。
   final double? psnlRatePct;
 
-  /// 管理层及员工持有比例（%）。
+  /// 管理人员工持有比例（%）。
   final double? staffHoldRatePct;
+
+  String get scopeLabel => switch (mergeScope) {
+    'merged' => '合并份额',
+    'separate' => '独立份额',
+    _ => '披露口径',
+  };
+}
+
+/// 基金持有人结构（`/api/fund/holders/detail`），`merge_scope=all` 时最多两条。
+class FundHolderDetail {
+  const FundHolderDetail({
+    this.timestampMs,
+    this.items = const <FundHolderEntry>[],
+  });
+
+  factory FundHolderDetail.fromJson(Map<String, Object?> json) =>
+      FundHolderDetail(
+        timestampMs: asInt(json['timestamp']),
+        items: [
+          for (final item in asMapList(json['item']))
+            FundHolderEntry.fromJson(item),
+        ],
+      );
+
+  final int? timestampMs;
+  final List<FundHolderEntry> items;
+
+  bool get hasData => items.isNotEmpty;
 }
 
 /// 前十大持有人。
 class FundTopHolder {
   const FundTopHolder({
     this.rank,
+    this.holderCode,
     this.name,
     this.type,
     this.holdShare,
     this.holdRatePct,
     this.reportDateMs,
+    this.publishDateMs,
   });
 
   factory FundTopHolder.fromJson(Map<String, Object?> json) => FundTopHolder(
     rank: asInt(json['rank']),
+    holderCode: asString(json['holder_code']),
     name: asString(json['holder_name']),
     type: asString(json['holder_type']),
     holdShare: asDouble(json['hold_share']),
     holdRatePct: asDouble(json['hold_rate_pct']),
     reportDateMs: asInt(json['report_date_ms']),
+    publishDateMs: asInt(json['publish_date_ms']),
   );
 
   final int? rank;
+  final String? holderCode;
   final String? name;
+
+  /// `institution` / `individual` 等。
   final String? type;
   final double? holdShare;
   final double? holdRatePct;
   final int? reportDateMs;
+  final int? publishDateMs;
 }
 
 /// 基金经理资料（`/api/fund/managers/detail`）。
@@ -734,16 +773,24 @@ class FundHoldingHistoryItem {
 
 /// 某一报告期的持仓历史。
 class FundHoldingHistory {
-  const FundHoldingHistory({this.items = const []});
+  const FundHoldingHistory({
+    this.reportType,
+    this.endDateMs,
+    this.items = const [],
+  });
 
-  factory FundHoldingHistory.fromJson(Map<String, Object?> json) =>
-      FundHoldingHistory(
-        items: [
-          for (final item in asMapList(json['item']))
-            FundHoldingHistoryItem.fromJson(item),
-        ],
-      );
+  factory FundHoldingHistory.fromJson(Map<String, Object?> json) {
+    final items = asMapList(json['item']);
+    final first = items.isEmpty ? const <String, Object?>{} : items.first;
+    return FundHoldingHistory(
+      reportType: asString(first['report_type']),
+      endDateMs: asInt(first['end_date_ms']),
+      items: [for (final item in items) FundHoldingHistoryItem.fromJson(item)],
+    );
+  }
 
+  final String? reportType;
+  final int? endDateMs;
   final List<FundHoldingHistoryItem> items;
 
   bool get hasData => items.isNotEmpty;

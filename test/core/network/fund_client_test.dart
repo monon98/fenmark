@@ -67,6 +67,8 @@ void main() {
       return _json(
         _ok({
           'stock_ratio_pct': 97.02,
+          'total_stock_ratio_pct': 97.5,
+          'turnover_rate_pct': 12.3,
           'main_industry': '均衡',
           'concentration_ratio': 0.232,
           'item': [
@@ -74,7 +76,13 @@ void main() {
               'thscode': '300308.SZ',
               'ticker': '300308',
               'stock_name': '中际旭创',
+              'asset_type': 'stock',
               'hold_ratio': 3.56,
+              'position_capital': 1234.5,
+              'position_count': 8,
+              'security_market_value_rate_pct': 3.56,
+              'investment_rank': '1',
+              'end_date_ms': 1760457600000,
               'period_increase_rate_pct': -1.19,
             },
           ],
@@ -86,6 +94,12 @@ void main() {
     expect(holdings.mainIndustry, '均衡');
     expect(holdings.items.single.name, '中际旭创');
     expect(holdings.items.single.ratio, closeTo(3.56, 0.001));
+    expect(holdings.items.single.assetType, 'stock');
+    expect(holdings.items.single.marketValue, closeTo(1234.5, 0.001));
+    expect(holdings.items.single.positionCount, 8);
+    expect(holdings.items.single.rank, 1);
+    expect(holdings.totalStockRatioPct, closeTo(97.5, 0.001));
+    expect(holdings.turnoverRatePct, closeTo(12.3, 0.001));
     expect(holdings.hasData, isTrue);
   });
 }

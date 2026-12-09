@@ -329,7 +329,7 @@ class FundNewsSection extends ConsumerWidget {
   }
 }
 
-/// 持有人结构 + 前十大持有人（持仓）。
+/// 持有人结构（合并/独立口径）+ 前十大持有人（持仓）。
 class FundHoldersSection extends ConsumerWidget {
   const FundHoldersSection({super.key, required this.thscode});
 
@@ -338,46 +338,78 @@ class FundHoldersSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
-    final summary = ref.watch(fundHolderSummaryProvider(thscode)).valueOrNull;
+    final detail = ref.watch(fundHolderDetailProvider(thscode)).valueOrNull;
     final top =
         ref.watch(fundTopHoldersProvider(thscode)).valueOrNull ?? const [];
-    if (summary == null && top.isEmpty) return const SizedBox.shrink();
+    if (!(detail?.hasData ?? false) && top.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return SectionCard(
       title: '持有人',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (summary != null) ...[
-            InfoRow(label: '机构持有', value: Fmt.ratio(summary.insPositionPct)),
-            InfoRow(label: '个人持有', value: Fmt.ratio(summary.psnlRatePct)),
+          for (final entry in detail?.items ?? const <FundHolderEntry>[]) ...[
+            _CardSubtitle(
+              '${entry.scopeLabel} · 报告期 ${_dateLabel(entry.reportDateMs)}',
+            ),
+            InfoRow(label: '机构持有', value: Fmt.ratio(entry.insPositionPct)),
+            InfoRow(label: '个人持有', value: Fmt.ratio(entry.psnlRatePct)),
             InfoRow(
               label: '持有人户数',
-              value: summary.holderAmount == null
+              value: entry.holderAmount == null
                   ? '--'
-                  : '${summary.holderAmount} 户',
+                  : '${entry.holderAmount} 户',
             ),
-            InfoRow(label: '报告期', value: _dateLabel(summary.reportDateMs)),
+            InfoRow(
+              label: '户均持有份额',
+              value: entry.avgHolderShare == null
+                  ? '--'
+                  : '${Fmt.compact(entry.avgHolderShare)} 份',
+            ),
+            InfoRow(label: '管理人员工持有', value: Fmt.ratio(entry.staffHoldRatePct)),
+            const SizedBox(height: AppSpacing.sm),
           ],
           if (top.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
             const _CardSubtitle('前十大持有人'),
-            for (final holder in top.take(5))
+            for (final holder in top)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
+                    SizedBox(
+                      width: 22,
                       child: Text(
-                        holder.name ?? '--',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: palette.text, fontSize: 13),
+                        '${holder.rank ?? ''}',
+                        style: TextStyle(fontSize: 12, color: palette.muted),
                       ),
                     ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            holder.name ?? '--',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: palette.text, fontSize: 13),
+                          ),
+                          Text(
+                            '${_holderTypeLabel(holder.type)} · 持有 '
+                            '${holder.holdShare == null ? '--' : '${Fmt.compact(holder.holdShare)} 份'}'
+                            ' · 报告 ${_dateLabel(holder.reportDateMs)}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
                     Text(
-                      holder.holdRatePct == null
-                          ? '--'
-                          : '${holder.holdRatePct!.toStringAsFixed(2)}%',
+                      Fmt.ratio(holder.holdRatePct),
                       style: TextStyle(
                         fontSize: 12,
                         color: palette.textSecondary,
@@ -393,7 +425,14 @@ class FundHoldersSection extends ConsumerWidget {
   }
 }
 
-/// 历史报告期持仓（持仓）。
+String _holderTypeLabel(String? type) => switch (type) {
+  'institution' => '机构',
+  'individual' => '个人',
+  null || '' => '--',
+  _ => type,
+};
+
+/// 报告期持仓（股票/债券，可切换报告期）。
 class FundHoldingHistorySection extends ConsumerStatefulWidget {
   const FundHoldingHistorySection({super.key, required this.thscode});
 
@@ -407,16 +446,37 @@ class FundHoldingHistorySection extends ConsumerStatefulWidget {
 class _FundHoldingHistorySectionState
     extends ConsumerState<FundHoldingHistorySection> {
   String _kind = 'stock';
+  int? _endDateMs;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final async = ref.watch(
-      fundHoldingHistoryProvider((thscode: widget.thscode, kind: _kind)),
+    final datesAsync = ref.watch(
+      fundReportDatesProvider((thscode: widget.thscode, kind: _kind)),
     );
-    final items = async.valueOrNull?.items ?? const [];
+    final dates = datesAsync.valueOrNull ?? const <FundReportDate>[];
+    final selectedEnd = dates.isEmpty
+        ? _endDateMs
+        : (dates.any((date) => date.endDateMs == _endDateMs)
+              ? _endDateMs
+              : dates.first.endDateMs);
+    final async = ref.watch(
+      fundHoldingHistoryProvider((
+        thscode: widget.thscode,
+        kind: _kind,
+        endDateMs: selectedEnd,
+      )),
+    );
+    final history = async.valueOrNull;
+    final items = history?.items ?? const <FundHoldingHistoryItem>[];
     return SectionCard(
-      title: '最新报告期持仓',
+      title: '报告期持仓',
+      trailing: history?.endDateMs == null
+          ? null
+          : Text(
+              '${_dateLabel(history!.endDateMs)} 报告期',
+              style: TextStyle(fontSize: 11, color: palette.muted),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -425,46 +485,91 @@ class _FundHoldingHistorySectionState
               AppFilterChip(
                 label: '股票',
                 selected: _kind == 'stock',
-                onTap: () => setState(() => _kind = 'stock'),
+                onTap: () => setState(() {
+                  _kind = 'stock';
+                  _endDateMs = null;
+                }),
               ),
               const SizedBox(width: AppSpacing.sm),
               AppFilterChip(
                 label: '债券',
                 selected: _kind == 'bond',
-                onTap: () => setState(() => _kind = 'bond'),
+                onTap: () => setState(() {
+                  _kind = 'bond';
+                  _endDateMs = null;
+                }),
               ),
             ],
           ),
+          if (dates.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final date in dates)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      child: AppFilterChip(
+                        label: _reportLabel(date),
+                        selected: date.endDateMs == selectedEnd,
+                        onTap: () =>
+                            setState(() => _endDateMs = date.endDateMs),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.sm),
           if (async.isLoading)
             Text('加载中…', style: _mutedStyle(palette))
           else if (items.isEmpty)
             Text('暂无报告期持仓', style: _mutedStyle(palette))
           else
-            for (final item in items.take(10))
+            for (final item in items)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (item.rank != null)
+                      SizedBox(
+                        width: 22,
+                        child: Text(
+                          '${item.rank}',
+                          style: TextStyle(fontSize: 12, color: palette.muted),
+                        ),
+                      ),
                     Expanded(
-                      child: Text(
-                        item.name ?? item.code ?? '--',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: palette.text),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name ?? item.code ?? '--',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: palette.text),
+                          ),
+                          Text(
+                            '市值 ${Fmt.amount(item.marketValue)}'
+                            '${item.changePct == null ? '' : ' · 较上期 ${Fmt.percent(item.changePct)}'}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(
-                      width: 64,
-                      child: Text(
-                        item.ratioPct == null
-                            ? '--'
-                            : '${item.ratioPct!.toStringAsFixed(2)}%',
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: palette.textSecondary,
-                        ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      item.ratioPct == null
+                          ? '--'
+                          : '${item.ratioPct!.toStringAsFixed(2)}%',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: palette.textSecondary,
                       ),
                     ),
                   ],
@@ -473,6 +578,13 @@ class _FundHoldingHistorySectionState
         ],
       ),
     );
+  }
+
+  String _reportLabel(FundReportDate date) {
+    final end = date.endDateMs == null
+        ? '--'
+        : Fmt.date(DateTime.fromMillisecondsSinceEpoch(date.endDateMs!));
+    return date.typeName == null ? end : '${date.typeName} $end';
   }
 }
 

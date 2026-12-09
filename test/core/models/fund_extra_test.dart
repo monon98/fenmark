@@ -62,19 +62,32 @@ void main() {
     expect(company.fundCount, 280);
     expect(company.scale, 5000.5);
 
-    final summary = FundHolderSummary.fromJson(<String, Object?>{
-      'report_date_ms': 1000,
-      'ins_position': '12.3',
-      'holder_amount': '99',
-      'psnl_rate': '87.7',
+    final detail = FundHolderDetail.fromJson(<String, Object?>{
+      'timestamp': 1700000000000,
+      'item': [
+        {
+          'merge_scope': 'merged',
+          'report_date_ms': 1000,
+          'ins_position': '12.3',
+          'holder_amount': '99',
+          'avg_holder_share': '5.5',
+          'psnl_rate': '87.7',
+          'mgmt_staff_hold_rate': '0.02',
+        },
+      ],
     });
-    expect(summary.insPositionPct, 12.3);
-    expect(summary.holderAmount, 99);
-    expect(summary.psnlRatePct, 87.7);
+    expect(detail.items.single.mergeScope, 'merged');
+    expect(detail.items.single.insPositionPct, 12.3);
+    expect(detail.items.single.holderAmount, 99);
+    expect(detail.items.single.avgHolderShare, 5.5);
+    expect(detail.items.single.psnlRatePct, 87.7);
+    expect(detail.items.single.staffHoldRatePct, 0.02);
 
     final top = FundTopHolder.fromJson(<String, Object?>{
       'rank': '1',
       'holder_name': '中央汇金',
+      'holder_code': '000001',
+      'publish_date_ms': 2000,
       'hold_rate_pct': '20.5',
     });
     expect(top.rank, 1);

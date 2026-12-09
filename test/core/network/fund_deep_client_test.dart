@@ -72,7 +72,7 @@ void main() {
     expect(drawdowns.periods.last.value, closeTo(35.1367, 1e-9));
   });
 
-  test('资产配置：多行时取合计最大的一行', () async {
+  test('资产配置：保留全部报告期行', () async {
     final adapter = StubAdapter((options) async {
       expect(options.path, '/api/fund/portfolio/asset-allocation');
       return _json(
@@ -95,8 +95,12 @@ void main() {
     });
     final allocation = await _client(adapter)
         .fetchFundAssetAllocation('510300.SH');
-    expect(allocation.stockPct, closeTo(98.13, 1e-9));
-    expect(allocation.depositPct, closeTo(1.72, 1e-9));
+    expect(allocation.rows, hasLength(2));
+    final latest = allocation.rows.firstWhere(
+      (row) => (row.stockPct ?? 0) > 90,
+    );
+    expect(latest.stockPct, closeTo(98.13, 1e-9));
+    expect(latest.depositPct, closeTo(1.72, 1e-9));
     expect(allocation.hasData, isTrue);
   });
 
@@ -127,9 +131,9 @@ void main() {
     });
     final industry = await _client(adapter)
         .fetchFundIndustryAllocation('510300.SH');
-    expect(industry.reportPeriod, '2026Q3');
-    expect(industry.items.first.name, '通信');
-    expect(industry.items, hasLength(2));
+    expect(industry.periods.first.reportPeriod, '2026Q3');
+    expect(industry.periods.first.items.first.name, '通信');
+    expect(industry.periods.first.items, hasLength(2));
   });
 
   test('诊断：1/3/5 年五维评分解析', () async {
