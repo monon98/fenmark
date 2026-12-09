@@ -632,31 +632,18 @@ class _FlashTagBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(flashTagProvider);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.sm,
-        AppSpacing.page,
-        AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          for (final (tagId, label) in _tags)
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: AppFilterChip(
-                label: label,
-                fontSize: 11,
-                selected: tagId == current,
-                onTap: () {
-                  ref.read(flashTagProvider.notifier).state = tagId;
-                },
-              ),
-            ),
-        ],
-      ),
-    );
+    final chips = <Widget>[
+      for (final (tagId, label) in _tags)
+        AppFilterChip(
+          label: label,
+          fontSize: 11,
+          selected: tagId == current,
+          onTap: () {
+            ref.read(flashTagProvider.notifier).state = tagId;
+          },
+        ),
+    ];
+    return _FilterPillBar(children: chips);
   }
 }
 
@@ -667,21 +654,43 @@ class _HotFilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final importantOnly = ref.watch(hotImportantOnlyProvider);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return _FilterPillBar(
+      children: [
+        AppFilterChip(
+          label: '仅重要',
+          fontSize: 11,
+          selected: importantOnly,
+          onTap: () {
+            ref.read(hotImportantOnlyProvider.notifier).state = !importantOnly;
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// 子筛选胶囊行：少于 3 个左对齐；否则两端与中间间隔均匀分布。
+class _FilterPillBar extends StatelessWidget {
+  const _FilterPillBar({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
         AppSpacing.sm,
         AppSpacing.page,
         AppSpacing.xs,
       ),
-      child: AppFilterChip(
-        label: '仅重要',
-        fontSize: 11,
-        selected: importantOnly,
-        onTap: () {
-          ref.read(hotImportantOnlyProvider.notifier).state = !importantOnly;
-        },
+      child: Wrap(
+        alignment: children.length < 3
+            ? WrapAlignment.start
+            : WrapAlignment.spaceBetween,
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: children,
       ),
     );
   }
