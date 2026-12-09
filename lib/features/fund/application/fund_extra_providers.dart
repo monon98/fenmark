@@ -128,14 +128,14 @@ final fundFinancialsProvider = FutureProvider.autoDispose
 
 /// 基金利润表（最近一期）。
 final fundIncomeStatementProvider = FutureProvider.autoDispose
-    .family<FundStatementSnapshot, String>((ref, thscode) {
+    .family<FundStatementSeries, String>((ref, thscode) {
       _keepAlive(ref);
       return ref.watch(hithinkClientProvider).fetchFundIncomeStatement(thscode);
     });
 
 /// 基金资产负债表（最近一期）。
 final fundBalanceSheetProvider = FutureProvider.autoDispose
-    .family<FundStatementSnapshot, String>((ref, thscode) {
+    .family<FundStatementSeries, String>((ref, thscode) {
       _keepAlive(ref);
       return ref.watch(hithinkClientProvider).fetchFundBalanceSheet(thscode);
     });

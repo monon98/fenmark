@@ -23,6 +23,11 @@ void main() {
       'item': [
         {'per_ten_cash_before_tax': '0.5', 'ex_dividend_date_ms': 1000},
         {'per_ten_cash_before_tax': '0.8', 'ex_dividend_date_ms': 3000},
+        {
+          'per_ten_cash_before_tax': null,
+          'ex_dividend_date_ms': null,
+          'in_dividend_date_ms': null,
+        },
       ],
     });
     expect(dividends.count, 3);
@@ -30,8 +35,18 @@ void main() {
     expect(dividends.items.first.exDividendDateMs, 3000);
     expect(dividends.items.first.perTenBeforeTax, 0.8);
     expect(dividends.items.first.reinvestmentDateMs, isNull);
+    expect(dividends.items, hasLength(2));
     expect(dividends.hasData, isTrue);
     expect(const FundDividends().hasData, isFalse);
+    expect(
+      FundDividends.fromJson(<String, Object?>{
+        'dividend_count': 0,
+        'item': [
+          {'per_ten_cash_before_tax': null, 'ex_dividend_date_ms': null},
+        ],
+      }).hasData,
+      isFalse,
+    );
   });
 
   test('公司与持有人字段映射', () {
@@ -158,8 +173,8 @@ void main() {
     expect(period.sumNavRate, 12.5);
   });
 
-  test('三表快照取最近一期并按字段表生成行', () {
-    final snapshot = FundStatementSnapshot.fromJson(
+  test('三表序列按报告期倒序并生成每期字段行', () {
+    final series = FundStatementSeries.fromJson(
       <String, Object?>{
         'item': [
           {'end_date_ms': 1000, 'total_income': 100},
@@ -168,18 +183,20 @@ void main() {
       },
       fields: const [('total_income', '收入'), ('net_profit', '净利润')],
     );
-    expect(snapshot.periodEndMs, 2000);
-    expect(snapshot.rows.first.label, '收入');
-    expect(snapshot.rows.first.value, 200);
-    expect(snapshot.rows.last.value, 50);
-    expect(snapshot.hasData, isTrue);
+    expect(series.periods, hasLength(2));
+    expect(series.periods.first.endDateMs, 2000);
+    expect(series.periods.first.rows.first.label, '收入');
+    expect(series.periods.first.rows.first.value, 200);
+    expect(series.periods.first.rows.last.value, 50);
+    expect(series.periods.last.endDateMs, 1000);
+    expect(series.hasData, isTrue);
 
-    final empty = FundStatementSnapshot.fromJson(
+    final empty = FundStatementSeries.fromJson(
       const <String, Object?>{},
       fields: const [('x', 'X')],
     );
-    expect(empty.periodEndMs, isNull);
-    expect(empty.rows, isEmpty);
+    expect(empty.periods, isEmpty);
+    expect(empty.hasData, isFalse);
   });
 
   test('指标历史/持仓历史/报告期/韧性解析', () {

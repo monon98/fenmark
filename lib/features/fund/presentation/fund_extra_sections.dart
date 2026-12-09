@@ -184,7 +184,7 @@ class FundDividendsSection extends ConsumerWidget {
     final data = async.valueOrNull;
     return SectionCard(
       title: '分红记录',
-      trailing: data == null
+      trailing: data == null || !data.hasData
           ? null
           : Text(
               '${data.count} 次',
@@ -655,7 +655,7 @@ class FundTradeAndRateSection extends StatelessWidget {
   };
 
   String _chargeModeLabel(String? value) => switch (value) {
-    'front' => '前端收费',
+    'front' => '买入时收费',
     'back' => '后端收费',
     'ongoing' => '持续计提',
     'default' => '默认收费模式',
@@ -789,70 +789,148 @@ class _FundFinancialsSectionState extends ConsumerState<FundFinancialsSection> {
   }
 }
 
-/// 基金利润表（全部字段）。
-class FundIncomeStatementSection extends ConsumerWidget {
+/// 基金利润表（全部字段，报告期切换）。
+class FundIncomeStatementSection extends ConsumerStatefulWidget {
   const FundIncomeStatementSection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FundIncomeStatementSection> createState() =>
+      _FundIncomeStatementSectionState();
+}
+
+class _FundIncomeStatementSectionState
+    extends ConsumerState<FundIncomeStatementSection> {
+  var _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final snapshot = ref
-        .watch(fundIncomeStatementProvider(thscode))
+    final series = ref
+        .watch(fundIncomeStatementProvider(widget.thscode))
         .valueOrNull;
+    final periods = series?.periods ?? const <FundStatementPeriod>[];
+    if (periods.isEmpty) {
+      return SectionCard(
+        title: '利润表',
+        child: Text('暂无利润表数据', style: _mutedStyle(palette)),
+      );
+    }
+    final index = _index.clamp(0, periods.length - 1);
+    final period = periods[index];
     return SectionCard(
       title: '利润表',
-      trailing: snapshot == null
-          ? null
-          : Text(
-              _dateLabel(snapshot.periodEndMs),
-              style: TextStyle(fontSize: 11, color: palette.muted),
+      trailing: Text(
+        '发布 ${_dateLabel(period.publishDateMs)}',
+        style: TextStyle(fontSize: 11, color: palette.muted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _StatementPeriodChips(
+            periods: periods,
+            index: index,
+            onSelected: (value) => setState(() => _index = value),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final row in period.rows)
+            InfoRow(
+              label: row.label,
+              value: row.value == null ? '--' : Fmt.amount(row.value),
             ),
-      child: snapshot == null || !snapshot.hasData
-          ? Text('暂无利润表数据', style: _mutedStyle(palette))
-          : Column(
-              children: [
-                for (final row in snapshot.rows)
-                  InfoRow(
-                    label: row.label,
-                    value: row.value == null ? '--' : Fmt.amount(row.value),
-                  ),
-              ],
-            ),
+        ],
+      ),
     );
   }
 }
 
-/// 基金资产负债表（全部字段）。
-class FundBalanceSheetSection extends ConsumerWidget {
+/// 基金资产负债表（全部字段，报告期切换）。
+class FundBalanceSheetSection extends ConsumerStatefulWidget {
   const FundBalanceSheetSection({super.key, required this.thscode});
 
   final String thscode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FundBalanceSheetSection> createState() =>
+      _FundBalanceSheetSectionState();
+}
+
+class _FundBalanceSheetSectionState
+    extends ConsumerState<FundBalanceSheetSection> {
+  var _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final snapshot = ref.watch(fundBalanceSheetProvider(thscode)).valueOrNull;
+    final series = ref
+        .watch(fundBalanceSheetProvider(widget.thscode))
+        .valueOrNull;
+    final periods = series?.periods ?? const <FundStatementPeriod>[];
+    if (periods.isEmpty) {
+      return SectionCard(
+        title: '资产负债表',
+        child: Text('暂无资产负债表数据', style: _mutedStyle(palette)),
+      );
+    }
+    final index = _index.clamp(0, periods.length - 1);
+    final period = periods[index];
     return SectionCard(
       title: '资产负债表',
-      trailing: snapshot == null
-          ? null
-          : Text(
-              _dateLabel(snapshot.periodEndMs),
-              style: TextStyle(fontSize: 11, color: palette.muted),
+      trailing: Text(
+        '发布 ${_dateLabel(period.publishDateMs)}',
+        style: TextStyle(fontSize: 11, color: palette.muted),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _StatementPeriodChips(
+            periods: periods,
+            index: index,
+            onSelected: (value) => setState(() => _index = value),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final row in period.rows)
+            InfoRow(
+              label: row.label,
+              value: row.value == null ? '--' : Fmt.amount(row.value),
             ),
-      child: snapshot == null || !snapshot.hasData
-          ? Text('暂无资产负债表数据', style: _mutedStyle(palette))
-          : Column(
-              children: [
-                for (final row in snapshot.rows)
-                  InfoRow(
-                    label: row.label,
-                    value: row.value == null ? '--' : Fmt.amount(row.value),
-                  ),
-              ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 三表报告期切换（与财务指标一致：最多 4 个胶囊）。
+class _StatementPeriodChips extends StatelessWidget {
+  const _StatementPeriodChips({
+    required this.periods,
+    required this.index,
+    required this.onSelected,
+  });
+
+  final List<FundStatementPeriod> periods;
+  final int index;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < periods.length && i < 4; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: AppFilterChip(
+                label: _dateLabel(periods[i].endDateMs),
+                selected: i == index,
+                onTap: () => onSelected(i),
+                fontSize: 11,
+              ),
             ),
+        ],
+      ),
     );
   }
 }

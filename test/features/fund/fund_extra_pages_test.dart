@@ -89,7 +89,21 @@ void main() {
               const FundManagerStyle(representativeFundName: '沪深300ETF'),
         ),
         fundManagerPerformanceProvider.overrideWith(
-          (ref, query) async => const FundManagerPerformance(),
+          (ref, query) async => const FundManagerPerformance(
+            points: [
+              FundManagerPerformancePoint(
+                dateMs: 1000,
+                managerPct: 1.5,
+                peerPct: 2,
+                benchmarkPct: 0.8,
+              ),
+              FundManagerPerformancePoint(
+                dateMs: 2000,
+                peerPct: 2.5,
+                benchmarkPct: 1,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -110,6 +124,10 @@ void main() {
     expect(find.text('暂无行业偏好'), findsOneWidget);
     expect(find.text('易方达基金（混合型）'), findsOneWidget);
     expect(find.text('2023 · 三年期金牛奖'), findsOneWidget);
+    // 业绩卡片取最近一个有基金经理收益率的点，且不再展示统计点文案。
+    expect(find.text('业绩走势'), findsOneWidget);
+    expect(find.text('+1.50%'), findsOneWidget);
+    expect(find.textContaining('个统计点'), findsNothing);
     // 投资风格在代表持仓之前。
     final styleTop = tester.getTopLeft(find.text('投资风格')).dy;
     final holdingsTop = tester.getTopLeft(find.text('代表持仓')).dy;

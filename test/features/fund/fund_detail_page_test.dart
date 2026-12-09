@@ -135,20 +135,38 @@ List<Override> _overrides() => [
     ),
   ),
   fundIncomeStatementProvider.overrideWith(
-    (ref, code) async => const FundStatementSnapshot(
-      periodEndMs: 1760457600000,
-      rows: [
-        FundStatementRow(label: '收入合计', value: 1680000000),
-        FundStatementRow(label: '净利润', value: 1360000000),
+    (ref, code) async => const FundStatementSeries(
+      periods: [
+        FundStatementPeriod(
+          endDateMs: 1760457600000,
+          publishDateMs: 1760054400000,
+          rows: [
+            FundStatementRow(label: '收入合计', value: 1680000000),
+            FundStatementRow(label: '净利润', value: 1360000000),
+          ],
+        ),
+        FundStatementPeriod(
+          endDateMs: 1735689600000,
+          publishDateMs: 1735603200000,
+          rows: [
+            FundStatementRow(label: '收入合计', value: 1500000000),
+            FundStatementRow(label: '净利润', value: 1200000000),
+          ],
+        ),
       ],
     ),
   ),
   fundBalanceSheetProvider.overrideWith(
-    (ref, code) async => const FundStatementSnapshot(
-      periodEndMs: 1760457600000,
-      rows: [
-        FundStatementRow(label: '资产总计', value: 168000000000),
-        FundStatementRow(label: '负债合计', value: 1200000000),
+    (ref, code) async => const FundStatementSeries(
+      periods: [
+        FundStatementPeriod(
+          endDateMs: 1760457600000,
+          publishDateMs: 1760054400000,
+          rows: [
+            FundStatementRow(label: '资产总计', value: 168000000000),
+            FundStatementRow(label: '负债合计', value: 1200000000),
+          ],
+        ),
       ],
     ),
   ),
@@ -227,6 +245,13 @@ void main() {
     expect(find.text('累计净值增长率'), findsOneWidget);
     expect(find.text('利润表'), findsOneWidget);
     expect(find.text('收入合计'), findsWidgets);
+    expect(find.text('16.80亿'), findsWidgets);
+    expect(find.text('2025-10-15'), findsWidgets);
+    expect(find.text('2025-01-01'), findsOneWidget);
+    // 利润表切到上一报告期，数值随期数变化。
+    await tester.tap(find.text('2025-01-01'));
+    await tester.pumpAndSettle();
+    expect(find.text('15.00亿'), findsWidgets);
     expect(find.text('资产负债表'), findsOneWidget);
     expect(find.text('资产总计'), findsWidgets);
     expect(find.text('分红记录'), findsOneWidget);
@@ -243,7 +268,7 @@ void main() {
     expect(find.text('交易与费率'), findsOneWidget);
     expect(find.text('管理费 · 持续计提'), findsOneWidget);
     expect(find.text('0.50%/年'), findsOneWidget);
-    expect(find.text('申购费 · 前端收费'), findsOneWidget);
+    expect(find.text('申购费 · 买入时收费'), findsOneWidget);
     expect(find.text('买入时收取 · ≤100 万'), findsOneWidget);
     expect(find.text('1.50% → 0.15%'), findsOneWidget);
   });

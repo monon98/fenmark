@@ -823,17 +823,15 @@ class _CompanyLinkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           children: [
+            Text(
+              '基金公司',
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
-                '基金公司',
-                style: TextStyle(color: palette.textSecondary, fontSize: 13),
-              ),
-            ),
-            Flexible(
-              child: Text(
                 companyName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
                 style: TextStyle(
                   color: palette.brand,
                   fontSize: 13,
@@ -841,7 +839,6 @@ class _CompanyLinkRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 4),
           ],
         ),
       ),
@@ -866,17 +863,15 @@ class _ManagerLinkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
           children: [
+            Text(
+              '基金经理',
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
-                '基金经理',
-                style: TextStyle(color: palette.textSecondary, fontSize: 13),
-              ),
-            ),
-            Flexible(
-              child: Text(
                 name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
                 style: TextStyle(
                   color: onTap == null ? palette.text : palette.brand,
                   fontSize: 13,

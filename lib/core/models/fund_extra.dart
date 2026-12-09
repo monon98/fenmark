@@ -97,7 +97,11 @@ class FundDividends {
     items:
         [
           for (final item in asMapList(json['item']))
-            FundDividend.fromJson(item),
+            if (asInt(item['ex_dividend_date_ms']) != null ||
+                asInt(item['in_dividend_date_ms']) != null ||
+                asDouble(item['per_ten_cash_before_tax']) != null ||
+                asDouble(item['per_ten_cash_after_tax']) != null)
+              FundDividend.fromJson(item),
         ]..sort(
           (a, b) =>
               (b.exDividendDateMs ?? 0).compareTo(a.exDividendDateMs ?? 0),
@@ -108,7 +112,7 @@ class FundDividends {
   final double? total;
   final List<FundDividend> items;
 
-  bool get hasData => items.isNotEmpty;
+  bool get hasData => count > 0 && items.isNotEmpty;
 }
 
 /// 基金公司详情（`/api/fund/companies/detail`）。
@@ -612,38 +616,50 @@ class FundStatementRow {
   final double? value;
 }
 
-/// 基金三表快照（取最近一期）。
-class FundStatementSnapshot {
-  const FundStatementSnapshot({this.periodEndMs, this.rows = const []});
+/// 基金三表的一期（报告期 + 固定字段行）。
+class FundStatementPeriod {
+  const FundStatementPeriod({
+    this.startDateMs,
+    this.endDateMs,
+    this.publishDateMs,
+    this.rows = const [],
+  });
 
-  factory FundStatementSnapshot.fromJson(
+  final int? startDateMs;
+  final int? endDateMs;
+  final int? publishDateMs;
+  final List<FundStatementRow> rows;
+
+  bool get hasData => rows.any((row) => row.value != null);
+}
+
+/// 基金三表序列（按报告期倒序，展示全部返回期数）。
+class FundStatementSeries {
+  const FundStatementSeries({this.periods = const []});
+
+  factory FundStatementSeries.fromJson(
     Map<String, Object?> json, {
     required List<(String, String)> fields,
   }) {
-    final periods =
-        [
-          for (final item in asMapList(json['item']))
-            if (asInt(item['end_date_ms']) != null) item,
-        ]..sort(
-          (a, b) => (asInt(b['end_date_ms']) ?? 0).compareTo(
-            asInt(a['end_date_ms']) ?? 0,
+    final periods = [
+      for (final item in asMapList(json['item']))
+        if (asInt(item['end_date_ms']) != null)
+          FundStatementPeriod(
+            startDateMs: asInt(item['start_date_ms']),
+            endDateMs: asInt(item['end_date_ms']),
+            publishDateMs: asInt(item['publish_date_ms']),
+            rows: [
+              for (final (key, label) in fields)
+                FundStatementRow(label: label, value: asDouble(item[key])),
+            ],
           ),
-        );
-    if (periods.isEmpty) return const FundStatementSnapshot();
-    final latest = periods.first;
-    return FundStatementSnapshot(
-      periodEndMs: asInt(latest['end_date_ms']),
-      rows: [
-        for (final (key, label) in fields)
-          FundStatementRow(label: label, value: asDouble(latest[key])),
-      ],
-    );
+    ]..sort((a, b) => (b.endDateMs ?? 0).compareTo(a.endDateMs ?? 0));
+    return FundStatementSeries(periods: periods);
   }
 
-  final int? periodEndMs;
-  final List<FundStatementRow> rows;
+  final List<FundStatementPeriod> periods;
 
-  bool get hasData => rows.isNotEmpty;
+  bool get hasData => periods.isNotEmpty;
 }
 
 /// 业绩指标历史点（Rsi / 唐奇安通道 / 跟踪指数 PE 五年分位）。

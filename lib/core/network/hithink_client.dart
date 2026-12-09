@@ -581,21 +581,21 @@ class HithinkFinanceClient {
   }
 
   /// 基金利润表（最近一期关键行）。
-  Future<FundStatementSnapshot> fetchFundIncomeStatement(String thscode) async {
+  Future<FundStatementSeries> fetchFundIncomeStatement(String thscode) async {
     final data = await _getObject(
       ApiEndpoints.fundIncomeStatement,
       query: {'thscode': thscode},
     );
-    return FundStatementSnapshot.fromJson(data, fields: fundIncomeFields);
+    return FundStatementSeries.fromJson(data, fields: fundIncomeFields);
   }
 
   /// 基金资产负债表（最近一期关键行）。
-  Future<FundStatementSnapshot> fetchFundBalanceSheet(String thscode) async {
+  Future<FundStatementSeries> fetchFundBalanceSheet(String thscode) async {
     final data = await _getObject(
       ApiEndpoints.fundBalanceSheet,
       query: {'thscode': thscode},
     );
-    return FundStatementSnapshot.fromJson(data, fields: fundBalanceFields);
+    return FundStatementSeries.fromJson(data, fields: fundBalanceFields);
   }
 
   /// 业绩指标历史（Rsi / 唐奇安通道 / 跟踪指数 PE 五年分位）。

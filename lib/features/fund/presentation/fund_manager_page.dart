@@ -324,6 +324,37 @@ class _ManagerSubtitle extends StatelessWidget {
   }
 }
 
+/// 左右布局的一行：左侧固定标题，右侧内容自适应宽度。
+class _StyleRow extends StatelessWidget {
+  const _StyleRow({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 64,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: palette.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
 class _StyleCard extends StatelessWidget {
   const _StyleCard({required this.style});
 
@@ -351,49 +382,40 @@ class _StyleCard extends StatelessWidget {
                       : Fmt.amount(data.totalFundScale),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '投资理念',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: palette.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  (data.investmentIdea ?? '').isEmpty
-                      ? '暂无投资理念'
-                      : data.investmentIdea!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.6,
-                    color: (data.investmentIdea ?? '').isEmpty
-                        ? palette.muted
-                        : palette.textSecondary,
+                _StyleRow(
+                  label: '投资理念',
+                  child: Text(
+                    (data.investmentIdea ?? '').isEmpty
+                        ? '暂无投资理念'
+                        : data.investmentIdea!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.6,
+                      color: (data.investmentIdea ?? '').isEmpty
+                          ? palette.muted
+                          : palette.textSecondary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  '行业偏好',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: palette.textSecondary,
-                  ),
+                _StyleRow(
+                  label: '行业偏好',
+                  child: data.industryPreferences.isEmpty
+                      ? Text(
+                          '暂无行业偏好',
+                          style: TextStyle(fontSize: 11, color: palette.muted),
+                        )
+                      : Column(
+                          children: [
+                            for (final preference
+                                in data.industryPreferences.take(6))
+                              _IndustryPreferenceRow(
+                                preference: preference,
+                                palette: palette,
+                              ),
+                          ],
+                        ),
                 ),
-                if (data.industryPreferences.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      '暂无行业偏好',
-                      style: TextStyle(fontSize: 11, color: palette.muted),
-                    ),
-                  ),
-                for (final preference in data.industryPreferences.take(6))
-                  _IndustryPreferenceRow(
-                    preference: preference,
-                    palette: palette,
-                  ),
               ],
             ),
     );
@@ -498,7 +520,13 @@ class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
       )),
     );
     final points = performance.valueOrNull?.points ?? const [];
-    final latest = points.isEmpty ? null : points.last;
+    FundManagerPerformancePoint? latest;
+    for (final point in points.reversed) {
+      if (point.managerPct != null) {
+        latest = point;
+        break;
+      }
+    }
     return SectionCard(
       title: '业绩走势',
       child: Column(
@@ -523,11 +551,6 @@ class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
             InfoRow(label: '基金经理收益率', value: Fmt.percent(latest.managerPct)),
             InfoRow(label: '同类收益率', value: Fmt.percent(latest.peerPct)),
             InfoRow(label: '基准收益率', value: Fmt.percent(latest.benchmarkPct)),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '共 ${points.length} 个统计点',
-              style: TextStyle(fontSize: 11, color: palette.muted),
-            ),
           ],
         ],
       ),
