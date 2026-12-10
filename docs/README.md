@@ -26,6 +26,7 @@ docs/
 ├── performance-monitoring.md        性能监控与指标口径
 ├── testing-plan.md                  测试计划：分层、用例分布、质量门
 ├── release-checklist.md             发布清单（构建、签名、验收、回滚）
+├── release-build.md                 正式版构建方案（签名、R8、AAB/APK 打包脚本）
 ├── project-init-run-build.md        环境初始化、运行与构建命令
 ├── push-probe.md                    推送/轮询探针方案与实测记录
 ├── update-check-feature.md          更新检查功能设计

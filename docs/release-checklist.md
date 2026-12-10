@@ -7,7 +7,7 @@
 
 - [x] ✅ `dart format --set-exit-if-changed lib test tool`
 - [x] ✅ `dart analyze --fatal-warnings`（0 error / 0 warning）
-- [x] ✅ `flutter test --no-pub`（当前 47 例）
+- [x] ✅ `flutter test --no-pub`（当前 420 例）
 - [x] ✅ `tool/check_imports.sh`（相对导入全部可解析）
 - [x] ✅ `flutter build bundle --debug --no-pub`（资源装配无缺）
 - [ ] ☐ `git status` 干净、无调试 `print`、无 `local.properties`/`.env` 入库
@@ -15,10 +15,13 @@
 
 ## 2. 签名与构建
 
-- [ ] ☐ 生成/保管 `android/key.properties` 与 keystore（**不入库**，`.gitignore` 已覆盖）
-- [ ] ☐ `android/app/build.gradle.kts` 读取 key.properties，release 使用正式签名
+- [x] ✅ 正式签名方案已落地：`scripts/gen_keystore.ps1` 生成 keystore 与 `android/key.properties`（均 gitignore）
+- [x] ✅ `android/app/build.gradle.kts` 读取 key.properties；缺失时回退 debug 签名（仅本地验证）
+- [x] ✅ R8 混淆 + 资源收缩：`isMinifyEnabled` / `isShrinkResources` + `android/app/proguard-rules.pro`
+- [x] ✅ 一键构建：`scripts/release_build.ps1`（AAB + 分 ABI APK + mapping + symbols + SHA256 → `dist/`）
+- [ ] ☐ 首次发版前运行 `scripts/gen_keystore.ps1` 并备份 keystore / 密码
 - [ ] ☐ `flutter build appbundle --release` 成功，`bundletool` 或 Play Console 校验
-- [ ] ☐ `flutter build apk --release --split-per-abi` 成功（国内分发用）
+- [ ] ☐ 分 ABI APK 安装后核对版本号与签名指纹（`keytool -printcert -jarfile`）
 - [ ] ☐ 版本号 `version: x.y.z+build` 递增，`appId` 未误改
 
 ## 3. 权限与合规

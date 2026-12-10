@@ -20,6 +20,7 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 | `integration_test/` | 真机集成测试（导出落点等） |
 | `docs/` | 全部设计与契约文档，入口 `docs/README.md` |
 | `tool/` | 一次性脚本（如 `tool/api_contract_check.dart`） |
+| `scripts/` | 构建 / 发布脚本（正式版 keystore、AAB/APK 打包） |
 | `tmp/` | 本机临时文件（API Key、日志），已 gitignore，禁止提交 |
 
 核心模块：`market`（市场页与全部特色数据）、`stock_detail`、`fund`、`watchlist`、`news`、`search`、`settings`。

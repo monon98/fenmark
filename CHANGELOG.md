@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 正式版构建方案：release 读取 `android/key.properties`（缺失回退 debug 签名）、开启 R8 混淆与资源收缩；新增 `scripts/gen_keystore.ps1`、`scripts/release_build.ps1`（AAB + 分 ABI APK + mapping/symbols + SHA256 收集到 `dist/`），文档见 `docs/release-build.md`。
+
 ### 新增
 - 批量对比增强：A 股支持 10 年窗口与日/周/月线，指数与场内基金 5 年窗口、固定日线；支持预设区间与自定义日期区间；自选池改为全部分组；基金 Tab 标注「场内基金」并只保留 `.SH` / `.SZ`；图表 tooltip 展示 `YYYY-MM-DD`。
 - 基金回测入口从基金详情页移到 市场数据 → 工具 → 基金回测（`/fund-backtest` 选基金后进入同一回测页）。

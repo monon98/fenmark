@@ -151,6 +151,7 @@ lib/
 | [`docs/observability.md`](docs/observability.md) · [`docs/performance-monitoring.md`](docs/performance-monitoring.md) | 观测与性能 |
 | [`docs/development-plan.md`](docs/development-plan.md) | **开发步骤、并行工作流、验收标准** |
 | [`docs/project-init-run-build.md`](docs/project-init-run-build.md) | 初始化、运行、构建、发布 |
+| [`docs/release-build.md`](docs/release-build.md) | 正式版构建：签名、R8、AAB/分 ABI APK 打包脚本 |
 | [`docs/unsupported-features.md`](docs/unsupported-features.md) | **不支持功能与能力缺口登记**（先排查 API 再登记） |
 
 ---
