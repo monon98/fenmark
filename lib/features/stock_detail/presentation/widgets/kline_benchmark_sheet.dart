@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../shared/tokens/tokens.dart';
+import '../../application/kline_compare_prefs.dart';
+
+/// 打开「对比基准」选择面板（最多选 [KlineComparePrefs.maxSelected] 个）。
+Future<void> showCompareBenchmarkSheet(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final initial =
+      ref.read(klineComparePrefsProvider).valueOrNull ?? const <String>[];
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (_) => CompareBenchmarkSheet(
+      initial: initial,
+      onSave: (codes) =>
+          ref.read(klineComparePrefsProvider.notifier).save(codes),
+    ),
+  );
+}
+
+/// 基准多选面板（独立可测试；保存成功后由调用方关闭）。
+class CompareBenchmarkSheet extends StatefulWidget {
+  const CompareBenchmarkSheet({
+    super.key,
+    required this.initial,
+    required this.onSave,
+  });
+
+  final List<String> initial;
+  final Future<void> Function(List<String> codes) onSave;
+
+  @override
+  State<CompareBenchmarkSheet> createState() => _CompareBenchmarkSheetState();
+}
+
+class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
+  late final Set<String> _selected = {...widget.initial};
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final ordered = [
+        for (final item in kCompareBenchmarkCatalog)
+          if (_selected.contains(item.thscode)) item.thscode,
+      ];
+      await widget.onSave(ordered);
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _saving = false;
+        _error = '保存失败，请重试';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final atLimit = _selected.length >= KlineComparePrefs.maxSelected;
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              0,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '对比基准',
+                  style: textTheme.titleMedium?.copyWith(
+                    color: palette.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '最多选 ${KlineComparePrefs.maxSelected} 个；不选则只显示个股走势。选择会全局保存。',
+                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final item in kCompareBenchmarkCatalog)
+                  CheckboxListTile(
+                    key: ValueKey('compare-benchmark-${item.thscode}'),
+                    value: _selected.contains(item.thscode),
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      item.label,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: palette.text,
+                      ),
+                    ),
+                    subtitle: Text(
+                      item.thscode,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                    onChanged: _saving
+                        ? null
+                        : (checked) {
+                            setState(() {
+                              if (checked == true) {
+                                if (_selected.length <
+                                    KlineComparePrefs.maxSelected) {
+                                  _selected.add(item.thscode);
+                                }
+                              } else {
+                                _selected.remove(item.thscode);
+                              }
+                            });
+                          },
+                  ),
+                if (atLimit)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: Text(
+                      '已达上限，取消一个后再添加。',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Text(
+                _error!,
+                style: textTheme.bodySmall?.copyWith(color: palette.down),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Row(
+              children: [
+                TextButton(
+                  onPressed: _saving ? null : () => setState(_selected.clear),
+                  child: const Text('清空'),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () => Navigator.of(context).maybePop(),
+                  child: const Text('取消'),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_saving ? '保存中…' : '保存'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

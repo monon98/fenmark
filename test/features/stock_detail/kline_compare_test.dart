@@ -1,6 +1,6 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/features/stock_detail/application/stock_detail_provider.dart';
+import 'package:fin_pulse/features/stock_detail/application/kline_compare_prefs.dart';
 import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_compare_chart.dart';
 import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:fin_pulse/shared/tokens/app_palette.dart';
@@ -195,9 +195,11 @@ void main() {
     expect(find.text('+90.00%'), findsNothing);
   });
 
-  test('趋势图基准包含沪深300/上证/深证成指/创业板指且代码正确', () {
-    final codes = [for (final b in kCompareBenchmarks) b.thscode];
-    expect(codes, ['000300.SH', '000001.SH', '399001.SZ', '399006.SZ']);
+  test('趋势图基准候选包含常用宽基，前四个为默认', () {
+    final codes = [for (final b in kCompareBenchmarkCatalog) b.thscode];
+    expect(codes.take(4), ['000300.SH', '000001.SH', '399001.SZ', '399006.SZ']);
+    expect(codes, contains('000688.SH'));
+    expect(codes, contains('000852.SH'));
   });
 
   testWidgets('不传 volumeBars 时不展示成交量副图', (tester) async {

@@ -31,6 +31,8 @@
 | # | 位置 | 用途 | 算法 | 输入来源 | 为什么不由接口给 | 风险 / 降级 |
 |---|------|------|------|----------|------------------|-------------|
 | 31 | `lib/features/market/presentation/compare_page.dart`（复用 `KlineCompareChart`） | 「批量对比」归一化基准 | 取窗口内首个有值代表价为 100，其余按比例换算 | `/api/a-share/prices/historical-batch`、`/api/a-share-index/prices/historical-batch`、`/api/fund/market/historical-batch` | 接口只返回绝对价格，没有「相对窗口起点」 | 窗口首日停牌/缺数据时以首个有值点为准；三类标的共用同一套算法；A 股批量接口支持日/周/月线，指数与场内基金固定日线 |
+| 32 | `lib/features/stock_detail/presentation/widgets/kline_weekly_overview.dart` | K 线对比图「归一化 100」 | 开关打开时每条线以窗口首点收盘价归一为 100，坐标轴展示指数点位 | `/api/a-share-index/prices/historical`（基准线） | 接口只给绝对点位，没有相对基准 | 首点缺失的线跳过不画；tooltip 仍显示百分比 |
+| 33 | `lib/features/stock_detail/presentation/widgets/kline_weekly_overview.dart` | 日 K 下方周线概览 | 按「周一为起点」把日线聚合为周 K（开盘取首根、收盘取末根、高低取极值），点击/横拖回调该周起止下标 | 同 K 线日线数据 | 新增周线概览联动与多周期切换 | 不足两周不展示，最多最近 30 周；仅日 K 周期展示 |
 
 ## 2.2 K 线指标与区间统计
 

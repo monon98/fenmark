@@ -744,6 +744,9 @@ class PannableKlineChart extends StatefulWidget {
     this.macdSignal = 9,
     this.onDoubleTap,
     this.onWindowChanged,
+    this.focusStart,
+    this.focusEnd,
+    this.focusToken = 0,
   });
 
   final List<Quote> bars;
@@ -778,6 +781,13 @@ class PannableKlineChart extends StatefulWidget {
 
   /// 视窗变化回调：`start`/`end` 为绝对下标（含端点）。
   final void Function(int start, int end)? onWindowChanged;
+
+  /// 周线概览联动：聚焦的日线下标区间（含端点）与令牌。
+  ///
+  /// [focusToken] 变化时才应用，避免父级重建把用户手动平移的视窗刷回去。
+  final int? focusStart;
+  final int? focusEnd;
+  final int focusToken;
 
   /// 均线周期（来自全局指标设置），与图例颜色一一对应。
   final List<int> maPeriods;
@@ -853,6 +863,20 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
   @override
   void didUpdateWidget(covariant PannableKlineChart oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.focusToken != oldWidget.focusToken &&
+        widget.focusStart != null &&
+        widget.focusEnd != null) {
+      // 周线概览点选：聚焦到该周对应的日线区间。
+      final total = widget.bars.length;
+      final end = widget.focusEnd!.clamp(0, total - 1);
+      final start = widget.focusStart!.clamp(0, end);
+      final minVisible = math.min(_minVisible, total).clamp(1, total);
+      _end = end;
+      _visible = (end - start + 1).clamp(minVisible, total);
+      _selectedIndex = null;
+      _askedEarlier = false;
+      return;
+    }
     if (widget.zoomToken != oldWidget.zoomToken) {
       // 预设区间切换：缩放到目标根数并回到最新一端。
       _visible = widget.visibleBars;

@@ -31,9 +31,12 @@ import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/stock_detail_provider.dart';
 import 'stock_special_sections.dart';
 import 'widgets/kline_chart.dart';
+import 'widgets/kline_weekly_overview.dart';
 import 'widgets/kline_compare_chart.dart';
 import 'widgets/kline_indicator_sheet.dart';
+import 'widgets/kline_benchmark_sheet.dart';
 import '../application/kline_indicator_prefs.dart';
+import '../application/kline_compare_prefs.dart';
 import 'kline_fullscreen_page.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
@@ -805,9 +808,15 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   /// 是否在蜡烛图上叠加均线（MA5/10/20/60）。
   bool _showMovingAverages = true;
 
+  /// 趋势图 Y 轴口径：false = 涨跌幅，true = 归一化到 100。
+  bool _compareNormalized = false;
+
   /// 图表当前视窗在整段数据里的根索引，用于区间统计。
   int? _visibleStart;
   int? _visibleEnd;
+  int? _focusWeekStart;
+  int? _focusEnd;
+  int _focusToken = 0;
 
   void _resetPaging() {
     _olderBars = const [];
@@ -906,52 +915,88 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     return count < 2 ? 2 : math.min(count, bars.length);
   }
 
-  /// 对比图：个股窗口 + 三条基准，基准按日期对齐到个股交易日。
+  /// 对比图：个股窗口 + 用户选择的基准，基准按日期对齐到个股交易日。
   Widget _buildCompareChart(
     AppPalette palette,
     List<Quote> allBars,
     int? visible,
   ) {
-    final async = ref.watch(compareBenchmarksProvider);
-    return async.when(
-      loading: () =>
-          const SizedBox(height: kKlineChartHeight, child: LoadingView()),
-      error: (error, _) => EmptyView(
-        title: '对比指数加载失败',
-        message: error is AppException ? error.error.userMessage : '可切回单图或稍后重试',
-      ),
-      data: (benchmarks) {
-        if (allBars.length < 2) {
-          return const EmptyView(title: '暂无对比数据', message: '窗口内没有可用行情');
-        }
-        // 交给图表自己按视窗切窗口：拖动/捏合后的 tooltip 也才与横轴一致。
-        return KlineCompareChart(
-          height: kKlineChartHeight,
-          lines: <CompareLine>[
-            CompareLine(
-              label: widget.name,
-              bars: allBars,
-              color: palette.brand,
+    final selected =
+        ref.watch(klineComparePrefsProvider).valueOrNull ?? const [];
+    final codesKey = selected.join(',');
+    final async = selected.isEmpty
+        ? const AsyncValue<Map<String, List<Quote>>>.data({})
+        : ref.watch(compareBenchmarksProvider(codesKey));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            AppFilterChip(
+              label: '对比基准',
+              selected: false,
+              onTap: () => showCompareBenchmarkSheet(context, ref),
             ),
-            for (var i = 0; i < kCompareBenchmarks.length; i++)
-              if ((benchmarks[kCompareBenchmarks[i].thscode] ?? const <Quote>[])
-                  .isNotEmpty)
-                CompareLine(
-                  label: kCompareBenchmarks[i].label,
-                  bars: benchmarks[kCompareBenchmarks[i].thscode]!,
-                  color: palette.chartSeries[i % palette.chartSeries.length],
-                ),
+            AppFilterChip(
+              label: '归一化 100',
+              selected: _compareNormalized,
+              onTap: () =>
+                  setState(() => _compareNormalized = !_compareNormalized),
+            ),
           ],
-          visibleBars: visible,
-          zoomToken: _zoomToken,
-          onZoomChanged: (_) {
-            if (!mounted || _preset == null) {
-              return;
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        async.when(
+          loading: () =>
+              const SizedBox(height: kKlineChartHeight, child: LoadingView()),
+          error: (error, _) => EmptyView(
+            title: '对比指数加载失败',
+            message: error is AppException
+                ? error.error.userMessage
+                : '可切回单图或稍后重试',
+          ),
+          data: (benchmarks) {
+            if (allBars.length < 2) {
+              return const EmptyView(title: '暂无对比数据', message: '窗口内没有可用行情');
             }
-            setState(() => _preset = null);
+            final catalog = {
+              for (final item in kCompareBenchmarkCatalog) item.thscode: item,
+            };
+            // 交给图表自己按视窗切窗口：拖动/捏合后的 tooltip 也才与横轴一致。
+            var colorIndex = 0;
+            return KlineCompareChart(
+              height: kKlineChartHeight,
+              normalizeTo100: _compareNormalized,
+              lines: <CompareLine>[
+                CompareLine(
+                  label: widget.name,
+                  bars: allBars,
+                  color: palette.brand,
+                ),
+                for (final code in selected)
+                  if ((benchmarks[code] ?? const <Quote>[]).isNotEmpty)
+                    CompareLine(
+                      label: catalog[code]?.label ?? code,
+                      bars: benchmarks[code]!,
+                      color:
+                          palette.chartSeries[colorIndex++ %
+                              palette.chartSeries.length],
+                    ),
+              ],
+              visibleBars: visible,
+              zoomToken: _zoomToken,
+              onZoomChanged: (_) {
+                if (!mounted || _preset == null) {
+                  return;
+                }
+                setState(() => _preset = null);
+              },
+            );
           },
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -1188,34 +1233,60 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               message:
                                   '${preset?.label ?? _interval.label}内没有可用行情',
                             )
-                          : PannableKlineChart(
-                              bars: allBars,
-                              visibleBars: previewVisible,
-                              zoomToken: _zoomToken,
-                              subchart: _subchart,
-                              showMovingAverages: _showMovingAverages,
-                              maPeriods: indicatorSettings.maPeriods,
-                              macdFast: indicatorSettings.macdFast,
-                              macdSlow: indicatorSettings.macdSlow,
-                              macdSignal: indicatorSettings.macdSignal,
-                              onWindowChanged: (start, end) {
-                                setState(() {
-                                  _visibleStart = start;
-                                  _visibleEnd = end;
-                                });
-                              },
-                              onDoubleTap: () =>
-                                  _openFullscreen(allBars, interval),
-                              loadingEarlier: _loadingOlder,
-                              onLoadEarlier: () =>
-                                  _loadEarlier(allBars, interval, adjust),
-                              onZoomChanged: (_) {
-                                if (!mounted || _preset == null) {
-                                  return;
-                                }
-                                // 捏合缩放后取消预设高亮，视窗完全交给图表。
-                                setState(() => _preset = null);
-                              },
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                PannableKlineChart(
+                                  bars: allBars,
+                                  visibleBars: previewVisible,
+                                  zoomToken: _zoomToken,
+                                  focusStart: _focusWeekStart,
+                                  focusEnd: _focusEnd,
+                                  focusToken: _focusToken,
+                                  subchart: _subchart,
+                                  showMovingAverages: _showMovingAverages,
+                                  maPeriods: indicatorSettings.maPeriods,
+                                  macdFast: indicatorSettings.macdFast,
+                                  macdSlow: indicatorSettings.macdSlow,
+                                  macdSignal: indicatorSettings.macdSignal,
+                                  onWindowChanged: (start, end) {
+                                    setState(() {
+                                      _visibleStart = start;
+                                      _visibleEnd = end;
+                                    });
+                                  },
+                                  onDoubleTap: () =>
+                                      _openFullscreen(allBars, interval),
+                                  loadingEarlier: _loadingOlder,
+                                  onLoadEarlier: () =>
+                                      _loadEarlier(allBars, interval, adjust),
+                                  onZoomChanged: (_) {
+                                    if (!mounted || _preset == null) {
+                                      return;
+                                    }
+                                    // 捏合缩放后取消预设高亮，视窗完全交给图表。
+                                    setState(() => _preset = null);
+                                  },
+                                ),
+                                if (interval == KlineInterval.day &&
+                                    allBars.length >= 10)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: AppSpacing.xs,
+                                    ),
+                                    child: KlineWeeklyOverview(
+                                      dailyBars: allBars,
+                                      selectedWeekStart: _focusWeekStart,
+                                      onSelect: (start, end) {
+                                        setState(() {
+                                          _focusWeekStart = start;
+                                          _focusEnd = end;
+                                          _focusToken++;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                              ],
                             ),
                     ),
             ),

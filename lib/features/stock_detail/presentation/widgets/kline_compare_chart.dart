@@ -67,6 +67,7 @@ class KlineCompareChart extends StatefulWidget {
     this.volumeHeight = 56,
     this.visibleBars,
     this.zoomToken = 0,
+    this.normalizeTo100 = false,
     this.onZoomChanged,
   });
 
@@ -86,6 +87,9 @@ class KlineCompareChart extends StatefulWidget {
 
   /// 与 [visibleBars] 配套：值变化时才应用。
   final int zoomToken;
+
+  /// Y 轴口径：false = 区间涨跌幅（%），true = 归一化到 100（首根 = 100）。
+  final bool normalizeTo100;
 
   /// 用户捏合改变了可见根数（父级据此取消预设高亮）。
   final ValueChanged<int>? onZoomChanged;
@@ -301,6 +305,7 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
                     labels: [for (final line in widget.lines) line.label],
                     dates: [for (final bar in windowBars) _dateOf(bar)],
                     selected: selected,
+                    normalizeTo100: widget.normalizeTo100,
                     textColor: palette.muted,
                     gridColor: palette.line,
                     surface: palette.panel,
@@ -395,6 +400,7 @@ class _ComparePainter extends CustomPainter {
     required this.labels,
     required this.dates,
     required this.selected,
+    required this.normalizeTo100,
     required this.textColor,
     required this.gridColor,
     required this.surface,
@@ -407,6 +413,7 @@ class _ComparePainter extends CustomPainter {
   final List<String> labels;
   final List<DateTime?> dates;
   final int? selected;
+  final bool normalizeTo100;
   final Color textColor;
   final Color gridColor;
   final Color surface;
@@ -433,10 +440,13 @@ class _ComparePainter extends CustomPainter {
       size.height - _bottomPad,
     );
 
-    // 统一口径：每条线各自相对窗口首值算涨跌幅（%）。
-    final transformed = <List<double?>>[
+    // 统一口径：每条线各自相对窗口首值；默认涨跌幅（%），可切换归一化到 100。
+    final pctSeries = <List<double?>>[
       for (final line in series) _toChangePct(line),
     ];
+    final transformed = normalizeTo100
+        ? <List<double?>>[for (final line in series) _toIndex100(line)]
+        : pctSeries;
     var min = double.infinity;
     var max = double.negativeInfinity;
     for (final line in transformed) {
@@ -469,7 +479,12 @@ class _ComparePainter extends CustomPainter {
       final dy = y(value);
       canvas.drawLine(Offset(plot.left, dy), Offset(plot.right, dy), gridPaint);
       final tp = TextPainter(
-        text: TextSpan(text: '${value.toStringAsFixed(1)}%', style: axisStyle),
+        text: TextSpan(
+          text: normalizeTo100
+              ? value.toStringAsFixed(1)
+              : '${value.toStringAsFixed(1)}%',
+          style: axisStyle,
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(plot.left - tp.width - 4, dy - tp.height / 2));
@@ -552,11 +567,11 @@ class _ComparePainter extends CustomPainter {
               '${date.day.toString().padLeft(2, '0')}';
     final rows = <({String label, String text, Color color})>[
       for (var i = 0; i < transformed.length; i++)
-        if (transformed[i][picked] != null)
+        if (pctSeries[i][picked] != null)
           (
             label: labels[i],
             text:
-                '${transformed[i][picked]! >= 0 ? '+' : ''}${transformed[i][picked]!.toStringAsFixed(2)}%',
+                '${pctSeries[i][picked]! >= 0 ? '+' : ''}${pctSeries[i][picked]!.toStringAsFixed(2)}%',
             color: colors[i],
           ),
     ];
@@ -640,10 +655,20 @@ class _ComparePainter extends CustomPainter {
     return [for (final v in values) v == null ? null : (v / first - 1) * 100];
   }
 
+  /// 归一化到 100：首根代表价记为 100，后续按比例缩放。
+  List<double?> _toIndex100(List<double?> values) {
+    final first = values.firstWhere((v) => v != null, orElse: () => null);
+    if (first == null || first == 0) {
+      return const [];
+    }
+    return [for (final v in values) v == null ? null : v / first * 100];
+  }
+
   @override
   bool shouldRepaint(covariant _ComparePainter oldDelegate) =>
       oldDelegate.series != series ||
       oldDelegate.selected != selected ||
+      oldDelegate.normalizeTo100 != normalizeTo100 ||
       oldDelegate.textColor != textColor ||
       oldDelegate.colors != colors;
 }

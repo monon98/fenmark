@@ -294,26 +294,26 @@ final financialStatementProvider =
       };
     });
 
-/// K 线「趋势图」的基准指数（顺序 = 图例顺序与配色顺序）。
-const List<({String thscode, String label})> kCompareBenchmarks = [
-  (thscode: '000300.SH', label: '沪深300'),
-  (thscode: '000001.SH', label: '上证指数'),
-  (thscode: '399001.SZ', label: '深证成指'),
-  (thscode: '399006.SZ', label: '创业板指'),
-];
-
-/// 四条基准的近 3 年日 K；深证成指是深交所指数，代码必须是 399001.SZ。
+/// K 线「趋势图」的基准指数近 3 年日 K。
 ///
+/// [codesKey] 为逗号分隔的指数代码（来自 [klineComparePrefsProvider] 的选择）。
 /// 指数批量接口只支持日线，因此对比图统一用日线基准；个股侧可以是周/月 K，
 /// 图表按「日期 ≤ 个股日期」的最近一根基准对齐，避免周 K 日期对不上。
-final compareBenchmarksProvider =
-    FutureProvider.autoDispose<Map<String, List<Quote>>>((ref) async {
+final compareBenchmarksProvider = FutureProvider.autoDispose
+    .family<Map<String, List<Quote>>, String>((ref, codesKey) async {
       keepAliveFor(ref);
+      final codes = [
+        for (final code in codesKey.split(','))
+          if (code.trim().isNotEmpty) code.trim(),
+      ];
+      if (codes.isEmpty) {
+        return const {};
+      }
       final now = DateTime.now();
       final raw = await ref
           .watch(hithinkClientProvider)
           .fetchIndexHistoryBatch(
-            [for (final item in kCompareBenchmarks) item.thscode],
+            codes,
             start: now.subtract(const Duration(days: 1096)),
             end: now,
           );

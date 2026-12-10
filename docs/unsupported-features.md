@@ -218,6 +218,12 @@
 | 覆盖矩阵 | 快照 `market/snapshot`：ETF/LOF/封闭式可用，REITs `3004`；历史 `market/historical` 与批量 `historical-batch`：仅 ETF 可用（LOF/封闭式/REITs `3004`，批量静默省略）；`performance/nav-snapshot`：场内 ETF/LOF/REITs 与场外 `.OF` 均可用（净值口径，无净值日期） |
 | 绕过 | 用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit\|adj`）代替；详情页头部以最新单位净值兜底并提示；`fundPriceHistoryProvider` 仅对 `.SH/.SZ` 发起 |
 
+### U-23 财报/业绩事件日历标记（未接入，2026-12-11 调研）
+
+- 证据：新版 API 文档无「财报预约披露/业绩预告」结构化接口；`/api/news/notice/list` 只返回公告标题+日期（`classify` 仅 `all`），财报日需按标题文本匹配（如“季度报告/半年度报告/年度报告”），存在误报与缺报。
+- 可用：`/api/a-share/corporate-actions/adjustment-factors` 提供结构化 `ex_date_ms`（除权除息，可作可靠标记）；公告列表已接入，可看发布日期。
+- 现状：K 线暂不加财报/业绩标记；如需「除权除息」标记可后续单独实现（数据已在 client）。
+
 ### U-22 基金资产配置 `report_date_ms` 恒为 null（2026-12-09 实测）
 
 | 项 | 内容 |
