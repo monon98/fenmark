@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/models/fund_extra.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/utils/a_share.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
@@ -644,12 +645,29 @@ class _FundHoldingHistorySectionState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            item.name ?? item.code ?? '--',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: palette.text),
-                          ),
+                          if (_kind == 'stock' && isAShareThscode(item.code))
+                            GestureDetector(
+                              onTap: () => context.push('/stock/${item.code}'),
+                              child: Text(
+                                item.name ?? item.code ?? '--',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: palette.brand,
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              item.name ?? item.code ?? '--',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: palette.text,
+                              ),
+                            ),
                           Text(
                             '持仓市值 ${Fmt.amount(item.marketValue)}'
                             '${item.changePct == null ? '' : ' · 较上期 ${Fmt.percent(item.changePct)}'}',

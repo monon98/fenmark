@@ -7,6 +7,7 @@ import '../../../core/models/fund.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/utils/a_share.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
@@ -1187,7 +1188,7 @@ class _ManagerReferenceBlock extends StatelessWidget {
               ? null
               : () => context.push('/fund/managers/${selected.managerId}'),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Row(
               children: [
                 Expanded(
@@ -1214,20 +1215,20 @@ class _ManagerReferenceBlock extends StatelessWidget {
             ),
           ),
         ),
-        _ManagerDetailRow(
+        InfoRow(
           label: '任职回报',
           value: selected.tenureReturnPct == null
               ? '--'
               : Fmt.percent(selected.tenureReturnPct!),
           valueColor: _signColor(palette, selected.tenureReturnPct),
         ),
-        _ManagerDetailRow(
+        InfoRow(
           label: '任职天数',
           value: selected.tenureDays == null
               ? '--'
               : '${selected.tenureDays} 天',
         ),
-        _ManagerDetailRow(label: '任职起止', value: _tenureRange(selected)),
+        InfoRow(label: '任职起止', value: _tenureRange(selected)),
         if (managers.length > 1)
           Align(
             alignment: Alignment.centerRight,
@@ -1249,44 +1250,6 @@ String _tenureRange(FundManagerEntry manager) {
       ? '至今'
       : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.endDateMs!));
   return '$start ~ $end';
-}
-
-class _ManagerDetailRow extends StatelessWidget {
-  const _ManagerDetailRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 13, color: palette.textSecondary),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              color: valueColor ?? palette.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// 「基金公司」行：点击在底部弹窗展示公司详情。
@@ -1644,12 +1607,24 @@ class _HoldingRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.name ?? item.ticker ?? item.thscode,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: palette.text),
-                  ),
+                  if (item.assetType == 'stock' &&
+                      isAShareThscode(item.thscode))
+                    GestureDetector(
+                      onTap: () => context.push('/stock/${item.thscode}'),
+                      child: Text(
+                        item.name ?? item.ticker ?? item.thscode,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.brand),
+                      ),
+                    )
+                  else
+                    Text(
+                      item.name ?? item.ticker ?? item.thscode,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: palette.text),
+                    ),
                   Text.rich(
                     TextSpan(
                       style: TextStyle(fontSize: 11, color: palette.muted),

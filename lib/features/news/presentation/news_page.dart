@@ -110,7 +110,7 @@ class _ChannelTabBar extends ConsumerWidget {
       dividerHeight: 1,
       tabs: const [
         Tab(text: '快讯'),
-        Tab(text: '热门话题'),
+        Tab(text: '热门深度专题'),
       ],
     );
   }

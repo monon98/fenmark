@@ -360,8 +360,8 @@ void main() {
     expect(find.text('债券资产 0.00%'), findsNothing);
     expect(find.text('中际旭创'), findsOneWidget);
 
-    // 点击持仓行：底部弹层展示全部字段。
-    await tester.tap(find.text('中际旭创'));
+    // 点击持仓行（名称现在跳个股详情，改点行内占比）：底部弹层展示全部字段。
+    await tester.tap(find.text('3.56%'));
     await tester.pumpAndSettle();
     expect(find.text('资产名称'), findsOneWidget);
     expect(find.text('代码'), findsOneWidget);
@@ -595,6 +595,98 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('中国证券金融股份有限公司'), findsOneWidget);
     expect(find.text('中央汇金资产管理有限责任公司'), findsNothing);
+  });
+
+  testWidgets('重仓持仓：股票名称点击进入个股详情', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(overrides: _overrides());
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: '/fund/$_thscode',
+      routes: [
+        GoRoute(
+          path: '/fund/:thscode',
+          builder: (context, state) => const FundDetailPage(thscode: _thscode),
+        ),
+        GoRoute(
+          path: '/stock/:thscode',
+          builder: (context, state) =>
+              Scaffold(body: Text('股票页 ${state.pathParameters['thscode']}')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('持仓'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('中际旭创'));
+    await tester.pumpAndSettle();
+    expect(find.text('股票页 300308.SZ'), findsOneWidget);
+  });
+
+  testWidgets('历史持仓：股票名称点击进入个股详情', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        fundReportDatesProvider.overrideWith(
+          (ref, q) async => const [
+            FundReportDate(typeName: '三季报', endDateMs: 1760457600000),
+          ],
+        ),
+        fundHoldingHistoryProvider.overrideWith(
+          (ref, q) async => const FundHoldingHistory(
+            endDateMs: 1760457600000,
+            items: [
+              FundHoldingHistoryItem(
+                code: '300750.SZ',
+                name: '宁德时代',
+                ratioPct: 5.1,
+                marketValue: 1000000,
+                rank: 1,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: '/history',
+      routes: [
+        GoRoute(
+          path: '/history',
+          builder: (context, state) => const Scaffold(
+            body: FundHoldingHistorySection(thscode: '510300.SH'),
+          ),
+        ),
+        GoRoute(
+          path: '/stock/:thscode',
+          builder: (context, state) =>
+              Scaffold(body: Text('股票页 ${state.pathParameters['thscode']}')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('宁德时代'));
+    await tester.pumpAndSettle();
+    expect(find.text('股票页 300750.SZ'), findsOneWidget);
   });
 }
 

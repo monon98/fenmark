@@ -34,7 +34,7 @@
 
 | 位置 | 兼容内容 | 处理建议 |
 | --- | --- | --- |
-| `lib/features/news/data/news_tab_prefs.dart` | 旧频道名 `notice` 映射为「热门话题」，旧数字 2 → 频道 1 | 旧版本用户占比足够低后可删 |
+| `lib/features/news/data/news_tab_prefs.dart` | 旧频道名 `notice` 映射为「热门深度专题」，旧数字 2 → 频道 1 | 旧版本用户占比足够低后可删 |
 | `lib/features/watchlist/data/watchlist_prefs.dart` 等 | 旧分组顺序 / 旧默认名 | 低优先级，暂保留 |
 | `lib/core/network/...` Key 迁移 | 旧 `api_key` 存储位置迁到安全存储 | 多版本后才可删 |
 
@@ -64,6 +64,6 @@
 
 1. **P1**：`_asList` / `firstNonEmpty` 的结构兼容分支——先全端点回归，确认上游字段稳定后收敛。
 2. **P1**：资产配置 `[{date: pct}]` 旧结构——确认线上数据只回 Map 后删除。
-3. **P2**：资讯旧频道 `notice` → 热门话题的偏好映射——随下一版频道调整一起删。
+3. **P2**：资讯旧频道 `notice` → 热门深度专题的偏好映射——随下一版频道调整一起删。
 4. **P2**：`_dateKey` 的 `yyyy-MM-dd` 分支——上游统一后删。
 5. **P3**：`tmp/` 补丁脚本与一次性校验脚本——阶段性清理，不入库。

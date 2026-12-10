@@ -15,7 +15,7 @@
 | `/` | ShellRoute | 底部四 Tab：市场 / 自选 / 资讯 / 设置 |
 | `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生 / 工具」分组，工具组含批量对比 `/compare` 与基金回测 `/fund-backtest`） |
 | `/watchlist` | WatchlistPage | 自选（含当日异动卡、就地展开解读） |
-| `/news` | NewsPage | 资讯三频道（快讯 / 热门话题 / 公告） |
+| `/news` | NewsPage | 资讯两频道（快讯 / 热门深度专题） |
 | `/settings` | SettingsPage | 设置（五组） |
 | `/search` | SearchPage | 搜索 |
 | `/news/notice` | NoticeDetailPage | 公告详情 |
