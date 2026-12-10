@@ -69,7 +69,7 @@
 | 分红 | `corporate-actions/dividends` | ✅ 已接入：`dividend_total` 累计汇总、每 10 份税前/税后、进度、发布/登记/除息/派息/再投资/收益基准日 | 财务 Tab |
 | 申购状态/基金募集 | `quota/summary|list`、`offerings/list` | ✅ 基金募集已接入（`subscribe`=`active` 当前募集 / `upcoming` 即将募集，仅代码/募集期、无名称）；申购状态未接入 | 申购状态、基金募集 |
 | 基金新闻 | `news/article-list` | ✅ 已接入（基金详情资料 Tab「基金资讯」3 条 + 查看全部，全量页 `/fund/:thscode/news` 游标滚动加载） | 基金资讯 |
-| 回测 | `backtest/result|indicators` | ⚪ 公开（条件 JSON 复杂） | 定投/条件回测（进阶） |
+| 回测 | `backtest/result|indicators` | ✅ 已接入（买入/卖出各支持多条条件；指标说明含 state_rules） | 定投/条件回测（进阶） |
 
 ### 2.4 期货（公开，已实测核心链路）
 

@@ -953,8 +953,8 @@ class HithinkFinanceClient {
   /// 基金在线回测（条件用 JSON 编码传入）。
   Future<FundBacktestResult> fetchFundBacktest({
     required String thscode,
-    required Map<String, Object?> buyConditions,
-    required Map<String, Object?> sellConditions,
+    required Object buyConditions,
+    required Object sellConditions,
     String frequency = 'WEEKLY',
     int maxBuyTimes = 5,
     num perBuyAmount = 100,

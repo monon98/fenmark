@@ -26,20 +26,21 @@ final backtestResultProvider = FutureProvider.autoDispose
           .watch(hithinkClientProvider)
           .fetchFundBacktest(
             thscode: query.thscode,
-            buyConditions: jsonDecodeMap(query.buyConditions) ?? const {},
-            sellConditions: jsonDecodeMap(query.sellConditions) ?? const {},
+            buyConditions: decodeBacktestConditions(query.buyConditions),
+            sellConditions: decodeBacktestConditions(query.sellConditions),
             frequency: query.frequency,
             maxBuyTimes: query.maxBuyTimes,
             perBuyAmount: query.perBuyAmount,
           );
     });
 
-Map<String, Object?>? jsonDecodeMap(String text) {
+/// 条件既可以是单个对象，也可以是对象数组；解码后原样交给上游。
+Object decodeBacktestConditions(String text) {
   try {
     final decoded = jsonDecode(text);
-    if (decoded is Map) return Map<String, Object?>.from(decoded);
+    if (decoded is Map || decoded is List) return decoded as Object;
   } catch (_) {
     // 表单层面已校验，这里不抛。
   }
-  return null;
+  return const <String, Object?>{};
 }

@@ -373,8 +373,8 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 | 端点 | 参数 | 返回要点 |
 | --- | --- | --- |
-| `GET /api/fund/backtest/result` | `thscode`、`buy_conditions`/`sell_conditions`（JSON：`{indicator_code,operator,value}`）、`buy_frequency_type`（实测仅 `WEEKLY`/`MONTHLY`，`DAILY` → `1002 Invalid parameter format`）、`max_buy_times`、`per_buy_amount` | `start_date/end_date`、`metrics{...}`、`trade_count`、`trades[]{trade_date,type(BUY/SELL),price,amount,shares,profit}`、`curve_points`（形如 `[{"2023-09-08":0.0},...]`） |
-| `GET /api/fund/backtest/indicators` | 无 | `item[]{id,indicator_code,indicator_name,support_operation,description}`（实测 4 项：`rsi_pct`/`donchianChannel`/`positionGain`/`track_index_pettm_fyear_pct`） |
+| `GET /api/fund/backtest/result` | `thscode`、`buy_conditions`/`sell_conditions`（JSON 字符串，必须是对象或数组：单条 `{indicator_code,operator,value}`，多条 `[{...},{...}]`）、`buy_frequency_type`（实测仅 `WEEKLY`/`MONTHLY`，`DAILY` → `1002 Invalid parameter format`）、`max_buy_times`、`per_buy_amount` | `start_date/end_date`、`metrics{...}`、`trade_count`、`trades[]{trade_date,type(BUY/SELL),price,amount,shares,profit(可为 null)}`、`curve_points`（形如 `[{"2023-09-08":0.0},...]`，值为相对起始日的累计收益率） |
+| `GET /api/fund/backtest/indicators` | 无 | `item[]{id,indicator_code,indicator_name,type,value_kind,support_operation,unit,description,state_rules}`；`value_kind=0` 数值型、`1` 状态型；状态型 `state_rules` 为数组（`name/min/max/minInclusive/maxInclusive`，如 `donchianChannel` 的走强 `0<值<10`、走弱 `-10<值<0`、创新高 `值>10`、创新低 `值<-10`）；实测 4 项：`rsi_pct`/`donchianChannel`/`positionGain`/`track_index_pettm_fyear_pct` |
 
 约定：`operator` 只接受 `>`/`<`/`=`；非法组合返回 `5003 Data source unavailable`；指标回测口径由上游口径页解释，客户端只做展示。
 

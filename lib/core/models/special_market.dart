@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'json_utils.dart';
 
 /// 涨停统计（`GET /api/a-share/special-data/limit-up-statistics`）。
@@ -1304,6 +1306,51 @@ class FundBacktestResult {
   final List<FundBacktestPoint> points;
 }
 
+/// 指标的状态规则（仅 `value_kind = 1` 的状态型指标返回）。
+class FundBacktestStateRule {
+  const FundBacktestStateRule({
+    this.name = '',
+    this.min,
+    this.max,
+    this.minInclusive = false,
+    this.maxInclusive = false,
+  });
+
+  factory FundBacktestStateRule.fromJson(Map<String, Object?> json) =>
+      FundBacktestStateRule(
+        name: asString(json['name']) ?? '',
+        min: asDouble(json['min']),
+        max: asDouble(json['max']),
+        minInclusive: json['minInclusive'] == true,
+        maxInclusive: json['maxInclusive'] == true,
+      );
+
+  final String name;
+  final double? min;
+  final double? max;
+  final bool minInclusive;
+  final bool maxInclusive;
+
+  /// 例如「走强：0 < 值 < 10」。
+  String get rangeLabel {
+    String num(double value) => value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(2);
+    if (min != null && max != null) {
+      final lo = minInclusive ? '≤' : '<';
+      final hi = maxInclusive ? '≤' : '<';
+      return '$name：${num(min!)} $lo 值 $hi ${num(max!)}';
+    }
+    if (min != null) {
+      return '$name：值 ${minInclusive ? '≥' : '>'} ${num(min!)}';
+    }
+    if (max != null) {
+      return '$name：值 ${maxInclusive ? '≤' : '<'} ${num(max!)}';
+    }
+    return '$name：任意值';
+  }
+}
+
 class FundBacktestIndicator {
   const FundBacktestIndicator({
     this.id,
@@ -1311,6 +1358,10 @@ class FundBacktestIndicator {
     this.code = '',
     this.operations = '',
     this.description = '',
+    this.type,
+    this.valueKind,
+    this.unit,
+    this.stateRules = const [],
   });
 
   factory FundBacktestIndicator.fromJson(Map<String, Object?> json) =>
@@ -1320,13 +1371,48 @@ class FundBacktestIndicator {
         code: asString(json['indicator_code']) ?? '',
         operations: asString(json['support_operation']) ?? '',
         description: asString(json['description']) ?? '',
+        type: asInt(json['type']),
+        valueKind: asInt(json['value_kind']),
+        unit: asString(json['unit']),
+        stateRules: _parseStateRules(json['state_rules']),
       );
+
+  /// `state_rules` 契约是 string，实测可能直接是数组；两种都兼容。
+  static List<FundBacktestStateRule> _parseStateRules(Object? raw) {
+    Object? value = raw;
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        value = jsonDecode(raw);
+      } catch (_) {
+        return const [];
+      }
+    }
+    if (value is! List) {
+      return const [];
+    }
+    return [
+      for (final item in value)
+        if (item is Map)
+          FundBacktestStateRule.fromJson(Map<String, Object?>.from(item)),
+    ];
+  }
 
   final int? id;
   final String name;
   final String code;
   final String operations;
   final String description;
+
+  /// 上游定义的指标类型（文档未给出枚举含义）。
+  final int? type;
+
+  /// 上游定义的值类型：0 数值型，1 状态型（配合 [stateRules]）。
+  final int? valueKind;
+
+  final String? unit;
+  final List<FundBacktestStateRule> stateRules;
+
+  bool get isStateKind => valueKind == 1;
 }
 
 /// A 股复权因子事件（除权除息）。
