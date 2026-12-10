@@ -32,6 +32,8 @@ import '../application/stock_detail_provider.dart';
 import 'stock_special_sections.dart';
 import 'widgets/kline_chart.dart';
 import 'widgets/kline_compare_chart.dart';
+import 'widgets/kline_indicator_sheet.dart';
+import '../application/kline_indicator_prefs.dart';
 import 'kline_fullscreen_page.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
@@ -953,12 +955,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     );
   }
 
-  /// 均线颜色顺序与图表叠加层一致（MA5/10/20/60）。
-  List<(int, Color)> _maLegend(AppPalette palette) => [
-    (5, palette.chartSeries[0 % palette.chartSeries.length]),
-    (10, palette.chartSeries[1 % palette.chartSeries.length]),
-    (20, palette.chartSeries[2 % palette.chartSeries.length]),
-    (60, palette.chartSeries[3 % palette.chartSeries.length]),
+  /// 均线颜色顺序与图表叠加层一致（按周期升序取图表色板）。
+  List<(int, Color)> _maLegend(AppPalette palette, List<int> periods) => [
+    for (var i = 0; i < periods.length; i++)
+      (periods[i], palette.chartSeries[i % palette.chartSeries.length]),
   ];
 
   void _openFullscreen(List<Quote> bars, KlineInterval interval) {
@@ -968,8 +968,12 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => KlineFullscreenPage(
-          title: '${widget.name} · ${interval.label}',
-          bars: bars,
+          thscode: widget.thscode,
+          name: widget.name,
+          isIndex: widget.isIndex,
+          initialInterval: interval,
+          initialAdjust: _adjust,
+          initialBars: bars,
           subchart: _subchart,
           showMovingAverages: _showMovingAverages,
         ),
@@ -980,6 +984,9 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final indicatorSettings =
+        ref.watch(klineIndicatorSettingsProvider).valueOrNull ??
+        KlineIndicatorSettings.defaults;
     // 指数强制日 K · 不复权：provider 会兜底，这里保证 key 与请求一致。
     final interval = widget.isIndex ? KlineInterval.day : _interval;
     final adjust = widget.isIndex ? AdjustType.none : _adjust;
@@ -1099,8 +1106,16 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                     () => _showMovingAverages = !_showMovingAverages,
                   ),
                 ),
+                AppFilterChip(
+                  label: '指标',
+                  selected: false,
+                  onTap: () => showKlineIndicatorSheet(context, ref),
+                ),
                 if (_showMovingAverages)
-                  for (final (period, color) in _maLegend(palette))
+                  for (final (period, color) in _maLegend(
+                    palette,
+                    indicatorSettings.maPeriods,
+                  ))
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -1146,6 +1161,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               zoomToken: _zoomToken,
                               subchart: _subchart,
                               showMovingAverages: _showMovingAverages,
+                              maPeriods: indicatorSettings.maPeriods,
+                              macdFast: indicatorSettings.macdFast,
+                              macdSlow: indicatorSettings.macdSlow,
+                              macdSignal: indicatorSettings.macdSignal,
                             ),
                           ),
                           const AppSpinner(),
@@ -1175,6 +1194,10 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               zoomToken: _zoomToken,
                               subchart: _subchart,
                               showMovingAverages: _showMovingAverages,
+                              maPeriods: indicatorSettings.maPeriods,
+                              macdFast: indicatorSettings.macdFast,
+                              macdSlow: indicatorSettings.macdSlow,
+                              macdSignal: indicatorSettings.macdSignal,
                               onWindowChanged: (start, end) {
                                 setState(() {
                                   _visibleStart = start;

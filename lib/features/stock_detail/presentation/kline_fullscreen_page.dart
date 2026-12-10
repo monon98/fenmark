@@ -1,33 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_filter_chip.dart';
+import '../application/kline_indicator_prefs.dart';
+import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
 
-/// 横屏全屏 K 线页：双击图表进入（详情页内），只支持横屏展示。
+/// 横屏全屏 K 线页：双击图表进入（详情页内），退出时恢复竖屏。
 ///
-/// 进入时强制横屏、退出时恢复；图表复用 [PannableKlineChart]，
-/// 手势（缩放/平移/点按 tooltip）与详情页一致。
-class KlineFullscreenPage extends StatefulWidget {
+/// 全屏内可切换周期与复权（指数仅日 K · 不复权），指标参数与详情页共用全局设置。
+class KlineFullscreenPage extends ConsumerStatefulWidget {
   const KlineFullscreenPage({
     super.key,
-    required this.title,
-    required this.bars,
+    required this.thscode,
+    required this.name,
+    required this.isIndex,
+    required this.initialInterval,
+    required this.initialAdjust,
+    required this.initialBars,
     this.subchart = KlineSubchart.volume,
     this.showMovingAverages = true,
   });
 
-  final String title;
-  final List<Quote> bars;
+  final String thscode;
+  final String name;
+  final bool isIndex;
+  final KlineInterval initialInterval;
+  final AdjustType initialAdjust;
+  final List<Quote> initialBars;
   final KlineSubchart subchart;
   final bool showMovingAverages;
 
   @override
-  State<KlineFullscreenPage> createState() => _KlineFullscreenPageState();
+  ConsumerState<KlineFullscreenPage> createState() =>
+      _KlineFullscreenPageState();
 }
 
-class _KlineFullscreenPageState extends State<KlineFullscreenPage> {
+class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
+  late KlineInterval _interval = widget.initialInterval;
+  late AdjustType _adjust = widget.initialAdjust;
+  int _visibleStart = 0;
+  int _visibleEnd = 0;
+
   @override
   void initState() {
     super.initState();
@@ -43,14 +61,42 @@ class _KlineFullscreenPageState extends State<KlineFullscreenPage> {
     super.dispose();
   }
 
+  bool get _usesInitialBars =>
+      _interval == widget.initialInterval && _adjust == widget.initialAdjust;
+
+  void _rebaseWindow(int length) {
+    if (length < 2) {
+      return;
+    }
+    if (_visibleStart >= length - 1 || _visibleEnd >= length) {
+      _visibleStart = 0;
+      _visibleEnd = length - 1;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final settings =
+        ref.watch(klineIndicatorSettingsProvider).valueOrNull ??
+        KlineIndicatorSettings.defaults;
+    final barsAsync = ref.watch(
+      stockKlineBarsProvider((
+        thscode: widget.thscode,
+        interval: _interval,
+        adjust: _adjust,
+      )),
+    );
     return Scaffold(
       backgroundColor: palette.bg,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final bars =
+                barsAsync.valueOrNull ??
+                (_usesInitialBars ? widget.initialBars : const <Quote>[]);
+            _rebaseWindow(bars.length);
             return Column(
               children: [
                 Padding(
@@ -69,20 +115,50 @@ class _KlineFullscreenPageState extends State<KlineFullscreenPage> {
                       ),
                       Expanded(
                         child: Text(
-                          widget.title,
+                          '${widget.name} · ${_interval.label} · ${_adjust.label}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                color: palette.text,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          style: textTheme.titleSmall?.copyWith(
+                            color: palette.text,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
+                      if (!widget.isIndex) ...[
+                        for (final interval in KlineInterval.values)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: AppFilterChip(
+                              label: interval.label,
+                              selected: interval == _interval,
+                              onTap: () => setState(() {
+                                _interval = interval;
+                                _visibleStart = 0;
+                                _visibleEnd = 0;
+                              }),
+                            ),
+                          ),
+                        const SizedBox(width: AppSpacing.sm),
+                        for (final adjust in AdjustType.values)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: AppFilterChip(
+                              label: adjust.label,
+                              selected: adjust == _adjust,
+                              onTap: () => setState(() {
+                                _adjust = adjust;
+                                _visibleStart = 0;
+                                _visibleEnd = 0;
+                              }),
+                            ),
+                          ),
+                      ],
+                      const SizedBox(width: AppSpacing.md),
                       Text(
-                        '共 ${widget.bars.length} 根',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: palette.muted),
+                        '共 ${bars.length} 根',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -95,14 +171,55 @@ class _KlineFullscreenPageState extends State<KlineFullscreenPage> {
                       AppSpacing.sm,
                       AppSpacing.sm,
                     ),
-                    child: PannableKlineChart(
-                      bars: widget.bars,
-                      height: constraints.maxHeight,
-                      subchart: widget.subchart,
-                      showMovingAverages: widget.showMovingAverages,
-                    ),
+                    child: barsAsync.hasError
+                        ? Center(
+                            child: Text(
+                              'K 线加载失败，请返回重试',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          )
+                        : bars.isEmpty
+                        ? Center(
+                            child: Text(
+                              '暂无 K 线数据',
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          )
+                        : PannableKlineChart(
+                            bars: bars,
+                            height: constraints.maxHeight,
+                            subchart: widget.subchart,
+                            showMovingAverages: widget.showMovingAverages,
+                            maPeriods: settings.maPeriods,
+                            macdFast: settings.macdFast,
+                            macdSlow: settings.macdSlow,
+                            macdSignal: settings.macdSignal,
+                            onWindowChanged: (start, end) => setState(() {
+                              _visibleStart = start;
+                              _visibleEnd = end;
+                            }),
+                            onDoubleTap: () => Navigator.of(context).maybePop(),
+                          ),
                   ),
                 ),
+                if (bars.length >= 2)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.sm,
+                      0,
+                      AppSpacing.sm,
+                      AppSpacing.xs,
+                    ),
+                    child: KlineRangeStatsBar(
+                      bars: bars,
+                      start: _visibleStart,
+                      end: _visibleEnd,
+                    ),
+                  ),
               ],
             );
           },

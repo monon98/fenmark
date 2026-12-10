@@ -46,6 +46,9 @@ class KlineChart extends StatelessWidget {
     this.subchart = KlineSubchart.volume,
     this.showMovingAverages = true,
     this.maPeriods = const [5, 10, 20, 60],
+    this.macdFast = 12,
+    this.macdSlow = 26,
+    this.macdSignal = 9,
     this.maSeries,
     this.macdSeries,
     this.seriesOffset = 0,
@@ -71,6 +74,11 @@ class KlineChart extends StatelessWidget {
 
   /// 叠加的均线周期，默认 MA5/10/20/60。
   final List<int> maPeriods;
+
+  /// MACD 参数（快线/慢线/信号线周期），来自全局指标设置。
+  final int macdFast;
+  final int macdSlow;
+  final int macdSignal;
 
   /// 整段历史（含视窗之前）的均线序列，键为周期；为空时按 [bars] 现算。
   final Map<int, List<double?>>? maSeries;
@@ -135,7 +143,14 @@ class KlineChart extends StatelessWidget {
         period:
             maSeries?[period] ?? KlineIndicators.movingAverage(bars, period),
     };
-    final macd = macdSeries ?? KlineIndicators.macd(bars);
+    final macd =
+        macdSeries ??
+        KlineIndicators.macd(
+          bars,
+          fast: macdFast,
+          slow: macdSlow,
+          signal: macdSignal,
+        );
 
     // 自定义绘制对读屏不可见，这里给出整图的语义摘要，再把内部绘制排除掉，
     // 避免 TalkBack 逐字念坐标轴刻度。
@@ -723,6 +738,10 @@ class PannableKlineChart extends StatefulWidget {
     this.onZoomChanged,
     this.subchart = KlineSubchart.volume,
     this.showMovingAverages = true,
+    this.maPeriods = const [5, 10, 20, 60],
+    this.macdFast = 12,
+    this.macdSlow = 26,
+    this.macdSignal = 9,
     this.onDoubleTap,
     this.onWindowChanged,
   });
@@ -759,6 +778,12 @@ class PannableKlineChart extends StatefulWidget {
 
   /// 视窗变化回调：`start`/`end` 为绝对下标（含端点）。
   final void Function(int start, int end)? onWindowChanged;
+
+  /// 均线周期（来自全局指标设置），与图例颜色一一对应。
+  final List<int> maPeriods;
+  final int macdFast;
+  final int macdSlow;
+  final int macdSignal;
 
   @override
   State<PannableKlineChart> createState() => _PannableKlineChartState();
@@ -959,10 +984,14 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
                 : _selectedIndex! - start,
             subchart: widget.subchart,
             showMovingAverages: widget.showMovingAverages,
+            maPeriods: widget.maPeriods,
+            macdFast: widget.macdFast,
+            macdSlow: widget.macdSlow,
+            macdSignal: widget.macdSignal,
             seriesOffset: start,
             maSeries: widget.showMovingAverages
                 ? <int, List<double?>>{
-                    for (final period in const [5, 10, 20, 60])
+                    for (final period in widget.maPeriods)
                       period: KlineIndicators.movingAverage(
                         widget.bars,
                         period,
@@ -970,7 +999,12 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
                   }
                 : null,
             macdSeries: widget.subchart == KlineSubchart.macd
-                ? KlineIndicators.macd(widget.bars)
+                ? KlineIndicators.macd(
+                    widget.bars,
+                    fast: widget.macdFast,
+                    slow: widget.macdSlow,
+                    signal: widget.macdSignal,
+                  )
                 : null,
           ),
         );

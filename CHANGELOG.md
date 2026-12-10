@@ -7,6 +7,7 @@
 - 正式版构建方案：release 读取 `android/key.properties`（缺失回退 debug 签名）、开启 R8 混淆与资源收缩；新增 `scripts/gen_keystore.ps1`、`scripts/release_build.ps1`（AAB + 分 ABI APK + mapping/symbols + SHA256 收集到 `dist/`），文档见 `docs/release-build.md`。
 
 ### 新增
+- K 线「指标参数」面板：MA 周期最多 4 条、MACD 快慢信号可编辑，参数全局持久化（`app_settings`），详情页与横屏全屏共用；横屏全屏内支持切换周期与复权，指数仍固定日 K · 不复权。
 - 批量对比增强：A 股支持 10 年窗口与日/周/月线，指数与场内基金 5 年窗口、固定日线；支持预设区间与自定义日期区间；自选池改为全部分组；基金 Tab 标注「场内基金」并只保留 `.SH` / `.SZ`；图表 tooltip 展示 `YYYY-MM-DD`。
 - 基金回测入口从基金详情页移到 市场数据 → 工具 → 基金回测（`/fund-backtest` 选基金后进入同一回测页）。
 - 基金详情概览新增「历史日线行情」（仅 ETF，含 `/fund/:thscode/daily-k` 全量页）；批量对比上限从 5 只提到接口上限 10 只；场内基金搜索结果按 ETF 过滤，并提示 LOF/REITs 无历史日线。
