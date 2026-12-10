@@ -1,4 +1,8 @@
+import 'package:fin_pulse/core/data/watchlist_repository.dart';
+import 'package:fin_pulse/core/models/instrument.dart';
 import 'package:fin_pulse/core/models/kline.dart';
+import 'package:fin_pulse/features/search/application/search_providers.dart';
+import 'package:fin_pulse/features/watchlist/application/watchlist_providers.dart';
 import 'package:fin_pulse/features/market/application/compare_providers.dart';
 import 'package:fin_pulse/features/market/presentation/compare_page.dart';
 import 'package:flutter/material.dart';
@@ -109,5 +113,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('至少选择 2 个标的'), findsOneWidget);
     expect(find.text('添加标的'), findsOneWidget);
+  });
+
+  testWidgets('场内基金添加弹层：只展示 ETF 并提示接口上限', (tester) async {
+    await tester.pumpWidget(
+      _app([
+        searchResultsProvider.overrideWith(
+          (ref, q) async => const [
+            Instrument(
+              thscode: '510300.SH',
+              name: '沪深300ETF',
+              assetType: AssetType.fund,
+              sourceAssetType: 'fund-etf',
+            ),
+            Instrument(
+              thscode: '161725.SZ',
+              name: '招商中证白酒',
+              assetType: AssetType.fund,
+              sourceAssetType: 'fund-lof',
+            ),
+          ],
+        ),
+        watchlistAllEntriesProvider.overrideWith(
+          (ref) async => const <WatchlistEntry>[],
+        ),
+      ]),
+    );
+    await tester.tap(find.text('场内基金'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加场内基金标的'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('仅支持 ETF'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '基金');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.text('沪深300ETF'), findsOneWidget);
+    expect(find.text('招商中证白酒'), findsNothing);
   });
 }

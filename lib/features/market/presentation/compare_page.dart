@@ -62,7 +62,9 @@ class _ComparePageState extends ConsumerState<ComparePage>
       ('5 年', 1825),
     ],
   };
-  static const int _maxPicks = 5;
+
+  /// 三类批量历史接口的上限都是 10 个代码。
+  static const int _maxPicks = 10;
 
   /// 查询区间锚点：进入页面时固定，避免每次 build 生成新的 end 让缓存失效。
   final DateTime _anchor = DateTime.now();
@@ -546,8 +548,19 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
     CompareMarket.stock => item.assetType == AssetType.stock,
     CompareMarket.marketIndex => item.assetType == AssetType.marketIndex,
     CompareMarket.fund =>
-      item.assetType == AssetType.fund && _isTradable(item.thscode),
+      item.assetType == AssetType.fund &&
+          _isTradable(item.thscode) &&
+          _isEtf(item),
   };
+
+  /// 场内基金批量历史只支持 ETF；搜索索引带细分类型时据此过滤，缺省再按代码兜底。
+  bool _isEtf(Instrument item) {
+    final source = item.sourceAssetType;
+    if (source == null || source.isEmpty) {
+      return true;
+    }
+    return source == 'fund-etf';
+  }
 
   bool _watchlistMatches(WatchlistEntry entry) => switch (widget.market) {
     CompareMarket.stock => entry.category == AssetType.stock,
@@ -633,7 +646,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
         if (_matches(item)) item,
     ];
     final marketHint = widget.market == CompareMarket.fund
-        ? '场外基金无日线行情，搜索与自选中仅展示 .SH / .SZ 场内基金。'
+        ? '场内基金历史日线仅支持 ETF（LOF/REITs 无行情）；仅展示 .SH / .SZ 场内基金。'
         : null;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
