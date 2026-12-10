@@ -32,6 +32,7 @@ import '../application/stock_detail_provider.dart';
 import 'stock_special_sections.dart';
 import 'widgets/kline_chart.dart';
 import 'widgets/kline_compare_chart.dart';
+import 'kline_fullscreen_page.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -796,6 +797,16 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   bool _loadingOlder = false;
   bool _reachedFloor = false;
 
+  /// 副图：成交量或 MACD。
+  KlineSubchart _subchart = KlineSubchart.volume;
+
+  /// 是否在蜡烛图上叠加均线（MA5/10/20/60）。
+  bool _showMovingAverages = true;
+
+  /// 图表当前视窗在整段数据里的根索引，用于区间统计。
+  int? _visibleStart;
+  int? _visibleEnd;
+
   void _resetPaging() {
     _olderBars = const [];
     _loadingOlder = false;
@@ -942,6 +953,30 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     );
   }
 
+  /// 均线颜色顺序与图表叠加层一致（MA5/10/20/60）。
+  List<(int, Color)> _maLegend(AppPalette palette) => [
+    (5, palette.chartSeries[0 % palette.chartSeries.length]),
+    (10, palette.chartSeries[1 % palette.chartSeries.length]),
+    (20, palette.chartSeries[2 % palette.chartSeries.length]),
+    (60, palette.chartSeries[3 % palette.chartSeries.length]),
+  ];
+
+  void _openFullscreen(List<Quote> bars, KlineInterval interval) {
+    if (bars.length < 2) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => KlineFullscreenPage(
+          title: '${widget.name} · ${interval.label}',
+          bars: bars,
+          subchart: _subchart,
+          showMovingAverages: _showMovingAverages,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -1017,6 +1052,17 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   ],
                   onChanged: (value) => setState(() => _viewMode = value),
                 ),
+                if (_viewMode == KlineViewMode.candle)
+                  OptionField<KlineSubchart>(
+                    label: '副图',
+                    valueLabel: _subchart.label,
+                    selected: _subchart,
+                    items: [
+                      for (final value in KlineSubchart.values)
+                        OptionItem(value: value, label: value.label),
+                    ],
+                    onChanged: (value) => setState(() => _subchart = value),
+                  ),
                 if (!widget.isIndex)
                   OptionField<AdjustType>(
                     label: '复权',
@@ -1039,6 +1085,43 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               );
             },
           ),
+          if (_viewMode == KlineViewMode.candle) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                AppFilterChip(
+                  label: '均线',
+                  selected: _showMovingAverages,
+                  onTap: () => setState(
+                    () => _showMovingAverages = !_showMovingAverages,
+                  ),
+                ),
+                if (_showMovingAverages)
+                  for (final (period, color) in _maLegend(palette))
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(width: 10, height: 3, color: color),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          'MA$period',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.muted),
+                        ),
+                      ],
+                    ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            KlineRangeStatsBar(
+              bars: allBars,
+              start: _visibleStart,
+              end: _visibleEnd,
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           AnimatedSwitcher(
             duration: AppMotion.standard,
@@ -1061,6 +1144,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               bars: _lastBars!,
                               visibleBars: previewVisible,
                               zoomToken: _zoomToken,
+                              subchart: _subchart,
+                              showMovingAverages: _showMovingAverages,
                             ),
                           ),
                           const AppSpinner(),
@@ -1088,6 +1173,16 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               bars: allBars,
                               visibleBars: previewVisible,
                               zoomToken: _zoomToken,
+                              subchart: _subchart,
+                              showMovingAverages: _showMovingAverages,
+                              onWindowChanged: (start, end) {
+                                setState(() {
+                                  _visibleStart = start;
+                                  _visibleEnd = end;
+                                });
+                              },
+                              onDoubleTap: () =>
+                                  _openFullscreen(allBars, interval),
                               loadingEarlier: _loadingOlder,
                               onLoadEarlier: () =>
                                   _loadEarlier(allBars, interval, adjust),

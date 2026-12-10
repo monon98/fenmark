@@ -40,6 +40,43 @@ void main() {
     expect(find.byType(BarChart), findsOneWidget);
   });
 
+  testWidgets('均线叠加：默认画 MA 折线，关闭后只剩蜡烛', (tester) async {
+    await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
+    await tester.pumpAndSettle();
+    expect(find.byType(LineChart), findsOneWidget);
+
+    await tester.pumpWidget(
+      wrap(KlineChart(bars: bars(30, volume: 1000), showMovingAverages: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LineChart), findsNothing);
+  });
+
+  testWidgets('副图可切到 MACD：MACD 柱 + DIF/DEA 线', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        KlineChart(bars: bars(30, volume: 1000), subchart: KlineSubchart.macd),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BarChart), findsOneWidget);
+    // MA 叠加层 + MACD 的 DIF/DEA 折线。
+    expect(find.byType(LineChart), findsNWidgets(2));
+  });
+
+  testWidgets('区间统计条输出涨跌、振幅、量额与根数', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        KlineRangeStatsBar(bars: bars(30, volume: 1000), start: 10, end: 19),
+      ),
+    );
+    expect(find.textContaining('区间涨跌', findRichText: true), findsOneWidget);
+    expect(find.textContaining('根数 10', findRichText: true), findsOneWidget);
+    expect(find.textContaining('成交量', findRichText: true), findsOneWidget);
+    expect(find.textContaining('振幅', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('没有成交量数据时退化为纯蜡烛（不画副图）', (tester) async {
     await tester.pumpWidget(wrap(KlineChart(bars: bars(30))));
     await tester.pumpAndSettle();

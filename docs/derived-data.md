@@ -32,6 +32,14 @@
 |---|------|------|------|----------|------------------|-------------|
 | 31 | `lib/features/market/presentation/compare_page.dart`（复用 `KlineCompareChart`） | 「批量对比」归一化基准 | 取窗口内首个有值代表价为 100，其余按比例换算 | `/api/a-share/prices/historical-batch`、`/api/a-share-index/prices/historical-batch`、`/api/fund/market/historical-batch` | 接口只返回绝对价格，没有「相对窗口起点」 | 窗口首日停牌/缺数据时以首个有值点为准；三类标的共用同一套算法；A 股批量接口支持日/周/月线，指数与场内基金固定日线 |
 
+## 2.2 K 线指标与区间统计
+
+| # | 位置 | 用途 | 算法 | 输入来源 | 为什么不由接口给 | 风险 / 降级 |
+|---|------|------|------|----------|------------------|-------------|
+| 32 | `lib/features/stock_detail/application/kline_indicators.dart` | MA5/10/20/60 叠加 | 收盘价简单移动平均（`last_price` 作为收盘，缺值处断开，前 N-1 根为 null） | `/api/a-share/prices/*`、`/api/a-share-index/prices/*`、`/api/fund/market/*` 的 OHLCV | 接口只给 OHLCV，无均线字段 | 数据不足 N 根时该线不画；缺失收盘价前后不跨段计算 |
+| 33 | 同上 | MACD(12,26,9) | EMA12/EMA26（首根取收盘价），DIF=EMA12−EMA26，DEA=DIF 的 9 期 EMA，柱=DIF−DEA | 同上 | 同上 | 前 33 根为预热期，值缺失或为 0，不参与解读 |
+| 34 | `KlineRangeStatsBar`（`kline_chart.dart`） | 可视区间统计条 | 区间涨跌=(末收−首收)/首收；最高/最低取窗口极值；振幅=(最高−最低)/首收；量/额为窗口求和；根数为窗口根数 | 当前已加载 K 线的 OHLCV（含续拉段） | 接口无「窗口统计」 | 首收不是昨收：区间振幅与单日振幅口径不同；续拉后随窗口刷新，不含未加载数据 |
+
 ## 3. 财务/时间类（派生逻辑，非数值换算）
 
 | # | 位置 | 用途 | 算法 | 风险 |

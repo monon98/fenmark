@@ -8,6 +8,7 @@ import '../../../../core/models/quote.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/numeric.dart';
+import '../../application/kline_indicators.dart';
 
 /// 详情页 K 线区块的默认高度（含成交量副图）。
 const double kKlineChartHeight = 300;
@@ -17,6 +18,16 @@ const double kKlineChartHeight = 300;
 /// 成交量只用于判断「放量/缩量」，占比过大会挤压价格形态。
 const int kKlinePriceFlex = 4;
 const int kKlineVolumeFlex = 1;
+
+/// K 线副图形态。
+enum KlineSubchart {
+  volume('成交量'),
+  macd('MACD');
+
+  const KlineSubchart(this.label);
+
+  final String label;
+}
 
 /// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
 ///
@@ -32,6 +43,12 @@ class KlineChart extends StatelessWidget {
     this.height = kKlineChartHeight,
     this.interactive = true,
     this.tooltipIndex,
+    this.subchart = KlineSubchart.volume,
+    this.showMovingAverages = true,
+    this.maPeriods = const [5, 10, 20, 60],
+    this.maSeries,
+    this.macdSeries,
+    this.seriesOffset = 0,
   });
 
   /// 按时间升序排列的日 K。
@@ -45,6 +62,24 @@ class KlineChart extends StatelessWidget {
 
   /// 非 null 时把内置 tooltip 固定显示在该下标上。
   final int? tooltipIndex;
+
+  /// 副图：成交量或 MACD。
+  final KlineSubchart subchart;
+
+  /// 是否叠加均线。
+  final bool showMovingAverages;
+
+  /// 叠加的均线周期，默认 MA5/10/20/60。
+  final List<int> maPeriods;
+
+  /// 整段历史（含视窗之前）的均线序列，键为周期；为空时按 [bars] 现算。
+  final Map<int, List<double?>>? maSeries;
+
+  /// 整段历史的 MACD；为空时按 [bars] 现算。
+  final MacdSeries? macdSeries;
+
+  /// [bars] 在整段历史中的起始下标（[maSeries]/[macdSeries] 的下标基准）。
+  final int seriesOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +127,15 @@ class KlineChart extends StatelessWidget {
     maxY += padding;
 
     final yInterval = (maxY - minY) / 4;
+
+    // 均线/MACD：视窗内绘制，但序列基于整段历史计算（PannableKlineChart 传入），
+    // 否则每次平移后窗口首段都会缺指标。
+    final ma = <int, List<double?>>{
+      for (final period in maPeriods)
+        period:
+            maSeries?[period] ?? KlineIndicators.movingAverage(bars, period),
+    };
+    final macd = macdSeries ?? KlineIndicators.macd(bars);
 
     // 自定义绘制对读屏不可见，这里给出整图的语义摘要，再把内部绘制排除掉，
     // 避免 TalkBack 逐字念坐标轴刻度。
@@ -254,11 +298,33 @@ class KlineChart extends StatelessWidget {
                         final amount = bar.turnover == null
                             ? ''
                             : '  额 ${Fmt.compact(bar.turnover!)}';
+                        // 振幅与均线值：和蜡烛共用同一 tooltip，避免再弹一层浮层。
+                        final amplitude =
+                            prevClose == null || prevClose <= 0 || spot.low <= 0
+                            ? ''
+                            : '  振幅 ${((spot.high - spot.low) / prevClose * 100).toStringAsFixed(2)}%';
+                        final absolute = index + seriesOffset;
+                        final maBits = <String>[];
+                        if (showMovingAverages) {
+                          for (final period in maPeriods) {
+                            final series = ma[period];
+                            final value =
+                                series != null && absolute < series.length
+                                ? series[absolute]
+                                : null;
+                            if (value != null) {
+                              maBits.add('MA$period ${Fmt.price(value)}');
+                            }
+                          }
+                        }
+                        final maLine = maBits.isEmpty
+                            ? ''
+                            : '\n${maBits.join('  ')}';
                         return CandlestickTooltipItem(
-                          '$header$changeText\n'
+                          '$header$changeText$amplitude\n'
                           '开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
                           '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}\n'
-                          '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}',
+                          '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}$maLine',
                           textStyle: tabular(
                             Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: palette.text, fontSize: 11),
@@ -269,17 +335,45 @@ class KlineChart extends StatelessWidget {
                   ),
                 ),
               );
+              final price = Stack(
+                children: [
+                  if (showMovingAverages && spots.length >= 2)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: _MaLineOverlay(
+                          ma: ma,
+                          periods: maPeriods,
+                          offset: seriesOffset,
+                          count: spots.length,
+                          minY: minY,
+                          maxY: maxY,
+                          yInterval: yInterval,
+                          palette: palette,
+                        ),
+                      ),
+                    ),
+                  Positioned.fill(child: chart),
+                ],
+              );
               return Column(
                 children: [
-                  Expanded(flex: kKlinePriceFlex, child: chart),
+                  Expanded(flex: kKlinePriceFlex, child: price),
                   const SizedBox(height: 2),
                   Expanded(
                     flex: kKlineVolumeFlex,
-                    child: KlineVolumeBars(
-                      bars: bars,
-                      bodyWidth: bodyWidth,
-                      palette: palette,
-                    ),
+                    child: subchart == KlineSubchart.macd
+                        ? KlineMacdBars(
+                            macd: macd,
+                            offset: seriesOffset,
+                            count: spots.length,
+                            bodyWidth: bodyWidth,
+                            palette: palette,
+                          )
+                        : KlineVolumeBars(
+                            bars: bars,
+                            bodyWidth: bodyWidth,
+                            palette: palette,
+                          ),
                   ),
                 ],
               );
@@ -355,6 +449,234 @@ class KlineVolumeBars extends StatelessWidget {
   }
 }
 
+/// 均线叠加层：与蜡烛图共用同一套坐标轴配置（左 48/底 24/右 0/顶 0），
+/// 因此两者绘图区完全重合，线才会落在正确的价格位置上。
+class _MaLineOverlay extends StatelessWidget {
+  const _MaLineOverlay({
+    required this.ma,
+    required this.periods,
+    required this.offset,
+    required this.count,
+    required this.minY,
+    required this.maxY,
+    required this.yInterval,
+    required this.palette,
+  });
+
+  final Map<int, List<double?>> ma;
+  final List<int> periods;
+  final int offset;
+  final int count;
+  final double minY;
+  final double maxY;
+  final double yInterval;
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <LineChartBarData>[];
+    for (var i = 0; i < periods.length; i++) {
+      final series = ma[periods[i]];
+      if (series == null) {
+        continue;
+      }
+      final spots = <FlSpot>[];
+      for (var j = 0; j < count; j++) {
+        final absolute = offset + j;
+        if (absolute >= series.length) {
+          break;
+        }
+        final value = series[absolute];
+        if (value != null) {
+          spots.add(FlSpot(j.toDouble(), value));
+        }
+      }
+      if (spots.length < 2) {
+        continue;
+      }
+      lines.add(
+        LineChartBarData(
+          spots: spots,
+          isCurved: false,
+          barWidth: 1.2,
+          color: palette.chartSeries[i % palette.chartSeries.length],
+          dotData: const FlDotData(show: false),
+          belowBarData: BarAreaData(show: false),
+        ),
+      );
+    }
+    if (lines.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return LineChart(
+      LineChartData(
+        minX: -0.5,
+        maxX: count - 0.5,
+        minY: minY,
+        maxY: maxY,
+        lineBarsData: lines,
+        lineTouchData: const LineTouchData(enabled: false),
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 48,
+              interval: yInterval,
+              getTitlesWidget: (_, _) => const SizedBox.shrink(),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              interval: 1,
+              getTitlesWidget: (_, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// MACD 副图：柱（2 × (DIF - DEA)）+ DIF/DEA 两条线，零轴参考。
+class KlineMacdBars extends StatelessWidget {
+  const KlineMacdBars({
+    super.key,
+    required this.macd,
+    required this.offset,
+    required this.count,
+    required this.bodyWidth,
+    required this.palette,
+    this.leftPadding = 48,
+  });
+
+  final MacdSeries macd;
+  final int offset;
+  final int count;
+  final double bodyWidth;
+  final AppPalette palette;
+  final double leftPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final dif = <double?>[];
+    final dea = <double?>[];
+    final hist = <double?>[];
+    for (var i = 0; i < count; i++) {
+      final absolute = offset + i;
+      dif.add(absolute < macd.dif.length ? macd.dif[absolute] : null);
+      dea.add(absolute < macd.dea.length ? macd.dea[absolute] : null);
+      hist.add(
+        absolute < macd.histogram.length ? macd.histogram[absolute] : null,
+      );
+    }
+    final values = <double>[
+      for (final value in [...dif, ...dea, ...hist]) ?value,
+    ];
+    if (values.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    var minY = values.reduce(math.min);
+    var maxY = values.reduce(math.max);
+    if (maxY - minY < 1e-6) {
+      minY -= 1;
+      maxY += 1;
+    }
+    final pad = (maxY - minY) * 0.08;
+    minY -= pad;
+    maxY += pad;
+
+    final zeroLine = FlLine(
+      color: palette.line.withValues(alpha: 0.8),
+      strokeWidth: 0.8,
+    );
+    final barChart = BarChart(
+      BarChartData(
+        minY: minY,
+        maxY: maxY,
+        barTouchData: BarTouchData(enabled: false),
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        titlesData: const FlTitlesData(show: false),
+        extraLinesData: ExtraLinesData(
+          horizontalLines: [
+            HorizontalLine(y: 0, color: zeroLine.color, strokeWidth: 0.8),
+          ],
+        ),
+        barGroups: <BarChartGroupData>[
+          for (var i = 0; i < count; i++)
+            BarChartGroupData(
+              x: i,
+              barRods: <BarChartRodData>[
+                if (hist[i] != null)
+                  BarChartRodData(
+                    toY: hist[i]!,
+                    width: math.max(1.0, bodyWidth),
+                    color: hist[i]! >= 0 ? palette.up : palette.down,
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+    final lineChart = LineChart(
+      LineChartData(
+        minX: -0.5,
+        maxX: count - 0.5,
+        minY: minY,
+        maxY: maxY,
+        lineBarsData: <LineChartBarData>[
+          ?_macdLine(dif, palette.brand),
+          ?_macdLine(dea, palette.chartSeries[2 % palette.chartSeries.length]),
+        ],
+        lineTouchData: const LineTouchData(enabled: false),
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        titlesData: const FlTitlesData(show: false),
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(left: leftPadding),
+      child: Stack(
+        children: [
+          Positioned.fill(child: barChart),
+          Positioned.fill(child: IgnorePointer(child: lineChart)),
+        ],
+      ),
+    );
+  }
+
+  LineChartBarData? _macdLine(List<double?> values, Color color) {
+    final spots = <FlSpot>[];
+    for (var i = 0; i < values.length; i++) {
+      final value = values[i];
+      if (value != null) {
+        spots.add(FlSpot(i.toDouble(), value));
+      }
+    }
+    if (spots.length < 2) {
+      return null;
+    }
+    return LineChartBarData(
+      spots: spots,
+      isCurved: false,
+      barWidth: 1.1,
+      color: color,
+      dotData: const FlDotData(show: false),
+      belowBarData: BarAreaData(show: false),
+    );
+  }
+}
+
 /// 成交量柱方向：优先用服务端 [Quote.priceChange]；历史 K 线没有该字段时
 /// 退化为「收盘 vs 前收」，再退化为「收盘 vs 今开」，避免整片柱子同色。
 @visibleForTesting
@@ -399,6 +721,10 @@ class PannableKlineChart extends StatefulWidget {
     this.visibleBars,
     this.zoomToken = 0,
     this.onZoomChanged,
+    this.subchart = KlineSubchart.volume,
+    this.showMovingAverages = true,
+    this.onDoubleTap,
+    this.onWindowChanged,
   });
 
   final List<Quote> bars;
@@ -422,6 +748,18 @@ class PannableKlineChart extends StatefulWidget {
   /// 用户捏合改变了可见根数（父级据此取消预设高亮）。
   final ValueChanged<int>? onZoomChanged;
 
+  /// 副图形态（成交量 / MACD）。
+  final KlineSubchart subchart;
+
+  /// 是否叠加均线。
+  final bool showMovingAverages;
+
+  /// 双击图表（父级用来进入横屏全屏）。
+  final VoidCallback? onDoubleTap;
+
+  /// 视窗变化回调：`start`/`end` 为绝对下标（含端点）。
+  final void Function(int start, int end)? onWindowChanged;
+
   @override
   State<PannableKlineChart> createState() => _PannableKlineChartState();
 }
@@ -444,6 +782,27 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
 
   /// 点按选中的 bar 下标（绝对值）；拖动/缩放时清空。
   int? _selectedIndex;
+
+  /// 上一次上报的视窗（避免每帧都向父级 setState）。
+  int? _reportedStart;
+  int? _reportedEnd;
+
+  void _reportWindow(int start, int end) {
+    if (_reportedStart == start && _reportedEnd == end) {
+      return;
+    }
+    _reportedStart = start;
+    _reportedEnd = end;
+    final callback = widget.onWindowChanged;
+    if (callback == null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        callback(start, end);
+      }
+    });
+  }
 
   /// 图表左侧价格轴占位、右侧留白（与 [KlineChart] 内部一致）。
   static const double _axisLeft = 48;
@@ -582,6 +941,7 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
         final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
         final start = end - visible + 1;
         final windowBars = widget.bars.sublist(start, end + 1);
+        _reportWindow(start, end);
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onScaleStart: _onScaleStart,
@@ -589,6 +949,7 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
           onScaleEnd: _onScaleEnd,
           onTapUp: (details) =>
               _selectAt(details.localPosition.dx, start, visible),
+          onDoubleTap: widget.onDoubleTap,
           child: KlineChart(
             bars: windowBars,
             height: widget.height,
@@ -596,9 +957,142 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
             tooltipIndex: _selectedIndex == null
                 ? null
                 : _selectedIndex! - start,
+            subchart: widget.subchart,
+            showMovingAverages: widget.showMovingAverages,
+            seriesOffset: start,
+            maSeries: widget.showMovingAverages
+                ? <int, List<double?>>{
+                    for (final period in const [5, 10, 20, 60])
+                      period: KlineIndicators.movingAverage(
+                        widget.bars,
+                        period,
+                      ),
+                  }
+                : null,
+            macdSeries: widget.subchart == KlineSubchart.macd
+                ? KlineIndicators.macd(widget.bars)
+                : null,
           ),
         );
       },
+    );
+  }
+}
+
+/// K 线可视区间统计：涨跌幅、最高/最低、振幅、量额与根数。
+///
+/// 全部由客户端根据窗口内的 OHLCV 计算（`docs/derived-data.md`「K 线指标」），
+/// 上游不提供区间统计字段；`start/end` 为整段数据中的闭区间索引。
+class KlineRangeStatsBar extends StatelessWidget {
+  const KlineRangeStatsBar({
+    super.key,
+    required this.bars,
+    this.start,
+    this.end,
+  });
+
+  final List<Quote> bars;
+  final int? start;
+  final int? end;
+
+  @override
+  Widget build(BuildContext context) {
+    if (bars.length < 2) {
+      return const SizedBox.shrink();
+    }
+    final palette = AppPalette.of(context);
+    final first = (start ?? 0).clamp(0, bars.length - 2);
+    final last = (end ?? bars.length - 1).clamp(first + 1, bars.length - 1);
+    final headClose = bars[first].lastPrice;
+    double? high;
+    double? low;
+    var volume = 0.0;
+    var turnover = 0.0;
+    for (var i = first; i <= last; i++) {
+      final bar = bars[i];
+      final h = bar.highPrice;
+      final l = bar.lowPrice;
+      if (h != null) {
+        high = high == null ? h : (h > high ? h : high);
+      }
+      if (l != null) {
+        low = low == null ? l : (l < low ? l : low);
+      }
+      volume += bar.volume ?? 0;
+      turnover += bar.turnover ?? 0;
+    }
+    final close = bars[last].lastPrice;
+    final change = (headClose != null && headClose > 0 && close != null)
+        ? (close - headClose) / headClose * 100
+        : null;
+    final amplitude =
+        (headClose != null &&
+            headClose > 0 &&
+            high != null &&
+            low != null &&
+            high > 0)
+        ? (high - low) / headClose * 100
+        : null;
+    final changeColor = change == null
+        ? palette.muted
+        : (change > 0
+              ? palette.up
+              : change < 0
+              ? palette.down
+              : palette.muted);
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: palette.muted);
+
+    Widget piece(
+      String label,
+      String value, {
+      Color? color,
+      bool emphasize = false,
+    }) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '$label '),
+            TextSpan(
+              text: value,
+              style: emphasize
+                  ? style?.copyWith(
+                      color: color ?? palette.text,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : (color == null
+                        ? style?.copyWith(color: palette.text)
+                        : style?.copyWith(color: color)),
+            ),
+          ],
+        ),
+        style: style,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.xs,
+        children: [
+          piece(
+            '区间涨跌',
+            Fmt.percent(change),
+            color: changeColor,
+            emphasize: true,
+          ),
+          piece('最高', Fmt.price(high)),
+          piece('最低', Fmt.price(low)),
+          piece(
+            '振幅',
+            amplitude == null ? '--' : '${amplitude.toStringAsFixed(2)}%',
+          ),
+          piece('成交量', Fmt.compact(volume)),
+          piece('成交额', Fmt.amount(turnover)),
+          piece('根数', '${last - first + 1}'),
+        ],
+      ),
     );
   }
 }
