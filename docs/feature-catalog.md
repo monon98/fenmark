@@ -53,6 +53,7 @@
 
 | 能力 | 端点 | 实测 | 可做功能 |
 |---|---|---|---|
+| 场内基金历史日线 | `fund/market/historical` | ✅ 仅 ETF；LOF/封闭式/REITs 返回 `3004`（批量静默省略）；详情概览「历史日线行情」（最新在上、滚动回补）+ `/fund/:thscode/daily-k` 全量页 | 历史日线行情 |
 | 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 8 档、`nav_type` 单位/复权；无场内价格（场外基金无场内行情） | 基金净值曲线 |
 | 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 + 排名 + 同类总数；最大回撤并入同表第 3 列（首列冻结、横向滑动） | 收益对比表 |
 | 回撤 | `performance/drawdowns` | ✅ 各周期回撤 | 风险卡 |

@@ -803,6 +803,27 @@ class HithinkFinanceClient {
     return result;
   }
 
+  /// 场内基金前复权日线（`GET /api/fund/market/historical`，窗口最长 5 年）。
+  ///
+  /// 上游只对 ETF 返回数据；LOF/封闭式/REITs 返回 `3004`。批量接口
+  /// `fund/market/historical-batch` 混入非 ETF 时静默省略。
+  Future<List<Kline>> fetchFundPriceHistory(
+    String thscode, {
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final data = await _getObject(
+      ApiEndpoints.fundPriceHistorical,
+      query: {
+        'thscode': thscode,
+        'interval': '1d',
+        'start': start.millisecondsSinceEpoch,
+        'end': end.millisecondsSinceEpoch,
+      },
+    );
+    return [for (final item in asMapList(data['item'])) Kline.fromJson(item)];
+  }
+
   /// 批量指数日 K（`GET /api/a-share-index/prices/historical-batch`）。
   ///
   /// 指数批量接口只支持 `interval=1d`（周/月 → `1003`），也没有复权概念；

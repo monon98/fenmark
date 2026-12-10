@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/fund_extra.dart';
+import '../../../core/models/kline.dart';
 
 /// 基金数据 5 分钟内复用，切 Tab/滚动不重复请求（与 `fund_providers.dart` 同策略）。
 void _keepAlive(Ref ref) {
@@ -17,6 +18,21 @@ String _isoDate(int millis) {
   final day = at.day.toString().padLeft(2, '0');
   return '${at.year}-$month-$day';
 }
+
+/// 场内基金前复权日线（仅 ETF 有数据；LOF/封闭式/REITs 上游 3004）。
+final fundPriceHistoryProvider = FutureProvider.autoDispose
+    .family<List<Kline>, String>((ref, thscode) async {
+      _keepAlive(ref);
+      final client = ref.watch(hithinkClientProvider);
+      final end = DateTime.now();
+      final bars = await client.fetchFundPriceHistory(
+        thscode,
+        start: end.subtract(const Duration(days: 180)),
+        end: end,
+      );
+      bars.sort((a, b) => a.dateMs.compareTo(b.dateMs));
+      return bars;
+    });
 
 /// 净值/价格走势的查询参数。
 typedef FundNavQuery = ({String thscode, String range, String navType});

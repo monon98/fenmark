@@ -152,6 +152,10 @@ class _OverviewTab extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           FundNavSection(thscode: thscode),
+          if (ref.watch(fundSnapshotProvider(thscode)).valueOrNull != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            FundDailyKlinesSection(thscode: thscode),
+          ],
         ],
       ),
     );

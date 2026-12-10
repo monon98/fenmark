@@ -6,6 +6,7 @@ import '../core/di/providers.dart';
 import '../core/models/news_article.dart';
 import '../features/fund/presentation/fund_backtest_page.dart';
 import '../features/fund/presentation/fund_backtest_picker_page.dart';
+import '../features/fund/presentation/fund_daily_klines_page.dart';
 import '../features/fund/presentation/fund_detail_page.dart';
 import '../features/fund/presentation/fund_news_page.dart';
 import '../features/fund/presentation/fund_manager_page.dart';
@@ -341,6 +342,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/compare',
         builder: (context, state) => const ComparePage(),
+      ),
+      GoRoute(
+        path: '/fund/:thscode/daily-k',
+        builder: (context, state) =>
+            FundDailyKlinesPage(thscode: state.pathParameters['thscode'] ?? ''),
       ),
       GoRoute(
         path: '/fund/:thscode/news',

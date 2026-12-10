@@ -208,13 +208,14 @@
 | 影响 | 客户端按 10 个栏目并发拉取全部失败，热门话题列表显示「发生未知错误」 |
 | 绕过 | 改为单流 + `cursor` 翻页（`NewsFeedController`）；栏目过滤不可用，等上游恢复后再评估 |
 
-### U-21 场外基金无行情快照与历史日线（2026-12-08 实测）
+### U-21 基金行情覆盖范围（2026-12-08 / 2026-12-10 实测）
 
 | 项 | 内容 |
 | --- | --- |
 | 接口 | `GET /api/fund/market/snapshot`、`GET /api/fund/market/historical`；A 股 `prices/snapshot\|historical` |
 | 现象 | 场外基金 `.OF`（如 `000001.OF`）返回 `3004 This fund does not support market data`；A 股端点返回 `1002`（`Invalid parameter format: thscodes` / `Unknown thscode`）。批量混入 `.OF` 时被静默省略、其余目标 `code=0`；场内 ETF/LOF 正常（快照支持 ETF/LOF，日线仅 ETF） |
-| 影响 | 场外基金无实时行情与历史 K 线，不能画场内价格走势 |
+| 影响 | 场外基金无实时行情与历史 K 线，不能画场内价格走势；场内基金中仅 ETF 有历史日线 |
+| 覆盖矩阵 | 快照 `market/snapshot`：ETF/LOF/封闭式可用，REITs `3004`；历史 `market/historical` 与批量 `historical-batch`：仅 ETF 可用（LOF/封闭式/REITs `3004`，批量静默省略）；`performance/nav-snapshot`：场内 ETF/LOF/REITs 与场外 `.OF` 均可用（净值口径，无净值日期） |
 | 绕过 | 用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit\|adj`）代替；详情页头部以最新单位净值兜底并提示；`fundPriceHistoryProvider` 仅对 `.SH/.SZ` 发起 |
 
 ### U-22 基金资产配置 `report_date_ms` 恒为 null（2026-12-09 实测）

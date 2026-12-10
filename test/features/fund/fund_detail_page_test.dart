@@ -1,5 +1,6 @@
 import 'package:fin_pulse/app/theme/app_theme.dart';
 import 'package:fin_pulse/core/models/fund.dart';
+import 'package:fin_pulse/core/models/kline.dart';
 import 'package:fin_pulse/core/models/fund_extra.dart';
 import 'package:fin_pulse/core/models/quote.dart';
 import 'package:fin_pulse/features/fund/application/fund_extra_providers.dart';
@@ -28,6 +29,12 @@ List<Override> _overrides({bool snapshotNull = false}) => [
     fundSnapshotProvider.overrideWith(
       (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
     ),
+  fundPriceHistoryProvider.overrideWith(
+    (ref, code) async => const <Kline>[
+      Kline(thscode: _thscode, dateMs: 1735689600000, closePrice: 3.90),
+      Kline(thscode: _thscode, dateMs: 1735776000000, closePrice: 4.08),
+    ],
+  ),
   fundProfileProvider.overrideWith(
     (ref, code) async => const FundProfile(
       thscode: _thscode,
@@ -348,6 +355,8 @@ void main() {
     expect(find.text('复权净值'), findsOneWidget);
     expect(find.text('场内价格'), findsNothing);
     expect(find.text('-1.41%'), findsOneWidget);
+    expect(find.text('历史日线行情'), findsOneWidget);
+    expect(find.textContaining('+4.62%'), findsWidgets);
   });
 
   testWidgets('基金详情持仓：持仓行弹层与资产配置', (tester) async {
@@ -492,6 +501,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('4.08'), findsOneWidget);
     expect(find.textContaining('净值日期 2025-12-02 · 场外基金无实时行情'), findsOneWidget);
+    expect(find.text('历史日线行情'), findsNothing);
   });
 
   testWidgets('基金档案：点经理名称进入经理详情', (tester) async {

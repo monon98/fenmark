@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/error/app_error.dart';
 import '../../../core/models/fund_extra.dart';
+import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/a_share.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
@@ -355,6 +358,149 @@ class FundNewsSection extends ConsumerWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 场内基金历史日线（概览，净值走势之后；仅 ETF 有数据）。
+class FundDailyKlinesSection extends ConsumerWidget {
+  const FundDailyKlinesSection({super.key, required this.thscode});
+
+  final String thscode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(fundPriceHistoryProvider(thscode));
+    return SectionCard(
+      title: '历史日线行情',
+      trailing: SectionActionButton(
+        label: '查看全部',
+        onPressed: () => context.push('/fund/$thscode/daily-k'),
+      ),
+      child: async.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+          child: LoadingView(),
+        ),
+        error: (error, _) => EmptyView(
+          title: '暂无历史日线',
+          message: error is AppException
+              ? error.error.userMessage
+              : '场内基金历史日线仅 ETF 支持',
+        ),
+        data: (bars) => bars.isEmpty
+            ? const EmptyView(title: '暂无历史日线', message: '该基金暂无场内日线行情')
+            : Column(
+                children: [
+                  const _FundKlineHeaderRow(),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 176),
+                    child: Scrollbar(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        children: [
+                          for (
+                            var i = bars.length - 1;
+                            i >= 0 && i >= bars.length - 20;
+                            i--
+                          )
+                            _FundKlineRow(
+                              bar: bars[i],
+                              prevClose: i > 0 ? bars[i - 1].closePrice : null,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _FundKlineHeaderRow extends StatelessWidget {
+  const _FundKlineHeaderRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final style = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: palette.muted);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(flex: 3, child: Text('日期', style: style)),
+          Expanded(
+            flex: 3,
+            child: Text('收盘', style: style, textAlign: TextAlign.right),
+          ),
+          Expanded(
+            flex: 4,
+            child: Text('涨跌', style: style, textAlign: TextAlign.right),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FundKlineRow extends StatelessWidget {
+  const _FundKlineRow({required this.bar, required this.prevClose});
+
+  final Kline bar;
+  final double? prevClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final close = bar.closePrice;
+    final change = (close == null || prevClose == null)
+        ? null
+        : close - prevClose!;
+    final pct = (change == null || prevClose == null || prevClose == 0)
+        ? null
+        : change / prevClose! * 100;
+    final color = palette.riseFall(change);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(
+              Fmt.date(bar.date),
+              style: textTheme.bodyMedium?.copyWith(
+                color: palette.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              Fmt.price(close),
+              textAlign: TextAlign.right,
+              style: tabular(
+                textTheme.bodyMedium?.copyWith(
+                  color: palette.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 4,
+            child: Text(
+              '${Fmt.change(change)}  ${Fmt.percent(pct)}',
+              textAlign: TextAlign.right,
+              style: tabular(textTheme.bodyMedium?.copyWith(color: color)),
+            ),
+          ),
         ],
       ),
     );
