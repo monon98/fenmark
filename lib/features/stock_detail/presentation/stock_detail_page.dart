@@ -180,6 +180,7 @@ class StockDetailPage extends ConsumerWidget {
             thscode: thscode,
             isIndex: true,
             name: detail.displayName,
+            compact: true,
           ),
           const SizedBox(height: AppSpacing.md),
           _RecentKlineSection(thscode: thscode),
@@ -241,6 +242,7 @@ class StockDetailPage extends ConsumerWidget {
                       thscode: thscode,
                       isIndex: false,
                       name: detail.displayName,
+                      compact: true,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _RecentKlineSection(thscode: thscode),
@@ -719,10 +721,15 @@ class _KlineChartSection extends ConsumerStatefulWidget {
     required this.thscode,
     required this.isIndex,
     required this.name,
+    this.compact = false,
   });
 
   /// 指数只有日 K、没有复权概念：整个筛选栏都不展示。
   final bool isIndex;
+
+  /// 列表页紧凑模式：只保留快速浏览（周期/周期范围/复权/区间预设），
+  /// 图形切换、副图、内置指标、区间统计、周线概览全部收到全屏页。
+  final bool compact;
 
   final String thscode;
 
@@ -1058,10 +1065,25 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     final presets = klinePresetsFor(interval);
     return SectionCard(
       title: 'K 线图',
-      trailing: Text(
-        '共 ${allBars.length} 根',
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: palette.muted),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '共 ${allBars.length} 根',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: palette.muted),
+          ),
+          if (widget.compact)
+            IconButton(
+              key: const Key('kline-fullscreen-button'),
+              tooltip: '全屏分析',
+              visualDensity: VisualDensity.compact,
+              onPressed: allBars.length < 2
+                  ? null
+                  : () => _openFullscreen(allBars, interval),
+              icon: const Icon(Icons.fullscreen, size: 20),
+            ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1094,17 +1116,18 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   ],
                   onChanged: _selectPreset,
                 ),
-                OptionField<KlineViewMode>(
-                  label: '图形',
-                  valueLabel: _viewMode.label,
-                  selected: _viewMode,
-                  items: [
-                    for (final mode in KlineViewMode.values)
-                      OptionItem(value: mode, label: mode.label),
-                  ],
-                  onChanged: (value) => setState(() => _viewMode = value),
-                ),
-                if (_viewMode == KlineViewMode.candle)
+                if (!widget.compact)
+                  OptionField<KlineViewMode>(
+                    label: '图形',
+                    valueLabel: _viewMode.label,
+                    selected: _viewMode,
+                    items: [
+                      for (final mode in KlineViewMode.values)
+                        OptionItem(value: mode, label: mode.label),
+                    ],
+                    onChanged: (value) => setState(() => _viewMode = value),
+                  ),
+                if (!widget.compact && _viewMode == KlineViewMode.candle)
                   OptionField<KlineSubchart>(
                     label: '副图',
                     valueLabel: _subchart.label,
@@ -1137,7 +1160,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               );
             },
           ),
-          if (_viewMode == KlineViewMode.candle) ...[
+          if (!widget.compact && _viewMode == KlineViewMode.candle) ...[
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
@@ -1190,7 +1213,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               key: ValueKey<String>(
                 '${interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
               ),
-              child: _viewMode == KlineViewMode.compare
+              child: !widget.compact && _viewMode == KlineViewMode.compare
                   ? _buildCompareChart(palette, allBars, previewVisible)
                   : holdingOldChart
                   ? SizedBox(
@@ -1268,7 +1291,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                                     setState(() => _preset = null);
                                   },
                                 ),
-                                if (interval == KlineInterval.day &&
+                                if (!widget.compact &&
+                                    interval == KlineInterval.day &&
                                     allBars.length >= 10)
                                   Padding(
                                     padding: const EdgeInsets.only(

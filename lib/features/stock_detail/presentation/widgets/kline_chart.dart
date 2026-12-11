@@ -961,7 +961,9 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
       return;
     }
     // 全宽滑动 ≈ 平移一屏，缩放后手感一致。
-    final barsPerPx = visible / (_width <= 0 ? 1 : _width);
+    // 用绘图区宽度（扣除左右刻度区）换算，否则全宽滑动会明显「拖不动」。
+    final plotWidth = _width - _axisLeft - _axisRight;
+    final barsPerPx = visible / (plotWidth <= 0 ? 1 : plotWidth);
     final next = (end - dx * barsPerPx).round().clamp(visible - 1, total - 1);
     if (next != end) {
       setState(() => _end = next);

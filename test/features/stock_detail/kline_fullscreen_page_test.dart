@@ -64,7 +64,7 @@ void main() {
     expect(find.text('共 20 根'), findsOneWidget);
     expect(find.byType(PannableKlineChart), findsOneWidget);
     expect(find.byType(CandlestickChart), findsOneWidget);
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
   });
 
   testWidgets('全屏页按传入副图渲染 MACD', (tester) async {
@@ -96,5 +96,25 @@ void main() {
     expect(find.text('前复权'), findsNothing);
     expect(find.text('前复权'), findsNothing);
     expect(find.text('贵州茅台 · 日K · 不复权'), findsOneWidget);
+  });
+
+  testWidgets('全屏页提供副图/区间预设与指标入口', (tester) async {
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+
+    expect(find.text('副图'), findsOneWidget);
+    expect(find.text('近 2 月'), findsOneWidget);
+    expect(find.text('均线开'), findsOneWidget);
+
+    await tester.tap(find.text('指标'));
+    await tester.pumpAndSettle();
+    expect(find.text('指标参数'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('近 3 月'));
+    await tester.pumpAndSettle();
+    expect(find.text('共 20 根'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
