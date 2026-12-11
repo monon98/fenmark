@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/di/providers.dart';
 import '../../settings/data/settings_store.dart';
 
-/// K 线指标参数：MA 周期（默认 5/10/20/60）与 MACD(12,26,9)。
+/// K 线指标参数：MA 周期（默认 5/10/20 三根，最多 4 根）与 MACD(12,26,9)。
 ///
 /// 参数全局持久化在 `app_settings.kline_indicator_settings`（JSON），
 /// 详情页与全屏页共用同一份，切换会话后仍生效。
 class KlineIndicatorSettings {
   const KlineIndicatorSettings({
-    this.maPeriods = const <int>[5, 10, 20, 60],
+    this.maPeriods = const <int>[5, 10, 20],
     this.macdFast = 12,
     this.macdSlow = 26,
     this.macdSignal = 9,

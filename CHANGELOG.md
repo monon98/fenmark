@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- K 线交互统一：默认三条均线（MA5/10/20）；列表页单指拖动改为水平拖动手势优先（`Listener` 尺度手势需约 36px，垂直滚动先赢），底部区间统计改为单行横向滚动；横屏全屏左列按钮统一为「标签 + 当前值」胶囊，周期/范围/复权单击弹中间弹框，副图（成交量·MACD）单击切换、MACD 激活后再次点击进入指标参数，MA 逐条开关，主图/副图固定 4:1，进入时沉浸式隐藏系统栏、退出恢复。
 - 正式版构建方案：release 读取 `android/key.properties`（缺失回退 debug 签名）、开启 R8 混淆与资源收缩；新增 `scripts/gen_keystore.ps1`、`scripts/release_build.ps1`（AAB + 分 ABI APK + mapping/symbols + SHA256 收集到 `dist/`），文档见 `docs/release-build.md`。
 
 ### 新增

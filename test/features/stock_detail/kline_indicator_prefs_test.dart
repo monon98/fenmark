@@ -2,9 +2,9 @@ import 'package:fin_pulse/features/stock_detail/application/kline_indicator_pref
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('默认值为 MA5/10/20/60 与 MACD 12/26/9，编码可往返', () {
+  test('默认值为 MA5/10/20 与 MACD 12/26/9，编码可往返', () {
     const defaults = KlineIndicatorSettings.defaults;
-    expect(defaults.maPeriods, [5, 10, 20, 60]);
+    expect(defaults.maPeriods, [5, 10, 20]);
     expect(defaults.macdFast, 12);
     expect(defaults.macdSlow, 26);
     expect(defaults.macdSignal, 9);

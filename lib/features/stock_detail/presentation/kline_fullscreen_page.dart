@@ -7,7 +7,7 @@ import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/kline_indicator_prefs.dart';
 import '../application/stock_detail_provider.dart';
@@ -16,8 +16,11 @@ import 'widgets/kline_indicator_sheet.dart';
 
 /// 横屏全屏 K 线页：双击图表进入（详情页内），退出时先转回竖屏再关闭。
 ///
-/// 列表页只做快速浏览（日 K · 范围 · 图形切换），全屏承担全部操作与配置：
-/// 设置项收进最左一列、图表占满剩余高度，均线可逐个开关，指标参数单独配置。
+/// 全屏承担全部操作与配置：
+/// - 左侧单列设置：周期 / 范围 / 副图 / 均线逐条 / 复权，统一按钮样式，
+///   周期·范围·复权点开中间弹框切换，MACD 激活后再次点击进入指标配置；
+/// - 图表占满剩余高度，主图:副图固定 4:1，底部区间统计保持单行；
+/// - 进入隐藏系统状态栏/导航栏，退出先转竖屏再关闭。
 class KlineFullscreenPage extends ConsumerStatefulWidget {
   const KlineFullscreenPage({
     super.key,
@@ -71,16 +74,19 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
+    // 全屏沉浸：隐藏状态栏与导航栏，保留手势返回。
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   @override
   void dispose() {
-    // 兜底：异常退出路径也恢复方向（正常退出已在 _exit 里先转回竖屏）。
+    // 兜底：异常退出路径也恢复方向与系统栏（正常退出已在 _exit 里先恢复）。
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
-  /// 先转回竖屏、等一次系统转屏，再 pop。
+  /// 先恢复系统栏并转回竖屏、等一次系统转屏，再 pop。
   ///
   /// 旧实现的坑：`PopScope.canPop=false` 时 `maybePop()` 会被 PopScope 拦截，
   /// 于是只转了方向、页面退不出去。这里先把 [canPop] 放开再退。
@@ -92,6 +98,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     if (mounted) {
       setState(() => _canPop = true);
     }
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.portraitUp,
     ]);
@@ -117,6 +124,13 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     });
   }
 
+  void _selectPreset(KlineRange? value) {
+    setState(() {
+      _preset = value;
+      _zoomToken++;
+    });
+  }
+
   void _openIndicatorSheet() {
     showKlineIndicatorSheet(context, ref).then((_) {
       if (mounted) {
@@ -126,6 +140,17 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     });
   }
 
+  /// 副图按钮：成交量直接切换；MACD 未激活时激活，已激活时进入参数配置。
+  void _onSubchartTap(KlineSubchart value) {
+    if (value == _subchart) {
+      if (value == KlineSubchart.macd) {
+        _openIndicatorSheet();
+      }
+      return;
+    }
+    setState(() => _subchart = value);
+  }
+
   void _toggleMa(int period, List<int> periods) {
     setState(() {
       final current = _visibleMa ??= periods.toSet();
@@ -133,6 +158,83 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
         current.add(period);
       }
     });
+  }
+
+  Future<T> _pickOption<T>({
+    required String title,
+    required List<(T, String)> items,
+    required T? current,
+  }) async {
+    final picked = await showDialog<T>(
+      context: context,
+      builder: (dialogContext) {
+        final palette = AppPalette.of(dialogContext);
+        return AppDialog(
+          title: title,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (value, label) in items) ...[
+                AppButton(
+                  label,
+                  variant: value == current
+                      ? AppButtonVariant.primary
+                      : AppButtonVariant.secondary,
+                  expanded: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(value),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '当前选项高亮显示',
+                  style: TextStyle(color: palette.muted, fontSize: 10),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            AppButton(
+              '取消',
+              variant: AppButtonVariant.secondary,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        );
+      },
+    );
+    return picked as T;
+  }
+
+  Future<void> _pickInterval() async {
+    final value = await _pickOption<KlineInterval>(
+      title: '周期',
+      items: [for (final v in KlineInterval.values) (v, v.label)],
+      current: _interval,
+    );
+    _selectInterval(value);
+  }
+
+  Future<void> _pickRange() async {
+    final presets = klinePresetsFor(
+      _isIndexMode ? KlineInterval.day : _interval,
+    );
+    final value = await _pickOption<KlineRange>(
+      title: '周期范围',
+      items: [for (final v in presets) (v, v.label)],
+      current: _preset,
+    );
+    _selectPreset(value);
+  }
+
+  Future<void> _pickAdjust() async {
+    final value = await _pickOption<AdjustType>(
+      title: '复权',
+      items: [for (final v in AdjustType.values) (v, v.label)],
+      current: _adjust,
+    );
+    _selectAdjust(value);
   }
 
   @override
@@ -158,7 +260,6 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
             for (final period in settings.maPeriods)
               if (_visibleMa!.contains(period)) period,
           ];
-    final presets = klinePresetsFor(effectiveInterval);
 
     return PopScope(
       canPop: _canPop,
@@ -174,7 +275,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 118,
+                width: 112,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -195,83 +296,63 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                           AppSpacing.sm,
                         ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (!_isIndexMode) ...[
-                              _LeftLabel('周期'),
-                              _LeftChips([
-                                for (final value in KlineInterval.values)
-                                  AppFilterChip(
-                                    label: value.label,
-                                    selected: _interval == value,
-                                    fontSize: 11,
-                                    onTap: () => _selectInterval(value),
+                            if (!_isIndexMode)
+                              _SettingButton(
+                                label: '周期',
+                                value: _interval.label,
+                                onTap: _pickInterval,
+                              ),
+                            _SettingButton(
+                              label: '范围',
+                              value: _preset?.label ?? '自由缩放',
+                              onTap: _pickRange,
+                            ),
+                            const _LeftLabel('副图'),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _ToggleButton(
+                                    label: KlineSubchart.volume.label,
+                                    selected: _subchart == KlineSubchart.volume,
+                                    onTap: () =>
+                                        _onSubchartTap(KlineSubchart.volume),
                                   ),
-                              ]),
-                            ],
-                            _LeftLabel('范围'),
-                            _LeftChips([
-                              for (final preset in presets)
-                                AppFilterChip(
-                                  label: preset.label,
-                                  selected: _preset == preset,
-                                  fontSize: 11,
-                                  onTap: () => setState(() {
-                                    _preset = preset;
-                                    _zoomToken++;
-                                  }),
                                 ),
-                            ]),
-                            _LeftLabel('副图'),
-                            _LeftChips([
-                              for (final value in KlineSubchart.values)
-                                AppFilterChip(
-                                  label: value.label,
-                                  selected: _subchart == value,
-                                  fontSize: 11,
-                                  onTap: () =>
-                                      setState(() => _subchart = value),
-                                ),
-                            ]),
-                            _LeftLabel('均线'),
-                            _LeftChips([
-                              for (final period in settings.maPeriods)
-                                AppFilterChip(
-                                  label: 'MA$period',
-                                  selected: visibleMa.contains(period),
-                                  fontSize: 10,
-                                  onTap: () =>
-                                      _toggleMa(period, settings.maPeriods),
-                                ),
-                            ]),
-                            if (!_isIndexMode) ...[
-                              _LeftLabel('复权'),
-                              _LeftChips([
-                                for (final value in AdjustType.values)
-                                  AppFilterChip(
-                                    label: value.label,
-                                    selected: _adjust == value,
-                                    fontSize: 10,
-                                    onTap: () => _selectAdjust(value),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: _ToggleButton(
+                                    label: KlineSubchart.macd.label,
+                                    selected: _subchart == KlineSubchart.macd,
+                                    onTap: () =>
+                                        _onSubchartTap(KlineSubchart.macd),
                                   ),
-                              ]),
-                            ],
+                                ),
+                              ],
+                            ),
+                            const _LeftLabel('均线'),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              children: [
+                                for (final period in settings.maPeriods)
+                                  _ToggleButton(
+                                    label: 'MA$period',
+                                    selected: visibleMa.contains(period),
+                                    onTap: () =>
+                                        _toggleMa(period, settings.maPeriods),
+                                  ),
+                              ],
+                            ),
+                            if (!_isIndexMode)
+                              _SettingButton(
+                                label: '复权',
+                                value: _adjust.label,
+                                onTap: _pickAdjust,
+                              ),
                           ],
                         ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.sm,
-                        0,
-                        AppSpacing.sm,
-                        AppSpacing.xs,
-                      ),
-                      child: AppButton(
-                        '指标参数',
-                        variant: AppButtonVariant.secondary,
-                        expanded: true,
-                        onPressed: _openIndicatorSheet,
                       ),
                     ),
                   ],
@@ -389,6 +470,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
   }
 }
 
+/// 左列标签。
 class _LeftLabel extends StatelessWidget {
   const _LeftLabel(this.text);
 
@@ -408,17 +490,104 @@ class _LeftLabel extends StatelessWidget {
   }
 }
 
-class _LeftChips extends StatelessWidget {
-  const _LeftChips(this.children);
+/// 左列取值按钮（周期/范围/复权）：单行展示当前值，点开中间弹框。
+class _SettingButton extends StatelessWidget {
+  const _SettingButton({
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
 
-  final List<Widget> children;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: children,
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.mdAll,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: palette.panel,
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(color: palette.line),
+          ),
+          child: Row(
+            children: [
+              Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: palette.brand,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 左列开关按钮（副图/均线）：与取值按钮同一外形，选中时主题色浅底。
+class _ToggleButton extends StatelessWidget {
+  const _ToggleButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? palette.brandSoft : palette.panel,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(
+            color: selected
+                ? palette.brand.withValues(alpha: 0.45)
+                : palette.line,
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: selected ? palette.brand : palette.muted,
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          ),
+        ),
+      ),
     );
   }
 }

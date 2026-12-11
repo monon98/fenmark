@@ -79,23 +79,33 @@ void main() {
   testWidgets('全屏页提供周期与复权切换；指数隐藏切换', (tester) async {
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
+    expect(find.text('周期'), findsOneWidget);
+    expect(find.text('复权'), findsOneWidget);
     expect(find.text('日K'), findsOneWidget);
+    expect(find.text('前复权'), findsOneWidget);
+
+    await tester.tap(find.text('日K'));
+    await tester.pumpAndSettle();
     expect(find.text('周K'), findsOneWidget);
     expect(find.text('月K'), findsOneWidget);
-    expect(find.text('不复权'), findsOneWidget);
-    expect(find.text('后复权'), findsOneWidget);
-
     await tester.tap(find.text('周K'));
     await tester.pumpAndSettle();
     expect(find.text('贵州茅台 · 周K · 前复权'), findsOneWidget);
+
+    await tester.tap(find.text('前复权'));
+    await tester.pumpAndSettle();
+    expect(find.text('不复权'), findsOneWidget);
+    expect(find.text('后复权'), findsOneWidget);
+    await tester.tap(find.text('后复权'));
+    await tester.pumpAndSettle();
+    expect(find.text('贵州茅台 · 周K · 后复权'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     await tester.pumpWidget(page(isIndex: true));
     await tester.pumpAndSettle();
-    expect(find.text('周K'), findsNothing);
-    expect(find.text('前复权'), findsNothing);
-    expect(find.text('前复权'), findsNothing);
+    expect(find.text('周期'), findsNothing);
+    expect(find.text('复权'), findsNothing);
     expect(find.text('贵州茅台 · 日K · 不复权'), findsOneWidget);
   });
 
@@ -104,17 +114,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('副图'), findsOneWidget);
-    expect(find.text('近1月'), findsOneWidget);
+    expect(find.text('自由缩放'), findsOneWidget);
     expect(find.text('MA5'), findsOneWidget);
+    expect(find.text('成交量'), findsOneWidget);
 
-    await tester.tap(find.text('指标参数'));
+    // 单击副图切换，MACD 激活后再次点击进入指标参数。
+    await tester.tap(find.text('MACD'));
     await tester.pumpAndSettle();
-    expect(find.text('取消'), findsOneWidget);
+    await tester.tap(find.text('MACD'));
+    await tester.pumpAndSettle();
+    expect(find.text('指标参数'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('自由缩放'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('近3月'));
     await tester.pumpAndSettle();
+    expect(find.text('近3月'), findsOneWidget);
     expect(find.text('共 20 根'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

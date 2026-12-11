@@ -78,7 +78,7 @@ class KlineChart extends StatelessWidget {
     this.tooltipIndex,
     this.subchart = KlineSubchart.volume,
     this.showMovingAverages = true,
-    this.maPeriods = const [5, 10, 20, 60],
+    this.maPeriods = const [5, 10, 20],
     this.macdFast = 12,
     this.macdSlow = 26,
     this.macdSignal = 9,
@@ -105,7 +105,7 @@ class KlineChart extends StatelessWidget {
   /// 是否叠加均线。
   final bool showMovingAverages;
 
-  /// 叠加的均线周期，默认 MA5/10/20/60。
+  /// 叠加的均线周期，默认 MA5/10/20。
   final List<int> maPeriods;
 
   /// MACD 参数（快线/慢线/信号线周期），来自全局指标设置。
@@ -771,7 +771,7 @@ class PannableKlineChart extends StatefulWidget {
     this.onZoomChanged,
     this.subchart = KlineSubchart.volume,
     this.showMovingAverages = true,
-    this.maPeriods = const [5, 10, 20, 60],
+    this.maPeriods = const [5, 10, 20],
     this.macdFast = 12,
     this.macdSlow = 26,
     this.macdSignal = 9,
@@ -946,13 +946,45 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     }
   }
 
-  void _onScaleStart(ScaleStartDetails details) {
+  void _beginGesture() {
     _gestureStartVisible = _resolveVisible(widget.bars.length);
     // 手势内的基准用状态字段而不是 build 捕获值：一次拖动会连续发多帧，
     // 闭包里的 end 不会随 setState 更新，否则平移会「原地踏步」。
     if (_selectedIndex != null) {
       setState(() => _selectedIndex = null);
     }
+  }
+
+  void _onScaleStart(ScaleStartDetails details) => _beginGesture();
+
+  /// 单指水平平移。
+  ///
+  /// 详情页是滚动列表，`ScaleGestureRecognizer` 接受手势需要约 36px 位移，
+  /// 会被列表的垂直拖动先抢走；这里同时注册 `HorizontalDragGestureRecognizer`
+  /// （阈值更小、只认水平方向），保证列表页里单指也能拖动 K 线，双指缩放仍走 scale。
+  void _panBy(double dx) {
+    final total = widget.bars.length;
+    if (total == 0 || dx == 0) {
+      return;
+    }
+    final visible = _resolveVisible(total);
+    final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+    // 全宽滑动 ≈ 平移一屏，缩放后手感一致；用绘图区宽度换算。
+    final plotWidth = _width - _axisLeft - _axisRight;
+    final barsPerPx = visible / (plotWidth <= 0 ? 1 : plotWidth);
+    final next = (end - dx * barsPerPx).round().clamp(visible - 1, total - 1);
+    if (next != end) {
+      setState(() => _end = next);
+    }
+    final atEarliest = next == visible - 1;
+    if (atEarliest && dx > 0 && !widget.loadingEarlier && !_askedEarlier) {
+      _askedEarlier = true;
+      widget.onLoadEarlier?.call();
+    }
+  }
+
+  void _endGesture() {
+    widget.onZoomChanged?.call(_resolveVisible(widget.bars.length));
   }
 
   /// 点按选中最近的 bar：把 x 坐标换算成视窗内下标。
@@ -1008,9 +1040,7 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
     }
   }
 
-  void _onScaleEnd(ScaleEndDetails details) {
-    widget.onZoomChanged?.call(_resolveVisible(widget.bars.length));
-  }
+  void _onScaleEnd(ScaleEndDetails details) => _endGesture();
 
   @override
   Widget build(BuildContext context) {
@@ -1031,6 +1061,9 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
           onScaleStart: _onScaleStart,
           onScaleUpdate: _onScaleUpdate,
           onScaleEnd: _onScaleEnd,
+          onHorizontalDragStart: (_) => _beginGesture(),
+          onHorizontalDragUpdate: (details) => _panBy(details.delta.dx),
+          onHorizontalDragEnd: (_) => _endGesture(),
           onTapUp: (details) =>
               _selectAt(details.localPosition.dx, start, visible),
           onDoubleTap: widget.onDoubleTap,
@@ -1163,28 +1196,32 @@ class KlineRangeStatsBar extends StatelessWidget {
       );
     }
 
+    // 单行展示：全屏横屏高度宝贵，换行会挤压主图/副图比例；
+    // 内容超宽时横向滚动，而不是折行。
+    final parts = <Widget>[
+      piece('区间涨跌', Fmt.percent(change), color: changeColor, emphasize: true),
+      piece('最高', Fmt.price(high)),
+      piece('最低', Fmt.price(low)),
+      piece(
+        '振幅',
+        amplitude == null ? '--' : '${amplitude.toStringAsFixed(2)}%',
+      ),
+      piece('成交量', Fmt.compact(volume)),
+      piece('成交额', Fmt.amount(turnover)),
+      piece('根数', '${last - first + 1}'),
+    ];
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: Wrap(
-        spacing: AppSpacing.md,
-        runSpacing: AppSpacing.xs,
-        children: [
-          piece(
-            '区间涨跌',
-            Fmt.percent(change),
-            color: changeColor,
-            emphasize: true,
-          ),
-          piece('最高', Fmt.price(high)),
-          piece('最低', Fmt.price(low)),
-          piece(
-            '振幅',
-            amplitude == null ? '--' : '${amplitude.toStringAsFixed(2)}%',
-          ),
-          piece('成交量', Fmt.compact(volume)),
-          piece('成交额', Fmt.amount(turnover)),
-          piece('根数', '${last - first + 1}'),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < parts.length; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.md),
+              parts[i],
+            ],
+          ],
+        ),
       ),
     );
   }
