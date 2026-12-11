@@ -207,7 +207,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                   Text(
                     _error!,
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: palette.down),
+                        ?.copyWith(color: palette.downText),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
@@ -644,8 +644,8 @@ class _ResultCard extends ConsumerWidget {
                                 trade.type == 'BUY' ? '买入' : '卖出',
                                 style: textTheme.labelSmall?.copyWith(
                                   color: trade.type == 'BUY'
-                                      ? palette.up
-                                      : palette.down,
+                                      ? palette.upText
+                                      : palette.downText,
                                 ),
                               ),
                             ),
@@ -667,8 +667,8 @@ class _ResultCard extends ConsumerWidget {
                                 color: trade.profit == null
                                     ? palette.muted
                                     : (trade.profit! >= 0
-                                          ? palette.up
-                                          : palette.down),
+                                          ? palette.upText
+                                          : palette.downText),
                               ),
                             ),
                           ],

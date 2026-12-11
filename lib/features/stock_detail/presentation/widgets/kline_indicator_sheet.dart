@@ -243,7 +243,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _error!,
-                style: textTheme.bodySmall?.copyWith(color: palette.down),
+                style: textTheme.bodySmall?.copyWith(color: palette.downText),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),

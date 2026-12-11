@@ -51,7 +51,6 @@ class FundDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     final quote = ref.watch(fundSnapshotProvider(thscode));
     final profile = ref.watch(fundProfileProvider(thscode));
     final displayName = profile.valueOrNull?.name ?? name ?? thscode;
@@ -93,10 +92,6 @@ class FundDetailPage extends ConsumerWidget {
               ),
             ),
             TabBar(
-              labelColor: palette.brand,
-              unselectedLabelColor: palette.muted,
-              indicatorColor: palette.brand,
-              dividerColor: palette.line,
               tabs: const [
                 Tab(text: '概览'),
                 Tab(text: '持仓'),
@@ -335,9 +330,9 @@ class _Header extends ConsumerWidget {
                   color: changePct == null
                       ? palette.text
                       : changePct > 0
-                      ? palette.up
+                      ? palette.upText
                       : changePct < 0
-                      ? palette.down
+                      ? palette.downText
                       : palette.flat,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -534,7 +529,7 @@ class _FrozenColumnTable extends StatelessWidget {
     if (value == null || value == 0) {
       return palette.textSecondary;
     }
-    return value > 0 ? palette.up : palette.down;
+    return value > 0 ? palette.upText : palette.downText;
   }
 }
 
@@ -1724,10 +1719,10 @@ Color _signColor(AppPalette palette, double? value) {
     return palette.textSecondary;
   }
   if (value > 0) {
-    return palette.up;
+    return palette.upText;
   }
   if (value < 0) {
-    return palette.down;
+    return palette.downText;
   }
   return palette.flat;
 }

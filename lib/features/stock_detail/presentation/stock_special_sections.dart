@@ -107,7 +107,7 @@ class _RangeSummary extends StatelessWidget {
     final net = range.orgNetValue;
     final color = net == null
         ? palette.text
-        : (net >= 0 ? palette.up : palette.down);
+        : (net >= 0 ? palette.upText : palette.downText);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -584,7 +584,7 @@ class _AuctionCard extends StatelessWidget {
     final pct = quote.auctionPct;
     final pctColor = pct == null
         ? palette.muted
-        : (pct >= 0 ? palette.up : palette.down);
+        : (pct >= 0 ? palette.upText : palette.downText);
     return SectionCard(
       title: '集合竞价',
       trailing: Text(
@@ -829,9 +829,9 @@ class _AnomalyTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final color = label.contains('跌')
-        ? palette.down
+        ? palette.downText
         : (label.contains('涨') || label.contains('拉升')
-              ? palette.up
+              ? palette.upText
               : palette.brand);
     return Container(
       padding: const EdgeInsets.symmetric(

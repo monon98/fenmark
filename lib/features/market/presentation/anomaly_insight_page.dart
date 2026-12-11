@@ -497,12 +497,12 @@ class _TagPill extends StatelessWidget {
 
 Color _tagColor(String tagName, AppPalette palette) {
   if (tagName.contains('跌') || tagName.contains('下挫')) {
-    return palette.down;
+    return palette.downText;
   }
   if (tagName.contains('涨') ||
       tagName.contains('拉升') ||
       tagName.contains('涨停')) {
-    return palette.up;
+    return palette.upText;
   }
   return palette.brand;
 }
@@ -527,12 +527,16 @@ class _TruncatedHint extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 14, color: palette.warning),
+          Icon(
+            Icons.info_outline_rounded,
+            size: 14,
+            color: palette.warningText,
+          ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               text,
-              style: textTheme.labelSmall?.copyWith(color: palette.warning),
+              style: textTheme.labelSmall?.copyWith(color: palette.warningText),
             ),
           ),
         ],

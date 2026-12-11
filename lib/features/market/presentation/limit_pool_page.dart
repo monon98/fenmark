@@ -291,7 +291,7 @@ class _UpRow extends StatelessWidget {
                       ),
                       if (item.isSt) ...[
                         const SizedBox(width: AppSpacing.xs),
-                        _Tag(text: 'ST', color: palette.warning),
+                        _Tag(text: 'ST', color: palette.warningText),
                       ],
                       if (item.isNew) ...[
                         const SizedBox(width: AppSpacing.xs),
@@ -380,7 +380,7 @@ Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
                 ),
                 if (item.isSt) ...[
                   const SizedBox(width: AppSpacing.xs),
-                  _Tag(text: 'ST', color: palette.warning),
+                  _Tag(text: 'ST', color: palette.warningText),
                 ],
                 if (item.isNew) ...[
                   const SizedBox(width: AppSpacing.xs),
@@ -641,8 +641,8 @@ class _Tag extends StatelessWidget {
 
 Color _pctColor(AppPalette palette, double? pct) {
   if (pct == null) return palette.muted;
-  if (pct > 0) return palette.up;
-  if (pct < 0) return palette.down;
+  if (pct > 0) return palette.upText;
+  if (pct < 0) return palette.downText;
   return palette.muted;
 }
 

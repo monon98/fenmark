@@ -67,8 +67,8 @@ class FundManagerPage extends ConsumerWidget {
 /// 按数值符号取涨/跌/中性色。
 Color _signColor(AppPalette palette, double? value) {
   if (value == null) return palette.muted;
-  if (value > 0) return palette.up;
-  if (value < 0) return palette.down;
+  if (value > 0) return palette.upText;
+  if (value < 0) return palette.downText;
   return palette.textSecondary;
 }
 

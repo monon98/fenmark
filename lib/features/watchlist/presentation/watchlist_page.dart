@@ -356,12 +356,12 @@ class _DeleteBackground extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.delete_outline_rounded, color: palette.up, size: 20),
+          Icon(Icons.delete_outline_rounded, color: palette.upText, size: 20),
           const SizedBox(width: AppSpacing.xs),
           Text(
             '移出自选',
             style: TextStyle(
-              color: palette.up,
+              color: palette.upText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -391,12 +391,16 @@ class _StaleHint extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: palette.warning),
+          Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color: palette.warningText,
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               '部分行情可能不是最新，下拉可刷新。',
-              style: TextStyle(color: palette.warning, fontSize: 12),
+              style: TextStyle(color: palette.warningText, fontSize: 12),
             ),
           ),
         ],

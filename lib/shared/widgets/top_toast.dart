@@ -24,7 +24,7 @@ void showTopToast(
       entry: entry,
       message: message,
       icon: icon,
-      color: success ? palette.brand : palette.warning,
+      color: success ? palette.brand : palette.warningText,
       duration: duration,
     ),
   );

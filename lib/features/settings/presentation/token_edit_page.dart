@@ -198,7 +198,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
             Text(
               _message!,
               style: TextStyle(
-                color: _isError ? palette.up : palette.info,
+                color: _isError ? palette.upText : palette.infoText,
                 fontSize: 13,
               ),
             ),

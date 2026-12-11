@@ -49,8 +49,8 @@ DateTime _previousDay(DateTime date) =>
 /// 到最近交易日，同样需要声明，避免看起来像数据过期。
 /// 涨跌方向配色：正数用红、负数用绿、零用中性色。
 Color _amountColor(num value, AppPalette palette) {
-  if (value > 0) return palette.up;
-  if (value < 0) return palette.down;
+  if (value > 0) return palette.upText;
+  if (value < 0) return palette.downText;
   return palette.muted;
 }
 
@@ -282,9 +282,9 @@ class _MetricCard extends StatelessWidget {
         sealRate == null ? '--' : Fmt.ratio(sealRate * 100),
         palette.brand,
       ),
-      ('涨停', '${stats.limitUpStockCount}', palette.up),
-      ('触板', '${stats.touchedLimitUpStockCount}', palette.warning),
-      ('开板', '${stats.openStockCount}', palette.down),
+      ('涨停', '${stats.limitUpStockCount}', palette.upText),
+      ('触板', '${stats.touchedLimitUpStockCount}', palette.warningText),
+      ('开板', '${stats.openStockCount}', palette.downText),
     ];
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -408,11 +408,11 @@ class _ExactBoardChip extends StatelessWidget {
 /// 连板高度配色：板数越高越暖，颜色只取设计 Token 及其插值。
 Color _boardColor(String boardKey, AppPalette palette) => switch (boardKey) {
   'two_board' => palette.muted,
-  'three_board' => palette.info,
+  'three_board' => palette.infoText,
   'four_board' => palette.brand,
-  'five_board' => palette.warning,
-  'six_board' => palette.up,
-  'seven_over' => Color.lerp(palette.up, palette.brand, 0.45)!,
+  'five_board' => palette.warningText,
+  'six_board' => palette.upText,
+  'seven_over' => Color.lerp(palette.upText, palette.brand, 0.45)!,
   _ => palette.text,
 };
 
@@ -598,7 +598,7 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                           child: Text(
                             hint,
                             style: TextStyle(
-                              color: palette.up,
+                              color: palette.upText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -713,7 +713,7 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
                           child: Text(
                             hint,
                             style: TextStyle(
-                              color: palette.up,
+                              color: palette.upText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -781,7 +781,7 @@ class _HotMoneyTile extends StatelessWidget {
             Text(
               buying == null ? '--' : Fmt.amount(buying),
               style: textTheme.bodyMedium?.copyWith(
-                color: (buying ?? 0) >= 0 ? palette.up : palette.down,
+                color: (buying ?? 0) >= 0 ? palette.upText : palette.downText,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -854,8 +854,8 @@ class _HotMoneyStockTile extends StatelessWidget {
                 color: change == null
                     ? palette.muted
                     : change >= 0
-                    ? palette.up
-                    : palette.down,
+                    ? palette.upText
+                    : palette.downText,
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -888,8 +888,8 @@ class _DragonTigerRow extends StatelessWidget {
     final color = change == null
         ? palette.muted
         : change >= 0
-        ? palette.up
-        : palette.down;
+        ? palette.upText
+        : palette.downText;
     return InkWell(
       onTap: () => _showDragonTigerDetail(context, stock, showOrg: showOrg),
       child: Padding(
@@ -957,11 +957,11 @@ class _DragonTigerRow extends StatelessWidget {
                 ),
                 Text(
                   '买 ${Fmt.amount(stock.buyValue)}',
-                  style: textTheme.bodySmall?.copyWith(color: palette.up),
+                  style: textTheme.bodySmall?.copyWith(color: palette.upText),
                 ),
                 Text(
                   '卖 ${Fmt.amount(stock.sellValue)}',
-                  style: textTheme.bodySmall?.copyWith(color: palette.down),
+                  style: textTheme.bodySmall?.copyWith(color: palette.downText),
                 ),
                 if (showOrg && stock.orgNetValue != null)
                   Text(
@@ -1571,8 +1571,8 @@ class _HotStockRow extends StatelessWidget {
       _ => '—',
     };
     final color = switch (stock.rankTrend) {
-      'up' => palette.up,
-      'down' => palette.down,
+      'up' => palette.upText,
+      'down' => palette.downText,
       _ => palette.muted,
     };
     return InkWell(
@@ -1760,7 +1760,7 @@ class _MonitorRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final monitoring = item.endDateMs == null;
     final label = item.monitorLabel.isEmpty ? '异动' : item.monitorLabel;
-    final accent = monitoring ? palette.brand : palette.warning;
+    final accent = monitoring ? palette.brand : palette.warningText;
     return InkWell(
       onTap: () => context.push('/stock/${item.thscode}'),
       child: Padding(
@@ -1992,7 +1992,7 @@ class _IpoRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   '上市 ${item.listingDate}',
-                  style: textTheme.labelSmall?.copyWith(color: palette.up),
+                  style: textTheme.labelSmall?.copyWith(color: palette.upText),
                 ),
               ],
             ],
@@ -2199,7 +2199,9 @@ class _HkIpoRow extends StatelessWidget {
                       '上市 ${item.listingDate}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelSmall?.copyWith(color: palette.up),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.upText,
+                      ),
                     ),
                   ],
                 ],
@@ -2923,8 +2925,8 @@ class _AuctionBenchmarkCard extends StatelessWidget {
                               Fmt.percent(item.auctionPct!),
                               style: textTheme.labelSmall?.copyWith(
                                 color: item.auctionPct! >= 0
-                                    ? palette.up
-                                    : palette.down,
+                                    ? palette.upText
+                                    : palette.downText,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -2961,8 +2963,9 @@ String _hhmmss(int timestamp) {
   return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
 }
 
-Color _auctionColor(AppPalette palette, double? value) =>
-    value == null ? palette.muted : (value >= 0 ? palette.up : palette.down);
+Color _auctionColor(AppPalette palette, double? value) => value == null
+    ? palette.muted
+    : (value >= 0 ? palette.upText : palette.downText);
 
 class _AuctionRow extends StatelessWidget {
   const _AuctionRow({required this.quote});

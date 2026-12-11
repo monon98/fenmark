@@ -24,7 +24,7 @@ abstract final class AppTheme {
           surface: palette.panel,
           onSurface: palette.text,
           outline: palette.line,
-          error: palette.up,
+          error: palette.upText,
         );
 
     return ThemeData(
@@ -33,6 +33,16 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.bg,
       extensions: <ThemeExtension<dynamic>>[palette],
+      tabBarTheme: TabBarThemeData(
+        indicatorSize: TabBarIndicatorSize.label,
+        indicatorColor: palette.brand,
+        labelColor: palette.text,
+        unselectedLabelColor: palette.muted,
+        labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: const TextStyle(fontSize: 15),
+        dividerColor: palette.line,
+        dividerHeight: 1,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: palette.bg,
         surfaceTintColor: palette.bg,

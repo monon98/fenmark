@@ -215,19 +215,19 @@ class StaleNotice extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.wifi_off_rounded, size: 16, color: palette.warning),
+          Icon(Icons.wifi_off_rounded, size: 16, color: palette.warningText),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               error.userMessage,
-              style: TextStyle(color: palette.warning, fontSize: 12),
+              style: TextStyle(color: palette.warningText, fontSize: 12),
             ),
           ),
           if (onRetry != null)
             TextButton(
               onPressed: onRetry,
               style: TextButton.styleFrom(
-                foregroundColor: palette.warning,
+                foregroundColor: palette.warningText,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,

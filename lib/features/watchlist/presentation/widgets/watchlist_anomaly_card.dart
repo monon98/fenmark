@@ -130,9 +130,9 @@ class _AnomalyTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final color = label.contains('跌')
-        ? palette.down
+        ? palette.downText
         : (label.contains('涨') || label.contains('拉升')
-              ? palette.up
+              ? palette.upText
               : palette.brand);
     return Container(
       padding: const EdgeInsets.symmetric(

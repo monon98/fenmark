@@ -48,6 +48,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.flat,
     required this.warning,
     required this.info,
+    required this.upText,
+    required this.downText,
+    required this.warningText,
+    required this.infoText,
     required this.chartSeries,
     required this.overlay,
     required this.shadowSm,
@@ -97,6 +101,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// 信息（跳转、说明）。
   final Color info;
 
+  /// 语义色的「文字」变体：对比度按 WCAG AA（浅色底 ≥ 4.5:1）取值，
+  /// 用于数字、文案与图标；[up]/[down]/[warning]/[info] 保留给填充、描边与图表。
+  final Color upText;
+  final Color downText;
+  final Color warningText;
+  final Color infoText;
+
   /// 图表多序列配色（趋势图基准线等），与品牌蓝、涨跌红绿明显区分。
   final List<Color> chartSeries;
 
@@ -118,9 +129,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     return change > 0 ? up : down;
   }
 
+  /// [riseFall] 的文字版本：数字 / 文案取 AA 达标的深色。
+  Color riseFallText(double? change) {
+    if (change == null || change == 0) {
+      return flat;
+    }
+    return change > 0 ? upText : downText;
+  }
+
   static const AppPalette light = AppPalette(
     brand: Color(0xFF1F5EFF),
-    brandSoft: Color(0xFFE8EEFF),
+    brandSoft: Color(0xFFF1F4FF),
     bg: Color(0xFFF5F7FA),
     panel: Color(0xFFFFFFFF),
     panel2: Color(0xFFF0F3F8),
@@ -133,6 +152,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     flat: Color(0xFF6B7688),
     warning: Color(0xFFB86F00),
     info: Color(0xFF2A7BDE),
+    upText: Color(0xFFD23636),
+    downText: Color(0xFF0E8252),
+    warningText: Color(0xFFA26200),
+    infoText: Color(0xFF2771CC),
     chartSeries: [
       Color(0xFF7C5CFF), // 紫
       Color(0xFF0E9F9F), // 青
@@ -160,6 +183,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     flat: Color(0xFF97A1B1),
     warning: Color(0xFFFFB020),
     info: Color(0xFF5EA0FF),
+    upText: Color(0xFFFF5D5D),
+    downText: Color(0xFF29C08A),
+    warningText: Color(0xFFFFB020),
+    infoText: Color(0xFF5EA0FF),
     chartSeries: [
       Color(0xFF9F8BFF),
       Color(0xFF2EC4C4),
@@ -200,6 +227,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? flat,
     Color? warning,
     Color? info,
+    Color? upText,
+    Color? downText,
+    Color? warningText,
+    Color? infoText,
     List<Color>? chartSeries,
     Color? overlay,
     Color? shadowSm,
@@ -221,6 +252,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       flat: flat ?? this.flat,
       warning: warning ?? this.warning,
       info: info ?? this.info,
+      upText: upText ?? this.upText,
+      downText: downText ?? this.downText,
+      warningText: warningText ?? this.warningText,
+      infoText: infoText ?? this.infoText,
       chartSeries: chartSeries ?? this.chartSeries,
       overlay: overlay ?? this.overlay,
       shadowSm: shadowSm ?? this.shadowSm,
@@ -249,6 +284,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       flat: Color.lerp(flat, other.flat, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
       info: Color.lerp(info, other.info, t)!,
+      upText: Color.lerp(upText, other.upText, t)!,
+      downText: Color.lerp(downText, other.downText, t)!,
+      warningText: Color.lerp(warningText, other.warningText, t)!,
+      infoText: Color.lerp(infoText, other.infoText, t)!,
       chartSeries: [
         for (var i = 0; i < chartSeries.length; i++)
           Color.lerp(chartSeries[i], other.chartSeries[i], t)!,

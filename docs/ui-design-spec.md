@@ -21,7 +21,8 @@
 - 文本：`AppPalette.of(context).text` / `muted`
 - 边框：`AppPalette.of(context).line`
 - 主题色：`AppAccent` 六档预设（金融蓝 / 深海青 / 稳健紫 / 暖金 / 石墨 / 玫红），设置页「外观 → 主题色」切换；只替换 `brand` / `brandSoft`，涨跌色与多序列图表色不随主题色变化，浅色与深色共用同一档。
-- 语义：`green`（涨）、`red`（跌）、`amber`（警告）、`sky`（信息）
+- 语义色：`up`（涨 / 红）、`down`（跌 / 绿）、`warning`（警告）、`info`（信息）。文字与数字必须用对应的 `upText` / `downText` / `warningText` / `infoText`（浅色按 WCAG AA ≥ 4.5:1 取值，深色与图形色一致）；`up` / `down` 只用于 K 线、柱状图、徽章底色等图形，`AppPalette.riseFallText` 按符号返回文字变体。
+- 无障碍：文字语义色在 `panel` / `bg` 上的对比度由 `test/shared/tokens/palette_contrast_test.dart` 守护（≥ 4.5:1），图形色 ≥ 3:1。
 - 多序列图表：`palette.chartSeries`（紫/青/橙/玫红四条），只用于趋势图等基准线，不得作涨跌语义色
 - 禁止 `Color(0x...)`、`Colors.xxx`（除 white/black/transparent）
 
@@ -239,6 +240,7 @@
 
 - **选项型选择一律居中弹框**（`showOptionSheet` → `Dialog`，圆角 `AppRadius.lg`，最大宽 340、最大高 70%），不再用底部弹层或按钮组；当前值由 `OptionField`（标签 + 值 + chevron）展示。适用：主题、K 线周期范围/复权、自选分组、公告序号输入。
 - **一级频道用 `TabBar`，二级筛选用 `AppFilterChip`**：资讯的「快讯/热门深度专题」、指数总览的板块、基金详情的页签用 TabBar（带 1px 分隔线）；栏目、周期、周期范围等二级筛选才用 `AppFilterChip`（胶囊、选中 brandSoft 底 + brand 描边 + w600），避免 ChoiceChip 与自绘 InkWell 混用。
+- **TabBar 外观只有一处来源**：`app_theme.dart` 的 `tabBarTheme`（下划线 `indicatorSize: label`、2px `brand`、15/w600、1px `line` 分隔）。页面只传 `controller` / `tabs` / `onTap`，不得再自绘 `labelColor` / `indicatorColor` / `indicatorSize`；确需差异（如无分隔线）只在实例上显式覆盖单个参数。
 - **详情页 AppBar 收紧标题间距**：带返回键的页面统一 `titleSpacing: 0`，标题紧贴返回键；根页面（资讯）保留默认间距。
 - **首屏加载统一 `LoadingView(message)`**：小号进度圈 + 一句说明（如「正在加载行情…」）；有旧数据时不用整页加载态，交给下拉刷新/局部进度条。
 - **按钮按场景分三级**（`lib/shared/widgets/app_button.dart` 的 `AppButton`）：

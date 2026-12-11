@@ -155,7 +155,9 @@ class _SummaryCard extends StatelessWidget {
                   if (summary.unlimited != '0' && summary.unlimited.isNotEmpty)
                     Text(
                       '无限额 ${summary.unlimited}',
-                      style: textTheme.labelSmall?.copyWith(color: palette.up),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.upText,
+                      ),
                     ),
                 ],
               ),
@@ -239,7 +241,7 @@ class _FundRow extends StatelessWidget {
                 Text(
                   fund.unlimited ? '无限额' : '限额 ${fund.quota ?? '—'}',
                   style: textTheme.bodySmall?.copyWith(
-                    color: fund.unlimited ? palette.up : palette.text,
+                    color: fund.unlimited ? palette.upText : palette.text,
                   ),
                 ),
                 Text(

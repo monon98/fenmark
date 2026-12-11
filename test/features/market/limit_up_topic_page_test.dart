@@ -273,7 +273,10 @@ void main() {
     // 连板高度不同，股票名颜色不同：二板灰、三板蓝。
     final palette = AppTheme.light().extension<AppPalette>()!;
     expect(tester.widget<Text>(find.text('贵州茅台')).style?.color, palette.muted);
-    expect(tester.widget<Text>(find.text('宁德时代')).style?.color, palette.info);
+    expect(
+      tester.widget<Text>(find.text('宁德时代')).style?.color,
+      palette.infoText,
+    );
   });
 
   testWidgets('涨跌停专题：窄屏 320 下 5 个 Tab 均分且不横向滚动', (tester) async {

@@ -110,7 +110,9 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     _error!,
-                    style: textTheme.labelSmall?.copyWith(color: palette.down),
+                    style: textTheme.labelSmall?.copyWith(
+                      color: palette.downText,
+                    ),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
@@ -202,8 +204,8 @@ class _ReceiptsCard extends ConsumerWidget {
                           _signed(point.amountChange),
                           style: textTheme.labelSmall?.copyWith(
                             color: (point.amountChange ?? 0) >= 0
-                                ? palette.up
-                                : palette.down,
+                                ? palette.upText
+                                : palette.downText,
                           ),
                         ),
                       ),

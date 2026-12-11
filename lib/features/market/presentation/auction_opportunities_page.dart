@@ -413,8 +413,9 @@ String _hhmmss(int? timestamp) {
   return '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
 }
 
-Color _pctColor(AppPalette palette, double? value) =>
-    value == null ? palette.muted : (value >= 0 ? palette.up : palette.down);
+Color _pctColor(AppPalette palette, double? value) => value == null
+    ? palette.muted
+    : (value >= 0 ? palette.upText : palette.downText);
 
 class _OpportunityRow extends StatelessWidget {
   const _OpportunityRow({required this.item, required this.onTap});

@@ -133,8 +133,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final resultColor = probe == null
         ? palette.muted
         : probe.ok
-        ? palette.down
-        : palette.up;
+        ? palette.downText
+        : palette.upText;
     return SectionCard(
       title: 'API Key',
       trailing: AppButton(
@@ -439,7 +439,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             subtitle: Text(status),
           ),
           if (error != null) ...[
-            Text(error, style: TextStyle(color: palette.up, fontSize: 12)),
+            Text(error, style: TextStyle(color: palette.upText, fontSize: 12)),
             const SizedBox(height: AppSpacing.xs),
           ],
           Align(

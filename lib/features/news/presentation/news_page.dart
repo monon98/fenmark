@@ -96,18 +96,9 @@ class _ChannelTabBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     return TabBar(
       controller: controller,
       onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
-      labelColor: palette.text,
-      unselectedLabelColor: palette.muted,
-      labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      unselectedLabelStyle: const TextStyle(fontSize: 15),
-      indicatorSize: TabBarIndicatorSize.label,
-      indicatorColor: palette.brand,
-      dividerColor: palette.line,
-      dividerHeight: 1,
       tabs: const [
         Tab(text: '快讯'),
         Tab(text: '热门深度专题'),
@@ -297,7 +288,7 @@ class _NewsTile extends StatelessWidget {
                       if (article.important)
                         _MetaTag(
                           text: '重要',
-                          color: palette.warning,
+                          color: palette.warningText,
                           background: palette.warning.withValues(alpha: 0.14),
                         ),
                       Expanded(
@@ -521,7 +512,7 @@ class _FlashTile extends StatelessWidget {
             if (item.important)
               _MetaTag(
                 text: '重要',
-                color: palette.warning,
+                color: palette.warningText,
                 background: palette.warning.withValues(alpha: 0.14),
               ),
           ],

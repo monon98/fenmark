@@ -159,7 +159,7 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Text(
                 _error!,
-                style: textTheme.bodySmall?.copyWith(color: palette.down),
+                style: textTheme.bodySmall?.copyWith(color: palette.downText),
               ),
             ),
           Padding(

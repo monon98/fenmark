@@ -150,7 +150,7 @@ class _RangeCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final color = highlight == null
         ? palette.text
-        : (highlight >= 0 ? palette.up : palette.down);
+        : (highlight >= 0 ? palette.upText : palette.downText);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
@@ -439,7 +439,7 @@ class _HistoryRow extends StatelessWidget {
                   style: textTheme.labelSmall?.copyWith(
                     color: change == null
                         ? palette.muted
-                        : (change >= 0 ? palette.up : palette.down),
+                        : (change >= 0 ? palette.upText : palette.downText),
                   ),
                 ),
               ],

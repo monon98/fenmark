@@ -369,7 +369,7 @@ class _LegendItem extends StatelessWidget {
     final value = pct;
     final color = value == null
         ? palette.muted
-        : (value >= 0 ? palette.up : palette.down);
+        : (value >= 0 ? palette.upText : palette.downText);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

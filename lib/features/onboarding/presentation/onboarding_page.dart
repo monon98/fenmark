@@ -201,7 +201,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             ),
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.md),
-              Text(_error!, style: TextStyle(color: palette.up, fontSize: 13)),
+              Text(
+                _error!,
+                style: TextStyle(color: palette.upText, fontSize: 13),
+              ),
             ],
             const SizedBox(height: AppSpacing.xl),
             AppButton(
