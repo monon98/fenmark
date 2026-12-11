@@ -785,9 +785,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   /// 是否在蜡烛图上叠加均线（MA5/10/20/60）。
   bool _showMovingAverages = true;
 
-  /// 趋势图 Y 轴口径：false = 涨跌幅，true = 归一化到 100。
-  bool _compareNormalized = false;
-
   /// 图表当前视窗在整段数据里的根索引，用于区间统计。
   int? _visibleStart;
   int? _visibleEnd;
@@ -916,12 +913,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               selected: false,
               onTap: () => showCompareBenchmarkSheet(context, ref),
             ),
-            AppFilterChip(
-              label: '归一化 100',
-              selected: _compareNormalized,
-              onTap: () =>
-                  setState(() => _compareNormalized = !_compareNormalized),
-            ),
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -945,7 +936,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
             var colorIndex = 0;
             return KlineCompareChart(
               height: kKlineChartHeight,
-              normalizeTo100: _compareNormalized,
+              normalizeTo100: true,
               lines: <CompareLine>[
                 CompareLine(
                   label: widget.name,

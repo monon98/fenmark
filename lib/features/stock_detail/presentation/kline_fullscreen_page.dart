@@ -310,26 +310,16 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                               onTap: _pickRange,
                             ),
                             const _LeftLabel('副图'),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _ToggleButton(
-                                    label: KlineSubchart.volume.label,
-                                    selected: _subchart == KlineSubchart.volume,
-                                    onTap: () =>
-                                        _onSubchartTap(KlineSubchart.volume),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.xs),
-                                Expanded(
-                                  child: _ToggleButton(
-                                    label: KlineSubchart.macd.label,
-                                    selected: _subchart == KlineSubchart.macd,
-                                    onTap: () =>
-                                        _onSubchartTap(KlineSubchart.macd),
-                                  ),
-                                ),
-                              ],
+                            _ToggleButton(
+                              label: KlineSubchart.volume.label,
+                              selected: _subchart == KlineSubchart.volume,
+                              onTap: () => _onSubchartTap(KlineSubchart.volume),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            _ToggleButton(
+                              label: KlineSubchart.macd.label,
+                              selected: _subchart == KlineSubchart.macd,
+                              onTap: () => _onSubchartTap(KlineSubchart.macd),
                             ),
                             const _LeftLabel('均线'),
                             Wrap(
@@ -520,21 +510,20 @@ class _SettingButton extends StatelessWidget {
             borderRadius: AppRadius.mdAll,
             border: Border.all(color: palette.line),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: palette.brand,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
+              const SizedBox(height: 1),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.brand,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

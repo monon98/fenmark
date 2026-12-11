@@ -54,6 +54,8 @@
 - `AppPalette.shadowMd`：浮层
 - `AppPalette.shadowLg`：弹窗
 
+**选项字段**（`OptionField` 与全屏左列按钮）：名称单独一行（11 号、次要色），内容单独一行（12.5 号、w600），右侧收起箭头；不再「名称 · 内容」挤在一行。
+
 ### 2.6 排版层级
 - 页面标题：AppBar 默认 `titleLarge`（`titleSpacing: 0`）。
 - 卡片标题：`SectionCard.title` 固定 15px / w600 / `palette.text`。

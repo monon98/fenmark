@@ -122,9 +122,19 @@ class KlineIndicatorPrefs extends AsyncNotifier<KlineIndicatorSettings> {
   @override
   Future<KlineIndicatorSettings> build() async {
     final store = SettingsStore(ref.watch(appDatabaseProvider));
-    return KlineIndicatorSettings.decode(
+    final stored = KlineIndicatorSettings.decode(
       await store.readString(KlineIndicatorPrefs.key),
     );
+    // 旧版本默认四条均线（5/10/20/60），新默认三条：命中旧默认时自动收敛。
+    final periods = stored.maPeriods;
+    if (periods.length == 4 &&
+        periods[0] == 5 &&
+        periods[1] == 10 &&
+        periods[2] == 20 &&
+        periods[3] == 60) {
+      return KlineIndicatorSettings.defaults;
+    }
+    return stored;
   }
 
   Future<void> save(KlineIndicatorSettings next) async {

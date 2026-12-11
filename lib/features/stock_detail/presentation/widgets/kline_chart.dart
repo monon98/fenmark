@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/models/kline.dart';
@@ -1056,48 +1057,62 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
         final start = end - visible + 1;
         final windowBars = widget.bars.sublist(start, end + 1);
         _reportWindow(start, end);
-        return GestureDetector(
+        return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
-          onScaleStart: _onScaleStart,
-          onScaleUpdate: _onScaleUpdate,
-          onScaleEnd: _onScaleEnd,
-          onHorizontalDragStart: (_) => _beginGesture(),
-          onHorizontalDragUpdate: (details) => _panBy(details.delta.dx),
-          onHorizontalDragEnd: (_) => _endGesture(),
-          onTapUp: (details) =>
-              _selectAt(details.localPosition.dx, start, visible),
-          onDoubleTap: widget.onDoubleTap,
-          child: KlineChart(
-            bars: windowBars,
-            height: widget.height,
-            interactive: false,
-            tooltipIndex: _selectedIndex == null
-                ? null
-                : _selectedIndex! - start,
-            subchart: widget.subchart,
-            showMovingAverages: widget.showMovingAverages,
-            maPeriods: widget.maPeriods,
-            macdFast: widget.macdFast,
-            macdSlow: widget.macdSlow,
-            macdSignal: widget.macdSignal,
-            seriesOffset: start,
-            maSeries: widget.showMovingAverages
-                ? <int, List<double?>>{
-                    for (final period in widget.maPeriods)
-                      period: KlineIndicators.movingAverage(
-                        widget.bars,
-                        period,
-                      ),
-                  }
-                : null,
-            macdSeries: widget.subchart == KlineSubchart.macd
-                ? KlineIndicators.macd(
-                    widget.bars,
-                    fast: widget.macdFast,
-                    slow: widget.macdSlow,
-                    signal: widget.macdSignal,
-                  )
-                : null,
+          gestures: <Type, GestureRecognizerFactory>{
+            // 列表页外层是可滚动列表：用「零阈值」的水平识别器，手指横向移动
+            // 一两个像素就接管，避免被垂直滚动的 18px 阈值抢先。
+            _EarlyHorizontalDragRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  _EarlyHorizontalDragRecognizer
+                >(() => _EarlyHorizontalDragRecognizer(debugOwner: this), (
+                  instance,
+                ) {
+                  instance.onStart = (_) => _beginGesture();
+                  instance.onUpdate = (details) => _panBy(details.delta.dx);
+                  instance.onEnd = (_) => _endGesture();
+                }),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onScaleStart: _onScaleStart,
+            onScaleUpdate: _onScaleUpdate,
+            onScaleEnd: _onScaleEnd,
+            onTapUp: (details) =>
+                _selectAt(details.localPosition.dx, start, visible),
+            onDoubleTap: widget.onDoubleTap,
+            child: KlineChart(
+              bars: windowBars,
+              height: widget.height,
+              interactive: false,
+              tooltipIndex: _selectedIndex == null
+                  ? null
+                  : _selectedIndex! - start,
+              subchart: widget.subchart,
+              showMovingAverages: widget.showMovingAverages,
+              maPeriods: widget.maPeriods,
+              macdFast: widget.macdFast,
+              macdSlow: widget.macdSlow,
+              macdSignal: widget.macdSignal,
+              seriesOffset: start,
+              maSeries: widget.showMovingAverages
+                  ? <int, List<double?>>{
+                      for (final period in widget.maPeriods)
+                        period: KlineIndicators.movingAverage(
+                          widget.bars,
+                          period,
+                        ),
+                    }
+                  : null,
+              macdSeries: widget.subchart == KlineSubchart.macd
+                  ? KlineIndicators.macd(
+                      widget.bars,
+                      fast: widget.macdFast,
+                      slow: widget.macdSlow,
+                      signal: widget.macdSignal,
+                    )
+                  : null,
+            ),
           ),
         );
       },
@@ -1224,5 +1239,42 @@ class KlineRangeStatsBar extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 水平拖动识别器：横向位移超过 3px 且横向主导时立刻接受手势。
+///
+/// 默认 `HorizontalDragGestureRecognizer` 与列表垂直拖动同为 18px 阈值，
+/// 斜向滑动时会被列表先抢走；详情页 K 线是主要交互区，这里提前锁定横滑。
+class _EarlyHorizontalDragRecognizer extends HorizontalDragGestureRecognizer {
+  _EarlyHorizontalDragRecognizer({super.debugOwner});
+
+  double _dx = 0;
+  double _dy = 0;
+  bool _decided = false;
+  int _pointers = 0;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _dx = 0;
+    _dy = 0;
+    _decided = false;
+    _pointers++;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _pointers = math.max(0, _pointers - 1);
+    } else if (!_decided && event is PointerMoveEvent && _pointers <= 1) {
+      _dx += event.delta.dx;
+      _dy += event.delta.dy;
+      if (_dx.abs() > 3 && _dx.abs() >= _dy.abs()) {
+        _decided = true;
+        resolve(GestureDisposition.accepted);
+      }
+    }
+    super.handleEvent(event);
   }
 }

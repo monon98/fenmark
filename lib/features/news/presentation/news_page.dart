@@ -660,7 +660,7 @@ class _HotFilterBar extends ConsumerWidget {
   }
 }
 
-/// 子筛选胶囊行：少于 3 个左对齐；否则两端与中间间隔均匀分布。
+/// 子筛选胶囊行：统一左对齐，左右边距与标题、卡片内容一致。
 class _FilterPillBar extends StatelessWidget {
   const _FilterPillBar({required this.children});
 
@@ -676,9 +676,7 @@ class _FilterPillBar extends StatelessWidget {
         AppSpacing.xs,
       ),
       child: Wrap(
-        alignment: children.length < 3
-            ? WrapAlignment.start
-            : WrapAlignment.spaceBetween,
+        alignment: WrapAlignment.start,
         spacing: AppSpacing.xs,
         runSpacing: AppSpacing.xs,
         children: children,

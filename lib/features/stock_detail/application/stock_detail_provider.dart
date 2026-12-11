@@ -299,9 +299,14 @@ final financialStatementProvider =
 /// [codesKey] 为逗号分隔的指数代码（来自 [klineComparePrefsProvider] 的选择）。
 /// 指数批量接口只支持日线，因此对比图统一用日线基准；个股侧可以是周/月 K，
 /// 图表按「日期 ≤ 个股日期」的最近一根基准对齐，避免周 K 日期对不上。
-final compareBenchmarksProvider = FutureProvider.autoDispose
-    .family<Map<String, List<Quote>>, String>((ref, codesKey) async {
-      keepAliveFor(ref);
+///
+/// 全局缓存：不做 autoDispose，同一进程内同一组基准只拉一次，
+/// 切换个股/往返详情页直接复用。
+final compareBenchmarksProvider =
+    FutureProvider.family<Map<String, List<Quote>>, String>((
+      ref,
+      codesKey,
+    ) async {
       final codes = [
         for (final code in codesKey.split(','))
           if (code.trim().isNotEmpty) code.trim(),
