@@ -8,6 +8,7 @@ import '../../../../shared/widgets/name_input_dialog.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../../shared/widgets/top_toast.dart';
 import '../../application/watchlist_providers.dart';
+import '../../../../shared/widgets/app_sheet.dart';
 
 /// 当前标的的操作中标记（防止连点 / 重复请求）。
 final _togglePendingProvider = StateProvider.autoDispose.family<bool, String>(
@@ -92,7 +93,7 @@ class WatchlistToggleButton extends ConsumerWidget {
     int? listId;
 
     if (groups.isEmpty) {
-      final create = await showModalBottomSheet<bool>(
+      final create = await showAppSheet<bool>(
         context: context,
         builder: (sheetContext) => SafeArea(
           child: Column(
@@ -119,7 +120,7 @@ class WatchlistToggleButton extends ConsumerWidget {
         return false;
       }
     } else {
-      final choice = await showModalBottomSheet<Object>(
+      final choice = await showAppSheet<Object>(
         context: context,
         builder: (sheetContext) => SafeArea(
           child: ListView(

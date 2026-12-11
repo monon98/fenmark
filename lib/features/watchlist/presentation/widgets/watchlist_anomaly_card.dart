@@ -6,6 +6,7 @@ import '../../../../core/models/special_market.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../market/application/special_data_providers.dart';
+import '../../../../shared/widgets/app_sheet.dart';
 
 /// 自选页「异动解读」：当日自选股里触发异动的股票与原因。
 ///
@@ -156,10 +157,8 @@ class _AnomalyTag extends StatelessWidget {
 
 /// 自选页就地展开完整解读：不再直接跳个股，需要进入详情时再点按钮。
 void _showInterpretation(BuildContext context, AnomalyItem item) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (sheetContext) {
       final palette = AppPalette.of(sheetContext);
       final textTheme = Theme.of(sheetContext).textTheme;

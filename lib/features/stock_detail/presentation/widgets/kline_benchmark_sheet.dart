@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/tokens/tokens.dart';
 import '../../application/kline_compare_prefs.dart';
+import '../../../../shared/widgets/app_sheet.dart';
 
 /// 打开「对比基准」选择面板（最多选 [KlineComparePrefs.maxSelected] 个）。
 Future<void> showCompareBenchmarkSheet(
@@ -11,9 +12,8 @@ Future<void> showCompareBenchmarkSheet(
 ) async {
   final initial =
       ref.read(klineComparePrefsProvider).valueOrNull ?? const <String>[];
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
-    showDragHandle: true,
     builder: (_) => CompareBenchmarkSheet(
       initial: initial,
       onSave: (codes) =>

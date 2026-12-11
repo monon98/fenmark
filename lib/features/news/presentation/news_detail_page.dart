@@ -12,6 +12,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
+import '../../../shared/widgets/top_toast.dart';
 
 /// 资讯详情：用文章 URL 末段密文调 `article/detail`。
 ///
@@ -297,7 +298,5 @@ Future<void> _copyLink(BuildContext context, String url) async {
 
 void _toast(BuildContext context, String message) {
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  showAppNotice(context, message);
 }

@@ -1,0 +1,82 @@
+import 'package:fin_pulse/shared/widgets/app_dialog.dart';
+import 'package:fin_pulse/shared/widgets/app_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// 统一对话框 / 弹层的骨架：确认弹窗的两种结果、弹层标题与返回值。
+void main() {
+  Widget host(Widget child) => MaterialApp(home: Scaffold(body: child));
+
+  testWidgets('showAppConfirmDialog：确认返回 true，取消返回 false', (tester) async {
+    late bool result;
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showAppConfirmDialog(
+                context: context,
+                title: '删除自选',
+                message: '确定删除吗？',
+                confirmLabel: '删除',
+              );
+            },
+            child: const Text('打开'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    expect(find.text('删除自选'), findsOneWidget);
+    expect(find.text('确定删除吗？'), findsOneWidget);
+
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(result, isFalse);
+  });
+
+  testWidgets('showAppSheet：返回业务值，标题可带副标题', (tester) async {
+    String? picked;
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              picked = await showAppSheet<String>(
+                context: context,
+                builder: (sheetContext) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AppSheetTitle(title: '排序分组', subtitle: '拖动调整顺序'),
+                    TextButton(
+                      onPressed: () => Navigator.of(sheetContext).pop('ok'),
+                      child: const Text('确定'),
+                    ),
+                  ],
+                ),
+              );
+            },
+            child: const Text('打开'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    expect(find.text('排序分组'), findsOneWidget);
+    expect(find.text('拖动调整顺序'), findsOneWidget);
+
+    await tester.tap(find.text('确定'));
+    await tester.pumpAndSettle();
+    expect(picked, 'ok');
+  });
+}

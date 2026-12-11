@@ -14,6 +14,7 @@ import '../../../shared/widgets/option_sheet.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
 import '../application/backtest_providers.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 /// 基金在线回测（买入/卖出条件均支持多条，条件以 JSON 传给上游）。
 class FundBacktestPage extends ConsumerStatefulWidget {
@@ -388,11 +389,8 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
     List<FundBacktestIndicator> indicators,
   ) {
     final palette = AppPalette.of(context);
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: palette.panel,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
       builder: (sheetContext) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(

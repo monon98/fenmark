@@ -10,6 +10,7 @@ import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/market_controller.dart';
+import '../../../shared/widgets/top_toast.dart';
 
 /// 「全部大盘指数」：首页网格只展示勾选的一部分，这里永远展示全量。
 class MarketIndicesPage extends ConsumerWidget {
@@ -26,9 +27,7 @@ class MarketIndicesPage extends ConsumerWidget {
           .read(marketViewControllerProvider.notifier)
           .refresh();
       if (error != null && context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(error.userMessage)));
+        showAppNotice(context, error.userMessage, success: false);
       }
     }
 

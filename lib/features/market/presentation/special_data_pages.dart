@@ -14,6 +14,8 @@ import '../application/special_data_providers.dart';
 import 'auction_opportunities_page.dart';
 import 'limit_pool_page.dart';
 import 'trade_date_picker.dart';
+import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 /// 特色数据页面集合（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 集合竞价）。
 ///
@@ -1021,11 +1023,8 @@ void _showDragonTigerDetail(
   DragonTigerStock stock, {
   bool showOrg = false,
 }) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
     builder: (context) =>
         _DragonTigerDetailSheet(stock: stock, showOrg: showOrg),
   );
@@ -2214,10 +2213,8 @@ class _HkIpoRow extends StatelessWidget {
 }
 
 Future<void> _showHkIpoDetail(BuildContext context, HkIpoCalendarItem item) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (context) => _HkIpoDetailSheet(item: item),
   );
 }
@@ -2674,23 +2671,17 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
         if (code.trim().isNotEmpty) code.trim(),
     ];
     if (codes.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('请输入至少一个股票代码')));
+      showAppNotice(context, '请输入至少一个股票代码');
       return;
     }
     final aShare = _aShareCodes(codes);
     final ignored = codes.length - aShare.length;
     if (aShare.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('集合竞价仅支持 A 股代码')));
+      showAppNotice(context, '集合竞价仅支持 A 股代码');
       return;
     }
     if (ignored > 0) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('已忽略 $ignored 个非 A 股代码')));
+      showAppNotice(context, '已忽略 $ignored 个非 A 股代码', success: false);
     }
     setState(() => _codes = aShare.join(','));
     await _retry(
@@ -3050,11 +3041,8 @@ class _AuctionRow extends StatelessWidget {
 }
 
 void _showAuctionDetail(BuildContext context, AuctionQuote quote) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: AppPalette.of(context).panel,
     builder: (sheetContext) {
       final palette = AppPalette.of(sheetContext);
       final textTheme = Theme.of(sheetContext).textTheme;

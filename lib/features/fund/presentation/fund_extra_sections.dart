@@ -15,6 +15,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
 import '../application/fund_extra_providers.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 TextStyle _mutedStyle(AppPalette palette) =>
     TextStyle(fontSize: 12, color: palette.muted);
@@ -266,10 +267,8 @@ Future<void> _showDividendSheet(BuildContext context, FundDividend item) {
     ('每 10 份（税后）', money(item.perTenAfterTax)),
     ('进度', (item.progress ?? '').isEmpty ? '--' : item.progress!),
   ];
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    backgroundColor: palette.panel,
     builder: (sheetContext) => SafeArea(
       top: false,
       child: SingleChildScrollView(

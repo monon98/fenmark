@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/tokens/tokens.dart';
 import '../../application/kline_indicator_prefs.dart';
+import '../../../../shared/widgets/app_sheet.dart';
 
 /// 打开「指标参数」面板：MA 周期最多 4 条、MACD 快慢信号线，全局持久化。
 Future<void> showKlineIndicatorSheet(
@@ -12,10 +13,8 @@ Future<void> showKlineIndicatorSheet(
   final initial =
       ref.read(klineIndicatorSettingsProvider).valueOrNull ??
       KlineIndicatorSettings.defaults;
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
     builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(sheetContext).viewInsets.bottom,

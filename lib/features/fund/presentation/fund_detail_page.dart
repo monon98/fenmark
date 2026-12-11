@@ -17,6 +17,7 @@ import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
 import '../application/fund_extra_providers.dart';
 import '../application/fund_providers.dart';
 import 'fund_extra_sections.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
 /// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
@@ -1303,12 +1304,8 @@ Future<void> _showManagerPicker(
   FundManagerEntry selected,
   ValueChanged<FundManagerEntry> onSelect,
 ) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    backgroundColor: AppPalette.of(context).panel,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-    ),
     builder: (sheetContext) {
       final palette = AppPalette.of(sheetContext);
       return SafeArea(
@@ -1395,10 +1392,8 @@ Future<void> _showCompanySheet(
   WidgetRef ref,
   String companyId,
 ) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    backgroundColor: AppPalette.of(context).panel,
     builder: (sheetContext) => _CompanySheet(companyId: companyId),
   );
 }
@@ -1662,12 +1657,8 @@ class _HoldingRow extends StatelessWidget {
 }
 
 Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
-  final palette = AppPalette.of(context);
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: palette.panel,
     builder: (sheetContext) {
       final sheetPalette = AppPalette.of(sheetContext);
       String ratioText(double? value) =>

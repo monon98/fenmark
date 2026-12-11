@@ -11,6 +11,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/special_data_providers.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 /// 集合竞价机会视图（集合竞价页「竞价机会」Tab）。
 ///
@@ -173,11 +174,8 @@ class _AuctionOpportunitiesViewState
     if (_dates.isEmpty) {
       return;
     }
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: AppPalette.of(context).panel,
       builder: (sheetContext) {
         final palette = AppPalette.of(sheetContext);
         final textTheme = Theme.of(sheetContext).textTheme;
@@ -504,11 +502,8 @@ class _OpportunityRow extends StatelessWidget {
 }
 
 void _showOpportunityDetail(BuildContext context, AuctionOpportunity item) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: AppPalette.of(context).panel,
     builder: (sheetContext) {
       final palette = AppPalette.of(sheetContext);
       final textTheme = Theme.of(sheetContext).textTheme;

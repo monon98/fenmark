@@ -7,6 +7,9 @@ import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/name_input_dialog.dart';
 import '../../application/watchlist_providers.dart';
+import '../../../../shared/widgets/top_toast.dart';
+import '../../../../shared/widgets/app_sheet.dart';
+import '../../../../shared/widgets/app_dialog.dart';
 
 /// 自选分组切换条：横向列表 + 「新建」；长按分组可重命名 / 删除。
 ///
@@ -83,8 +86,7 @@ class WatchlistSwitcher extends ConsumerWidget {
       ...?ref.read(watchlistListsProvider).valueOrNull?.lists,
     ];
     if (lists.length < 2) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('至少两个分组才能排序')));
+      showAppNotice(context, '至少两个分组才能排序');
       return;
     }
     final ordered = await showDialog<List<int>>(
@@ -100,8 +102,7 @@ class WatchlistSwitcher extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('排序保存失败，请重试')));
+      showAppNotice(context, '排序保存失败，请重试', success: false);
     }
   }
 
@@ -130,8 +131,7 @@ class WatchlistSwitcher extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('新建分组失败，请重试')));
+      showAppNotice(context, '新建分组失败，请重试', success: false);
     }
   }
 
@@ -142,10 +142,11 @@ class WatchlistSwitcher extends ConsumerWidget {
   };
 
   Future<AssetType?> _pickCategory(BuildContext context) {
-    return showDialog<AssetType>(
+    return showAppDialog<AssetType>(
       context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: const Text('选择分组类别'),
+      title: '选择分组类别',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (final category in const <AssetType>[
             AssetType.stock,
@@ -153,6 +154,7 @@ class WatchlistSwitcher extends ConsumerWidget {
             AssetType.fund,
           ])
             ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: Icon(switch (category) {
                 AssetType.marketIndex => Icons.query_stats_rounded,
                 AssetType.fund => Icons.savings_outlined,
@@ -166,7 +168,8 @@ class WatchlistSwitcher extends ConsumerWidget {
                     ? '大盘 / 行业指数'
                     : '场内 / 场外基金',
               ),
-              onTap: () => Navigator.of(dialogContext).pop(category),
+              onTap: () =>
+                  Navigator.of(context, rootNavigator: true).pop(category),
             ),
         ],
       ),
@@ -179,7 +182,7 @@ class WatchlistSwitcher extends ConsumerWidget {
     WidgetRef ref,
     WatchlistSummary list,
   ) async {
-    final action = await showModalBottomSheet<String>(
+    final action = await showAppSheet<String>(
       context: context,
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -227,28 +230,15 @@ class WatchlistSwitcher extends ConsumerWidget {
         }
         await notifier.rename(list.id, name);
       } else if (action == 'delete') {
-        final confirmed = await showDialog<bool>(
+        final confirmed = await showAppConfirmDialog(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text('删除「${list.name}」？'),
-            content: Text(
-              list.count == 0
-                  ? '该分组下没有自选股。'
-                  : '分组内的 ${list.count} 只自选会一并删除，行情缓存不受影响。',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('删除'),
-              ),
-            ],
-          ),
+          title: '删除「${list.name}」？',
+          message: list.count == 0
+              ? '该分组下没有自选股。'
+              : '分组内的 ${list.count} 只自选会一并删除，行情缓存不受影响。',
+          confirmLabel: '删除',
         );
-        if (confirmed != true) {
+        if (!confirmed) {
           return;
         }
         await notifier.delete(list.id);
@@ -257,8 +247,7 @@ class WatchlistSwitcher extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('操作失败，请重试')));
+      showAppNotice(context, '操作失败，请重试', success: false);
     }
   }
 
@@ -296,8 +285,8 @@ class _ReorderListsDialogState extends State<_ReorderListsDialog> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return AlertDialog(
-      title: const Text('排序分组'),
+    return AppDialog(
+      title: '排序分组',
       content: SizedBox(
         width: double.maxFinite,
         height: 320,

@@ -7,6 +7,7 @@
 - 正式版构建方案：release 读取 `android/key.properties`（缺失回退 debug 签名）、开启 R8 混淆与资源收缩；新增 `scripts/gen_keystore.ps1`、`scripts/release_build.ps1`（AAB + 分 ABI APK + mapping/symbols + SHA256 收集到 `dist/`），文档见 `docs/release-build.md`。
 
 ### 新增
+- UI 组件统一：新增 `AppDialog` / `showAppConfirmDialog`、`showAppSheet`（统一背景、圆角、拖拽条、高度上限与键盘避让）、`showAppNotice` 顶部轻提示；36 处 SnackBar 迁移为轻提示（保留撤销与多行路径场景），弹窗与 18 处底部弹层全部改用共享组件。
 - K 线「指标参数」面板：MA 周期最多 4 条、MACD 快慢信号可编辑，参数全局持久化（`app_settings`），详情页与横屏全屏共用；横屏全屏内支持切换周期与复权，指数仍固定日 K · 不复权。
 - K 线列表页精简：详情页只保留周期/周期范围/复权与「全屏分析」入口，副图、指标参数、均线图例、区间统计、周线概览与趋势对比切换全部收进横屏全屏页；全屏退出时先转回竖屏再关闭，避免渲染列表页后再旋转的闪烁。
 - 修复 K 线拖动/捏合缩放不灵敏：手势视窗宽度改为扣除左右刻度区（48 + 12）后的绘图区宽度。

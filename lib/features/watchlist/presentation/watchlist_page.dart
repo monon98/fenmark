@@ -16,6 +16,8 @@ import '../../market/application/special_data_providers.dart';
 import '../application/watchlist_providers.dart';
 import 'widgets/watchlist_anomaly_card.dart';
 import 'widgets/watchlist_switcher.dart';
+import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/app_dialog.dart';
 
 /// 异动解读按股票批量查询只接受 A 股代码；指数/基金/期货代码不能混入。
 final RegExp _aShareCodePattern = RegExp(
@@ -112,13 +114,14 @@ class _WatchlistList extends ConsumerWidget {
     final moved = reordered.removeAt(oldIndex);
     reordered.insert(newIndex, moved);
 
-    final messenger = ScaffoldMessenger.of(context);
     unawaited(
       ref
           .read(watchlistControllerProvider.notifier)
           .reorder(<String>[for (final entry in reordered) entry.thscode])
           .catchError((Object _) {
-            messenger.showSnackBar(const SnackBar(content: Text('排序保存失败，请重试')));
+            if (context.mounted) {
+              showAppNotice(context, '排序保存失败，请重试', success: false);
+            }
           }),
     );
   }
@@ -273,41 +276,27 @@ class _WatchlistEntryTile extends ConsumerWidget {
 
   /// 置顶按钮：乐观更新，失败由 SnackBar 提示（列表会自动回滚）。
   void _togglePinned(BuildContext context, WidgetRef ref) {
-    final messenger = ScaffoldMessenger.of(context);
     unawaited(
       ref
           .read(watchlistControllerProvider.notifier)
           .togglePinned(entry.thscode)
           .catchError((Object _) {
-            messenger.showSnackBar(const SnackBar(content: Text('置顶保存失败，请重试')));
+            if (context.mounted) {
+              showAppNotice(context, '置顶保存失败，请重试', success: false);
+            }
           }),
     );
   }
 
   /// 长按删除前二次确认，避免误触。
   Future<void> _confirmRemove(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppConfirmDialog(
       context: context,
-      builder: (dialogContext) {
-        final palette = AppPalette.of(dialogContext);
-        return AlertDialog(
-          title: const Text('移出自选'),
-          content: Text('确定把「${entry.label}」移出自选吗？'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(foregroundColor: palette.up),
-              child: const Text('移出'),
-            ),
-          ],
-        );
-      },
+      title: '移出自选',
+      message: '确定把「${entry.label}」移出自选吗？',
+      confirmLabel: '移出',
     );
-    if (confirmed != true || !context.mounted) {
+    if (!confirmed || !context.mounted) {
       return;
     }
     _removeWithUndo(context, ref);
@@ -345,7 +334,9 @@ class _WatchlistEntryTile extends ConsumerWidget {
               );
           })
           .catchError((Object _) {
-            messenger.showSnackBar(const SnackBar(content: Text('删除失败，请稍后重试')));
+            if (context.mounted) {
+              showAppNotice(context, '删除失败，请稍后重试', success: false);
+            }
           }),
     );
   }

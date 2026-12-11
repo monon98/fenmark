@@ -10,6 +10,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../application/limit_pool_providers.dart';
 import '../application/special_trade_date_provider.dart';
 import 'trade_date_picker.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 /// 涨跌停池的单个 Tab：涨停 / 跌停 / 炸板，按交易日分页展示。
 enum LimitPoolKind { up, down, breakBoard }
@@ -346,9 +347,8 @@ class _UpRow extends StatelessWidget {
 Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
   final palette = AppPalette.of(context);
   final textTheme = Theme.of(context).textTheme;
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    showDragHandle: true,
     builder: (sheetContext) => SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(

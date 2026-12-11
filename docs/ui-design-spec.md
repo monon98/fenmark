@@ -247,6 +247,9 @@
   3. 轻操作 `AppButtonVariant.text`（TextButton）：卡头 trailing 与行内跳转（更换/查看全部），高 32。
 - 主题只给最小高度与内边距（`minimumSize: Size(0, 44/40/32)`），**不再固定 88 宽、不再强制统一 15px 字号**；需要通栏必须显式声明，避免按钮意外撑满。
 - `loading: true` 时按钮自带 16px 进度并禁用点击，页面不再手写 spinner。
+- **弹窗统一 `AppDialog` / `showAppConfirmDialog`**（`lib/shared/widgets/app_dialog.dart`）：panel 底、`AppRadius.lg`、最大宽 340 / 高 70%、标题 16/w600、操作为 `AppButton`；删除、清空等二次确认一律 `showAppConfirmDialog`，不再自绘 `AlertDialog` / `SimpleDialog`。
+- **底部弹层统一 `showAppSheet`**（`lib/shared/widgets/app_sheet.dart`）：panel 底、`AppRadius.sheetTop` 圆角、拖拽条、`useSafeArea`、键盘避让、最大高 86%、遮罩 `palette.overlay`；正文的内边距与 SafeArea 由各弹层保留，避免组件与旧内边距叠加。
+- **轻反馈统一 `showAppNotice`**（`lib/shared/widgets/top_toast.dart`）：顶部滑入、成功勾 / 失败警告、两行内自动省略；仅「撤销」「多行路径」这类需要操作或完整文本的场景保留 SnackBar。
 
 ### 6.1 加载
 - Skeleton：`panel2` 骨架

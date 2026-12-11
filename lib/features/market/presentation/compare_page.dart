@@ -17,6 +17,7 @@ import '../../search/application/search_providers.dart';
 import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/compare_providers.dart';
+import '../../../shared/widgets/app_sheet.dart';
 
 /// 批量对比：A 股 / 指数 / 场内基金三类标的的归一化走势对比。
 ///
@@ -120,10 +121,8 @@ class _ComparePageState extends ConsumerState<ComparePage>
   }
 
   Future<void> _addPicks(CompareMarket market) async {
-    final added = await showModalBottomSheet<List<ComparePick>>(
+    final added = await showAppSheet<List<ComparePick>>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (sheetContext) => _AddCompareSheet(
         market: market,
         selected: {for (final pick in _picks[market]!) pick.code},

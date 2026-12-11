@@ -26,6 +26,8 @@ import '../application/instrument_index_controller.dart';
 import '../data/settings_store.dart';
 import '../data/export_saver.dart';
 import '../data/watchlist_csv.dart';
+import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/app_dialog.dart';
 
 /// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
 /// （`docs/settings-page-api-token.md`）。
@@ -286,9 +288,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('配色保存失败，请重试')));
+      showAppNotice(context, '配色保存失败，请重试', success: false);
     }
   }
 
@@ -299,9 +299,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('主题色保存失败，请重试')));
+      showAppNotice(context, '主题色保存失败，请重试', success: false);
     }
   }
 
@@ -312,9 +310,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('主题保存失败，请重试')));
+      showAppNotice(context, '主题保存失败，请重试', success: false);
     }
   }
 
@@ -378,8 +374,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('保存失败，请稍后重试')));
+      showAppNotice(context, '保存失败，请稍后重试', success: false);
     }
   }
 
@@ -390,8 +385,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('保存失败，请稍后重试')));
+      showAppNotice(context, '保存失败，请稍后重试', success: false);
     }
   }
 
@@ -542,9 +536,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         );
     } catch (e) {
       debugPrint('[settings] export database failed: $e');
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('导出数据库失败，请稍后重试')));
+      if (!mounted) return;
+      showAppNotice(context, '导出数据库失败，请稍后重试', success: false);
     } finally {
       if (mounted) {
         setState(() => _exportingDb = false);
@@ -558,9 +551,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     try {
       final entries = await ref.read(watchlistRepositoryProvider).loadEntries();
       if (entries.isEmpty) {
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('自选列表已为空，没有需要导出的内容')));
+        if (mounted) {
+          showAppNotice(context, '自选列表已为空，没有需要导出的内容');
+        }
         return;
       }
       final saved = await writeWatchlistCsv(entries);
@@ -576,9 +569,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         );
     } catch (e) {
       debugPrint('[settings] export csv failed: $e');
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('导出失败，请稍后重试')));
+      if (!mounted) return;
+      showAppNotice(context, '导出失败，请稍后重试', success: false);
     } finally {
       if (mounted) {
         setState(() => _exporting = false);
@@ -720,17 +712,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Future<void> _clearCache(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(quoteRepositoryProvider).clearCache();
       ref.invalidate(cacheStatsProvider);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('缓存已清除')));
+      if (!context.mounted) return;
+      showAppNotice(context, '缓存已清除');
     } catch (_) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('清除失败，请重试')));
+      if (!context.mounted) return;
+      showAppNotice(context, '清除失败，请重试', success: false);
     }
   }
 
@@ -755,9 +744,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           SnackBar(content: Text(quotes ? '行情快照已清除' : 'K 线缓存已清除')),
         );
     } catch (_) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('清除失败，请重试')));
+      if (!context.mounted) return;
+      showAppNotice(context, '清除失败，请重试', success: false);
     }
   }
 
@@ -768,34 +756,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _clearWatchlist() async {
     final count =
         ref.read(watchlistControllerProvider).valueOrNull?.length ?? 0;
-    final messenger = ScaffoldMessenger.of(context);
     if (count == 0) {
-      messenger.showSnackBar(const SnackBar(content: Text('自选列表已为空')));
+      showAppNotice(context, '自选列表已为空');
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppConfirmDialog(
       context: context,
-      builder: (dialogContext) {
-        final palette = AppPalette.of(dialogContext);
-        return AlertDialog(
-          title: const Text('清空自选'),
-          content: Text('将删除全部 $count 只自选股，不可撤销。'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: TextButton.styleFrom(foregroundColor: palette.up),
-              child: const Text('清空'),
-            ),
-          ],
-        );
-      },
+      title: '清空自选',
+      message: '将删除全部 $count 只自选股，不可撤销。',
+      confirmLabel: '清空',
     );
-    if (confirmed != true || !mounted) {
+    if (!confirmed || !mounted) {
       return;
     }
 
@@ -805,12 +777,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      messenger.showSnackBar(const SnackBar(content: Text('已清空自选')));
+      showAppNotice(context, '已清空自选');
     } catch (_) {
       if (!mounted) {
         return;
       }
-      messenger.showSnackBar(const SnackBar(content: Text('清空失败，请重试')));
+      showAppNotice(context, '清空失败，请重试', success: false);
     }
   }
 }

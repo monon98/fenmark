@@ -9,6 +9,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/security/api_key_input.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/top_toast.dart';
 
 /// 首次启动引导页：说明如何获取 Key、录入并做一次真实请求验证
 /// （`docs/settings-page-api-token.md` §2.6）。
@@ -84,8 +85,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('申请地址已复制')));
+    showAppNotice(context, '申请地址已复制');
   }
 
   @override

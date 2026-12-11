@@ -6,11 +6,15 @@ import '../tokens/tokens.dart';
 ///
 /// 与 SnackBar 相比：从顶部滑入、停留约 1.4s 后自动淡出，不遮挡底部操作区，
 /// 也不会在页面连续操作时堆积成一条「消息队列」。
+///
+/// 全站统一的轻反馈入口是 [showAppNotice]：成功/失败使用同一布局，失败时
+/// 自动换警告图标与配色；需要撤销等操作的场景才用 SnackBar。
 void showTopToast(
   BuildContext context,
   String message, {
   IconData icon = Icons.check_circle_rounded,
   bool success = true,
+  Duration duration = const Duration(milliseconds: 1600),
 }) {
   final overlay = Overlay.of(context, rootOverlay: true);
   final palette = AppPalette.of(context);
@@ -21,9 +25,27 @@ void showTopToast(
       message: message,
       icon: icon,
       color: success ? palette.brand : palette.warning,
+      duration: duration,
     ),
   );
   overlay.insert(entry);
+}
+
+/// 统一轻提示：成功走品牌色勾，失败走警告色；文案过长自动两行省略。
+void showAppNotice(
+  BuildContext context,
+  String message, {
+  bool success = true,
+  Duration? duration,
+}) {
+  showTopToast(
+    context,
+    message,
+    success: success,
+    icon: success ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+    duration:
+        duration ?? Duration(milliseconds: message.length > 18 ? 2400 : 1600),
+  );
 }
 
 class _TopToast extends StatefulWidget {
@@ -32,12 +54,14 @@ class _TopToast extends StatefulWidget {
     required this.message,
     required this.icon,
     required this.color,
+    required this.duration,
   });
 
   final OverlayEntry entry;
   final String message;
   final IconData icon;
   final Color color;
+  final Duration duration;
 
   @override
   State<_TopToast> createState() => _TopToastState();
@@ -47,7 +71,7 @@ class _TopToastState extends State<_TopToast>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: widget.duration,
   );
 
   @override
@@ -115,7 +139,7 @@ class _TopToastState extends State<_TopToast>
                     Flexible(
                       child: Text(
                         widget.message,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: palette.text,

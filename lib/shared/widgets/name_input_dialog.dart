@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'app_button.dart';
+import 'app_dialog.dart';
+
 /// 弹出单行名称输入对话框，确认返回 trim 后的文本，取消返回 `null`。
 Future<String?> showNameInputDialog(
   BuildContext context, {
@@ -54,8 +57,8 @@ class _NameInputDialogState extends State<NameInputDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
+    return AppDialog(
+      title: widget.title,
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -64,11 +67,12 @@ class _NameInputDialogState extends State<NameInputDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(
+        AppButton(
+          '取消',
+          variant: AppButtonVariant.secondary,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('确定')),
+        AppButton('确定', onPressed: _submit),
       ],
     );
   }

@@ -20,6 +20,8 @@ import '../../settings/application/refresh_prefs.dart';
 import '../application/market_controller.dart';
 import '../data/market_index_prefs.dart';
 import '../../../shared/widgets/numeric.dart';
+import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/app_dialog.dart';
 
 /// 市场页：大盘指数概览（MVP 首屏）。
 class MarketPage extends ConsumerStatefulWidget {
@@ -98,11 +100,11 @@ class _MarketPageState extends ConsumerState<MarketPage>
     }
     if (!await _allowedToRefresh()) {
       if (showMeteredHint && mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('已开启「仅 Wi-Fi 刷新」，当前为移动网络，已跳过本次刷新')),
-          );
+        showAppNotice(
+          context,
+          '已开启「仅 Wi-Fi 刷新」，当前为移动网络，已跳过本次刷新',
+          success: false,
+        );
       }
       return;
     }
@@ -114,9 +116,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
       if (error == null || !mounted) {
         return;
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.userMessage)));
+      showAppNotice(context, error.userMessage, success: false);
     } finally {
       _refreshing = false;
     }
@@ -275,9 +275,8 @@ class _MarketPageState extends ConsumerState<MarketPage>
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) {
-          return AlertDialog(
-            title: const Text('展示设置'),
-            contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+          return AppDialog(
+            title: '展示设置',
             content: SizedBox(
               width: 340,
               height: 460,

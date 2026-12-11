@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/special_data_providers.dart';
 import 'special_data_pages.dart';
+import '../../../shared/widgets/top_toast.dart';
 
 /// 异动专题：监控 / 当日解读 / 历史回顾，合并「异动监控」与「异动解读」入口。
 class AnomalyPage extends StatelessWidget {
@@ -184,8 +185,7 @@ class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
   }
 
   void _showHint(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showAppNotice(context, message, success: false);
   }
 
   @override
