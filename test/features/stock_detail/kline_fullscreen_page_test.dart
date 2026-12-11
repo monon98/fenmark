@@ -7,6 +7,7 @@ import 'package:fin_pulse/features/stock_detail/presentation/kline_fullscreen_pa
 import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,18 +104,76 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('副图'), findsOneWidget);
-    expect(find.text('近 2 月'), findsOneWidget);
-    expect(find.text('均线开'), findsOneWidget);
+    expect(find.text('近1月'), findsOneWidget);
+    expect(find.text('MA5'), findsOneWidget);
 
-    await tester.tap(find.text('指标'));
+    await tester.tap(find.text('指标参数'));
     await tester.pumpAndSettle();
-    expect(find.text('指标参数'), findsOneWidget);
+    expect(find.text('取消'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('近 3 月'));
+    await tester.tap(find.text('近3月'));
     await tester.pumpAndSettle();
     expect(find.text('共 20 根'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('退出全屏：先转回竖屏并正常关闭（修复 PopScope 拦截）', (tester) async {
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        calls.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    // 需要一个可退的导航栈，否则根路由 pop 掉不了。
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          stockKlineBarsProvider.overrideWith((ref, query) async => bars(20)),
+          klineIndicatorSettingsProvider.overrideWith(_FakeIndicatorPrefs.new),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          home: const Scaffold(body: SizedBox.shrink()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => KlineFullscreenPage(
+          thscode: '600519.SH',
+          name: '贵州茅台',
+          isIndex: false,
+          initialInterval: KlineInterval.day,
+          initialAdjust: AdjustType.forward,
+          initialBars: bars(20),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(KlineFullscreenPage), findsOneWidget);
+
+    await tester.tap(find.byTooltip('退出全屏'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pumpAndSettle();
+    expect(find.byType(KlineFullscreenPage), findsNothing);
+    final orientations = calls
+        .where((c) => c.method == 'SystemChrome.setPreferredOrientations')
+        .map((c) => c.arguments)
+        .toList();
+    expect(orientations, isNotEmpty);
+    expect(orientations.last, contains('DeviceOrientation.portraitUp'));
   });
 }

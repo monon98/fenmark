@@ -740,36 +740,6 @@ class _KlineChartSection extends ConsumerStatefulWidget {
   ConsumerState<_KlineChartSection> createState() => _KlineChartSectionState();
 }
 
-/// 每个周期可选的「预设区间」：只是把视窗缩放到该跨度，不是数据上限，
-/// 继续左拖仍会按页续拉更早。
-List<KlineRange> klinePresetsFor(KlineInterval interval) => switch (interval) {
-  KlineInterval.day => const [
-    KlineRange.oneMonth,
-    KlineRange.threeMonths,
-    KlineRange.sixMonths,
-    KlineRange.oneYear,
-  ],
-  KlineInterval.week => const [
-    KlineRange.sixMonths,
-    KlineRange.oneYear,
-    KlineRange.threeYears,
-    KlineRange.fiveYears,
-  ],
-  KlineInterval.month => const [
-    KlineRange.oneYear,
-    KlineRange.threeYears,
-    KlineRange.fiveYears,
-    KlineRange.tenYears,
-  ],
-};
-
-/// 切周期时的默认缩放：日 K 看近 1 月、周 K 看近半年、月 K 看近 1 年。
-KlineRange klineDefaultPreset(KlineInterval interval) => switch (interval) {
-  KlineInterval.day => KlineRange.oneMonth,
-  KlineInterval.week => KlineRange.sixMonths,
-  KlineInterval.month => KlineRange.oneYear,
-};
-
 /// K 线展示形态：单图（蜡烛）/ 对比图（个股与三条基准的折线叠加）。
 enum KlineViewMode {
   candle('蜡烛图'),
@@ -1039,8 +1009,11 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     final indicatorSettings =
         ref.watch(klineIndicatorSettingsProvider).valueOrNull ??
         KlineIndicatorSettings.defaults;
-    // 指数强制日 K · 不复权：provider 会兜底，这里保证 key 与请求一致。
-    final interval = widget.isIndex ? KlineInterval.day : _interval;
+    // 列表页只做日 K 快速浏览（不再提供日/周/月切换）；指数同样强制日 K。
+    // provider 会兜底，这里保证 key 与请求一致。
+    final interval = (widget.isIndex || widget.compact)
+        ? KlineInterval.day
+        : _interval;
     final adjust = widget.isIndex ? AdjustType.none : _adjust;
     final query = (thscode: widget.thscode, interval: interval, adjust: adjust);
     final async = ref.watch(stockKlineBarsProvider(query));
@@ -1095,7 +1068,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               const gap = AppSpacing.sm;
               final fieldWidth = (constraints.maxWidth - gap) / 2;
               final fields = <Widget>[
-                if (!widget.isIndex)
+                if (!widget.isIndex && !widget.compact)
                   OptionField<KlineInterval>(
                     label: '周期',
                     valueLabel: _interval.label,
@@ -1116,17 +1089,16 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   ],
                   onChanged: _selectPreset,
                 ),
-                if (!widget.compact)
-                  OptionField<KlineViewMode>(
-                    label: '图形',
-                    valueLabel: _viewMode.label,
-                    selected: _viewMode,
-                    items: [
-                      for (final mode in KlineViewMode.values)
-                        OptionItem(value: mode, label: mode.label),
-                    ],
-                    onChanged: (value) => setState(() => _viewMode = value),
-                  ),
+                OptionField<KlineViewMode>(
+                  label: '图形',
+                  valueLabel: _viewMode.label,
+                  selected: _viewMode,
+                  items: [
+                    for (final mode in KlineViewMode.values)
+                      OptionItem(value: mode, label: mode.label),
+                  ],
+                  onChanged: (value) => setState(() => _viewMode = value),
+                ),
                 if (!widget.compact && _viewMode == KlineViewMode.candle)
                   OptionField<KlineSubchart>(
                     label: '副图',
@@ -1213,7 +1185,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               key: ValueKey<String>(
                 '${interval.name}-${query.adjust.name}-${async.isLoading ? 'loading' : 'content'}',
               ),
-              child: !widget.compact && _viewMode == KlineViewMode.compare
+              child: _viewMode == KlineViewMode.compare
                   ? _buildCompareChart(palette, allBars, previewVisible)
                   : holdingOldChart
                   ? SizedBox(

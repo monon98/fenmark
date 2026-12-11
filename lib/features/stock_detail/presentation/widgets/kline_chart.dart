@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/models/kline.dart';
 import '../../../../core/models/quote.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/tokens/tokens.dart';
@@ -29,10 +30,42 @@ enum KlineSubchart {
   final String label;
 }
 
+/// 切周期时的默认缩放：日 K 看近 1 月、周 K 看近半年、月 K 看近 1 年。
+KlineRange klineDefaultPreset(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => KlineRange.oneMonth,
+  KlineInterval.week => KlineRange.sixMonths,
+  KlineInterval.month => KlineRange.oneYear,
+};
+
+/// 每个周期可选的「预设区间」：只是把视窗缩放到该跨度，不是数据上限，
+/// 继续左拖仍会按页续拉更早。
+List<KlineRange> klinePresetsFor(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => const [
+    KlineRange.oneMonth,
+    KlineRange.threeMonths,
+    KlineRange.sixMonths,
+    KlineRange.oneYear,
+  ],
+  KlineInterval.week => const [
+    KlineRange.sixMonths,
+    KlineRange.oneYear,
+    KlineRange.threeYears,
+    KlineRange.fiveYears,
+  ],
+  KlineInterval.month => const [
+    KlineRange.oneYear,
+    KlineRange.threeYears,
+    KlineRange.fiveYears,
+    KlineRange.tenYears,
+  ],
+};
+
 /// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
 ///
 /// 设计取舍：
-/// - 只画蜡烛，不叠加均线/MACD：MVP 的目标是「看得出趋势与位置」，指标属于 Wave 3；
+/// - 蜡烛 + 可选 MA 叠加层：均线用一层同轴 `LineChart` 覆盖在蜡烛上，
+///   左右各预留 48/24 的标题留白与蜡烛图对齐；
+/// - 副图支持成交量 / MACD，区间统计用同一份可视下标；
 /// - 纵轴范围按实际最高/最低加 4% 留白，避免最高价贴边导致蜡烛被裁；
 /// - 蜡烛宽度随可视宽度自适应（`bodyWidth`），横屏/窄屏都不至于糊成一团；
 /// - 颜色遵循 A 股「红涨绿跌」，取自 [AppPalette]，深浅色主题自动跟随。
