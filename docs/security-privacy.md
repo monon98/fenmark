@@ -175,5 +175,5 @@
 
 - 设置页 Token 管理：`docs/settings-page-api-token.md`
 - 可观测性：`docs/observability.md`
-- 性能监控：`docs/performance-monitoring.md`
-- 更新检查：`docs/update-check-feature.md`
+- 性能监控：`docs/observability.md` §12
+- 更新检查：`docs/todo.md`「自动更新检查」（未实现）

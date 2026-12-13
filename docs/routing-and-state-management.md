@@ -112,11 +112,11 @@ UI (ConsumerWidget)
 
 ---
 
-## 4. 代码生成
+## 4. 代码生成（已放弃）
 
-- Riverpod 使用 `@riverpod` 注解 + `build_runner`。
-- Freezed 用于不可变状态类。
-- 路由使用 `go_router` 的声明式配置，不生成代码（MVP）。
+- 本仓库零代码生成：无 `*.g.dart` / `*.freezed.dart` / `build_runner`。
+- Riverpod provider 手写（多数字段可空、`autoDispose`）；模型手写 `fromJson`（`json_utils.dart`）。
+- 路由使用 `go_router` 的声明式配置，不生成代码。
 
 ---
 
@@ -125,3 +125,29 @@ UI (ConsumerWidget)
 - 路由测试：`go_router` 的 `RouterConfig` 在 Widget 测试中注入。
 - Provider 测试：使用 `ProviderContainer` + override。
 - 导航守卫测试：模拟无 Token 状态，断言重定向。
+
+## 6. 路由与守卫流程（Mermaid）
+
+```mermaid
+flowchart TD
+    A["App 启动"] --> B{"已配置 API Key?"}
+    B -- "否" --> C["/onboarding/ 引导页"]
+    B -- "是" --> D["ShellRoute：行情 / 自选 / 资讯 / 我的"]
+    C --> D
+    D --> E["行情页 /market"]
+    D --> F["自选页 /watchlist"]
+    D --> G["资讯页 /news"]
+    D --> H["我的页 /profile"]
+    E --> I["标的详情 /stock/:thscode 或 /fund/:thscode"]
+    F --> I
+    G --> J["文章页 /news/:id"]
+    I --> K["全屏 K 线 / 批量对比 / 基金回测"]
+```
+
+```mermaid
+flowchart LR
+    R["go_router redirect"] --> S{"API Key 加载状态"}
+    S -- "加载中" --> T["停留在启动门控页"]
+    S -- "未配置" --> U["/onboarding/"]
+    S -- "已配置" --> V["放行到目标路由"]
+```

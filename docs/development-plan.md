@@ -1,8 +1,10 @@
-# FinPulse 开发计划（并行工作流版）
+# FinPulse 开发计划与落地记录
+
+> §3–§5 的波次是 2026-12 初的历史计划，实际落地见 §9；未完成事项统一在 `todo.md`。
 
 > 状态：**Wave 0 已完成**（脚手架 + 网络/存储/状态/路由骨架已落地）。
 > 目标：用 4 条互相不重叠的工作流把 MVP（A 股行情 + K 线 + 自选股）推到可发布。
-> 依据：`docs/product-architecture-spec.md` §0、`docs/architecture-spec.md`、`docs/routing-and-state-management.md`、`docs/data-model-and-storage.md`、`docs/api-contract.md`、`docs/ui-design-spec.md`、`docs/settings-page-api-token.md`、`docs/testing-plan.md`。
+> 依据：`docs/product-architecture-spec.md` §0、`docs/architecture.md`、`docs/routing-and-state-management.md`、`docs/data-model-and-storage.md`、`docs/api-contract.md`、`docs/ui-design-spec.md`、`docs/settings-page-api-token.md`、`docs/testing-plan.md`。
 
 ---
 
@@ -16,7 +18,7 @@
 | 同花顺接口客户端 | `lib/core/network/hithink_client.dart` | ✅ 快照/历史/批量/检索；估值接口待补 |
 | SQLite Schema | `lib/core/storage/app_database.dart` | ✅ 7 张表 + 索引 |
 | Token 安全存储 | `lib/core/storage/token_store.dart` | ✅ |
-| 数据模型 | `lib/core/models/` | ✅ `Quote` / `Instrument` / `Kline`（freezed） |
+| 数据模型 | `lib/core/models/` | ✅ `Quote` / `Instrument` / `Kline`（手写 fromJson） |
 | 缓存优先 Repository | `lib/core/data/` | ✅ 行情快照、日 K、标的检索 |
 | Riverpod 依赖注入 | `lib/core/di/providers.dart` | ✅ |
 | 路由 + 底部三 Tab 壳 | `lib/app/router.dart`、`lib/app/app_shell.dart` | ✅ 已联调跳转逻辑 |
@@ -186,12 +188,12 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ## 5. Wave 3 收口
 
-> 发布前逐项过 `docs/release-checklist.md`（签名、权限、合规、真机矩阵、回滚预案）。
+> 发布前逐项过 `docs/release.md`（签名、权限、合规、真机矩阵、回滚预案）。
 
-- [x] 性能：列表统一 `ListView.builder` + `const` 子组件；骨架屏避免整屏 spinner。DevTools 帧剖析需真机（待办见 `docs/release-checklist.md` §3）。
+- [x] 性能：列表统一 `ListView.builder` + `const` 子组件；骨架屏避免整屏 spinner。DevTools 帧剖析需真机（待办见 `docs/release.md` §3）。
 - [x] 无障碍：`test/shared/palette_contrast_test.dart` 自动校验正文 7:1 / 次级 4.5:1 / 强调 3:1；K 线包 `Semantics` + `ExcludeSemantics`（屏幕阅读器只读一句摘要）；`ErrorView` 401 直达设置。TalkBack 走查仍待真机。
 - [x] 集成测试骨架：`integration_test/app_smoke_test.dart`（默认不跑，真机 `flutter test integration_test -d <device>`）。
-- [ ] 发布检查：`flutter build apk --release`、iOS archive、Web 构建体积、隐私清单 —— 需签名材料与真机，逐项过 `docs/release-checklist.md`。
+- [ ] 发布检查：`flutter build apk --release`、iOS archive、Web 构建体积、隐私清单 —— 需签名材料与真机，逐项过 `docs/release.md`。
 
 **Wave 3 完成度**：沙箱内可做的（对比度、语义、集成骨架、冻结清单）已闭环；剩下 3 项全部依赖真机 / 签名材料。
 
@@ -219,9 +221,8 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 结论：在 CI 或普通终端里使用 `flutter analyze / test / build`；在受限会话里先用 `dart tool/smoke.dart`
   和 `tool/check_imports.sh` 兜底。
 - `curl` 因 schannel 证书问题不可用，抓接口数据请用 **Dart HttpClient 脚本**（`tmp/net_probe.dart` 有样板）；
-- `build_runner` 首次运行会编译 `frontend_server`，需对 SDK cache 有写权限，否则报
-  `CreateFile failed 5 (拒绝访问)` / `ProcessException: 拒绝访问 ... frontend_server_aot.dart.snapshot`。
-  解决：在普通终端跑一次，或给 SDK 目录授予写权限；之后增量构建不再需要。
+- 本项目最终放弃代码生成（无 `build_runner`），以下为历史经验，仅当未来重新引入代码生成时参考：
+  `build_runner` 首次运行会编译 `frontend_server`，需对 SDK cache 有写权限。
 
 **已知遗留（Wave 1 顺手修）**：
 

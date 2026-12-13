@@ -106,16 +106,18 @@
 ## 4. 状态管理（Riverpod）
 
 ```dart
-@riverpod
-class ApiTokenController extends _$ApiTokenController {
-  @override
-  Future<String?> build() async {
-    return ref.read(secureStorageProvider).read(key: 'hithink_api_key');
-  }
+// 本项目零代码生成：手写 AsyncNotifier + Provider（无 @riverpod 注解）。
+final apiTokenControllerProvider =
+    AsyncNotifierProvider<ApiTokenController, String?>(ApiTokenController.new);
 
-  Future<void> save(String token) async { ... }
-  Future<void> clear() async { ... }
-  Future<bool> testConnection() async { ... }
+class ApiTokenController extends AsyncNotifier<String?> {
+  @override
+  Future<String?> build() =>
+      ref.read(secureStorageProvider).read(key: 'hithink_api_key');
+
+  Future<void> save(String token) async { ... }   // 写安全存储并重建 client
+  Future<void> clear() async { ... }              // 清除 Key 并跳转引导
+  Future<bool> testConnection() async { ... }     // 用临时 client 请求检索接口
 }
 ```
 
@@ -190,7 +192,7 @@ class ApiTokenController extends _$ApiTokenController {
 
 ### 9.1 本地 Mock 服务
 
-- 使用 `http_mock_adapter` 或本地 Node mock server 模拟 `ApiResponse`。
+- 使用 `mocktail` 的 `MockDio` 模拟 `ApiResponse`（或本地 mock server）。
 - Fixture 存放于 `test/fixtures/api/settings/`。
 
 ### 9.2 契约测试
@@ -241,6 +243,6 @@ class ApiTokenController extends _$ApiTokenController {
 
 - 设置页新增「检查更新」入口（显示当前版本号）。
 - 支持「自动检查更新」「仅 Wi-Fi 自动检查」「更新渠道」配置。
-- 详细规格见 `docs/update-check-feature.md`。
+- 设计要点见 `docs/todo.md`「自动更新检查」（未实现）。
 - MVP 仅实现手动检查 + 跳转下载；应用内下载/安装后续迭代。
 

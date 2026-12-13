@@ -5,7 +5,7 @@
 ## 1. 登记流程
 
 1. **先排查，再下结论**
-   - 查 `docs/api-contract.md` 的参数表与 `docs/_endpoint_inventory.md` 的 Availability（`公开` / `端内专用，客户端可用`）；
+   - 查 `docs/api-contract.md` 的参数表与 `docs/api-contract.md` 附录 A 的 Availability（`公开` / `端内专用，客户端可用`）；
    - 有真实 Key 时实测一次（记录请求、错误码、响应片段）；没有 Key 就把状态标为 **待验证**，不要写成「接口不支持」。
 2. **按三类归档**
    - **明确不支持**：契约或实测给出否定结论，附证据（文档小节 / `code=...`）；
@@ -75,7 +75,7 @@
 
 ## 3. 与其它文档的关系
 
-- 接口事实：`docs/api-contract.md`、`docs/_endpoint_inventory.md`
+- 接口事实：`docs/api-contract.md`（含附录 A）
 - 排期：`docs/development-plan.md`（D-1 待办与 Wave 3 收口）
 - 已知限制的用户口径：`README.md`「已知限制」段
 

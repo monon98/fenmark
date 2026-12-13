@@ -86,45 +86,35 @@ version: 0.1.0+1
 environment:
   sdk: '>=3.3.0 <4.0.0'
 
+# 以仓库根目录 pubspec.yaml 为准（版本随 flutter pub get 解析）。
+# 本项目零代码生成：无 freezed / json_serializable / build_runner / riverpod_generator。
 dependencies:
   flutter:
     sdk: flutter
-  flutter_riverpod: ^2.5.0
-  riverpod_annotation: ^2.3.0
-  fl_chart: ^0.68.0
-  dio: ^5.4.0
-  freezed_annotation: ^2.4.0
-  json_annotation: ^4.9.0
-  sqflite: ^2.3.0
-  path: ^1.9.0
-  flutter_secure_storage: ^9.2.0
-  go_router: ^14.0.0
-  intl: ^0.19.0
-  logger: ^2.3.0
+  dio: ^5.7.0            # 网络
+  sqflite: ^2.4.1        # 本地缓存
+  flutter_secure_storage: ^9.2.2  # API Key
+  shared_preferences: ^2.3.3
+  fl_chart: ^1.0.0       # 图表
+  intl: ^0.20.0
+  logger: ^2.4.0
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  build_runner: ^2.4.0
-  freezed: ^2.5.0
-  json_serializable: ^6.8.0
-  riverpod_generator: ^2.4.0
-  mocktail: ^1.0.0
-  flutter_lints: ^4.0.0
+  mocktail: ^1.0.4
+  sqflite_common_ffi: ^2.3.4
+  flutter_lints: ^6.0.0
 ```
 
-### 2.4 安装与代码生成
+### 2.4 安装依赖
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 ```
 
-开发时可使用 watch：
-
-```bash
-dart run build_runner watch --delete-conflicting-outputs
-```
+本项目零代码生成（无 `build_runner` / freezed / json_serializable），不需要生成步骤。
 
 ---
 
@@ -306,7 +296,6 @@ jobs:
           flutter-version: '3.22.0'
           channel: stable
       - run: flutter pub get
-      - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze
       - run: flutter test --coverage
       - run: flutter build apk --release --split-per-abi

@@ -120,7 +120,7 @@
 - 中文名： snapshot 不返回，必须通过 `meta/tickers/search` 或 `meta/tickers/list` 解析并缓存到本地 `instrument` 表。
 - 金额/价格：服务端 `number` → Dart `double`；展示时按币种格式化。
 - 空值：`null` 必须在 DTO 中显式建模为可空字段，UI 必须有空态。
-- 序列化：推荐 `json_serializable` + `freezed`（不可变 + copyWith + union）；Repository 层返回 Domain Entity，DTO 不泄漏到 UI。
+- 序列化：统一手写 `fromJson`（`lib/core/models/json_utils.dart` 提供安全取数），不使用 `freezed` / `json_serializable` / `build_runner`；模型即领域对象，Repository 直接返回，不额外维护 DTO 层。
 
 ---
 
@@ -167,23 +167,34 @@
 **DTO 映射**
 
 ```dart
-@freezed
-class PriceSnapshotItem with _$PriceSnapshotItem {
-  const factory PriceSnapshotItem({
-    required String thscode,
-    required String ticker,
-    required double lastPrice,
-    required double priceChange,
-    required double priceChangeRatioPct,
-    required double openPrice,
-    required double highPrice,
-    required double lowPrice,
-    required double prevPrice,
-    required double volume,
-    required double turnover,
-  }) = _PriceSnapshotItem;
-  factory PriceSnapshotItem.fromJson(Map<String, dynamic> json) =>
-      _$PriceSnapshotItemFromJson(json);
+class Quote {
+  const Quote({
+    required this.thscode,
+    required this.ticker,
+    required this.lastPrice,
+    required this.priceChange,
+    required this.priceChangeRatioPct,
+    required this.openPrice,
+    required this.highPrice,
+    required this.lowPrice,
+    required this.prevPrice,
+    required this.volume,
+    required this.turnover,
+  });
+
+  factory Quote.fromJson(Map<String, Object?> json) => Quote(
+        thscode: json['thscode'] as String? ?? '',
+        ticker: json['ticker'] as String? ?? '',
+        lastPrice: asDouble(json['last_price']),
+        priceChange: asDouble(json['price_change']),
+        priceChangeRatioPct: asDouble(json['price_change_ratio_pct']),
+        openPrice: asDouble(json['open_price']),
+        highPrice: asDouble(json['high_price']),
+        lowPrice: asDouble(json['low_price']),
+        prevPrice: asDouble(json['prev_price']),
+        volume: asDouble(json['volume']),
+        turnover: asDouble(json['turnover']),
+      );
 }
 ```
 
@@ -411,9 +422,9 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 ## 5. 全量端点清单
 
-> 由 `.dsh/skills/hithink-finance/references/api/*/README.md` 自动生成，共 225 个 GET 端点。详细参数/字段请查阅对应参考文档或 Skill 内置说明。
+> 由 `.dsh/skills/hithink-finance/references/api/*/README.md` 汇总，附录 A 共 124 个 GET 端点。详细参数/字段请查阅对应参考文档或 Skill 内置说明。
 
-（见同目录 `_endpoint_inventory.md`，或合并附录 A。）
+完整表见本文附录 A。
 
 ---
 
@@ -449,7 +460,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 - 每个 Repository 方法对应一组 Golden JSON Fixture（存放在 `test/fixtures/api/`）。
 - 契约测试：解析 Fixture → DTO → Entity，断言字段映射与空值处理。
-- 网络层使用 `http_mock_adapter` / `mocktail` 模拟 `ApiResponse`。
+- 网络层用 `mocktail` 的 `MockDio` 模拟 `ApiResponse`（不引入 http_mock_adapter）。
 - CI 中运行 `dart test` + 覆盖率门禁（Domain ≥ 90%，Data ≥ 80%）。
 - 版本升级时：对比 Skill 参考文档 diff，更新 DTO 与 Fixture，运行全量测试。
 
@@ -469,10 +480,7 @@ class PriceSnapshotItem with _$PriceSnapshotItem {
 
 ## 附录 A：全量端点清单
 
-> 详见 `docs/_endpoint_inventory.md`（225 个 GET 端点，按模块分组）。
-# hithink-finance 端点全量清单
-
-由 references/api/*/README.md 自动生成。
+> 共 124 个 GET 端点，按模块分组；`Availability` 沿用上游参考文档（`公开` / `端内专用，客户端可用`）。
 
 ## a-share
 

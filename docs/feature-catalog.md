@@ -1,6 +1,6 @@
 # 功能可实现性分析（同花顺数据 API 调研）
 
-> 调研日期：2026-12-06 · 方法：真实 Key 直连 `https://fuyao.aicubes.cn` 实测 + `docs/api-contract.md` / `docs/_endpoint_inventory.md` / `docs/llms-full.txt` 交叉核对。
+> 调研日期：2026-12-06 · 方法：真实 Key 直连 `https://fuyao.aicubes.cn` 实测 + `docs/api-contract.md` / `docs/api-contract.md` 附录 A / `docs/llms-full.txt` 交叉核对。
 > 口径：**实测**=本轮真实调用返回 `code=0` 并确认字段；**未验证**=文档公开但本轮未调用；**受限**=返回 `2004` 端内专用或端点缺失。
 > 本文件回答「这些接口能做出什么产品功能」，不替代接口契约（参数以契约 §3 为准）。
 

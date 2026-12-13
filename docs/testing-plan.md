@@ -276,8 +276,22 @@
 
 | 项 | 值 |
 | --- | --- |
-| 单测 / Widget | 432 例全绿（`flutter test`，大文件按域拆分） |
+| 单测 / Widget | 443 例全绿（`flutter test`，大文件按域拆分） |
 | 行覆盖率 | 70.5%（`flutter test --coverage`，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed` 通过 |
 | 真机集成 | `integration_test/export_saver_test.dart`：Android MediaStore 写入系统「下载」并读回校验 |
 | 新增覆盖 | 集合竞价（基准/机会/快照）、异动（监控/解读）、热榜与排名走势、新股与募资、导出落点、交易日 09:00 规则 |
+
+## 16. 测试执行流程（Mermaid）
+
+```mermaid
+flowchart LR
+    A["改动代码"] --> B["dart format --set-exit-if-changed lib test"]
+    B --> C["flutter analyze（0 issue）"]
+    C --> D["flutter test（全量）"]
+    D --> E{"全绿?"}
+    E -- "否" --> A
+    E -- "是" --> F["flutter build apk --debug"]
+    F --> G["integration_test 真机导出用例"]
+    G --> H["git commit"]
+```

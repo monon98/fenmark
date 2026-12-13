@@ -161,3 +161,18 @@
 - 使用内存数据库（`sqflite_common_ffi`）进行 Repository 单元测试。
 - 迁移测试：从旧版本 fixture 升级并断言 schema。
 - 并发测试：多线程读写不崩溃。
+
+## 8. 缓存读写流程（Mermaid）
+
+```mermaid
+flowchart TD
+    A["UI Provider"] --> B["Repository"]
+    B --> C{"内存缓存未过期?"}
+    C -- "是" --> D["返回数据"]
+    C -- "否" --> E{"SQLite 缓存未过期?"}
+    E -- "是" --> F["回填内存"]
+    F --> D
+    E -- "否" --> G["HithinkFinanceClient 请求上游"]
+    G --> H["写入 SQLite + 内存"]
+    H --> D
+```
