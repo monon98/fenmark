@@ -308,16 +308,23 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                               onTap: _pickRange,
                             ),
                             const _LeftLabel('副图'),
-                            _ToggleButton(
-                              label: KlineSubchart.volume.label,
-                              selected: _subchart == KlineSubchart.volume,
-                              onTap: () => _onSubchartTap(KlineSubchart.volume),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _ToggleButton(
+                                label: KlineSubchart.volume.label,
+                                selected: _subchart == KlineSubchart.volume,
+                                onTap: () =>
+                                    _onSubchartTap(KlineSubchart.volume),
+                              ),
                             ),
                             const SizedBox(height: AppSpacing.xs),
-                            _ToggleButton(
-                              label: KlineSubchart.macd.label,
-                              selected: _subchart == KlineSubchart.macd,
-                              onTap: () => _onSubchartTap(KlineSubchart.macd),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _ToggleButton(
+                                label: KlineSubchart.macd.label,
+                                selected: _subchart == KlineSubchart.macd,
+                                onTap: () => _onSubchartTap(KlineSubchart.macd),
+                              ),
                             ),
                             const _LeftLabel('均线'),
                             Wrap(

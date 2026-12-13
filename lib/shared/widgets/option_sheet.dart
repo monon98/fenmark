@@ -160,7 +160,7 @@ class OptionField<T> extends StatelessWidget {
     final palette = AppPalette.of(context);
     final labelText = Text(
       label,
-      style: TextStyle(color: palette.muted, fontSize: 11),
+      style: TextStyle(color: palette.textSecondary, fontSize: 13),
     );
     final valueBox = Container(
       padding: const EdgeInsets.fromLTRB(
@@ -186,8 +186,8 @@ class OptionField<T> extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: enabled ? palette.text : palette.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -227,9 +227,9 @@ class OptionField<T> extends StatelessWidget {
           }
           return Row(
             children: [
-              labelText,
-              const Spacer(),
-              Flexible(child: valueBox),
+              Expanded(child: labelText),
+              const SizedBox(width: AppSpacing.sm),
+              valueBox,
             ],
           );
         },
