@@ -129,7 +129,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     data: (items) {
                       if (items.isEmpty) {
                         return EmptyView(
-                          title: '没有匹配「$query」的标的',
+                          title: '没有匹配「$query」的 thscode',
                           message: '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
                           icon: Icons.search_off_rounded,
                         );

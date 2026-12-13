@@ -416,12 +416,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final error = state?.error;
 
     return SectionCard(
-      title: '本地全量标的索引',
+      title: '本地全量 thscode 索引',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '把全部 ~79072 个标的（股票/指数/基金…）缓存到本机，搜索时优先本地'
+            '把全部 ~79072 个 thscode（股票/指数/基金…）缓存到本机，搜索时优先本地'
             '模糊匹配：离线可用、不受接口限流影响。构建约需 1–2 分钟，期间搜索'
             '仍走接口，完成后自动生效。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),

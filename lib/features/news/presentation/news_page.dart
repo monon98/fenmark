@@ -98,10 +98,6 @@ class _ChannelTabBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return TabBar(
       controller: controller,
-      isScrollable: true,
-      tabAlignment: TabAlignment.start,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 10),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
       tabs: const [
         Tab(text: '快讯'),

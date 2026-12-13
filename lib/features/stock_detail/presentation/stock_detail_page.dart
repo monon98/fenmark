@@ -224,7 +224,10 @@ class StockDetailPage extends ConsumerWidget {
             ],
           ),
           Expanded(
+            // 行情页内 K 线要吃掉水平拖动（平移图），与 TabBarView 的左右翻页
+            // 手势冲突；这里关闭页面横滑，切 Tab 走点击。
             child: TabBarView(
+              physics: const NeverScrollableScrollPhysics(),
               children: [
                 ListView(
                   padding: const EdgeInsets.fromLTRB(
@@ -759,7 +762,9 @@ int klinePagingDays(KlineInterval interval) => switch (interval) {
 
 class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
   KlineInterval _interval = KlineInterval.day;
-  AdjustType _adjust = AdjustType.forward;
+
+  /// 列表页固定前复权（复权切换只在全屏页提供）。
+  final AdjustType _adjust = AdjustType.forward;
 
   /// 蜡烛图 / 趋势图。
   KlineViewMode _viewMode = KlineViewMode.candle;
@@ -1100,17 +1105,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         OptionItem(value: value, label: value.label),
                     ],
                     onChanged: (value) => setState(() => _subchart = value),
-                  ),
-                if (!widget.isIndex)
-                  OptionField<AdjustType>(
-                    label: '复权',
-                    valueLabel: adjust.label,
-                    selected: adjust,
-                    items: [
-                      for (final value in AdjustType.values)
-                        OptionItem(value: value, label: value.label),
-                    ],
-                    onChanged: (value) => setState(() => _adjust = value),
                   ),
               ];
               return Wrap(

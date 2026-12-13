@@ -256,7 +256,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
               Expanded(
                 child: picks.isEmpty
                     ? Text(
-                        '尚未选择${market.label}标的',
+                        '尚未选择${market.label} thscode',
                         style: TextStyle(color: palette.muted, fontSize: 12),
                       )
                     : Wrap(
@@ -314,11 +314,11 @@ class _ComparePageState extends ConsumerState<ComparePage>
   }
 
   Widget _marketContent(CompareMarket market, List<ComparePick> picks) {
-    final addLabel = Text('添加${market.label}标的');
+    final addLabel = Text('添加${market.label} thscode');
     if (picks.isEmpty) {
       return EmptyView(
-        title: '尚未选择${market.label}标的',
-        message: '通过搜索或从自选池添加 2~$_maxPicks 只${market.label}标的，即可对比区间走势。',
+        title: '尚未选择${market.label} thscode',
+        message: '通过搜索或从自选池添加 2~$_maxPicks 只${market.label} thscode，即可对比区间走势。',
         action: FilledButton.tonal(
           onPressed: () => _addPicks(market),
           child: addLabel,
@@ -327,11 +327,11 @@ class _ComparePageState extends ConsumerState<ComparePage>
     }
     if (picks.length < 2) {
       return EmptyView(
-        title: '至少选择 2 个标的',
-        message: '再添加 ${2 - picks.length} 只${market.label}标的即可开始对比。',
+        title: '至少选择 2 个 thscode',
+        message: '再添加 ${2 - picks.length} 只${market.label} thscode即可开始对比。',
         action: FilledButton.tonal(
           onPressed: () => _addPicks(market),
-          child: const Text('添加标的'),
+          child: const Text('添加 thscode'),
         ),
       );
     }
@@ -368,10 +368,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
         children: [
           TabBar(
             controller: _tabs,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: const EdgeInsets.symmetric(horizontal: 12),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
             tabs: [
               for (final market in CompareMarket.values)
                 Tab(text: market.label),
@@ -467,7 +464,7 @@ class _CompareChartList extends StatelessWidget {
         title: '对比数据不足',
         message:
             '所选区间内至少需要两条有效${interval.label}线；'
-            '可切换区间、周期或更换标的再试。',
+            '可切换区间、周期或更换 thscode 再试。',
         action: FilledButton.tonal(
           onPressed: () => Navigator.pop(context),
           child: const Text('返回'),
@@ -486,7 +483,7 @@ class _CompareChartList extends StatelessWidget {
               0,
             ),
             child: Text(
-              '以下标的在所选区间内无行情：${missing.join('、')}',
+              '以下 thscode 在所选区间内无行情：${missing.join('、')}',
               style: TextStyle(color: palette.muted, fontSize: 12),
             ),
           ),
@@ -587,7 +584,11 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
       return;
     }
     if (_picked.length >= widget.maxPicks) {
-      showTopToast(context, '最多对比 ${widget.maxPicks} 个标的', success: false);
+      showTopToast(
+        context,
+        '最多对比 ${widget.maxPicks} 个 thscode',
+        success: false,
+      );
       return;
     }
     setState(() {

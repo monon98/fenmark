@@ -84,11 +84,11 @@ class _EmptyWatchlist extends StatelessWidget {
     return _ScrollableCenter(
       child: EmptyView(
         title: '还没有自选股',
-        message: '搜索标的后点击「加入自选」，就能在这里跟踪行情。',
+        message: '搜索 thscode 后点击「加入自选」，就能在这里跟踪行情。',
         icon: Icons.star_border_rounded,
         action: FilledButton.tonal(
           onPressed: () => context.push('/search'),
-          child: const Text('去搜索标的'),
+          child: const Text('去搜索 thscode'),
         ),
       ),
     );

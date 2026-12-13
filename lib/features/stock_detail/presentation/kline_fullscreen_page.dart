@@ -171,20 +171,18 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
         final palette = AppPalette.of(dialogContext);
         return AppDialog(
           title: title,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+          content: Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
-              for (final (value, label) in items) ...[
+              for (final (value, label) in items)
                 AppButton(
                   label,
                   variant: value == current
                       ? AppButtonVariant.primary
                       : AppButtonVariant.secondary,
-                  expanded: true,
                   onPressed: () => Navigator.of(dialogContext).pop(value),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-              ],
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -497,7 +495,7 @@ class _SettingButton extends StatelessWidget {
   /// 值区固定 4 个汉字宽（12 号字）。
   static const double _valueWidth = 48;
 
-  final IconData icon;
+  final IconData? icon;
   final String label;
   final String value;
   final VoidCallback onTap;
@@ -531,8 +529,10 @@ class _SettingButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 13, color: palette.muted),
-                  const SizedBox(width: 2),
+                  if (icon != null) ...[
+                    Icon(icon, size: 13, color: palette.muted),
+                    const SizedBox(width: 2),
+                  ],
                   SizedBox(
                     width: _valueWidth,
                     child: Text(

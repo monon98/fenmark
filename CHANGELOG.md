@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- UI 细节：A 股列表页 K 线隐藏复权选项（列表固定前复权）；详情页关闭 TabBarView 横滑，避免与 K 线左右拖动冲突；全屏「范围」按钮去图标；弹窗选项按钮按文字宽度排布（底部弹层仍通栏）；恢复资讯/批量对比分类标签原样式，子筛选胶囊保持左对齐；界面文案「标的」统一改为「thscode」。
+
 - 文档体系整理：架构规格与架构图合并为 `docs/architecture.md`（按代码重写并补 Mermaid），构建方案与发布清单合并为 `docs/release.md`，性能监控并入 `docs/observability.md`；删除过时草稿与重复清单（`financial-app-design`、`i18n`、`update-check-feature`、`_endpoint_inventory`、`performance-monitoring`、`architecture-spec`、`architecture-diagrams`、`release-build`、`release-checklist`）；新增 `docs/todo.md` 统一登记未完成事项；路由/测试/缓存/发布等流程补充 Mermaid 图。
 - K 线交互统一：默认三条均线（MA5/10/20）；列表页单指拖动改为水平拖动手势优先（`Listener` 尺度手势需约 36px，垂直滚动先赢），底部区间统计改为单行横向滚动；横屏全屏左列按钮统一为「标签 + 当前值」胶囊，周期/范围/复权单击弹中间弹框，副图（成交量·MACD）单击切换、MACD 激活后再次点击进入指标参数，MA 逐条开关，主图/副图固定 4:1，进入时沉浸式隐藏系统栏、退出恢复。
 - K 线第二轮调整：默认三均线（MA5/10/20，旧默认 MA60 自动收敛）；选项字段统一「名称一行、内容一行」（所有 `OptionField` 与全屏左列）；副图按钮成交量与 MACD 上下两行；趋势图去掉归一化开关（统一起点 100），基准列表走全局配置、基准日 K 进程内全局缓存且只支持日线；快讯/热门专题子筛选胶囊统一左对齐；列表页横向拖动用「3px 提前接受」的水平识别器，解决列表滚动抢手势导致拖不动。

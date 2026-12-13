@@ -36,13 +36,13 @@ void main() {
     expect(find.text('A 股'), findsOneWidget);
     expect(find.text('指数'), findsOneWidget);
     expect(find.text('场内基金'), findsOneWidget);
-    expect(find.text('尚未选择A 股标的'), findsWidgets);
-    expect(find.text('添加A 股标的'), findsOneWidget);
+    expect(find.text('尚未选择A 股 thscode'), findsWidgets);
+    expect(find.text('添加A 股 thscode'), findsOneWidget);
 
     await tester.tap(find.text('指数'));
     await tester.pumpAndSettle();
-    expect(find.text('尚未选择指数标的'), findsWidgets);
-    expect(find.text('添加指数标的'), findsOneWidget);
+    expect(find.text('尚未选择指数 thscode'), findsWidgets);
+    expect(find.text('添加指数 thscode'), findsOneWidget);
   });
 
   testWidgets('预置 A 股两只：归一化涨跌幅与区间切换', (tester) async {
@@ -111,8 +111,8 @@ void main() {
     );
     await tester.tap(find.text('场内基金'));
     await tester.pumpAndSettle();
-    expect(find.text('至少选择 2 个标的'), findsOneWidget);
-    expect(find.text('添加标的'), findsOneWidget);
+    expect(find.text('至少选择 2 个 thscode'), findsOneWidget);
+    expect(find.text('添加 thscode'), findsOneWidget);
   });
 
   testWidgets('场内基金添加弹层：只展示 ETF 并提示接口上限', (tester) async {
@@ -141,7 +141,7 @@ void main() {
     );
     await tester.tap(find.text('场内基金'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('添加场内基金标的'));
+    await tester.tap(find.text('添加场内基金 thscode'));
     await tester.pumpAndSettle();
     expect(find.textContaining('仅支持 ETF'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '基金');
