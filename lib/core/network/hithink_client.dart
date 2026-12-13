@@ -1465,7 +1465,12 @@ class HithinkFinanceClient {
       }
       final millis = asInt(item['date_ms']);
       if (millis != null) {
-        final parsed = DateTime.fromMillisecondsSinceEpoch(millis);
+        // 服务端 date_ms 表示北京时间当日零点；按 UTC+8 取日历日，
+        // 避免设备处于非中国时区时把交易日算到前一天。
+        final parsed = DateTime.fromMillisecondsSinceEpoch(
+          millis,
+          isUtc: true,
+        ).add(const Duration(hours: 8));
         days.add(DateTime(parsed.year, parsed.month, parsed.day));
       }
     }
