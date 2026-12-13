@@ -284,7 +284,7 @@ flutter build apk --flavor prod -t lib/main_prod.dart --release
 name: build
 on:
   push:
-    branches: [main]
+    branches: [master]
     tags: ['v*']
 jobs:
   build:

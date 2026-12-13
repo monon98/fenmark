@@ -238,7 +238,7 @@ lib/
 
 ## 贡献
 
-1. Fork 并基于 `main` 切分支，改动尽量小、一个提交只做一件事；
+1. Fork 并基于 `master` 切分支，改动尽量小、一个提交只做一件事；
 2. 提交信息用 `feat|fix|docs|chore|test(<模块>): 中文摘要`；
 3. 提交前跑 `dart format lib test`、`flutter analyze`、`flutter test`；
 4. 新增接口按「端点常量 → client → 模型 → provider → UI」顺序并同步

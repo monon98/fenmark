@@ -69,7 +69,7 @@ flutter run -d windows
 
 ## 2. 波次（Wave）与并行度
 
-**进展（2026-12-03）**：Wave 1 的 A / B / C 三条流已由子代理并行完成并合入 `main`——
+**进展（2026-12-03）**：Wave 1 的 A / B / C 三条流已由子代理并行完成并合入 `master`——
 市场页刷新与跳转、详情页（盘口 + 估值 + 近 5 日K）、搜索与最近搜索、自选 CRUD（乐观更新 + 撤销）、
 设置页连接测试与数据管理占位；E 流的 fixtures、CI 工作流、纯 Dart 冒烟脚本已就绪。
 剩余：`flutter analyze` / `flutter test` 需在沙箱外跑一遍（§7），以及 Wave 2 各项。
@@ -204,7 +204,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 1. **契约先行**：开工前先在 `docs/` 里定好 provider 名、路由 path、Repository 方法签名；实现可以晚，契约不能改着玩。
 2. **每人一条分支**：`feat/market-kline`、`feat/watchlist`、`feat/token`、`chore/test-ci`；一 PR 一主题，≤ 600 行 diff。
 3. **共享文件的改动**：`providers.dart`/`router.dart`/`pubspec.yaml` 只做「追加」，并在此文件 §1 的表格里登记一行。
-4. **每天一次合并**：从 `main` rebase，不积压；冲突优先在自己分支内解决。
+4. **每天一次合并**：从 `master` rebase，不积压；冲突优先在自己分支内解决。
 5. **Definition of Done**：功能可用 + 空/错/离线三态齐 + 至少 1 个单测或 Widget 测 + `dart analyze` 干净 + 文档/截图更新。
 
 ---
