@@ -84,6 +84,36 @@ jobs:
               print('- ' + name)
           PY
           } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY' || true
+          import json
+          names = {}
+          fails = []
+          errors = []
+          for line in open('/tmp/test-report.json', encoding='utf-8', errors='replace'):
+              try:
+                  event = json.loads(line)
+              except Exception:
+                  continue
+              if event.get('type') == 'testStart':
+                  names[event['test']['id']] = event['test']['name']
+              elif event.get('type') == 'error':
+                  errors.append((event.get('testID'), str(event.get('error', ''))[:400]))
+              elif event.get('type') == 'testDone' and event.get('result') == 'failure' and not event.get('hidden'):
+                  fails.append(names.get(event.get('testID'), str(event.get('testID'))))
+          tail = ''
+          try:
+              lines = [l for l in open('/tmp/test-stderr.log', encoding='utf-8', errors='replace').read().splitlines() if l.strip()]
+              tail = ' | '.join(lines[-3:])[:400]
+          except Exception:
+              pass
+          if tail:
+              print(f"::error title=测试摘要::{tail}")
+          for tid, err in errors[:5]:
+              label = names.get(tid, str(tid))
+              print(f"::error title=加载错误::{label} {err}"[:1000])
+          for name in fails[:8]:
+              print(f"::error title=测试失败::{name}"[:1000])
+          PY
           exit $code
 
       - name: 覆盖率门槛（核心层 ≥ 60%）
