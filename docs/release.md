@@ -70,7 +70,13 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 - 构建完成由 `actions/upload-artifact@v4` 上传为 `fenmark-release-apk`，在 Actions → 对应 run → Artifacts 下载；
 - API Key 在首次启动后于「设置 → API Key」填写，构建期不参与。
 
-限制：debug 签名的 APK 不能上架 Google Play；要发布商店包仍需本地准备正式 keystore 并跑 `scripts/release_build.ps1`。
+限制与风险：
+
+- debug 签名的 APK 不能上架 Google Play；要发布商店包仍需本地准备正式 keystore 并跑 `scripts/release_build.ps1`；
+- debug key 是公开的，任何人可用同一包名 + 同签名伪造安装包，侧载渠道存在二次打包风险，仅适合自用 / 内测；
+- 同一包名换签名后无法覆盖安装，分发前需卸载旧包；
+- 安装包不含 Key：首次启动在「设置 → API Key」填写，未配置时行情接口不可用；公开分发时请在 README 说明 Key 自备与免责；
+- CI 不持有任何 Key/Secret，构建日志与产物都不含凭据；若以后要在 CI 出正式签名包，用仓库 Secrets 注入 keystore，不要内置默认 Key。
 `tmp/hithink_key.txt` 已被 `.gitignore` 忽略，禁止提交到仓库。
 
 ## 4. 发布前校验
