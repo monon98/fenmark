@@ -347,33 +347,11 @@ class KlineChart extends StatelessWidget {
                         final amount = bar.turnover == null
                             ? ''
                             : '  额 ${Fmt.compact(bar.turnover!)}';
-                        // 振幅与均线值：和蜡烛共用同一 tooltip，避免再弹一层浮层。
-                        final amplitude =
-                            prevClose == null || prevClose <= 0 || spot.low <= 0
-                            ? ''
-                            : '  振幅 ${((spot.high - spot.low) / prevClose * 100).toStringAsFixed(2)}%';
-                        final absolute = index + seriesOffset;
-                        final maBits = <String>[];
-                        if (showMovingAverages) {
-                          for (final period in maPeriods) {
-                            final series = ma[period];
-                            final value =
-                                series != null && absolute < series.length
-                                ? series[absolute]
-                                : null;
-                            if (value != null) {
-                              maBits.add('MA$period ${Fmt.price(value)}');
-                            }
-                          }
-                        }
-                        final maLine = maBits.isEmpty
-                            ? ''
-                            : '\n${maBits.join('  ')}';
                         return CandlestickTooltipItem(
-                          '$header$changeText$amplitude\n'
+                          '$header$changeText\n'
                           '开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
                           '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}\n'
-                          '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}$maLine',
+                          '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}',
                           textStyle: tabular(
                             Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: palette.text, fontSize: 11),

@@ -26,19 +26,12 @@ const List<MarketIndexDef> kMarketIndices = [
   (code: '000685.SH', name: '科创综指'),
 ];
 
-/// 首页默认展示的前 11 个（原有列表），其余可在「编辑」里勾选，或进「展开全部」。
+/// 首页默认展示的三个宽基（上证指数、深证成指、创业板指）；
+/// 其余可在「编辑」里勾选，或进「展开全部」。
 const List<String> kDefaultMarketIndexCodes = [
   '000001.SH',
   '399001.SZ',
   '399006.SZ',
-  '000300.SH',
-  '000016.SH',
-  '000905.SH',
-  '000852.SH',
-  '000688.SH',
-  '399673.SZ',
-  '399005.SZ',
-  '899050.BJ',
 ];
 
 final Set<String> _indexCodes = <String>{

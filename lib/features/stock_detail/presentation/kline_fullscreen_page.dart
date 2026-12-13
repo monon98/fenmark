@@ -275,7 +275,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 112,
+                width: 100,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -300,11 +300,13 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                           children: [
                             if (!_isIndexMode)
                               _SettingButton(
+                                icon: Icons.schedule_rounded,
                                 label: '周期',
                                 value: _interval.label,
                                 onTap: _pickInterval,
                               ),
                             _SettingButton(
+                              icon: Icons.calendar_month_rounded,
                               label: '范围',
                               value: _preset?.label ?? '自由缩放',
                               onTap: _pickRange,
@@ -337,6 +339,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                             ),
                             if (!_isIndexMode)
                               _SettingButton(
+                                icon: Icons.swap_vert_rounded,
                                 label: '复权',
                                 value: _adjust.label,
                                 onTap: _pickAdjust,
@@ -480,14 +483,21 @@ class _LeftLabel extends StatelessWidget {
   }
 }
 
-/// 左列取值按钮（周期/范围/复权）：单行展示当前值，点开中间弹框。
+/// 左列取值按钮（周期/范围/复权）：图标 + 当前值 + 收起箭头。
+///
+/// 宽度固定为 4 个字的文字宽度，不随文字长短或列宽变化。
 class _SettingButton extends StatelessWidget {
   const _SettingButton({
+    required this.icon,
     required this.label,
     required this.value,
     required this.onTap,
   });
 
+  /// 值区固定 4 个汉字宽（12 号字）。
+  static const double _valueWidth = 48;
+
+  final IconData icon;
   final String label;
   final String value;
   final VoidCallback onTap;
@@ -507,9 +517,8 @@ class _SettingButton extends StatelessWidget {
             Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
             const SizedBox(height: 2),
             Container(
-              width: double.infinity,
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
+                AppSpacing.xs,
                 AppSpacing.xs,
                 0,
                 AppSpacing.xs,
@@ -520,8 +529,12 @@ class _SettingButton extends StatelessWidget {
                 border: Border.all(color: palette.line),
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
+                  Icon(icon, size: 13, color: palette.muted),
+                  const SizedBox(width: 2),
+                  SizedBox(
+                    width: _valueWidth,
                     child: Text(
                       value,
                       maxLines: 1,
@@ -535,7 +548,7 @@ class _SettingButton extends StatelessWidget {
                   ),
                   Icon(
                     Icons.expand_more_rounded,
-                    size: 15,
+                    size: 14,
                     color: palette.muted,
                   ),
                 ],

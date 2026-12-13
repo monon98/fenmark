@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// 首页大盘卡片与详情页共用同一份指数清单，避免两处漂移。
 void main() {
   test('指数清单与默认展示项一致且都能识别为指数', () {
-    // 全量 19 个（首页「展开全部」），默认只展示原来的 11 个。
+    // 全量 19 个（首页「展开全部」），默认只展示上证/深证/创业板三个宽基。
     expect(kMarketIndices, hasLength(19));
     expect(kMarketIndices.map((item) => item.name).toSet(), hasLength(19));
-    expect(kDefaultMarketIndexCodes, hasLength(11));
+    expect(kDefaultMarketIndexCodes, hasLength(3));
     expect(
       kDefaultMarketIndexCodes.every(
         (code) => kMarketIndices.any((item) => item.code == code),

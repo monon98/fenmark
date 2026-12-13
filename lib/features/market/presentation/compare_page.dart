@@ -368,7 +368,10 @@ class _ComparePageState extends ConsumerState<ComparePage>
         children: [
           TabBar(
             controller: _tabs,
-            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             tabs: [
               for (final market in CompareMarket.values)
                 Tab(text: market.label),

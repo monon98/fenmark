@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../market/data/market_index_prefs.dart';
 import '../../settings/data/settings_store.dart';
 
 /// 趋势图可选的对比基准（代码 → 名称），指数批量接口按日线拉取。
@@ -39,16 +40,35 @@ class KlineComparePrefs extends AsyncNotifier<List<String>> {
 
   SettingsStore get _store => SettingsStore(ref.read(appDatabaseProvider));
 
+  /// 未手动选择时，默认跟市场首页展示的指数（取候选里有的、最多 [maxSelected] 个）。
+  Future<List<String>> _defaultsFromMarketHome() async {
+    try {
+      final home = await ref.watch(marketIndexSelectionProvider.future);
+      final known = {for (final item in kCompareBenchmarkCatalog) item.thscode};
+      final picked = [
+        for (final code in home)
+          if (known.contains(code)) code,
+      ].take(maxSelected).toList();
+      if (picked.isNotEmpty) {
+        return picked;
+      }
+    } on Object {
+      // 数据库不可用（测试/首启）时退回固定默认。
+    }
+    return _kDefaultBenchmarks;
+  }
+
   @override
   Future<List<String>> build() async {
+    final defaults = await _defaultsFromMarketHome();
     final raw = await _store.readString(_key);
     if (raw == null || raw.isEmpty) {
-      return _kDefaultBenchmarks;
+      return defaults;
     }
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) {
-        return _kDefaultBenchmarks;
+        return defaults;
       }
       final known = {for (final item in kCompareBenchmarkCatalog) item.thscode};
       final selected = [
@@ -57,7 +77,7 @@ class KlineComparePrefs extends AsyncNotifier<List<String>> {
       ];
       return selected;
     } on FormatException {
-      return _kDefaultBenchmarks;
+      return defaults;
     }
   }
 
