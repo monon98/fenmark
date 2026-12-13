@@ -111,11 +111,7 @@ jobs:
           for item in errors[:5]:
               tid, err, stack = item
               label = names.get(tid, str(tid))
-              first = ''
-              for line in stack.splitlines():
-                  if '=>' in line or 'package:fenmark' in line or 'test/' in line:
-                      first = line.strip()
-                      break
+              first = ' / '.join([ln.strip() for ln in stack.splitlines()[:8] if ln.strip()])[:900]
               msg = (label + ' | ' + err + ' | ' + first)[:900]
               print(f"::error title=用例异常::{msg}")
           for name in fails[:8]:
