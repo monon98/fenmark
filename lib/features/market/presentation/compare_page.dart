@@ -194,6 +194,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
         for (final (label, days) in _presets[market]!)
           AppFilterChip(
             label: label,
+            fontSize: 13,
             selected: _presetDays[market] == days,
             onTap: () => setState(() {
               _presetDays[market] = days;
@@ -202,6 +203,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
           ),
         AppFilterChip(
           label: '自定义',
+          fontSize: 13,
           selected: custom,
           onTap: () => _pickCustomRange(market),
         ),
@@ -231,6 +233,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
           for (final interval in KlineInterval.values)
             AppFilterChip(
               label: interval.label.replaceFirst('K', '线'),
+              fontSize: 13,
               selected: _intervals[market] == interval,
               onTap: () => setState(() => _intervals[market] = interval),
             ),

@@ -627,14 +627,15 @@ class _FlashTagBar extends ConsumerWidget {
       for (final (tagId, label) in _tags)
         AppFilterChip(
           label: label,
-          fontSize: 11,
+          fontSize: 13,
+          horizontalPadding: AppSpacing.sm,
           selected: tagId == current,
           onTap: () {
             ref.read(flashTagProvider.notifier).state = tagId;
           },
         ),
     ];
-    return _FilterPillBar(children: chips);
+    return _FilterPillBar(justify: true, children: chips);
   }
 }
 
@@ -649,7 +650,7 @@ class _HotFilterBar extends ConsumerWidget {
       children: [
         AppFilterChip(
           label: '仅重要',
-          fontSize: 11,
+          fontSize: 13,
           selected: importantOnly,
           onTap: () {
             ref.read(hotImportantOnlyProvider.notifier).state = !importantOnly;
@@ -662,12 +663,23 @@ class _HotFilterBar extends ConsumerWidget {
 
 /// 子筛选胶囊行：统一左对齐，左右边距与标题、卡片内容一致。
 class _FilterPillBar extends StatelessWidget {
-  const _FilterPillBar({required this.children});
+  const _FilterPillBar({required this.children, this.justify = false});
 
   final List<Widget> children;
 
+  /// 两端对齐：等宽排布并铺满整行（快讯六个栏目）；普通筛选保持左对齐气泡。
+  final bool justify;
+
   @override
   Widget build(BuildContext context) {
+    final row = Row(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpacing.xs),
+          Expanded(child: children[i]),
+        ],
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
@@ -675,12 +687,14 @@ class _FilterPillBar extends StatelessWidget {
         AppSpacing.page,
         AppSpacing.xs,
       ),
-      child: Wrap(
-        alignment: WrapAlignment.start,
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
-        children: children,
-      ),
+      child: justify
+          ? row
+          : Wrap(
+              alignment: WrapAlignment.start,
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: children,
+            ),
     );
   }
 }

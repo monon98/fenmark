@@ -298,13 +298,11 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                           children: [
                             if (!_isIndexMode)
                               _SettingButton(
-                                icon: Icons.schedule_rounded,
                                 label: '周期',
                                 value: _interval.label,
                                 onTap: _pickInterval,
                               ),
                             _SettingButton(
-                              icon: Icons.calendar_month_rounded,
                               label: '范围',
                               value: _preset?.label ?? '自由缩放',
                               onTap: _pickRange,
@@ -337,7 +335,6 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                             ),
                             if (!_isIndexMode)
                               _SettingButton(
-                                icon: Icons.swap_vert_rounded,
                                 label: '复权',
                                 value: _adjust.label,
                                 onTap: _pickAdjust,
@@ -486,7 +483,6 @@ class _LeftLabel extends StatelessWidget {
 /// 宽度固定为 4 个字的文字宽度，不随文字长短或列宽变化。
 class _SettingButton extends StatelessWidget {
   const _SettingButton({
-    required this.icon,
     required this.label,
     required this.value,
     required this.onTap,
@@ -495,7 +491,6 @@ class _SettingButton extends StatelessWidget {
   /// 值区固定 4 个汉字宽（12 号字）。
   static const double _valueWidth = 48;
 
-  final IconData? icon;
   final String label;
   final String value;
   final VoidCallback onTap;
@@ -529,10 +524,6 @@ class _SettingButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 13, color: palette.muted),
-                    const SizedBox(width: 2),
-                  ],
                   SizedBox(
                     width: _valueWidth,
                     child: Text(

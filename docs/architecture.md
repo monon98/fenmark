@@ -108,7 +108,7 @@ flowchart TD
 ## 9. 测试与质量
 
 - 分层：模型/工具/解析（单测）→ provider/Repository（单测，sqflite_common_ffi）→ 页面（widget）→ 导出落点（`integration_test/`，真机）。
-- 基线：443 例全绿、行覆盖率 70.5%、`flutter analyze` 0 issue、`dart format` 无变更；详见 [`testing-plan.md`](testing-plan.md)。
+- 基线：444 例全绿、行覆盖率 70.5%、`flutter analyze` 0 issue、`dart format` 无变更；详见 [`testing-plan.md`](testing-plan.md)。
 
 ## 10. 构建与发布
 

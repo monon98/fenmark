@@ -897,9 +897,15 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
       return;
     }
     final grew = widget.bars.length > oldWidget.bars.length;
+    // 同长度但内容换了（切周期/复权）才复位；父级 build 每次重建 List 但时间戳不变时保持视窗，
+    // 否则拖拽会被父级 setState 反复打回最新端，表现成「抖动但不滑动」。
+    final sameRange =
+        widget.bars.length == oldWidget.bars.length &&
+        (widget.bars.isEmpty ||
+            (widget.bars.first.timestamp == oldWidget.bars.first.timestamp &&
+                widget.bars.last.timestamp == oldWidget.bars.last.timestamp));
     if (widget.bars.length < oldWidget.bars.length ||
-        (widget.bars.length == oldWidget.bars.length &&
-            !identical(oldWidget.bars, widget.bars))) {
+        (widget.bars.length == oldWidget.bars.length && !sameRange)) {
       // 换周期/复权/刷新：回到最新。
       _end = null;
       _visible = widget.visibleBars ?? _visible;

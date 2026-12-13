@@ -113,4 +113,35 @@ void main() {
     }
     expect(calls, 2);
   });
+
+  testWidgets('父级用同内容新列表重建时保持当前视窗（修复拖拽抖动）', (tester) async {
+    var start = -1;
+    var end = -1;
+    final base = bars(120);
+    Widget host(List<Quote> data) => wrap(
+      PannableKlineChart(
+        bars: data,
+        onWindowChanged: (s, e) {
+          start = s;
+          end = e;
+        },
+      ),
+    );
+
+    await tester.pumpWidget(host(base));
+    await tester.pumpAndSettle();
+    expect(start, 60, reason: '默认 60 根窗口应定位在最新端');
+    expect(end, 119);
+
+    await tester.drag(find.byType(PannableKlineChart), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    final draggedStart = start;
+    expect(draggedStart, lessThan(60), reason: '向右拖应看到更早数据');
+
+    // 详情页每次 build 都会拼新 List（同长度、同时间戳），视窗不能被重置回最新端。
+    await tester.pumpWidget(host(List<Quote>.of(base)));
+    await tester.pumpAndSettle();
+    expect(start, draggedStart, reason: '同内容重建不应把视窗打回最新端');
+    expect(tester.takeException(), isNull);
+  });
 }

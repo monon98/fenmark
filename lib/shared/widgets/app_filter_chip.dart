@@ -13,12 +13,16 @@ class AppFilterChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.fontSize = 12,
+    this.horizontalPadding = AppSpacing.md,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final double fontSize;
+
+  /// 水平内边距；等宽排布（两端对齐）时可收窄，避免窄屏文字换行。
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +32,8 @@ class AppFilterChip extends StatelessWidget {
       borderRadius: AppRadius.pillAll,
       child: AnimatedContainer(
         duration: AppMotion.short,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
           vertical: 5,
         ),
         decoration: BoxDecoration(
