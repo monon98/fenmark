@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   quality:
@@ -16,6 +17,9 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # 固定为本仓库验收过的 SDK（本机 3.47.6 / Dart 3.13.5）。
+          # stable 通道会随上游升级（当前 3.50.x），新 analyzer 规则会让 --fatal-warnings 漂移。
+          flutter-version: "3.47.6"
           channel: stable
           cache: true
 
@@ -62,6 +66,9 @@ jobs:
           java-version: "17"
       - uses: subosito/flutter-action@v2
         with:
+          # 固定为本仓库验收过的 SDK（本机 3.47.6 / Dart 3.13.5）。
+          # stable 通道会随上游升级（当前 3.50.x），新 analyzer 规则会让 --fatal-warnings 漂移。
+          flutter-version: "3.47.6"
           channel: stable
           cache: true
       - run: flutter pub get
