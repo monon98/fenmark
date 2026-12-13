@@ -1,8 +1,34 @@
 # Fenmark
 
+[![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)](https://dart.dev)
+[![Tests](https://img.shields.io/badge/tests-444%20passed-brightgreen)](test/)
+[![Coverage](https://img.shields.io/badge/coverage-70.5%25-yellowgreen)](coverage/lcov.info)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-跨端金融数据终端（Android 优先），数据源为同花顺 `hithink-finance` REST API。
-MVP 范围：**A 股行情快照 + K 线 + 自选股**，离线可读缓存，数据仅供参考、不构成投资建议。
+Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
+基于 Flutter 构建，数据源为同花顺 `hithink-finance` REST API。
+覆盖 A 股 / 指数 / ETF / 场外基金等标的的行情、K 线、自选、资讯、市场特色数据与基金分析，
+支持离线缓存与本地全量标的索引，**数据仅供参考，不构成投资建议**。
+
+## 目录
+
+- [亮点](#亮点) · [当前状态](#当前状态) · [架构与分层](#架构与分层) · [快速开始](#快速开始)
+- [构建、发布与 CI](#构建发布与-ci) · [质量与测试](#质量与测试) · [目录结构](#目录结构)
+- [文档地图](#文档地图) · [已知限制与能力缺口](#已知限制与能力缺口) · [贡献](#贡献)
+- [许可证](#许可证) · [作者](#作者)
+
+## 亮点
+
+- **标的覆盖广**：A 股、指数、ETF / LOF / 场外基金、期货、期权等统一搜索与详情，最近搜索本地保存。
+- **行情与 K 线**：快照、分时不可用（见限制）、日 / 周 / 月 K 线，前 / 后复权，可调 MA 与 MACD，
+  区间统计、捏合缩放、拖动续拉、趋势图对比基准、双击横屏全屏。
+- **市场特色数据**：涨跌停专题、龙虎榜、同花顺热榜、异动监控与解读、集合竞价、新股与募资、期货仓单。
+- **基金全链路**：档案、净值与场内行情、持仓与资产配置、持有人结构、业绩诊断、经理/公司、
+  在线回测、批量对比、财务指标与三表。
+- **资讯**：快讯（六栏目）、热门深度专题、个股公告，支持正文内嵌阅读。
+- **工程质量**：统一设计 Token、Riverpod 分层、SQLite 缓存、本地全量索引、
+  444 例单测 + 覆盖率门槛 + GitHub Actions CI。
 
 ```
 Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
@@ -18,7 +44,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 网络层（Dio + `X-api-key` + 重试 + 信封/错误码） | ✅ |
 | SQLite Schema（7 表 + 索引）与安全存储 | ✅ |
 | 缓存优先 Repository（行情 / 日 K / 标的检索） | ✅ |
-| Riverpod 依赖注入、go_router 路由、底部三 Tab | ✅ |
+| Riverpod 依赖注入、go_router 路由、底部四 Tab（市场 / 自选 / 资讯 / 设置） | ✅ |
 | 页面：市场 / 搜索 / 详情 / 自选 / 设置 / 引导 | ✅ 全链路可用（行情→详情→加自选→刷新）；**A 股详情分「行情 / 资讯 / 基本面」三个 Tab**（行情=盘口→集合竞价→K线→近期数据→龙虎榜机构/排名走势/异动→所属板块，资讯=个股新闻（4 条）+ 公告（4 条，可进公告页），基本面=公司概览+估值+财务） |
 | K 线图（**周期 / 图形 / 周期范围 / 复权 / 副图 全部是弹窗选项**；「指标」面板可改 MA 周期（最多 4 条）与 MACD 快慢信号，参数全局持久化、详情页与全屏共用；周期 日/周/月，图形「蜡烛图 / 趋势图」；蜡烛图叠加 MA5/10/20/60（可关），副图可切 成交量 / MACD，点按 tooltip 含振幅与均线值，图下区间统计（涨跌/高低/振幅/量额/根数）随缩放平移刷新，**双击图表进入横屏全屏（列表页精简为日 K 快速浏览：周期范围 / 图形（蜡烛图/趋势图）/ 复权 + 全屏入口，不提供日/周/月切换，副图/指标/均线/区间统计/周线概览收进全屏；全屏左侧单列设置、均线可逐条开关、图表占满剩余高度；退出先转回竖屏再关闭，已修 PopScope 拦截导致退不出）**；区间是缩放预设而非数据上限：日 K 近1月/3月/半年/1年、周 K 半年/1年/3年/5年、月 K 1年/3年/5年/10年，切换时把视窗缩放到该跨度并默认一屏；**双指捏合缩放 8 根~全量、单指左右拖动、滑到最早自动续拉更早**；点按显示 OHLC tooltip；红涨绿跌、成交量副图按涨跌分色（价格区 : 成交量区 = 4 : 1）；**趋势图 = 个股与沪深300/上证/深证/创业板指按涨跌幅叠加，统一用高开低收/4 加权的代表价计算，指数也可切换；图例直接显示当前股票名称，涨跌幅按「当前可见区间」计算；基准配色与品牌蓝、涨跌色可区分；同样支持捏合缩放/左右拖动，点按显示当天各条线的涨跌幅；**对比基准可编辑（8 个宽基，最多选 4 个），支持归一化 100 开关；日 K 下方周线概览点选/横拖聚焦该周**；指数自动隐藏周期/复权；纵轴只标内部刻度；周/月走批量接口兜底） | ✅ |
 | 自选分组（A 股/指数/基金三类，多列表切换/新建/重命名/删除）、排序（拖拽 + 乐观更新）、置顶（schema v2）、清空自选、CSV | ✅ |
@@ -71,6 +97,23 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 
 ---
 
+## 架构与分层
+
+```mermaid
+flowchart LR
+  UI["presentation\n页面 / 组件"] --> CONTROLLER["application\nRiverpod providers"]
+  CONTROLLER --> REPO["data\nRepository（缓存优先）"]
+  REPO --> CLIENT["core/network\nHithinkFinanceClient"]
+  REPO --> DB[("SQLite\n缓存 / 本地索引")]
+  CLIENT --> API[("同花顺 REST API")]
+  UI --> SHARED["shared\ntokens / widgets"]
+```
+
+约束（详见 [`docs/architecture.md`](docs/architecture.md)）：UI 不直接发 HTTP，Provider 不拼 SQL，
+所有接口经 `HithinkFinanceClient`、端点常量集中在 `ApiEndpoints`，模型手写 `fromJson`；
+取数日期统一走 `MarketClock.tradeDate()`（09:00 前取上一交易日），派生计算登记在
+[`docs/derived-data.md`](docs/derived-data.md)。
+
 ## 快速开始
 
 ```bash
@@ -106,6 +149,32 @@ flutter run --dart-define=HITHINK_API_KEY=your_key \
 > IDE 执行。细节与绕法见 [`docs/development-plan.md`](docs/development-plan.md) §7。
 
 ---
+
+## 构建、发布与 CI
+
+```bash
+flutter build apk --debug     # 调试包
+flutter build apk --release   # 未配置 keystore 时回退 debug 签名，可侧载
+```
+
+- 正式发布（AAB / 分 ABI APK / mapping / SHA256）：`scripts/release_build.ps1`，
+  步骤与风险见 [`docs/release.md`](docs/release.md)。
+- GitHub Actions：`quality`（format / analyze / test / 覆盖率门槛）与 `build-android`
+  （**免 Key、免 keystore** 构建 release APK 并上传 Artifact `fenmark-release-apk`）。
+- 侧载注意：debug 签名不能上架商店，换签名后同包名不能覆盖安装；公开分发前请阅读
+  `docs/release.md` §3.1 的风险说明。
+
+## 质量与测试
+
+| 项 | 现状 |
+| --- | --- |
+| 单测 / Widget 测试 | 444 例（按域拆分，`test/` 104 个测试文件） |
+| 行覆盖率 | 70.5%（`flutter test --coverage`，CI 门槛 60%） |
+| 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` |
+| 契约冒烟 | `HITHINK_API_KEY=... dart tool/api_contract_check.dart` |
+
+CI 配置见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，测试策略见
+[`docs/testing-plan.md`](docs/testing-plan.md)。
 
 ## 目录结构
 
@@ -166,6 +235,24 @@ lib/
 仅同花顺 AI 客户端）、估值无总市值/流通市值。
 
 ---
+
+## 贡献
+
+1. Fork 并基于 `main` 切分支，改动尽量小、一个提交只做一件事；
+2. 提交信息用 `feat|fix|docs|chore|test(<模块>): 中文摘要`；
+3. 提交前跑 `dart format lib test`、`flutter analyze`、`flutter test`；
+4. 新增接口按「端点常量 → client → 模型 → provider → UI」顺序并同步
+   `docs/api-contract.md` / `docs/api-inventory.md`；新增能力同步 README、CHANGELOG 与
+   `docs/feature-catalog.md`；
+5. 禁止提交 API Key、`tmp/`、`*.jks`、`key.properties`。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)，Copyright (c) 2026 monon98。
+
+## 作者
+
+- **monon98** — 设计与开发
 
 ## 数据与免责
 
