@@ -61,6 +61,18 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 └── SHA256SUMS.txt
 ```
 
+## 3.1 GitHub Actions 免 Key 安装包
+
+`.github/workflows/ci.yml` 的 `build-android` 不再需要任何 Key 或 keystore：
+
+- 环境变量 / Secret 都不需要：`flutter build apk --release` 在缺少 `android/key.properties` 时，
+  Gradle 按 `android/app/build.gradle.kts` 的回退逻辑使用 debug 签名，产物可直接侧载安装；
+- 构建完成由 `actions/upload-artifact@v4` 上传为 `fenmark-release-apk`，在 Actions → 对应 run → Artifacts 下载；
+- API Key 在首次启动后于「设置 → API Key」填写，构建期不参与。
+
+限制：debug 签名的 APK 不能上架 Google Play；要发布商店包仍需本地准备正式 keystore 并跑 `scripts/release_build.ps1`。
+`tmp/hithink_key.txt` 已被 `.gitignore` 忽略，禁止提交到仓库。
+
 ## 4. 发布前校验
 
 1. `flutter analyze` 0 issue；`flutter test` 全绿；`dart format --set-exit-if-changed lib test` 无输出。

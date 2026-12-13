@@ -50,7 +50,7 @@ jobs:
           PY
 
   build-android:
-    name: 构建 Android (debug APK)
+    name: 构建 Android 安装包 (release APK)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: quality
@@ -65,4 +65,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --debug
+      # 不依赖 API Key 与正式 keystore：无 key.properties 时 Gradle 回退 debug 签名，
+      # 产物可直接侧载安装；用户首次启动后在 App 内填写 Key 即可。
+      - run: flutter build apk --release
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fenmark-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
