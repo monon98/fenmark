@@ -489,7 +489,6 @@ class _SettingButton extends StatelessWidget {
   });
 
   /// 值区固定 4 个汉字宽（12 号字）。
-  static const double _valueWidth = 48;
 
   final String label;
   final String value;
@@ -524,17 +523,14 @@ class _SettingButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: _valueWidth,
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.brand,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.brand,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Icon(

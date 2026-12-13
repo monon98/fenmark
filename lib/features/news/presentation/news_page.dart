@@ -687,14 +687,17 @@ class _FilterPillBar extends StatelessWidget {
         AppSpacing.page,
         AppSpacing.xs,
       ),
-      child: justify
-          ? row
-          : Wrap(
-              alignment: WrapAlignment.start,
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: children,
-            ),
+      child: SizedBox(
+        width: double.infinity,
+        child: justify
+            ? row
+            : Wrap(
+                alignment: WrapAlignment.start,
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: children,
+              ),
+      ),
     );
   }
 }

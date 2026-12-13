@@ -177,13 +177,18 @@ class InfoRow extends StatelessWidget {
               style: TextStyle(color: palette.textSecondary, fontSize: 13),
             ),
           ),
-          Text(
-            value,
-            style: tabular(
-              TextStyle(
-                color: valueColor ?? palette.text,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            flex: 2,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: tabular(
+                TextStyle(
+                  color: valueColor ?? palette.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),

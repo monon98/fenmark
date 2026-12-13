@@ -158,6 +158,44 @@ class OptionField<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final labelText = Text(
+      label,
+      style: TextStyle(color: palette.muted, fontSize: 11),
+    );
+    final valueBox = Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.xs,
+        AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: palette.panel2,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(
+          color: enabled ? palette.line : palette.line.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              valueLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: enabled ? palette.text : palette.muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 2),
+          Icon(Icons.expand_more_rounded, size: 16, color: palette.muted),
+        ],
+      ),
+    );
     return InkWell(
       borderRadius: AppRadius.mdAll,
       onTap: enabled
@@ -173,53 +211,28 @@ class OptionField<T> extends StatelessWidget {
               }
             }
           : null,
-      child: Row(
-        children: [
-          Text(label, style: TextStyle(color: palette.muted, fontSize: 13)),
-          const Spacer(),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.xs,
-                AppSpacing.xs,
-                AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: palette.panel2,
-                borderRadius: AppRadius.mdAll,
-                border: Border.all(
-                  color: enabled
-                      ? palette.line
-                      : palette.line.withValues(alpha: 0.5),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      valueLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: enabled ? palette.text : palette.muted,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(
-                    Icons.expand_more_rounded,
-                    size: 16,
-                    color: palette.muted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 窄格（详情页 4 列选项）自动改为上下布局，宽行保持左右布局。
+          if (constraints.maxWidth < 150) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(alignment: Alignment.centerLeft, child: labelText),
+                const SizedBox(height: 2),
+                valueBox,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              labelText,
+              const Spacer(),
+              Flexible(child: valueBox),
+            ],
+          );
+        },
       ),
     );
   }

@@ -186,34 +186,37 @@ class _ComparePageState extends ConsumerState<ComparePage>
   Widget _rangeRow(CompareMarket market) {
     final palette = AppPalette.of(context);
     final custom = _presetDays[market] == null;
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        for (final (label, days) in _presets[market]!)
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final (label, days) in _presets[market]!)
+            AppFilterChip(
+              label: label,
+              fontSize: 13,
+              selected: _presetDays[market] == days,
+              onTap: () => setState(() {
+                _presetDays[market] = days;
+                _customRanges.remove(market);
+              }),
+            ),
           AppFilterChip(
-            label: label,
+            label: '自定义',
             fontSize: 13,
-            selected: _presetDays[market] == days,
-            onTap: () => setState(() {
-              _presetDays[market] = days;
-              _customRanges.remove(market);
-            }),
+            selected: custom,
+            onTap: () => _pickCustomRange(market),
           ),
-        AppFilterChip(
-          label: '自定义',
-          fontSize: 13,
-          selected: custom,
-          onTap: () => _pickCustomRange(market),
-        ),
-        if (custom)
-          Text(
-            '${_fmtDate(_rangeFor(market).start)} ~ '
-            '${_fmtDate(_rangeFor(market).end)}',
-            style: TextStyle(color: palette.muted, fontSize: 11),
-          ),
-      ],
+          if (custom)
+            Text(
+              '${_fmtDate(_rangeFor(market).start)} ~ '
+              '${_fmtDate(_rangeFor(market).end)}',
+              style: TextStyle(color: palette.muted, fontSize: 11),
+            ),
+        ],
+      ),
     );
   }
 
@@ -227,17 +230,20 @@ class _ComparePageState extends ConsumerState<ComparePage>
         right: AppSpacing.page,
         bottom: AppSpacing.xs,
       ),
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          for (final interval in KlineInterval.values)
-            AppFilterChip(
-              label: interval.label.replaceFirst('K', '线'),
-              fontSize: 13,
-              selected: _intervals[market] == interval,
-              onTap: () => setState(() => _intervals[market] = interval),
-            ),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            for (final interval in KlineInterval.values)
+              AppFilterChip(
+                label: interval.label.replaceFirst('K', '线'),
+                fontSize: 13,
+                selected: _intervals[market] == interval,
+                onTap: () => setState(() => _intervals[market] = interval),
+              ),
+          ],
+        ),
       ),
     );
   }
