@@ -97,7 +97,7 @@ jobs:
               if event.get('type') == 'testStart':
                   names[event['test']['id']] = event['test']['name']
               elif event.get('type') == 'error':
-                  errors.append((event.get('testID'), str(event.get('error', ''))[:400]))
+                  errors.append((event.get('testID'), str(event.get('error', ''))[:300], str(event.get('stackTrace', ''))[:2000]))
               elif event.get('type') == 'testDone' and event.get('result') == 'failure' and not event.get('hidden'):
                   fails.append(names.get(event.get('testID'), str(event.get('testID'))))
           tail = ''
@@ -108,9 +108,16 @@ jobs:
               pass
           if tail:
               print(f"::error title=测试摘要::{tail}")
-          for tid, err in errors[:5]:
+          for item in errors[:5]:
+              tid, err, stack = item
               label = names.get(tid, str(tid))
-              print(f"::error title=加载错误::{label} {err}"[:1000])
+              first = ''
+              for line in stack.splitlines():
+                  if '=>' in line or 'package:fenmark' in line or 'test/' in line:
+                      first = line.strip()
+                      break
+              msg = (label + ' | ' + err + ' | ' + first)[:900]
+              print(f"::error title=用例异常::{msg}")
           for name in fails[:8]:
               print(f"::error title=测试失败::{name}"[:1000])
           PY
