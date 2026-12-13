@@ -33,7 +33,25 @@ jobs:
         run: flutter analyze --fatal-warnings
 
       - name: 单元测试
-        run: flutter test --coverage
+        run: |
+          set +e
+          flutter test --coverage --reporter json > /tmp/test-report.json 2> /tmp/test-stderr.log
+          code=$?
+          python3 - <<'PY'
+          import json
+          names = {}
+          for line in open('/tmp/test-report.json', encoding='utf-8'):
+              try:
+                  event = json.loads(line)
+              except Exception:
+                  continue
+              if event.get('type') == 'testStart':
+                  names[event['test']['id']] = event['test']['name']
+              elif event.get('type') == 'testDone' and event.get('result') == 'failure' and not event.get('hidden'):
+                  print(f"::error title=Test failed::{names.get(event['testID'], event['testID'])}")
+          PY
+          if [ $code -ne 0 ]; then tail -n 80 /tmp/test-stderr.log; fi
+          exit $code
 
       - name: 覆盖率门槛（核心层 ≥ 60%）
         run: |
