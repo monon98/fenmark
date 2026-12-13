@@ -124,7 +124,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              '欢迎使用 FinPulse',
+              '欢迎使用 Fenmark',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: palette.text,

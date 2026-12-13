@@ -58,6 +58,6 @@ void main() {
   );
 
   runApp(
-    UncontrolledProviderScope(container: container, child: const FinPulseApp()),
+    UncontrolledProviderScope(container: container, child: const FenmarkApp()),
   );
 }

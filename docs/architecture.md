@@ -121,7 +121,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    U["用户"] --> APP["FinPulse Flutter App"]
+    U["用户"] --> APP["Fenmark Flutter App"]
     APP -->|"HTTPS + X-api-key"| API["同花顺 fuyao.aicubes.cn"]
     APP --> DB[("SQLite 缓存")]
     APP --> SS[("SecureStorage<br/>API Key")]

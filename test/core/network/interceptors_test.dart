@@ -44,7 +44,7 @@ void main() {
     expect(options.headers['Accept'], 'application/json');
     expect(
       options.headers['User-Agent'],
-      contains('FinPulse/${AppConfig.appVersion}'),
+      contains('Fenmark/${AppConfig.appVersion}'),
     );
   });
 

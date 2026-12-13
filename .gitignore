@@ -48,7 +48,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# --- FinPulse: 本地开发与密钥（务必不要提交） ---
+# --- Fenmark: 本地开发与密钥（务必不要提交） ---
 tmp/
 *.snap
 key.properties

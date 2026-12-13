@@ -4,7 +4,7 @@
 /// Base URL 通过 `--dart-define=API_BASE_URL=...` 注入（见 `docs/project-init-run-build.md` §3.1）。
 abstract final class AppConfig {
   /// 应用展示名与版本（与 pubspec.yaml `version` 的 major.minor.patch 对齐）。
-  static const String appName = 'FinPulse';
+  static const String appName = 'Fenmark';
   static const String appVersion = '0.1.0';
 
   /// hithink-finance REST API 基址。

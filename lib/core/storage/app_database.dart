@@ -61,7 +61,7 @@ class AppDatabase {
     final stamp =
         '${now.year}${two(now.month)}${two(now.day)}_'
         '${two(now.hour)}${two(now.minute)}';
-    final target = p.join(directory, 'fin_pulse_$stamp.db');
+    final target = p.join(directory, 'fenmark_$stamp.db');
     final temp = '$target.tmp';
     final escaped = temp.replaceAll("'", "''");
     await db.execute("VACUUM INTO '$escaped'");

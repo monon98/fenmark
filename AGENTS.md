@@ -5,7 +5,7 @@
 
 ## 1. 项目是什么
 
-FinPulse：跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
+Fenmark：跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
 数据源为同花顺 `hithink-finance` REST API。技术栈：Flutter 3.47 / Dart 3.13 /
 Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成投资建议。
 

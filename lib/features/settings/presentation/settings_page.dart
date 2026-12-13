@@ -201,10 +201,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           InfoRow(label: '提供方', value: '同花顺金融数据接口'),
           InfoRow(label: '行情缓存', value: '盘中 30s / 盘后 5min'),
           InfoRow(label: 'K 线缓存', value: '1 天'),
+          InfoRow(label: '应用', value: 'Fenmark · Market Data Terminal'),
           InfoRow(label: '版本', value: '${AppConfig.appVersion} (MVP)'),
           InfoRow(label: '技术栈', value: 'Flutter · Riverpod · fl_chart'),
           InfoRow(label: '隐私', value: 'API Key 仅存本机，不采集个人数据'),
-          InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议'),
+          InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议；Fenmark 为独立产品，非官方'),
         ],
       ),
     );

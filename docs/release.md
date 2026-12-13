@@ -51,10 +51,10 @@ powershell -ExecutionPolicy Bypass -File scripts/release_build.ps1 -Flutter D:/S
 
 ```
 dist/release_<version>_<yyyyMMdd_HHmmss>/
-├── FinPulse_<version>.aab            # Play 上架
-├── FinPulse_<version>_app-arm64-v8a-release.apk
-├── FinPulse_<version>_app-armeabi-v7a-release.apk
-├── FinPulse_<version>_app-x86_64-release.apk
+├── Fenmark_<version>.aab            # Play 上架
+├── Fenmark_<version>_app-arm64-v8a-release.apk
+├── Fenmark_<version>_app-armeabi-v7a-release.apk
+├── Fenmark_<version>_app-x86_64-release.apk
 ├── mapping.txt                       # R8 混淆映射（留存，用于还原崩溃栈）
 ├── symbols/                          # Flutter 混淆符号（--split-debug-info）
 ├── pubspec.yaml                      # 版本快照

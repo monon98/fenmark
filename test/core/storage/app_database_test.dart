@@ -20,7 +20,7 @@ void main() {
     final path = await db.exportTo(dir.path);
     final file = File(path);
     expect(await file.exists(), isTrue);
-    expect(p.basename(path), startsWith('fin_pulse_'));
+    expect(p.basename(path), startsWith('fenmark_'));
     expect(p.basename(path), endsWith('.db'));
 
     final bytes = await file.openRead(0, 16).expand((chunk) => chunk).toList();

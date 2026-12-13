@@ -16,7 +16,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('应用可启动并渲染首帧（无 Token 时落在引导页）', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: FinPulseApp()));
+    await tester.pumpWidget(const ProviderScope(child: FenmarkApp()));
     // 首帧之后留一拍给异步 Token 读取与路由重定向。
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));

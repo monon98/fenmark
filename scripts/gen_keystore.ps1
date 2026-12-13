@@ -10,11 +10,11 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/gen_keystore.ps1
-  powershell -ExecutionPolicy Bypass -File scripts/gen_keystore.ps1 -Alias finpulse -Dname "CN=FinPulse,OU=Mobile,O=monon98,C=CN"
+  powershell -ExecutionPolicy Bypass -File scripts/gen_keystore.ps1 -Alias finpulse -Dname "CN=Fenmark,OU=Mobile,O=monon98,C=CN"
 #>
 param(
     [string]$Alias = 'finpulse',
-    [string]$Dname = 'CN=FinPulse, OU=Mobile, O=monon98, L=Shanghai, ST=Shanghai, C=CN',
+    [string]$Dname = 'CN=Fenmark, OU=Mobile, O=monon98, L=Shanghai, ST=Shanghai, C=CN',
     [string]$KeystorePath = 'android/upload-keystore.jks',
     [string]$ValidityDays = '10000'
 )

@@ -87,7 +87,7 @@ final dioProvider = Provider<Dio>((ref) {
       sendTimeout: AppConfig.sendTimeout,
       headers: const <String, String>{
         'Accept': 'application/json',
-        'User-Agent': 'FinPulse/${AppConfig.appVersion} (flutter)',
+        'User-Agent': 'Fenmark/${AppConfig.appVersion} (flutter)',
       },
       responseType: ResponseType.json,
     ),

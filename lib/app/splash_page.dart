@@ -32,7 +32,7 @@ class SplashPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text('FinPulse', style: Theme.of(context).textTheme.titleMedium),
+            Text('Fenmark', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.lg),
             const AppSpinner(),
           ],

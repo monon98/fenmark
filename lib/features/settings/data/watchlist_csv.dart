@@ -47,10 +47,10 @@ String buildWatchlistCsv(List<WatchlistEntry> entries) {
   return buffer.toString();
 }
 
-/// 导出文件名：`fin_pulse_watchlist_20261203_2359.csv`。
+/// 导出文件名：`fenmark_watchlist_20261203_2359.csv`。
 String watchlistCsvFileName(DateTime now) {
   String two(int v) => v.toString().padLeft(2, '0');
-  return 'fin_pulse_watchlist_${now.year}${two(now.month)}${two(now.day)}'
+  return 'fenmark_watchlist_${now.year}${two(now.month)}${two(now.day)}'
       '_${two(now.hour)}${two(now.minute)}.csv';
 }
 

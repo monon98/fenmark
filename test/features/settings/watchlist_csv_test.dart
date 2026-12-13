@@ -87,7 +87,7 @@ void main() {
     test('文件名带年月日时分，可排序', () {
       expect(
         watchlistCsvFileName(DateTime(2026, 1, 5, 9, 7)),
-        'fin_pulse_watchlist_20260105_0907.csv',
+        'fenmark_watchlist_20260105_0907.csv',
       );
     });
   });

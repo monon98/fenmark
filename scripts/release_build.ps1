@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  FinPulse 正式版构建脚本：生成 AAB / 分 ABI APK，并收集产物到 dist/。
+  Fenmark 正式版构建脚本：生成 AAB / 分 ABI APK，并收集产物到 dist/。
 
 .DESCRIPTION
   - 读取 pubspec.yaml 的 version（x.y.z+build）。

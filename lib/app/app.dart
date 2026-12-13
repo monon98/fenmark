@@ -10,8 +10,8 @@ import 'router.dart';
 import 'theme/app_theme.dart';
 
 /// 应用根组件（`docs/architecture-spec.md` §4 入口层）。
-class FinPulseApp extends ConsumerWidget {
-  const FinPulseApp({super.key});
+class FenmarkApp extends ConsumerWidget {
+  const FenmarkApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -46,7 +46,7 @@ class DefaultHeadersInterceptor extends Interceptor {
     options.headers.putIfAbsent('Accept', () => 'application/json');
     options.headers.putIfAbsent(
       'User-Agent',
-      () => 'FinPulse/${AppConfig.appVersion} (flutter)',
+      () => 'Fenmark/${AppConfig.appVersion} (flutter)',
     );
     handler.next(options);
   }

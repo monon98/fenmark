@@ -12,14 +12,14 @@ import 'package:path_provider/path_provider.dart';
 ///   flutter test integration_test/export_saver_test.dart -d DEVICE_ID
 ///
 /// 测试结束后可从电脑复核：
-///   adb shell ls /sdcard/Download | grep fin_pulse_export_probe
+///   adb shell ls /sdcard/Download | grep fenmark_export_probe
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('导出文件保存到系统下载目录', (tester) async {
     final temp = await getTemporaryDirectory();
     final name =
-        'fin_pulse_export_probe_${DateTime.now().millisecondsSinceEpoch}.txt';
+        'fenmark_export_probe_${DateTime.now().millisecondsSinceEpoch}.txt';
     final source = File(p.join(temp.path, name));
     await source.writeAsString('fin_pulse export probe');
 
