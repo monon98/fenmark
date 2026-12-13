@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fin_pulse/core/push/probe_result.dart';
-import 'package:fin_pulse/core/push/probe_runner.dart';
-import 'package:fin_pulse/core/push/probe_targets.dart';
+import 'package:fenmark/core/push/probe_result.dart';
+import 'package:fenmark/core/push/probe_runner.dart';
+import 'package:fenmark/core/push/probe_targets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _fixture(String name) =>

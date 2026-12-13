@@ -1,9 +1,9 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/models/special_market.dart';
-import 'package:fin_pulse/shared/tokens/tokens.dart';
-import 'package:fin_pulse/features/market/application/limit_pool_providers.dart';
-import 'package:fin_pulse/features/market/application/special_data_providers.dart';
-import 'package:fin_pulse/features/market/presentation/special_data_pages.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/models/special_market.dart';
+import 'package:fenmark/shared/tokens/tokens.dart';
+import 'package:fenmark/features/market/application/limit_pool_providers.dart';
+import 'package:fenmark/features/market/application/special_data_providers.dart';
+import 'package:fenmark/features/market/presentation/special_data_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

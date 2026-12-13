@@ -1,5 +1,5 @@
-import 'package:fin_pulse/core/models/kline.dart';
-import 'package:fin_pulse/features/stock_detail/application/stock_detail_provider.dart';
+import 'package:fenmark/core/models/kline.dart';
+import 'package:fenmark/features/stock_detail/application/stock_detail_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 用户反馈：指数不支持周/月查询，也不该出现复权选项。

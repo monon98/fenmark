@@ -1,5 +1,5 @@
-import 'package:fin_pulse/shared/widgets/empty_illustration.dart';
-import 'package:fin_pulse/shared/widgets/state_views.dart';
+import 'package:fenmark/shared/widgets/empty_illustration.dart';
+import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/security/redact.dart';
+import 'package:fenmark/core/security/redact.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 只验证纯函数，不涉及 Widget / IO / secure storage。

@@ -1,7 +1,7 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/models/fund_quota.dart';
-import 'package:fin_pulse/features/market/application/qdii_quota_providers.dart';
-import 'package:fin_pulse/features/market/presentation/qdii_quota_page.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/models/fund_quota.dart';
+import 'package:fenmark/features/market/application/qdii_quota_providers.dart';
+import 'package:fenmark/features/market/presentation/qdii_quota_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

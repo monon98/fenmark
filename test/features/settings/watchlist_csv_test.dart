@@ -1,6 +1,6 @@
-import 'package:fin_pulse/core/data/watchlist_repository.dart';
-import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/features/settings/data/watchlist_csv.dart';
+import 'package:fenmark/core/data/watchlist_repository.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/features/settings/data/watchlist_csv.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Quote _quote({

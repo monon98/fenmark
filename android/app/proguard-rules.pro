@@ -8,4 +8,4 @@
 
 # 插件：sqflite / flutter_secure_storage / path_provider 等由各自 consumer-rules 提供，
 # 这里只兜底保留平台通道注册类。
--keep class com.monon98.finpulse.** { *; }
+-keep class com.monon98.fenmark.** { *; }

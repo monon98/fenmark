@@ -6,11 +6,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fin_pulse/core/models/instrument.dart';
-import 'package:fin_pulse/core/models/kline.dart';
-import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/core/models/valuation.dart';
-import 'package:fin_pulse/core/utils/formatters.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/models/kline.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/core/models/valuation.dart';
+import 'package:fenmark/core/utils/formatters.dart';
 
 int _passed = 0;
 final List<String> _failures = <String>[];

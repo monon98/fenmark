@@ -1,6 +1,6 @@
-import 'package:fin_pulse/core/data/watchlist_repository.dart';
-import 'package:fin_pulse/features/fund/presentation/fund_backtest_picker_page.dart';
-import 'package:fin_pulse/features/watchlist/application/watchlist_providers.dart';
+import 'package:fenmark/core/data/watchlist_repository.dart';
+import 'package:fenmark/features/fund/presentation/fund_backtest_picker_page.dart';
+import 'package:fenmark/features/watchlist/application/watchlist_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

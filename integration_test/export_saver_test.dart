@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:fin_pulse/features/settings/data/export_saver.dart';
+import 'package:fenmark/features/settings/data/export_saver.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
@@ -21,7 +21,7 @@ void main() {
     final name =
         'fenmark_export_probe_${DateTime.now().millisecondsSinceEpoch}.txt';
     final source = File(p.join(temp.path, name));
-    await source.writeAsString('fin_pulse export probe');
+    await source.writeAsString('fenmark export probe');
 
     final saved = await saveExportToUserFolder(
       sourcePath: source.path,

@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/models/financial_statement.dart';
+import 'package:fenmark/core/models/financial_statement.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

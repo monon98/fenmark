@@ -38,7 +38,7 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path =
-        _path ?? p.join(await _factory.getDatabasesPath(), 'finpulse.db');
+        _path ?? p.join(await _factory.getDatabasesPath(), 'fenmark.db');
     return _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(

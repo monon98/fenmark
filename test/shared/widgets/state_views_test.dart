@@ -1,8 +1,8 @@
-import 'package:fin_pulse/core/error/app_error.dart';
-import 'package:fin_pulse/shared/widgets/state_views.dart';
+import 'package:fenmark/core/error/app_error.dart';
+import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:fin_pulse/shared/tokens/app_spacing.dart';
+import 'package:fenmark/shared/tokens/app_spacing.dart';
 
 void main() {
   testWidgets('401 展示「检查 API Key」入口，点击触发回调', (tester) async {

@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/core/config/app_config.dart';
-import 'package:fin_pulse/core/network/auth_interceptor.dart';
-import 'package:fin_pulse/core/network/retry_interceptor.dart';
+import 'package:fenmark/core/config/app_config.dart';
+import 'package:fenmark/core/network/auth_interceptor.dart';
+import 'package:fenmark/core/network/retry_interceptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/stub_adapter.dart';

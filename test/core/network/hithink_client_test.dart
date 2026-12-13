@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/core/error/app_error.dart';
-import 'package:fin_pulse/core/models/instrument.dart';
-import 'package:fin_pulse/core/models/kline.dart';
-import 'package:fin_pulse/core/network/hithink_client.dart';
+import 'package:fenmark/core/error/app_error.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/models/kline.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/stub_adapter.dart';

@@ -20,7 +20,7 @@ class SavedExport {
 }
 
 /// 与 MainActivity 约定的导出通道（Android 专用）。
-const exportChannel = MethodChannel('com.monon98.finpulse/exports');
+const exportChannel = MethodChannel('com.monon98.fenmark/exports');
 
 /// 把生成好的导出文件搬到「用户可见」的位置。
 ///

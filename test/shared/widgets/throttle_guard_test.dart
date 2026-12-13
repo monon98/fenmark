@@ -1,5 +1,5 @@
-import 'package:fin_pulse/features/settings/application/throttle_prefs.dart';
-import 'package:fin_pulse/shared/widgets/throttle_guard.dart';
+import 'package:fenmark/features/settings/application/throttle_prefs.dart';
+import 'package:fenmark/shared/widgets/throttle_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,8 +1,8 @@
-import 'package:fin_pulse/core/models/instrument.dart';
-import 'package:fin_pulse/core/models/kline.dart';
-import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/core/models/special_market.dart';
-import 'package:fin_pulse/core/models/valuation.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/models/kline.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/core/models/special_market.dart';
+import 'package:fenmark/core/models/valuation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

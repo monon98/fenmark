@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/di/providers.dart';
-import 'package:fin_pulse/core/models/stock_notice.dart';
-import 'package:fin_pulse/core/network/hithink_client.dart';
-import 'package:fin_pulse/features/stock_detail/presentation/widgets/stock_notices_section.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/models/stock_notice.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
+import 'package:fenmark/features/stock_detail/presentation/widgets/stock_notices_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,5 +1,5 @@
-import 'package:fin_pulse/core/models/special_market.dart';
-import 'package:fin_pulse/features/market/application/special_data_providers.dart';
+import 'package:fenmark/core/models/special_market.dart';
+import 'package:fenmark/features/market/application/special_data_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 LimitUpLadder _ladder() => const LimitUpLadder(

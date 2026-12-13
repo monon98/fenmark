@@ -1,10 +1,10 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/config/market_clock.dart';
-import 'package:fin_pulse/core/config/market_indices.dart';
-import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/features/market/application/market_controller.dart';
-import 'package:fin_pulse/features/market/data/market_index_prefs.dart';
-import 'package:fin_pulse/features/market/presentation/market_page.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/config/market_clock.dart';
+import 'package:fenmark/core/config/market_indices.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/features/market/application/market_controller.dart';
+import 'package:fenmark/features/market/data/market_index_prefs.dart';
+import 'package:fenmark/features/market/presentation/market_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

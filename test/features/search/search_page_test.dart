@@ -1,8 +1,8 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/models/instrument.dart';
-import 'package:fin_pulse/features/search/application/search_providers.dart';
-import 'package:fin_pulse/features/settings/application/instrument_index_controller.dart';
-import 'package:fin_pulse/features/search/presentation/search_page.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/features/search/application/search_providers.dart';
+import 'package:fenmark/features/settings/application/instrument_index_controller.dart';
+import 'package:fenmark/features/search/presentation/search_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

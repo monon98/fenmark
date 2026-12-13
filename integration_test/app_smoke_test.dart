@@ -1,5 +1,5 @@
-import 'package:fin_pulse/app/app.dart';
-import 'package:fin_pulse/features/market/presentation/market_page.dart';
+import 'package:fenmark/app/app.dart';
+import 'package:fenmark/features/market/presentation/market_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

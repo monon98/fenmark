@@ -1,4 +1,4 @@
-import 'package:fin_pulse/features/stock_detail/application/kline_indicator_prefs.dart';
+import 'package:fenmark/features/stock_detail/application/kline_indicator_prefs.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

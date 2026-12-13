@@ -1,5 +1,5 @@
-name: fin_pulse
-description: "FinPulse — 跨端金融数据终端（Android 优先），数据源：同花顺 hithink-finance REST API。"
+name: fenmark
+description: "Fenmark — 跨端金融数据终端（Android 优先），数据源：同花顺 hithink-finance REST API。"
 publish_to: 'none'
 
 # 版本号遵循 docs/product-architecture-spec.md：MVP = 0.1.x

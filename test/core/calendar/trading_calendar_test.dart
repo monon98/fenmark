@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/core/calendar/trading_calendar.dart';
-import 'package:fin_pulse/core/network/hithink_client.dart';
-import 'package:fin_pulse/core/storage/app_database.dart';
+import 'package:fenmark/core/calendar/trading_calendar.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
+import 'package:fenmark/core/storage/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

@@ -1,4 +1,4 @@
-import 'package:fin_pulse/features/news/presentation/news_detail_page.dart';
+import 'package:fenmark/features/news/presentation/news_detail_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

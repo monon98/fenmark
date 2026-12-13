@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/core/di/providers.dart';
-import 'package:fin_pulse/core/models/fund_extra.dart';
-import 'package:fin_pulse/core/network/hithink_client.dart';
-import 'package:fin_pulse/features/fund/presentation/fund_news_page.dart';
+import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/models/fund_extra.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
+import 'package:fenmark/features/fund/presentation/fund_news_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

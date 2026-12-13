@@ -1,8 +1,8 @@
-import 'package:fin_pulse/core/di/providers.dart';
-import 'package:fin_pulse/core/storage/app_database.dart';
-import 'package:fin_pulse/features/settings/application/refresh_prefs.dart';
-import 'package:fin_pulse/features/settings/application/throttle_prefs.dart';
-import 'package:fin_pulse/features/settings/data/settings_store.dart';
+import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/storage/app_database.dart';
+import 'package:fenmark/features/settings/application/refresh_prefs.dart';
+import 'package:fenmark/features/settings/application/throttle_prefs.dart';
+import 'package:fenmark/features/settings/data/settings_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

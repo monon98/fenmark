@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/config/market_indices.dart';
+import 'package:fenmark/core/config/market_indices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 首页大盘卡片与详情页共用同一份指数清单，避免两处漂移。

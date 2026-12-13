@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/utils/formatters.dart';
+import 'package:fenmark/core/utils/formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

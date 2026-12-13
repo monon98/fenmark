@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/core/data/instrument_repository.dart';
-import 'package:fin_pulse/core/error/app_error.dart';
-import 'package:fin_pulse/core/models/instrument.dart';
-import 'package:fin_pulse/core/network/hithink_client.dart';
-import 'package:fin_pulse/core/storage/app_database.dart';
+import 'package:fenmark/core/data/instrument_repository.dart';
+import 'package:fenmark/core/error/app_error.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
+import 'package:fenmark/core/storage/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

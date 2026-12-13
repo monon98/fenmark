@@ -1,7 +1,7 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/models/financial_statement.dart';
-import 'package:fin_pulse/features/stock_detail/application/stock_detail_provider.dart';
-import 'package:fin_pulse/features/stock_detail/presentation/financial_statements_page.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/models/financial_statement.dart';
+import 'package:fenmark/features/stock_detail/application/stock_detail_provider.dart';
+import 'package:fenmark/features/stock_detail/presentation/financial_statements_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

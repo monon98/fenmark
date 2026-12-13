@@ -1,6 +1,6 @@
 # Fenmark 品牌设计（第一轮）
 
-> 状态：已落地（2026-12-14）。显示名、图标、启动页、关于页与导出前缀已切换；包名 / bundle id / 数据库名保持不变，升级不断档。
+> 状态：已落地（2026-12-14）。显示名、图标、启动页、关于页与导出前缀已切换；包名 / bundle id / 数据库名 / 导出通道 / keystore alias 已全部切换，旧安装与旧数据不再兼容（全新应用身份）。
 > 本文只定义品牌，不改代码；落地清单见 §8，待确认后执行。
 
 ## 1. 定位
@@ -92,8 +92,8 @@ Fenmark 是一个**全市场数据终端**：A 股 / 指数 / 基金 / 资讯 / 
 1. 显示名：`android:label="Fenmark"`、iOS `CFBundleDisplayName=Fenmark`、桌面窗口标题。
 2. 代码内文案：README 标题与简介、`docs/` 品牌、关于页、启动页 wordmark、导出文件名前缀。
 3. 图标：用 `fenmark-icon.svg` 出 1024 PNG；Android adaptive（前景 mark、背景 Ink）、iOS AppIcon、Windows `.ico`、macOS `.icns`。
-4. 不动：包名 `finpulse`、bundle id、数据库名、API Key 环境变量（避免升级断档）。
-5. 测试：grep `FinPulse` 全量替换后跑 `flutter analyze` + 443 例全测；关于页断言补品牌名。
+4. 已切换：包名 fenmark、applicationId / bundle id com.monon98.fenmark.fenmark、数据库名 fenmark.db、导出通道与 keystore alias 均为 fenmark；旧版安装、旧本地库与旧签名不再兼容，属于全新应用身份。
+5. 测试：grep `Fenmark` 全量替换后跑 `flutter analyze` + 443 例全测；关于页断言补品牌名。
 6. 上架前：App Store / Play 同名检索、CNIPA 第 9/42 类、`fenmark.com/.app` whois；本文 §4 配色做对比度复核（Paper 上 Ink 建议 ≥ 7:1）。
 
 ## 9. 风险

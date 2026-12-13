@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File scripts/gen_keystore.ps1
 ```properties
 storeFile=../upload-keystore.jks
 storePassword=******
-keyAlias=finpulse
+keyAlias=fenmark
 keyPassword=******
 ```
 
@@ -171,3 +171,5 @@ flowchart LR
     F --> H["§7 发布检查清单"]
     G --> H
 ```
+
+> 注：2026-12 起包名 / applicationId / bundle id 为 com.monon98.fenmark.fenmark，keystore alias 默认 fenmark；旧的 key.properties 需按新 alias 更新或重新生成，旧安装无法覆盖升级。

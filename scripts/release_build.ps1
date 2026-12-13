@@ -55,7 +55,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "appbundle 构建失败（exit $LASTEXITCODE）" }
         $aab = 'build/app/outputs/bundle/release/app-release.aab'
         if (Test-Path $aab) {
-            $dest = Join-Path $outDir ("FinPulse_{0}.aab" -f ($version -replace '[+]', '_'))
+            $dest = Join-Path $outDir ("Fenmark_{0}.aab" -f ($version -replace '[+]', '_'))
             Copy-Item $aab $dest
             $artifacts += $dest
         }
@@ -68,7 +68,7 @@ try {
         $apks = Get-ChildItem 'build/app/outputs/flutter-apk' -Filter 'app-*-release.apk' -ErrorAction SilentlyContinue
         if (-not $apks) { $apks = Get-ChildItem 'build/app/outputs/flutter-apk' -Filter 'app-release.apk' -ErrorAction SilentlyContinue }
         foreach ($apk in $apks) {
-            $dest = Join-Path $outDir ("FinPulse_{0}_{1}" -f ($version -replace '[+]', '_'), $apk.Name)
+            $dest = Join-Path $outDir ("Fenmark_{0}_{1}" -f ($version -replace '[+]', '_'), $apk.Name)
             Copy-Item $apk.FullName $dest
             $artifacts += $dest
         }

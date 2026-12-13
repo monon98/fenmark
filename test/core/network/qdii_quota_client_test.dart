@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:fin_pulse/core/network/hithink_client.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/stub_adapter.dart';

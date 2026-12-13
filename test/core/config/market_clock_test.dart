@@ -1,5 +1,5 @@
-import 'package:fin_pulse/core/calendar/trading_calendar.dart';
-import 'package:fin_pulse/core/config/market_clock.dart';
+import 'package:fenmark/core/calendar/trading_calendar.dart';
+import 'package:fenmark/core/config/market_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

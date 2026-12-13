@@ -1,5 +1,5 @@
-import 'package:fin_pulse/core/error/app_error.dart';
-import 'package:fin_pulse/core/network/api_envelope.dart';
+import 'package:fenmark/core/error/app_error.dart';
+import 'package:fenmark/core/network/api_envelope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

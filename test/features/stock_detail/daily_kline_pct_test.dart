@@ -1,5 +1,5 @@
-import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/features/stock_detail/presentation/daily_klines_page.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/features/stock_detail/presentation/daily_klines_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,7 +1,7 @@
-import 'package:fin_pulse/core/config/market_indices.dart';
-import 'package:fin_pulse/core/di/providers.dart';
-import 'package:fin_pulse/core/storage/app_database.dart';
-import 'package:fin_pulse/features/market/data/market_index_prefs.dart';
+import 'package:fenmark/core/config/market_indices.dart';
+import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/storage/app_database.dart';
+import 'package:fenmark/features/market/data/market_index_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

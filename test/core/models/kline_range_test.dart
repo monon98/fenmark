@@ -1,6 +1,6 @@
-import 'package:fin_pulse/core/models/kline.dart';
-import 'package:fin_pulse/features/stock_detail/application/stock_detail_provider.dart';
-import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
+import 'package:fenmark/core/models/kline.dart';
+import 'package:fenmark/features/stock_detail/application/stock_detail_provider.dart';
+import 'package:fenmark/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

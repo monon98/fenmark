@@ -1,4 +1,4 @@
-import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
+import 'package:fenmark/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 用户反馈：Y 轴不标最大值/最小值，但刻度线的值要展示。

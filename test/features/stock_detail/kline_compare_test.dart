@@ -1,9 +1,9 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/core/models/quote.dart';
-import 'package:fin_pulse/features/stock_detail/application/kline_compare_prefs.dart';
-import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_compare_chart.dart';
-import 'package:fin_pulse/features/stock_detail/presentation/widgets/kline_chart.dart';
-import 'package:fin_pulse/shared/tokens/app_palette.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/features/stock_detail/application/kline_compare_prefs.dart';
+import 'package:fenmark/features/stock_detail/presentation/widgets/kline_compare_chart.dart';
+import 'package:fenmark/features/stock_detail/presentation/widgets/kline_chart.dart';
+import 'package:fenmark/shared/tokens/app_palette.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,10 +1,10 @@
-import 'package:fin_pulse/core/data/watchlist_repository.dart';
-import 'package:fin_pulse/core/models/instrument.dart';
-import 'package:fin_pulse/core/models/kline.dart';
-import 'package:fin_pulse/features/search/application/search_providers.dart';
-import 'package:fin_pulse/features/watchlist/application/watchlist_providers.dart';
-import 'package:fin_pulse/features/market/application/compare_providers.dart';
-import 'package:fin_pulse/features/market/presentation/compare_page.dart';
+import 'package:fenmark/core/data/watchlist_repository.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/models/kline.dart';
+import 'package:fenmark/features/search/application/search_providers.dart';
+import 'package:fenmark/features/watchlist/application/watchlist_providers.dart';
+import 'package:fenmark/features/market/application/compare_providers.dart';
+import 'package:fenmark/features/market/presentation/compare_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

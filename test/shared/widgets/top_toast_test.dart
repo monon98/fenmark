@@ -1,5 +1,5 @@
-import 'package:fin_pulse/app/theme/app_theme.dart';
-import 'package:fin_pulse/shared/widgets/top_toast.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/shared/widgets/top_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

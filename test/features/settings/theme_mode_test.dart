@@ -1,10 +1,10 @@
-import 'package:fin_pulse/core/di/providers.dart';
-import 'package:fin_pulse/core/storage/app_database.dart';
-import 'package:fin_pulse/features/settings/application/color_prefs.dart';
-import 'package:fin_pulse/features/settings/application/theme_accent_controller.dart';
-import 'package:fin_pulse/features/settings/application/theme_mode_controller.dart';
-import 'package:fin_pulse/features/settings/data/settings_store.dart';
-import 'package:fin_pulse/shared/tokens/tokens.dart';
+import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/storage/app_database.dart';
+import 'package:fenmark/features/settings/application/color_prefs.dart';
+import 'package:fenmark/features/settings/application/theme_accent_controller.dart';
+import 'package:fenmark/features/settings/application/theme_mode_controller.dart';
+import 'package:fenmark/features/settings/data/settings_store.dart';
+import 'package:fenmark/shared/tokens/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

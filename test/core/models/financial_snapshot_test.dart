@@ -1,5 +1,5 @@
-import 'package:fin_pulse/core/models/financial_snapshot.dart';
-import 'package:fin_pulse/features/stock_detail/application/stock_detail_provider.dart';
+import 'package:fenmark/core/models/financial_snapshot.dart';
+import 'package:fenmark/features/stock_detail/application/stock_detail_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, Object?> _fixture() => {

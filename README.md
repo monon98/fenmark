@@ -1,6 +1,5 @@
 # Fenmark
 
-> 原名 FinPulse，2026-12 起品牌更名 Fenmark（包名 / bundle id 保持不变）。
 
 跨端金融数据终端（Android 优先），数据源为同花顺 `hithink-finance` REST API。
 MVP 范围：**A 股行情快照 + K 线 + 自选股**，离线可读缓存，数据仅供参考、不构成投资建议。

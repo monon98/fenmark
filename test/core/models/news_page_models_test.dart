@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/models/news_article.dart';
+import 'package:fenmark/core/models/news_article.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

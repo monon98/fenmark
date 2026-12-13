@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:fin_pulse/features/settings/data/export_saver.dart';
+import 'package:fenmark/features/settings/data/export_saver.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -26,7 +26,7 @@ void main() {
     late Directory downloads;
 
     setUp(() {
-      temp = Directory.systemTemp.createTempSync('fin_pulse_export_');
+      temp = Directory.systemTemp.createTempSync('fenmark_export_');
       downloads = Directory(p.join(temp.path, 'downloads'))..createSync();
       PathProviderPlatform.instance = _FakePathProvider(downloads);
     });

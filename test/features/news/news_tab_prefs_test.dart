@@ -1,7 +1,7 @@
-import 'package:fin_pulse/core/di/providers.dart';
-import 'package:fin_pulse/core/storage/app_database.dart';
-import 'package:fin_pulse/features/news/application/news_providers.dart';
-import 'package:fin_pulse/features/news/data/news_tab_prefs.dart';
+import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/storage/app_database.dart';
+import 'package:fenmark/features/news/application/news_providers.dart';
+import 'package:fenmark/features/news/data/news_tab_prefs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

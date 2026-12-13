@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/models/special_market.dart';
+import 'package:fenmark/core/models/special_market.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/special_data_client_support.dart';

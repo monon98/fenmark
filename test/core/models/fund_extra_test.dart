@@ -1,4 +1,4 @@
-import 'package:fin_pulse/core/models/fund_extra.dart';
+import 'package:fenmark/core/models/fund_extra.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

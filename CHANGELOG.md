@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 品牌全量切换：Dart 包名、applicationId / bundle id、数据库名、导出通道、keystore alias、Windows/macOS 产物名与文档一并改为 Fenmark；旧版安装、旧本地库与旧签名不再兼容，属于全新应用身份（升级断档）。
 - UI 细节：A 股列表页 K 线隐藏复权选项（列表固定前复权）；详情页关闭 TabBarView 横滑，避免与 K 线左右拖动冲突；全屏「范围」按钮去图标；弹窗选项按钮按文字宽度排布（底部弹层仍通栏）；恢复资讯/批量对比分类标签原样式，子筛选胶囊保持左对齐；界面文案「标的」统一改为「thscode」。
 
 - 文档体系整理：架构规格与架构图合并为 `docs/architecture.md`（按代码重写并补 Mermaid），构建方案与发布清单合并为 `docs/release.md`，性能监控并入 `docs/observability.md`；删除过时草稿与重复清单（`financial-app-design`、`i18n`、`update-check-feature`、`_endpoint_inventory`、`performance-monitoring`、`architecture-spec`、`architecture-diagrams`、`release-build`、`release-checklist`）；新增 `docs/todo.md` 统一登记未完成事项；路由/测试/缓存/发布等流程补充 Mermaid 图。
