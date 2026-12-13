@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Fenmark app icon">
+  <rect width="512" height="512" rx="112" fill="#0F172A"/>
+  <g transform="translate(41.6 20.3) scale(7.14)">
+    <g fill="#F7F5F0">
+      <rect x="10" y="38" width="8" height="16" rx="2"/>
+      <rect x="26" y="28" width="8" height="26" rx="2"/>
+      <rect x="42" y="18" width="8" height="36" rx="2"/>
+    </g>
+    <circle cx="48.2" cy="10.9" r="3.6" fill="#C9A227"/>
+  </g>
+</svg>

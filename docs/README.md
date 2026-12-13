@@ -18,6 +18,7 @@ docs/
 ├── routing-and-state-management.md  路由表、守卫与 Riverpod 状态管理约定
 ├── data-model-and-storage.md        数据模型、SQLite 表结构、缓存 TTL 与迁移策略
 ├── ui-design-spec.md                UI 规格：设计 Token、组件、布局语义、交互与无障碍
+├── brand.md                         品牌设计（Fenmark：命名、标志、色板、文案与落地清单）
 ├── settings-page-api-token.md       设置页与 API Key 流程（校验、脱敏、存储、引导）
 ├── security-privacy.md              安全与隐私：Key 存储、脱敏、日志红线、合规
 ├── observability.md                 可观测性：日志分级、错误采集边界、性能监控指标
@@ -34,7 +35,7 @@ docs/
 
 ## 阅读顺序
 
-1. 新同学：[`product-architecture-spec.md`](product-architecture-spec.md) → [`architecture.md`](architecture.md) → [`ui-design-spec.md`](ui-design-spec.md)。
+1. 新同学：[`product-architecture-spec.md`](product-architecture-spec.md) → [`architecture.md`](architecture.md) → [`ui-design-spec.md`](ui-design-spec.md) → [`brand.md`](brand.md)。
 2. 改接口：[`api-contract.md`](api-contract.md)（先看「已知限制」）→ [`unsupported-features.md`](unsupported-features.md)。
 3. 排期/收尾：[`development-plan.md`](development-plan.md) 的落地记录 → [`todo.md`](todo.md)。
 4. 发布：[`release.md`](release.md)（构建 → 清单 → 回滚）。
