@@ -173,43 +173,51 @@ class OptionField<T> extends StatelessWidget {
               }
             }
           : null,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.xs,
-          AppSpacing.sm,
-          AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: palette.panel2,
-          borderRadius: AppRadius.mdAll,
-          border: Border.all(color: palette.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
-            const SizedBox(height: 1),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    valueLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: enabled ? palette.text : palette.muted,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+      child: Row(
+        children: [
+          Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.xs,
+                AppSpacing.xs,
+                AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: palette.panel2,
+                borderRadius: AppRadius.mdAll,
+                border: Border.all(
+                  color: enabled
+                      ? palette.line
+                      : palette.line.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      valueLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: enabled ? palette.text : palette.muted,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                Icon(Icons.expand_more_rounded, size: 16, color: palette.muted),
-              ],
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 16,
+                    color: palette.muted,
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

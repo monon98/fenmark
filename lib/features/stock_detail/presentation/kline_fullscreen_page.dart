@@ -500,34 +500,48 @@ class _SettingButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.mdAll,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: palette.panel,
-            borderRadius: AppRadius.mdAll,
-            border: Border.all(color: palette.line),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
-              const SizedBox(height: 1),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: palette.brand,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
+            const SizedBox(height: 2),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.xs,
+                0,
+                AppSpacing.xs,
               ),
-            ],
-          ),
+              decoration: BoxDecoration(
+                color: palette.panel2,
+                borderRadius: AppRadius.mdAll,
+                border: Border.all(color: palette.line),
+              ),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.brand,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 15,
+                    color: palette.muted,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
