@@ -89,12 +89,16 @@ jobs:
           names = {}
           fails = []
           errors = []
+          prints = {}
           for line in open('/tmp/test-report.json', encoding='utf-8', errors='replace'):
               try:
                   event = json.loads(line)
               except Exception:
                   continue
-              if event.get('type') == 'testStart':
+              if event.get('type') == 'print':
+                  tid = event.get('testID')
+                  prints.setdefault(tid, []).append(str(event.get('message', '')))
+              elif event.get('type') == 'testStart':
                   names[event['test']['id']] = event['test']['name']
               elif event.get('type') == 'error':
                   errors.append((event.get('testID'), str(event.get('error', ''))[:300], str(event.get('stackTrace', ''))[:2000]))
@@ -119,6 +123,10 @@ jobs:
                   print(f"::error title=异常摘要::{snippet[:900]}")
           except Exception:
               pass
+          for tid, msgs in list(prints.items())[:3]:
+              label = names.get(tid, str(tid))
+              snippet = ' / '.join(m.splitlines()[0] for m in msgs[-6:] if m.strip())
+              print(f"::error title=用例输出::{label} | {snippet}"[:1000])
           for item in errors[:5]:
               tid, err, stack = item
               label = names.get(tid, str(tid))
