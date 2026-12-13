@@ -30,7 +30,22 @@ jobs:
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: 静态分析
-        run: flutter analyze --fatal-warnings
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --fatal-warnings > analyze.log 2>&1
+          code=$?
+          cat analyze.log
+          if [ $code -ne 0 ]; then
+            msg=$(python3 - <<'PY'
+          import urllib.parse
+          data = open("analyze.log", encoding="utf-8", errors="replace").read()
+          print(urllib.parse.quote(data[-8000:]))
+          PY
+            )
+            echo "::error ::analyze failed: $msg"
+          fi
+          exit $code
 
       - name: 单元测试
         run: |
