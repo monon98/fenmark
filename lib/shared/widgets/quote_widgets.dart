@@ -169,30 +169,39 @@ class InfoRow extends StatelessWidget {
     final palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(color: palette.textSecondary, fontSize: 13),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            flex: 2,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: tabular(
-                TextStyle(
-                  color: valueColor ?? palette.text,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 名称限宽 42%、值用 Expanded 撑满剩余宽度并右对齐：
+          // 只用 Flexible 时短值按内容取宽，不会贴到卡片右端。
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.42,
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(color: palette.textSecondary, fontSize: 13),
                 ),
               ),
-            ),
-          ),
-        ],
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: tabular(
+                    TextStyle(
+                      color: valueColor ?? palette.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

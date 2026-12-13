@@ -145,14 +145,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            masked,
-            style: TextStyle(
-              color: palette.text,
-              fontSize: 14,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+          InfoRow(label: 'Key', value: masked),
           InfoRow(
             label: '最后校验时间',
             value: !_lastCheckLoaded
