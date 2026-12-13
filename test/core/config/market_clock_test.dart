@@ -165,4 +165,12 @@ void main() {
       DateTime(2026, 12, 4),
     );
   });
+
+  test('日期字段毫秒按 UTC+8 取日期，不随设备时区漂移', () {
+    // 2025-10-15 00:00（UTC+8）
+    final date = MarketClock.dateOnlyFromMs(1760457600000);
+    expect(date.year, 2025);
+    expect(date.month, 10);
+    expect(date.day, 15);
+  });
 }

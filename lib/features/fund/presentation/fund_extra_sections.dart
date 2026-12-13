@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
+import '../../../core/config/market_clock.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
@@ -57,7 +58,7 @@ class FundSectionSubtitle extends StatelessWidget {
 }
 
 String _dateLabel(int? ms) =>
-    ms == null ? '--' : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
+    ms == null ? '--' : Fmt.date(MarketClock.dateOnlyFromMs(ms));
 
 /// 净值/价格走势（概览）。
 class FundNavSection extends ConsumerStatefulWidget {
@@ -845,7 +846,7 @@ class _FundHoldingHistorySectionState
   String _reportLabel(FundReportDate date) {
     final end = date.endDateMs == null
         ? '--'
-        : Fmt.date(DateTime.fromMillisecondsSinceEpoch(date.endDateMs!));
+        : Fmt.date(MarketClock.dateOnlyFromMs(date.endDateMs!));
     return date.typeName == null ? end : '${date.typeName} $end';
   }
 }
@@ -1467,4 +1468,4 @@ class _IndicatorChartPainter extends CustomPainter {
 }
 
 String _indicatorDate(int? ms) =>
-    ms == null ? '--' : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
+    ms == null ? '--' : Fmt.date(MarketClock.dateOnlyFromMs(ms));

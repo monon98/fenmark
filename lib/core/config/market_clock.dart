@@ -33,6 +33,16 @@ abstract final class MarketClock {
   /// 交易日历；`null` 表示尚未加载。
   static TradingCalendar? calendar;
 
+  /// 上游「日期字段」毫秒（按 UTC+8 零点提交）→ 该日期的 UTC 零点。
+  ///
+  /// 只展示日期时用它格式化，避免设备时区非中国时区（如 CI 的 UTC）时
+  /// 整体偏移一天。
+  static DateTime dateOnlyFromMs(int millisecondsSinceEpoch) =>
+      DateTime.fromMillisecondsSinceEpoch(
+        millisecondsSinceEpoch,
+        isUtc: true,
+      ).add(const Duration(hours: 8));
+
   static int _minutesOfDay(DateTime now) => now.hour * 60 + now.minute;
 
   /// 是否开市日（交易日）。

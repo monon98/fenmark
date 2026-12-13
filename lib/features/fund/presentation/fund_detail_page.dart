@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
+import '../../../core/config/market_clock.dart';
 import '../../../core/models/fund.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/models/instrument.dart';
@@ -368,7 +369,7 @@ DateTime? _navDateOf(WidgetRef ref, String thscode) {
     return null;
   }
   final ms = nav.points.last.dateMs;
-  return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  return ms == null ? null : MarketClock.dateOnlyFromMs(ms);
 }
 
 class _ReturnsCard extends StatelessWidget {
@@ -1066,9 +1067,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
             label: '成立日期',
             value: data?.estabDateMs == null
                 ? '--'
-                : Fmt.date(
-                    DateTime.fromMillisecondsSinceEpoch(data!.estabDateMs!),
-                  ),
+                : Fmt.date(MarketClock.dateOnlyFromMs(data!.estabDateMs!)),
           ),
           InfoRow(
             label: '单位净值',
@@ -1245,10 +1244,10 @@ class _ManagerReferenceBlock extends StatelessWidget {
 String _tenureRange(FundManagerEntry manager) {
   final start = manager.startDateMs == null
       ? '--'
-      : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.startDateMs!));
+      : Fmt.date(MarketClock.dateOnlyFromMs(manager.startDateMs!));
   final end = manager.endDateMs == null
       ? '至今'
-      : Fmt.date(DateTime.fromMillisecondsSinceEpoch(manager.endDateMs!));
+      : Fmt.date(MarketClock.dateOnlyFromMs(manager.endDateMs!));
   return '$start ~ $end';
 }
 
@@ -1442,7 +1441,7 @@ class _CompanySheet extends ConsumerWidget {
                       value: data.establishedDateMs == null
                           ? '--'
                           : Fmt.date(
-                              DateTime.fromMillisecondsSinceEpoch(
+                              MarketClock.dateOnlyFromMs(
                                 data.establishedDateMs!,
                               ),
                             ),
@@ -1711,7 +1710,7 @@ Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
 }
 
 String _reportDateLabel(int? ms) =>
-    ms == null ? '--' : Fmt.date(DateTime.fromMillisecondsSinceEpoch(ms));
+    ms == null ? '--' : Fmt.date(MarketClock.dateOnlyFromMs(ms));
 
 /// 带符号数值的颜色：涨红 / 跌绿 / 零用中性色。
 Color _signColor(AppPalette palette, double? value) {

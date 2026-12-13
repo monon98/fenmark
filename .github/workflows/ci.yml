@@ -123,9 +123,12 @@ jobs:
                   print(f"::error title=异常摘要::{snippet[:900]}")
           except Exception:
               pass
-          for tid, msgs in list(prints.items())[:3]:
+          for tid in list(prints.keys()):
               label = names.get(tid, str(tid))
-              snippet = ' / '.join(m.splitlines()[0] for m in msgs[-6:] if m.strip())
+              text = '\n'.join(prints[tid])
+              idx = text.rfind('EXCEPTION CAUGHT')
+              snippet = text[idx:idx + 900] if idx >= 0 else '\n'.join(text.splitlines()[-8:])[:900]
+              snippet = ' | '.join(x.strip() for x in snippet.splitlines() if x.strip())
               print(f"::error title=用例输出::{label} | {snippet}"[:1000])
           for item in errors[:5]:
               tid, err, stack = item
