@@ -52,6 +52,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.downText,
     required this.warningText,
     required this.infoText,
+    required this.danger,
+    required this.dangerText,
     required this.chartSeries,
     required this.overlay,
     required this.shadowSm,
@@ -101,12 +103,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// 信息（跳转、说明）。
   final Color info;
 
+  /// 危险/错误（失败提示、危险操作），与涨跌色独立。
+  final Color danger;
+
   /// 语义色的「文字」变体：对比度按 WCAG AA（浅色底 ≥ 4.5:1）取值，
   /// 用于数字、文案与图标；[up]/[down]/[warning]/[info] 保留给填充、描边与图表。
   final Color upText;
   final Color downText;
   final Color warningText;
   final Color infoText;
+  final Color dangerText;
 
   /// 图表多序列配色（趋势图基准线等），与品牌蓝、涨跌红绿明显区分。
   final List<Color> chartSeries;
@@ -156,6 +162,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     downText: Color(0xFF0E8252),
     warningText: Color(0xFFA26200),
     infoText: Color(0xFF2771CC),
+    danger: Color(0xFFD32F2F),
+    dangerText: Color(0xFFC62828),
     chartSeries: [
       Color(0xFF7C5CFF), // 紫
       Color(0xFF0E9F9F), // 青
@@ -187,6 +195,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     downText: Color(0xFF29C08A),
     warningText: Color(0xFFFFB020),
     infoText: Color(0xFF5EA0FF),
+    danger: Color(0xFFFF6B6B),
+    dangerText: Color(0xFFFF8A80),
     chartSeries: [
       Color(0xFF9F8BFF),
       Color(0xFF2EC4C4),
@@ -231,6 +241,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? downText,
     Color? warningText,
     Color? infoText,
+    Color? danger,
+    Color? dangerText,
     List<Color>? chartSeries,
     Color? overlay,
     Color? shadowSm,
@@ -256,6 +268,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       downText: downText ?? this.downText,
       warningText: warningText ?? this.warningText,
       infoText: infoText ?? this.infoText,
+      danger: danger ?? this.danger,
+      dangerText: dangerText ?? this.dangerText,
       chartSeries: chartSeries ?? this.chartSeries,
       overlay: overlay ?? this.overlay,
       shadowSm: shadowSm ?? this.shadowSm,
@@ -288,6 +302,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       downText: Color.lerp(downText, other.downText, t)!,
       warningText: Color.lerp(warningText, other.warningText, t)!,
       infoText: Color.lerp(infoText, other.infoText, t)!,
+      danger: Color.lerp(danger, other.danger, t)!,
+      dangerText: Color.lerp(dangerText, other.dangerText, t)!,
       chartSeries: [
         for (var i = 0; i < chartSeries.length; i++)
           Color.lerp(chartSeries[i], other.chartSeries[i], t)!,

@@ -10,7 +10,7 @@
 
 ### 1.1 分层
 
-- **单元 + Widget（主体）**：`test/` 102 个文件、445 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
+- **单元 + Widget（主体）**：`test/` 103 个文件、457 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
   格式化与安全存储，以及页面/组件的状态与交互；单元与 Widget 同文件混排，按域拆分文件，不再区分百分比。
 - **集成测试（真机/模拟器）**：`integration_test/` 2 个文件，验证沙箱里跑不了的真实插件通道
   （导出落点 MediaStore、启动与安全存储 / sqflite），不进入默认 `flutter test` 套件。
@@ -82,6 +82,7 @@
 - `LoadingView` / `EmptyView` / `ErrorView` / `TopToast` / 骨架屏
 - `KlineChart`（均线 / MACD / 区间统计）、`PannableKlineChart`（缩放 / 平移 / 视窗回调）、全屏页、周线概览
 - 基金区段标题、链接行、图表 tooltip
+- 设置页（区块顺序、窄屏不溢出、主题色行内色点、关于折叠、缓存数据库占用、索引进度条）
 
 ### 3.3 状态覆盖
 
@@ -183,8 +184,8 @@
   1. `flutter pub get`
   2. `dart format --output=none --set-exit-if-changed lib test`
   3. `flutter analyze`（0 issue，失败以 annotation 标注）
-  4. `flutter test --coverage`（当前 445 例）
-  5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 77.4%）
+  4. `flutter test --coverage`（当前 457 例）
+  5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 77.1%）
 - **build-android**（needs quality）：Flutter 3.47.6 + JDK 17 → `flutter build apk --release`
   （CI 无 upload keystore，走 debug 签名，只验证可构建）→ 上传 artifact `fenmark-release-apk`
 - 无 Nightly / 定时性能任务（未实现）。
@@ -212,7 +213,7 @@
 ### 11.2 质量（已达成）
 
 - `flutter analyze` 0 issue、`dart format` 无变更
-- 445 例全绿、CI quality 与 build-android 绿
+- 457 例全绿、CI quality 与 build-android 绿
 
 ### 11.3 性能与真机（未验收）
 
@@ -249,18 +250,18 @@
 
 ## 15. 已决议问题（原「开放问题」）
 
-1. 覆盖率目标：**75%**（当前 77.4%，CI 门槛 60%）。
+1. 覆盖率目标：**75%**（当前 77.1%，CI 门槛 60%）。
 2. 是否引入 Golden：**暂缓**。
 3. 是否真机云测：**暂不做**，采用手动设备矩阵（§5）。
 
 ---
 
-## 16. 当前基线（2026-12-14）
+## 16. 当前基线（2026-12-15）
 
 | 项 | 值 |
 | --- | --- |
-| 单测 / Widget | 445 例全绿（`test/` 102 个文件，按域拆分） |
-| 行覆盖率 | 77.4%（10851/14024 行，CI 门槛 60%） |
+| 单测 / Widget | 457 例全绿（`test/` 103 个文件，按域拆分） |
+| 行覆盖率 | 77.1%（11183/14502 行，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` 通过 |
 | 集成测试 | `integration_test/app_smoke_test.dart`、`integration_test/export_saver_test.dart`（真机手动） |
 | 对比度 | `test/shared/palette_contrast_test.dart`（主文本 7:1 / 次级 4.5:1）与 `test/shared/tokens/palette_contrast_test.dart`（语义色 ≥4.5:1、图形色 ≥3:1） |
@@ -274,7 +275,7 @@
 flowchart LR
     A["改动代码"] --> B["dart format --set-exit-if-changed lib test"]
     B --> C["flutter analyze（0 issue）"]
-    C --> D["flutter test --coverage（445 例）"]
+    C --> D["flutter test --coverage（457 例）"]
     D --> E{"全绿 & 覆盖率 ≥ 60%?"}
     E -- "否" --> A
     E -- "是" --> F["本地真机：integration_test 两个用例"]

@@ -323,7 +323,7 @@ class Quote {
 响应结构同 `TickerItem`；**不返回 `total`**，客户端循环到 `item.length < limit` 为止。
 
 - 实测：全量 79072 条（a-share 5585 / a-share-index 1431 / options 28218 / fund-etf 1771 / fund-lof 403 / fund-otc 33881 / fund-reits 100），每页 10000 条约 12s → 全量 8 页约 1–2 分钟。
-  - 客户端「设置 → 数据管理 → 本地全量标的索引」后台构建：写 `instruments` 表（v5 起带 `source_asset_type`），完成后搜索优先本地模糊匹配。
+  - 客户端「设置 → 本地全量 thscode 索引」后台构建：写 `instruments` 表（v5 起带 `source_asset_type`），完成后搜索优先本地模糊匹配。
 
 ### 3.5 指数行情 `GET /api/a-share-index/prices/snapshot` / `historical` / `historical-batch`
 

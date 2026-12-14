@@ -44,7 +44,12 @@ class QuoteResult {
 /// 3. 远端失败但本地有数据 → 返回缓存并标记 `stale = true, error = ...`。
 /// 4. 远端失败且本地无数据 → 抛出 [AppException]。
 /// 缓存概览：行数 + 最近一次写入时间。
-typedef CacheStats = ({int quoteCount, int barCount, DateTime? updatedAt});
+typedef CacheStats = ({
+  int quoteCount,
+  int barCount,
+  DateTime? updatedAt,
+  int dbBytes,
+});
 
 /// 过期清理结果：本次删除的行数。
 typedef PruneResult = ({int deletedQuotes, int deletedBars});
@@ -206,8 +211,8 @@ class QuoteRepository {
 
   /// 本地缓存概览（设置页「本地缓存」卡片用）。
   ///
-  /// 只统计行数，不做体积估算：SQLite 的表级体积需要逐页遍历，
-  /// 对「缓存是否该清了」这个决策没有信息增量。
+  /// 统计行数、最近写入时间与整库文件占用（整库体积含自选/设置，是用户
+  /// 判断「缓存该不该清」时最直观的数字）。
   Future<CacheStats> cacheStats() async {
     final db = await _database.database;
     final quoteRows = await db.rawQuery(
@@ -234,6 +239,7 @@ class QuoteRepository {
       updatedAt: newest == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(newest),
+      dbBytes: await _database.fileSizeBytes(),
     );
   }
 

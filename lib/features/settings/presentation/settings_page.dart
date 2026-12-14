@@ -55,6 +55,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   bool _lastCheckLoaded = false;
   DateTime? _lastCheckAt;
+  bool _aboutExpanded = false;
 
   @override
   void initState() {
@@ -65,8 +66,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final token = ref.watch(apiTokenControllerProvider).valueOrNull;
-    final masked = token == null ? '未配置' : Redact.apiKey(token);
+    final tokenAsync = ref.watch(apiTokenControllerProvider);
+    final token = tokenAsync.valueOrNull;
+    final tokenLoading = tokenAsync.isLoading && !tokenAsync.hasValue;
+    final masked = tokenLoading
+        ? '读取中…'
+        : token == null
+        ? '未配置'
+        : Redact.apiKey(token);
 
     return Scaffold(
       appBar: const TabAppBar(title: '设置', showSearch: false),
@@ -78,46 +85,62 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           AppSpacing.xxl,
         ),
         children: [
-          _groupTitle(context, '账户与连接'),
-          _buildAccountCard(context, palette, token, masked),
+          _sectionHeader(
+            '账户与连接',
+            trailing: AppButton(
+              token == null ? '去配置' : '更换',
+              variant: AppButtonVariant.text,
+              onPressed: tokenLoading
+                  ? null
+                  : () => context.push('/settings/token'),
+            ),
+          ),
+          _buildAccountCard(context, palette, token, masked, tokenLoading),
           const SizedBox(height: AppSpacing.lg),
-          _groupTitle(context, '显示与外观'),
+          _sectionHeader('显示与外观'),
           _buildAppearanceCard(palette),
           const SizedBox(height: AppSpacing.lg),
-          _groupTitle(context, '数据与流量'),
-          _buildRefreshPolicyCard(palette),
+          _sectionHeader('网络与刷新'),
+          _buildNetworkCard(palette),
+          const SizedBox(height: AppSpacing.lg),
+          _sectionHeader('本地缓存'),
+          SectionCard(child: _buildCacheBody(context, ref, palette)),
           const SizedBox(height: AppSpacing.md),
-          _buildThrottleCard(palette),
-          const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            title: '本地缓存',
-            child: _buildCacheBody(context, ref, palette),
-          ),
-          const SizedBox(height: AppSpacing.md),
+          _sectionHeader('本地全量 thscode 索引'),
           _buildLocalIndexCard(palette),
           const SizedBox(height: AppSpacing.lg),
-          _groupTitle(context, '数据管理'),
+          _sectionHeader('数据管理'),
           _buildDataManagementCard(palette),
           const SizedBox(height: AppSpacing.lg),
-          _groupTitle(context, '关于'),
+          _sectionHeader('清空与重置'),
+          _buildResetCard(palette),
+          const SizedBox(height: AppSpacing.lg),
+          _sectionHeader('关于'),
           _buildAboutCard(palette),
         ],
       ),
     );
   }
 
-  Widget _groupTitle(BuildContext context, String title) {
+  /// 统一区块头：18 号标题（与市场页一致），可选右侧操作。
+  Widget _sectionHeader(String title, {Widget? trailing}) {
     final palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.sm),
-      child: Text(
-        title,
-        style: TextStyle(
-          color: palette.muted,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.6,
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                color: palette.text,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
       ),
     );
   }
@@ -128,26 +151,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     AppPalette palette,
     String? token,
     String masked,
+    bool tokenLoading,
   ) {
     final probe = _probe;
     final resultColor = probe == null
         ? palette.muted
         : probe.ok
         ? palette.downText
-        : palette.upText;
+        : palette.dangerText;
     return SectionCard(
-      title: 'API Key',
-      trailing: AppButton(
-        token == null ? '去配置' : '更换',
-        variant: AppButtonVariant.text,
-        onPressed: () => context.push('/settings/token'),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InfoRow(label: 'Key', value: masked),
+          InfoRow(label: 'API Key', value: masked),
           InfoRow(
-            label: '最后校验时间',
+            label: '最近测试时间',
             value: !_lastCheckLoaded
                 ? '读取中…'
                 : _lastCheckAt == null
@@ -165,7 +183,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 variant: AppButtonVariant.secondary,
                 icon: Icons.network_check_rounded,
                 loading: _testing,
-                onPressed: _testConnection,
+                onPressed: tokenLoading ? null : _testConnection,
               ),
               if (probe != null)
                 Text(
@@ -184,21 +202,49 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  /// 关于：数据源、缓存口径、版本与免责合并为页尾一张卡。
+  /// 关于：首屏保留数据源、版本与免责；开发者信息与缓存口径折叠。
   Widget _buildAboutCard(AppPalette palette) {
+    final linkStyle = TextStyle(
+      color: palette.brand,
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+    );
     return SectionCard(
-      title: '关于',
       child: Column(
-        children: const [
-          InfoRow(label: '接口地址', value: AppConfig.apiBaseUrl),
-          InfoRow(label: '提供方', value: '同花顺金融数据接口'),
-          InfoRow(label: '行情缓存', value: '盘中 30s / 盘后 5min'),
-          InfoRow(label: 'K 线缓存', value: '1 天'),
-          InfoRow(label: '应用', value: 'Fenmark · Market Data Terminal'),
-          InfoRow(label: '版本', value: '${AppConfig.appVersion} (MVP)'),
-          InfoRow(label: '技术栈', value: 'Flutter · Riverpod · fl_chart'),
-          InfoRow(label: '隐私', value: 'API Key 仅存本机，不采集个人数据'),
-          InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议；Fenmark 为独立产品，非官方'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const InfoRow(label: '提供方', value: '同花顺金融数据接口'),
+          const InfoRow(label: '应用', value: 'Fenmark · Market Data Terminal'),
+          const InfoRow(label: '版本', value: '${AppConfig.appVersion} (MVP)'),
+          const InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议；Fenmark 为独立产品，非官方'),
+          const SizedBox(height: AppSpacing.sm),
+          InkWell(
+            onTap: () => setState(() => _aboutExpanded = !_aboutExpanded),
+            borderRadius: AppRadius.smAll,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: [
+                  Expanded(child: Text('开发者信息与缓存口径', style: linkStyle)),
+                  Icon(
+                    _aboutExpanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: palette.brand,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_aboutExpanded) ...[
+            const SizedBox(height: AppSpacing.xs),
+            const InfoRow(label: '接口地址', value: AppConfig.apiBaseUrl),
+            const InfoRow(label: '行情缓存', value: '盘中 30s / 盘后 5min'),
+            const InfoRow(label: 'K 线缓存', value: '1 天'),
+            const InfoRow(label: '技术栈', value: 'Flutter · Riverpod · fl_chart'),
+            const InfoRow(label: '隐私', value: 'API Key 仅存本机，不采集个人数据'),
+          ],
         ],
       ),
     );
@@ -214,7 +260,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final accentAsync = ref.watch(themeAccentProvider);
     final accent = accentAsync.valueOrNull ?? AppAccent.blue;
     return SectionCard(
-      title: '外观',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -236,39 +281,39 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '跟随系统会随手机的深色模式切换；浅色 / 深色只影响本应用。',
+            '跟随系统会随系统深色模式切换；浅色 / 深色只影响本应用。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
-          OptionField<AppAccent>(
-            label: '主题色',
-            valueLabel: accent.label,
-            selected: accent,
-            enabled: !accentAsync.isLoading,
-            items: [
+          Text(
+            '主题色',
+            style: TextStyle(color: palette.textSecondary, fontSize: 13),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
               for (final item in AppAccent.values)
-                OptionItem(value: item, label: item.label, color: item.seed),
+                _AccentOption(
+                  accent: item,
+                  selected: item == accent,
+                  enabled: !accentAsync.isLoading,
+                  onTap: () => _setAccent(item),
+                ),
             ],
-            onChanged: _setAccent,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '只替换品牌色（按钮 / 选中态 / 链接），涨跌色与图表色不随主题色变化；浅色与深色共用同一档。',
+            '只替换品牌色（按钮 / 选中态 / 链接），涨跌色与图表色不随主题色变化。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          const SizedBox(height: AppSpacing.md),
+          _SettingSwitch(
+            title: '国际配色（绿涨红跌）',
+            subtitle: '默认 A 股惯例「红涨绿跌」；打开后上涨为绿色、下跌为红色，只影响本机显示。',
             value: ref.watch(riseFallInvertedProvider).valueOrNull ?? false,
             onChanged: _toggleRiseFall,
-            title: Text(
-              '国际配色（绿涨红跌）',
-              style: TextStyle(color: palette.text, fontSize: 14),
-            ),
-            subtitle: Text(
-              '默认 A 股惯例「红涨绿跌」；打开后上涨为绿色、下跌为红色，只影响本机显示。',
-              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
-            ),
           ),
         ],
       ),
@@ -308,55 +353,38 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  /// 刷新策略：仅 Wi-Fi 刷新开关（持久化在 `app_settings.wifi_only_refresh`）。
-  Widget _buildRefreshPolicyCard(AppPalette palette) {
+  /// 网络与刷新：仅 Wi-Fi 刷新（`app_settings.wifi_only_refresh`）与节流模式合并一卡。
+  ///
+  /// 节流默认关闭；开启后列表图片不自动加载、网页入口直接拦截
+  /// （WebView 无法按资源节流，整页不打开最可控）。
+  Widget _buildNetworkCard(AppPalette palette) {
     final wifiOnly = ref.watch(wifiOnlyRefreshProvider).valueOrNull ?? false;
+    final throttle = ref.watch(throttleModeProvider).valueOrNull ?? false;
     return SectionCard(
-      title: '刷新策略',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          _SettingSwitch(
+            title: '仅 Wi-Fi 刷新',
+            subtitle: '打开后，自动刷新与下拉刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）。',
             value: wifiOnly,
             onChanged: _toggleWifiOnly,
-            title: Text(
-              '仅 Wi-Fi 刷新',
-              style: TextStyle(color: palette.text, fontSize: 14),
-            ),
-            subtitle: Text(
-              '打开后，自动刷新与下拉刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）。',
-              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
-            ),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          _SettingSwitch(
+            title: '节流模式（默认关闭）',
+            subtitle:
+                '开启后：资讯/自选列表封面与配图不自动下载（点按单张才加载），'
+                '网页文章不再在 App 内打开。行情与 K 线不受影响。',
+            value: throttle,
+            onChanged: _toggleThrottle,
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Text(
-            '自动刷新：交易时段每 30 秒一次；盘后不发请求，避免无意义的流量与额度消耗。',
+            '自动刷新：交易时段每 30 秒一次；盘后不发请求。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
         ],
-      ),
-    );
-  }
-
-  /// 网络节流：默认关闭；开启后列表图片不自动加载、网页入口直接拦截
-  /// （WebView 无法按资源节流，整页不打开最可控）。
-  Widget _buildThrottleCard(AppPalette palette) {
-    final enabled = ref.watch(throttleModeProvider).valueOrNull ?? false;
-    return SectionCard(
-      title: '网络节流',
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        value: enabled,
-        onChanged: _toggleThrottle,
-        title: Text(
-          '节流模式（默认关闭）',
-          style: TextStyle(color: palette.text, fontSize: 14),
-        ),
-        subtitle: Text(
-          '开启后：资讯/自选列表封面与配图不自动下载（点按单张才加载），'
-          '网页文章不再在 App 内打开。行情与 K 线不受影响。',
-          style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
-        ),
       ),
     );
   }
@@ -410,30 +438,44 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final error = state?.error;
 
     return SectionCard(
-      title: '本地全量 thscode 索引',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '把全部 ~79072 个 thscode（股票/指数/基金…）缓存到本机，搜索时优先本地'
-            '模糊匹配：离线可用、不受接口限流影响。构建约需 1–2 分钟，期间搜索'
-            '仍走接口，完成后自动生效。',
+            '模糊匹配：离线可用、不受接口限流影响。构建约需 1–2 分钟，期间搜索仍走'
+            '接口，完成后自动生效。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.sm),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
+          _SettingSwitch(
+            title: '闲时自动构建（7 天刷新一次）',
+            subtitle: status,
             value: enabled,
             onChanged: building
                 ? null
                 : (value) => ref
                       .read(instrumentIndexProvider.notifier)
                       .setEnabled(value),
-            title: const Text('闲时自动构建（7 天刷新一次）'),
-            subtitle: Text(status),
           ),
+          if (building) ...[
+            const SizedBox(height: AppSpacing.xs),
+            ClipRRect(
+              borderRadius: AppRadius.pillAll,
+              child: LinearProgressIndicator(
+                value: (state?.progress ?? 0).clamp(0.0, 1.0),
+                minHeight: 4,
+                backgroundColor: palette.panel2,
+                valueColor: AlwaysStoppedAnimation<Color>(palette.brand),
+              ),
+            ),
+          ],
           if (error != null) ...[
-            Text(error, style: TextStyle(color: palette.upText, fontSize: 12)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              error,
+              style: TextStyle(color: palette.dangerText, fontSize: 12),
+            ),
             const SizedBox(height: AppSpacing.xs),
           ],
           Align(
@@ -458,19 +500,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  /// 数据管理：清空自选（二次确认）、导出自选 CSV / 整库到系统「下载」目录。
+  /// 数据管理：导出自选 CSV / 整库到系统「下载」目录。
   Widget _buildDataManagementCard(AppPalette palette) {
     final count =
         ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
     final exportEmpty = count == 0 || _exporting;
     return SectionCard(
-      title: '数据管理',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '清空自选会删除本机全部自选记录（不影响行情缓存）；'
-            '导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码。',
+            '导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；'
+            '导出数据库为整库备份（自选、行情缓存与设置，不含 API Key）。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -494,14 +535,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 tooltip: '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出',
                 onPressed: _exportingDb ? null : _exportDatabase,
               ),
-              AppButton(
-                '清空自选',
-                variant: AppButtonVariant.secondary,
-                icon: Icons.playlist_remove_rounded,
-                tooltip: count == 0 ? '暂无自选股' : '删除全部自选',
-                onPressed: _clearWatchlist,
-              ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 清空与重置：破坏性操作单独一区，避免与导出按钮挨在一起误触。
+  Widget _buildResetCard(AppPalette palette) {
+    final count =
+        ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '清空自选会删除本机全部自选记录（不影响行情缓存与设置），需二次确认。',
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              '清空自选',
+              variant: AppButtonVariant.secondary,
+              icon: Icons.playlist_remove_rounded,
+              tooltip: count == 0 ? '暂无自选股' : '删除全部自选',
+              onPressed: _clearWatchlist,
+            ),
           ),
         ],
       ),
@@ -602,12 +664,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _testing = false;
       _probe = result;
     });
-    if (result.ok) {
-      await _recordLastCheckAt();
-    }
+    await _recordLastCheckAt();
   }
 
-  /// 只有校验成功才记录时间；写库失败不影响本次测试结论。
+  /// 无论成败都记录最近一次测试时间；写库失败不影响本次测试结论。
   Future<void> _recordLastCheckAt() async {
     final now = DateTime.now();
     setState(() {
@@ -648,7 +708,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   ) {
     final stats = ref.watch(cacheStatsProvider);
     final data = stats.valueOrNull;
-    final hasData = data != null && (data.quoteCount > 0 || data.barCount > 0);
+    final hasQuotes = (data?.quoteCount ?? 0) > 0;
+    final hasBars = (data?.barCount ?? 0) > 0;
     final hintStyle = TextStyle(
       color: palette.muted,
       fontSize: 12,
@@ -666,6 +727,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         if (data != null) ...[
           InfoRow(label: '行情快照', value: '${data.quoteCount} 条'),
           InfoRow(label: 'K 线', value: '${data.barCount} 根'),
+          InfoRow(label: '数据库占用', value: _formatBytes(data.dbBytes)),
           InfoRow(
             label: '最近写入',
             value: data.updatedAt == null
@@ -682,22 +744,27 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           runSpacing: AppSpacing.sm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            OutlinedButton.icon(
+            AppButton(
+              '清除缓存',
+              variant: AppButtonVariant.secondary,
+              icon: Icons.delete_outline_rounded,
               onPressed: () => _clearCache(context, ref),
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
-              label: const Text('清除缓存'),
             ),
-            TextButton(
-              onPressed: hasData
+            AppButton(
+              '仅清行情',
+              variant: AppButtonVariant.text,
+              tooltip: hasQuotes ? null : '暂无行情快照',
+              onPressed: hasQuotes
                   ? () => _clearCachePart(context, ref, true)
                   : null,
-              child: const Text('仅清行情'),
             ),
-            TextButton(
-              onPressed: hasData
+            AppButton(
+              '仅清 K 线',
+              variant: AppButtonVariant.text,
+              tooltip: hasBars ? null : '暂无 K 线缓存',
+              onPressed: hasBars
                   ? () => _clearCachePart(context, ref, false)
                   : null,
-              child: const Text('仅清 K 线'),
             ),
           ],
         ),
@@ -723,7 +790,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     WidgetRef ref,
     bool quotes,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final repository = ref.read(quoteRepositoryProvider);
       if (quotes) {
@@ -732,11 +798,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         await repository.clearBars();
       }
       ref.invalidate(cacheStatsProvider);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(quotes ? '行情快照已清除' : 'K 线缓存已清除')),
-        );
+      if (!context.mounted) return;
+      showAppNotice(context, quotes ? '行情快照已清除' : 'K 线缓存已清除');
     } catch (_) {
       if (!context.mounted) return;
       showAppNotice(context, '清除失败，请重试', success: false);
@@ -790,4 +853,130 @@ class _ProbeResult {
   final bool ok;
   final int? elapsedMs;
   final String message;
+}
+
+/// 设置项开关：左侧标题 + 说明，右侧 Switch；禁用时整行不可点。
+class _SettingSwitch extends StatelessWidget {
+  const _SettingSwitch({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Switch(value: value, onChanged: onChanged),
+      ],
+    );
+  }
+}
+
+/// 主题色行内色点：色块 + 名称，选中态用 brandSoft 底 + brand 边框。
+class _AccentOption extends StatelessWidget {
+  const _AccentOption({
+    required this.accent,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final AppAccent accent;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final fg = selected ? palette.brand : palette.textSecondary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '主题色 ${accent.label}',
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: AppRadius.pillAll,
+        child: AnimatedContainer(
+          duration: AppMotion.short,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm - 2,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? palette.brandSoft : palette.panel2,
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: selected ? palette.brand : palette.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: accent.seed,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: palette.line),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs + 2),
+              Text(
+                accent.label,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 13,
+                  height: 1.2,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 1024 进制字节格式化（B / KB / MB），用于展示本地数据库占用。
+String _formatBytes(int bytes) {
+  if (bytes <= 0) return '0 B';
+  if (bytes < 1024) return '$bytes B';
+  final kb = bytes / 1024;
+  if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+  return '${(kb / 1024).toStringAsFixed(1)} MB';
 }

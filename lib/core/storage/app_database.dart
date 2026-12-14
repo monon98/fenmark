@@ -69,6 +69,20 @@ class AppDatabase {
     return target;
   }
 
+  /// 数据库文件占用字节数；内存库或文件不存在时返回 0。
+  Future<int> fileSizeBytes() async {
+    final path =
+        _path ?? p.join(await _factory.getDatabasesPath(), 'fenmark.db');
+    if (path == inMemoryDatabasePath) {
+      return 0;
+    }
+    final file = File(path);
+    if (!await file.exists()) {
+      return 0;
+    }
+    return file.length();
+  }
+
   Future<void> close() async {
     await _db?.close();
     _db = null;

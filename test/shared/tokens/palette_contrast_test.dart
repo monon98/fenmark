@@ -27,6 +27,7 @@ void _assertAA(AppPalette palette) {
     'downText': palette.downText,
     'warningText': palette.warningText,
     'infoText': palette.infoText,
+    'dangerText': palette.dangerText,
   };
   for (final entry in textTokens.entries) {
     expect(
