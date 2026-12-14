@@ -47,7 +47,7 @@
 | # | 位置 | 用途 | 算法 | 风险 |
 |---|------|------|------|------|
 | 10 | `lib/features/stock_detail/application/stock_detail_provider.dart` `financialReportCandidates` | 选择「最近 3 个已过披露日」的报告期 | 按 Q3 10/31、中报 8/31、Q1/年报 4/30 的披露日倒推 | 披露日提前/延后时可能拿不到最新期或重复请求空数据 |
-| 11 | `lib/features/news/presentation/news_page.dart` `newsEncodedSeqOf` | 判断链接能否走 `article/detail` | 正则提取 URL 末段 20 位密文 | 旧版数字 id 直接判不可用（U-11） |
+| 11 | `lib/features/news/presentation/news_page.dart` `newsEncodedSeqOf` | 判断链接能否走 `article/detail` | 正则提取 URL 末段 20 位密文 | 旧版数字 id 直接判不可用（走 WebView） |
 
 ## 4. 展示层单位换算（不是业务计算，仅登记备查）
 

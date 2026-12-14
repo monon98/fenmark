@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+- 文档：关闭 U-11（资讯正文）——密文快讯走 `article/detail` 站内解析，旧版/专题走 WebView 或浏览器，能力已闭环；实测记录进 `docs/debug-records.md`。
+- 文档：清理能力缺口登记——删除 U-8（快照批量上限）、U-9/U-10（已关闭）、U-12（用户决定不做）、U-16（官方窗口限制，挪到产品文档）、U-19（平台调研记录）；实测过程迁入 `docs/debug-records.md`。
+- 文档：关闭 U-7（基金净值区间）——`performance/nav` 的 `range` 八档均可用（week→6 条 … fyear→1218 条，2026-12-14 复核）；`start/end` 仍只返回 1 条，页面按 `range` 取数。
+- 文档：U-6（真实 Key 探针记录）从能力缺口文档移出，改记 `docs/debug-records.md` 调试留档。
+- 文档：U-4（K 线跨区间分页，已实现）从能力缺口文档移出，并入 `docs/feature-catalog.md` §2.7 客户端实现细节。
+- 文档：U-2 改判为「接口不提供指数复权」（`adjust` 被忽略、字段无复权信息）；合并重复的 U-11 并复核正文覆盖范围（密文快讯可取正文，旧版/专题仍只能网页阅读）。
 - 文档：关闭 U-10（快讯栏目词表）——六个栏目已在 `docs/api-contract.md` 公开，2026-12-14 用真实 Key 复核均返回数据；从 `docs/todo.md` 移除该待办。
 - 修复 GitHub Actions：日期字段按 UTC+8 取日（修复财务 Tab 在 UTC runner 上断言失败）；覆盖率门槛脚本兼容 lcov `DA:line,hit` 格式。
 - 修复交易日历 `date_ms` 在非中国时区被解析成前一天：改为按 UTC+8 取日历日（GitHub Actions 的 UTC runner 上原单测失败）。

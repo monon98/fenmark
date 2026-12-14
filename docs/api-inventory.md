@@ -25,7 +25,7 @@
 | 批量 K 线（周/月兜底） | `GET /api/a-share/prices/historical-batch` | `thscodes` ≤10、`interval=1d/1w/1mo`、`start/end`、`adjust` | 批量 ≤10 个代码；窗口 ≤10 自然年 | ✅ `fetchHistoryBatch` |
 
 - 字段：快照 `timestamp + item[]`（`thscode/last_price/price_change/price_change_ratio_pct/open/high/low/prev_price/volume/turnover`）；K 线 `timestamp + item[]`（`date_ms/open/high/low/close/volume/amount` 等，详见契约 §3.2）。
-- 复权：`none / forward / backward`，默认 `forward`；指数无复权（U-2，产品规则）。
+- 复权：`none / forward / backward`，默认 `forward`；指数无复权（U-2，接口不提供复权数据）。
 - 分时：❌ 无公开端点（U-3）；盘中高频 🟡 端内专用。
 
 ### 1.2 估值
@@ -112,7 +112,7 @@
 | 基金经理（资料/经历/风格/业绩） | `GET /api/fund/managers/{detail,experience,investment-style,performance}` | `manager_id`（来自 profile） | ✅ `fetchFundManagerProfile/Experience/Style/Performance` |
 | 基金财务（指标/利润表/资产负债表） | `GET /api/fund/financials/{indicators,income-statements,balance-sheets}` | 85 期（季度） | ✅ `fetchFundFinancials` / `fetchFundIncomeStatement` / `fetchFundBalanceSheet` |
 | 基金公司 | `GET /api/fund/companies/detail` | `company_id`（来自 profile） | ✅ `fetchFundCompany` |
-| 净值曲线 | `GET /api/fund/performance/nav` | `range` 7 档、`nav_type=unit|adj`；`nav_date` 毫秒；场外 `.OF` 的唯一走势来源 | ✅ `fetchFundNav` |
+| 净值曲线 | `GET /api/fund/performance/nav` | `range` 8 档、`nav_type=unit|adj`；`nav_date` 毫秒；场外 `.OF` 的唯一走势来源 | ✅ `fetchFundNav` |
 | 净值快照（单日） | `GET /api/fund/performance/nav-snapshot` | 1–20 只；场内/场外均可 | ✅ `fetchFundNavSnapshots`（自选 `.OF` 净值兜底） |
 | 历史分红 | `GET /api/fund/corporate-actions/dividends` | `thscode` | ✅ `fetchFundDividends` |
 | 基金募集（募集列表） | `GET /api/fund/offerings/list?subscribe=active|upcoming` | 仅代码/募集起止日，**无名称字段** | ✅ `fetchFundOfferings`（按状态切换） |
@@ -163,4 +163,4 @@
 2. 历史窗口 ≤10 年；单标的 `interval` 仅 `1d`。
 3. 指数周/月 K 线 ❌（U-1）；指数批量 K 线仅 `1d`；分时 ❌（U-3）；估值无市值字段（U-5）。
 4. 搜索 `limit` ≤50；代码表 `limit` ≤10000。
-5. 资讯：公告按个股维度可列表（原 U-9 于 2026-12-09 关闭）、正文仅新版密文可展开（U-11）；`hot-list` 的 `tab_id` 已废弃（传即 `1002`，U-20），只能单流 `cursor` 翻页。
+5. 资讯：公告按个股维度可列表、正文按链接类型分流：密文走 `article/detail`，旧版/专题走 WebView 或浏览器；`hot-list` 的 `tab_id` 已废弃（传即 `1002`，U-20），只能单流 `cursor` 翻页。

@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | `docs/api-contract.md` §3.4 `news/topic/hot-list` | `tab_id` 已废弃（传即 `1002`，U-20） | 客户端已不传；`important_only` 已接入 |
 | `docs/api-contract.md` §3.4 `news/flash/list` | 栏目 `tag_id` 从「任意」收敛为六个公开值 | 客户端已提供栏目切换 |
-| `news/notice/detail` | `seq` 改由 `notice/list` 提供（U-9 关闭） | 客户端已改「列表 → 详情」 |
+| `news/notice/detail` | `seq` 改由 `notice/list` 提供（公告列表已按个股开放） | 客户端已改「列表 → 详情」 |
 | `special-data/limit-up-statistics` | `date` 由「可选」改为客户端显式传（交易日规则） | 已统一走 `MarketClock.tradeDate()` |
 
 ## 4. 偏好 / 缓存兼容

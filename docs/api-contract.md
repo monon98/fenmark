@@ -85,11 +85,13 @@
 | --- | --- | --- |
 | 异动监控 | 日期参数无效，只有 `state=current/history` | U-14 |
 | 龙虎榜 | 只有最近交易日（当日盘后发布），显式传非交易日 → 1002 | U-15 |
-| 热榜排名走势 | 窗口 ≤ 1 年，未入榜日无 `rank` | U-16 |
+| 热榜排名走势 | 窗口 ≤ 1 年（官方限制），未入榜日无 `rank` | — |
 | 游资榜机构字段 | 多为 null（常见仅 `org_net_value`） | U-17 |
 | 集合竞价快照 | 盘前 `total=0`；`final/live/ready/''` 视为就绪 | U-18 |
 | 异动解读 | 历史区间偶发 5003，单日响应可达 1000+ 条 | U-13 |
-| 导出 | 平台落点不同；macOS 需 Downloads entitlement；无分享面板 | U-19 |
+| 导出 | 平台落点不同；macOS 需 Downloads entitlement；无分享面板 | — |
+
+> `—` 表示官方接口或平台行为，不属于能力缺口登记。
 
 ### 1.5 重试与退避
 
@@ -202,7 +204,7 @@ class Quote {
 
 > 客户端按「展示区间」用 `start_date/end_date` 取窗口：近1月/近3月/近半年/近1年/近3年（默认近1月）。
 > 同一接口只换窗口，不换语义；单标的返回升序日 K，图表整段一屏展示，不再做横向分页续拉。
-> 指数端点 `/api/a-share-index/prices/historical` 参数同构，但只支持 `1d`、无复权。
+> 指数端点 `/api/a-share-index/prices/historical` 参数同构，但只支持 `1d`、无复权（`adjust` 传任意值都被忽略，2026-12-14 复核，U-2）。
 
 **用途**：个股详情页 K 线图。
 
@@ -592,7 +594,7 @@ class Quote {
 - `market/historical`：仅场内基金、单只、前复权、窗口 ≤5 自然年；`item[]` 含 `date_ms/close_price/volume/turnover`。
 - **场内基金：快照支持 ETF/LOF/封闭式，历史日线只支持 ETF**：`market/snapshot` 对 510300.SH(ETF)/161725.SZ(LOF)/501018.SH(封闭式) 均 `code=0`，REITs(508000.SH) 返回 `3004`；`market/historical` 与 `historical-batch` 仅 ETF 返回数据，LOF/封闭式/REITs 返回 `3004`（批量时静默省略，其余目标仍 `code=0`）。三类批量接口上限均为 10 个代码（2026-12-10 实测）。
 - **场内基金可用净值快照**：`performance/nav-snapshot`（1–20 只）对场内 ETF/LOF/REITs 与场外 `.OF` 均返回 `unit_nav/adj_nav`，可作为估值/净值兜底；但项目内自选与详情仍优先用 `market/snapshot` 展示场内价格。
-- **场外基金 `.OF` 无行情快照/历史日线**：`market/snapshot`、`market/historical` 单只返回 `3004 This fund does not support market data`；A 股 `prices/snapshot|historical` 返回 `1002`；批量混入 `.OF` 时被静默省略（其余有效目标 `code=0`）。场外基金只能用 `performance/nav` 净值序列（`range` 7 档、`nav_type=unit|adj`）代替走势（2026-12-08 实测）。
+- **场外基金 `.OF` 无行情快照/历史日线**：`market/snapshot`、`market/historical` 单只返回 `3004 This fund does not support market data`；A 股 `prices/snapshot|historical` 返回 `1002`；批量混入 `.OF` 时被静默省略（其余有效目标 `code=0`）。场外基金只能用 `performance/nav` 净值序列（`range` 8 档、`nav_type=unit|adj`）代替走势（2026-12-08 实测）。
 - `corporate-actions/dividends`：`dividend_count/dividend_total` + `item[]{per_ten_cash_before_tax,per_ten_cash_after_tax,progress,ex_dividend_date_ms,...}`。
 - `holders/detail`：`merge_scope`（all/merged/separate）最多返回两条（合并/独立份额），字段 `report_date_ms/ins_position/holder_amount/avg_holder_share/psnl_rate/mgmt_staff_hold_rate`（分别为机构占比/户数/户均份额/个人占比/管理人员工持有比例，百分数原值），`timestamp` 为最新报告日；`holders/top`：`limit` ≤10，`item[]` 含 `holder_id/holder_code/holder_name/holder_type/rank/hold_share/hold_rate_pct/report_date_ms/publish_date_ms`。客户端拆成「持有人结构」「前十大持有人」两张卡片，后者按 `report_date_ms` 客户端分组。
 - `managers/detail|experience|investment-style|performance`：`manager_id` 来自 `profile/detail` 的 `manager_info[].manager_id`；`performance` 的 `benchmark` 值疑似指数点位，客户端不画。

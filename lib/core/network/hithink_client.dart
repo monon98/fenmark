@@ -1313,7 +1313,7 @@ class HithinkFinanceClient {
     throw first ?? const AppException(UnknownError());
   }
 
-  /// 快讯列表；文档写 `seq='0'` 取首屏，但实测 0 返回 `1002`（见 U-10）。
+  /// 快讯列表；文档写 `seq='0'` 取首屏，但实测 0 返回 `1002`（栏目 seq 从 1 起）。
   Future<List<FlashItem>> fetchFlashList({
     int tagId = 21103,
     String seq = '0',

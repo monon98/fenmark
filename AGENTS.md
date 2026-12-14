@@ -75,15 +75,15 @@ flutter run -d windows|chrome|<android-device>
 
 ## 6. 已知限制（摘要）
 
-- 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表已开放（原 U-9 关闭，个股维度 `news/notice/list`）；资讯正文仅新版密文文章页（U-11）。
+- 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表按个股维度开放（`news/notice/list`）；资讯正文：新版密文站内解析，旧版/专题用 WebView 或浏览器打开。
 - 异动解读历史区间上游 `5003` 不稳定（U-13），客户端按单日 / ≤30 天查询。
-- 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日，U-15）；热榜排名走势最多近一年（U-16）；
+- 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日，U-15）；热榜排名走势官方上限一年；
   集合竞价盘前无数据，`data_status=final/live/ready/''` 才算就绪（U-18）。
 - 游资榜机构字段多为 null，常见仅 `org_net_value`（U-17），展示前判空。
 - 异动监控接口忽略日期参数，页面只做「监控中 / 历史」两态（U-14）。
 - 场外基金（`.OF`）无行情快照/历史日线：基金行情端点 `3004`、A 股端点 `1002`，详情页以净值兜底、不请求场内价格（U-21）。
 - 导出落点：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；
-  macOS 需 `com.apple.security.files.downloads.read-write` entitlement（已声明）；暂无系统分享面板（U-19）。
+  macOS 需 `com.apple.security.files.downloads.read-write` entitlement（已声明）；暂无系统分享面板。
 
 ## 7. 提交约定
 

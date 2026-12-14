@@ -29,6 +29,7 @@ docs/
 ├── project-init-run-build.md        环境初始化、运行与日常构建命令
 ├── release.md                       正式版构建（签名、R8、AAB/分 ABI APK）与发布检查清单
 ├── push-probe.md                    实时数据探针方案与实测记录
+├── debug-records.md                 开发调试与实测记录（Key 探针、错误码定位等过程留档）
 ├── llms.txt                         同花顺官方 API 文档（精简版，随接口更新；外部副本不手改）
 └── llms-full.txt                    同花顺官方 API 文档（完整版，随接口更新；外部副本不手改）
 ```
@@ -43,7 +44,7 @@ docs/
 ## Agent 入口
 
 AI agent 请先读根目录 [`AGENTS.md`](../AGENTS.md)：目录速查、命令、编码/取数约定、文档更新清单与已知限制。
-维护约定保持不变：接口结论进 `api-contract.md`、上游受限进 `unsupported-features.md`（U-x）、客户端算数进 `derived-data.md`、
+维护约定保持不变：接口结论进 `api-contract.md`、上游受限进 `unsupported-features.md`（U-x）、客户端算数进 `derived-data.md`、一次性调试过程进 `debug-records.md`、
 未完成/待办进 `todo.md`；功能状态变化同步根 `README.md` 状态表与 `CHANGELOG.md`。
 
 ## 维护约定
