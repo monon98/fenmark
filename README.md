@@ -2,8 +2,8 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)](https://dart.dev)
-[![Tests](https://img.shields.io/badge/tests-444%20passed-brightgreen)](test/)
-[![Coverage](https://img.shields.io/badge/coverage-70.5%25-yellowgreen)](coverage/lcov.info)
+[![Tests](https://img.shields.io/badge/tests-445%20passed-brightgreen)](test/)
+[![Coverage](https://img.shields.io/badge/coverage-77.4%25-yellowgreen)](coverage/lcov.info)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
@@ -28,7 +28,7 @@ Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Window
   在线回测、批量对比、财务指标与三表。
 - **资讯**：快讯（六栏目）、热门深度专题、个股公告，支持正文内嵌阅读。
 - **工程质量**：统一设计 Token、Riverpod 分层、SQLite 缓存、本地全量索引、
-  444 例单测 + 覆盖率门槛 + GitHub Actions CI。
+  445 例单测 + 覆盖率门槛 + GitHub Actions CI。
 
 ```
 Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
@@ -79,7 +79,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 交互统一（选项一律居中弹框 `OptionField`；筛选胶囊统一 `AppFilterChip`；按钮统一 44 高/圆角/内边距） | ✅ |
 | 网络节流（设置 → 网络节流，默认关：开启后列表封面/配图不自动下载（点按加载）、网页不在 App 内打开；行情/K 线不受影响；`app_settings.throttle_mode`） | ✅ 节流开启时详情页「原文」与快讯/热门链接只提示，不发起请求 |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（AppButton 三级 / 模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 均线·MACD·区间统计·全屏 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引 / 涨跌停池 / QDII 额度 / 拦截器与令牌 / 集合竞价与竞价机会 / 异动监控与解读 / 热榜与排名走势 / 新股与募资 / 导出落点 / 交易日 09:00 规则） | ✅ 444 例全绿（按域拆分测试文件）；行覆盖率 70.5%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（AppButton 三级 / 模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 均线·MACD·区间统计·全屏 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引 / 涨跌停池 / QDII 额度 / 拦截器与令牌 / 集合竞价与竞价机会 / 异动监控与解读 / 热榜与排名走势 / 新股与募资 / 导出落点 / 交易日 09:00 规则） | ✅ 445 例全绿（按域拆分测试文件）；行覆盖率 77.4%（CI 门槛 60%）；`flutter analyze` 0 issue |
 | 本地全量标的索引（设置 → 数据管理：开关「闲时自动构建（7 天刷新）」+ 立即构建/重新重建；约 79,072 条，构建中搜索仍走接口，完成后搜索优先本地模糊匹配、离线可用；`app_settings.instrument_index_enabled` / `instrument_index_built_at`） | ✅ 迁移 v5 增 `instruments.source_asset_type`；8 页 × 10000 构建 |
 
 **已知限制（详见 [`docs/unsupported-features.md`](docs/unsupported-features.md)）**
@@ -168,8 +168,8 @@ flutter build apk --release   # 未配置 keystore 时回退 debug 签名，可�
 
 | 项 | 现状 |
 | --- | --- |
-| 单测 / Widget 测试 | 444 例（按域拆分，`test/` 104 个测试文件） |
-| 行覆盖率 | 70.5%（`flutter test --coverage`，CI 门槛 60%） |
+| 单测 / Widget 测试 | 445 例（按域拆分，`test/` 104 个测试文件） |
+| 行覆盖率 | 77.4%（`flutter test --coverage`，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` |
 | 契约冒烟 | `HITHINK_API_KEY=... dart tool/api_contract_check.dart` |
 
@@ -216,7 +216,7 @@ lib/
 | [`docs/api-contract.md`](docs/api-contract.md) | 接口契约、信封、错误码、限流 |
 | [`docs/ui-design-spec.md`](docs/ui-design-spec.md) | 视觉与 Token 规范 |
 | [`docs/settings-page-api-token.md`](docs/settings-page-api-token.md) | Key 管理与引导流程 |
-| [`docs/testing-plan.md`](docs/testing-plan.md) | 测试金字塔与 fixtures 约定 |
+| [`docs/testing-plan.md`](docs/testing-plan.md) | 测试分层、页面/组件覆盖、CI 门禁与当前基线 |
 | [`docs/security-privacy.md`](docs/security-privacy.md) | 密钥、日志脱敏、隐私 |
 | [`docs/observability.md`](docs/observability.md) | 观测、性能指标与日志流程 |
 | [`docs/todo.md`](docs/todo.md) | 待办与未完成事项统一登记 |

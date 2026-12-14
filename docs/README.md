@@ -12,12 +12,12 @@ docs/
 ├── api-inventory.md                 股票/指数/基金 API 梳理（按资产类别归类 + 客户端接入状态）
 ├── feature-catalog.md               功能可实现性分析（API 能力 → 可做的功能、P0/P1/P2、受限清单）
 ├── unsupported-features.md          不支持/受限能力登记（U-x：现象、证据、绕过）；未完成项见 todo.md
-├── todo.md                          待办与未完成事项（功能/上游受限/平台发布/质量）统一登记
-├── architecture.md                  架构规格 + Mermaid 架构图（分层、依赖、数据流、导航、构建流程）
+├── todo.md                          待办与未完成事项（功能/上游受限/平台发布/质量/UI 优化）统一登记
+├── architecture.md                  架构规格 + Mermaid 架构图（分层、数据域与资产类型、依赖、数据流、导航、构建流程）
 ├── product-architecture-spec.md     产品范围、信息架构、页面清单、里程碑与风险
 ├── routing-and-state-management.md  路由表、守卫与 Riverpod 状态管理约定
 ├── data-model-and-storage.md        数据模型、SQLite 表结构、缓存 TTL 与迁移策略
-├── ui-design-spec.md                UI 规格：设计 Token、组件、布局语义、交互与无障碍
+├── ui-design-spec.md                UI 规格（2026-12-14 现状对齐版）：设计 Token、组件清单、页面结构与状态、图表、响应式与无障碍
 ├── brand.md                         品牌设计（Fenmark：命名、标志、色板、文案与落地清单）
 ├── settings-page-api-token.md       设置页与 API Key 流程（校验、脱敏、存储、引导）
 ├── security-privacy.md              安全与隐私：Key 存储、脱敏、日志红线、合规

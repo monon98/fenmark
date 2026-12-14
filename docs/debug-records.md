@@ -31,6 +31,12 @@
 | 结论 | 平台差异属系统沙盒规则，不是接口限制；导出统一走保存器，位置随平台变化 |
 | 落点 | Android `saveDownload`（29+ MediaStore、<29 应用外部目录）、桌面 Downloads、iOS 文件 App；macOS 已声明 `security.files.downloads.read-write`；重名自动编号（产品口径见 `feature-catalog.md` 与 README） |
 
+## 2026-12-14 一次性补丁脚本清理
+
+- 现象：多轮批量改写（路由迁移、改名、文档合并、字段补齐）都用了自定义 python 补丁脚本，散落仓库容易和长期工具混淆。
+- 处理：补丁脚本一律放 `tmp/`（已 gitignore），执行完即删；`tool/` 只保留长期可复用的检查工具（如 `api_contract_check.dart`）。每次提交后 `git status` 确认没有脚本残留。
+- 结论：批处理本身不是交付物；需要复现时按提交差异或 `debug-records` 的记录重写脚本，不保留一次性文件。
+
 ## 2026-12-14 资讯正文覆盖范围复核
 
 | 链接类型 | 处理 | 证据 |

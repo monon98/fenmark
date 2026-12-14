@@ -31,8 +31,8 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 flutter pub get
 flutter analyze                      # 必须 0 issue
 dart format --set-exit-if-changed lib test
-flutter test                         # 必须全绿（当前 444 例）
-flutter test --coverage              # 行覆盖率基线 70.5%（coverage/lcov.info）
+flutter test                         # 必须全绿（当前 445 例）
+flutter test --coverage              # 行覆盖率基线 77.4%（coverage/lcov.info）
 flutter run -d windows|chrome|<android-device>
 ```
 
@@ -69,7 +69,7 @@ flutter run -d windows|chrome|<android-device>
 | 新接口 / 参数 / 限制 | `docs/api-contract.md`、`docs/api-inventory.md` |
 | 上游不可用 / 受限 | `docs/unsupported-features.md`（U-x） |
 | 客户端计算 | `docs/derived-data.md` |
-| 测试基线 | `README.md` 单测行、`docs/testing-plan.md` 第 7 节 |
+| 测试基线 | `README.md` 单测行、`docs/testing-plan.md` §16 |
 | 路由 / 状态约定 | `docs/routing-and-state-management.md` |
 | 文档增删 | `docs/README.md` 目录树 |
 

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+- 文档：重写 `docs/ui-design-spec.md` 为现状对齐版——4 Tab 导航、真实组件清单（AppButton/AppDialog/showAppSheet/showAppNotice/OptionField/InfoRow/AppFilterChip/state_views/EmptyIllustration/TabAppBar）、各页面结构与状态、K 线 2.0 交互、报表与响应式规则、对比度与触控约束、验收清单；删除已废弃的首页/5 Tab/分享菜单与不存在的组件名。
+- 文档：更新 `docs/architecture.md`——补数据域与资产类型映射（行情快照三域 vs 检索 10 个 leaf 类型）、工程树补 `scripts/tool/integration_test`、K 线 2.0 交互层、API 3004/1002 边界、DB 8 表与 CI 基线。
+- 文档：`docs/todo.md` 新增「UI 优化改进」清单（UI-01…UI-19，2026-12-14 UI 审计），原「运维与一次性」「维护约定」顺延为 §6、§7。
+- 文档：待办清单只保留未完成项——补丁脚本清理记 `debug-records`、UI 审计记 `ui-design-spec` §11.1、契约冒烟工具记 `testing-plan` §13；对比度（`palette_contrast_test` 守护）与 UI 审计两条已完成项从 todo 迁出。
+- 文档：基线校准——单测 445 例、行覆盖率 77.4%（10851/14024，CI 门槛 60%）；覆盖率目标 75% 已达成，`todo` 移除该待办。
+- 文档：重写 `docs/testing-plan.md` 为最新现状——分层与规模、页面/组件覆盖清单、两个真机集成用例（导出落点、启动冒烟）、CI 三触发与 quality/build-android 两 job、无 Nightly、已决议问题；修正基线/流程章节错号与日期。
+- 文档：待办移除「基金回撤独立工具/页面」（无此需求，回撤已在区间收益表中）与「`api_contract_check` 常态化」（需真实 Key，仅手动冒烟）。
 - 文档：关闭 U-11（资讯正文）——密文快讯走 `article/detail` 站内解析，旧版/专题走 WebView 或浏览器，能力已闭环；实测记录进 `docs/debug-records.md`。
 - 文档：清理能力缺口登记——删除 U-8（快照批量上限）、U-9/U-10（已关闭）、U-12（用户决定不做）、U-16（官方窗口限制，挪到产品文档）、U-19（平台调研记录）；实测过程迁入 `docs/debug-records.md`。
 - 文档：关闭 U-7（基金净值区间）——`performance/nav` 的 `range` 八档均可用（week→6 条 … fyear→1218 条，2026-12-14 复核）；`start/end` 仍只返回 1 条，页面按 `range` 取数。

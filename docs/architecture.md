@@ -1,5 +1,6 @@
 # 架构规格与架构图
 
+> 2026-12-14 更新：补齐数据域与资产类型、K 线 2.0、基金模块、本地全量索引与 CI 双 job。
 > 2026-12-13 重写：以 `lib/` 实际实现为准，合并原 `architecture-spec.md` 与 `architecture-diagrams.md`。
 > 产品范围见 [`product-architecture-spec.md`](product-architecture-spec.md)，接口边界见 [`api-contract.md`](api-contract.md)。
 
@@ -7,21 +8,30 @@
 
 ```text
 lib/
-├── app/                 # router.dart（全部路由）、app_shell.dart（底部四 Tab）、启动门控
+├── app/                 # router.dart（全部路由 + 启动门控 redirect）、app_shell.dart（四 Tab Shell）
 ├── core/
 │   ├── calendar/        # 交易日历、MarketClock（取数日期统一规则）
-│   ├── config/          # AppConfig、市场首页默认指数、格式化配置
-│   ├── data/            # Repository（行情/自选/标的/成分股）与缓存逻辑
-│   ├── storage/         # AppDatabase（sqflite 建表/迁移）、Token 安全存储
+│   ├── config/          # AppConfig（版本/DB/端点开关）、市场默认指数、格式化配置
+│   ├── data/            # Repository：行情/自选/标的/成分股/本地全量索引
+│   ├── storage/         # AppDatabase（sqflite，schema v5）、Token 安全存储
 │   ├── push/            # 实时数据探针（push-probe 工具支撑）
-│   ├── di/              # providers.dart：Dio、Client、Repository
+│   ├── di/              # providers.dart：Dio、Client、Repository、主题/展示设置
 │   ├── error/           # sealed AppError / AppException / AppApiError
-│   ├── models/          # 手写 fromJson（json_utils.dart 提供安全取数）
+│   ├── models/          # 手写 fromJson（json_utils.dart 安全取数），标的分 10 个 wire 类型
 │   ├── network/         # HithinkFinanceClient、鉴权/头/重试拦截器、信封解析
 │   ├── security/        # Token 安全存储
-│   └── utils/           # 数字/日期格式化、A 股代码判断等
-├── features/<模块>/     # application（providers） / data / presentation
-└── shared/              # tokens（AppPalette/AppSpacing/AppRadius/AppShadow/AppMotion）与通用 widgets
+│   └── utils/           # 数字/日期格式化、A 股/指数代码判断
+├── features/<模块>/     # application（providers）/ data / presentation
+│   ├── market/          # 市场 Hub、指数/板块、全部特色数据族、对比、K 线工具页
+│   ├── stock_detail/    # 个股详情（行情/资讯/基本面）+ 全屏 K 线 + 最近日 K
+│   ├── fund/            # 基金详情 5 Tab、经理、经理对比、回测、基金日线、募集
+│   ├── watchlist/       # 自选（分组、行情分桶、删除撤销）
+│   ├── news/            # 快讯 / 热门深度专题（公告在个股维度）
+│   ├── search/          # 搜索（本地索引优先 + 远端兜底）
+│   ├── settings/        # 设置（Key、外观、刷新、节流、索引、数据管理）
+│   └── onboarding/      # 首次配置引导
+├── shared/              # tokens（Palette/Spacing/Radius/Shadow/Motion）与通用 widgets
+└── scripts/ tool/ integration_test/   # 发布脚本、一次性工具、真机集成测试
 ```
 
 依赖方向：`presentation → application → core/data → core/network`；`shared` 不依赖任何 feature。
@@ -33,13 +43,15 @@ UI 不直接发 HTTP，application 不拼 SQL；跨模块复用走 `core` 或 `s
 | --- | --- |
 | 框架 | Flutter 3.47 / Dart 3.13 |
 | 状态 | Riverpod 2.x（多数 `autoDispose`，热点 `keepAliveFor`） |
-| 路由 | go_router（ShellRoute 底部导航 + 启动门控 redirect） |
+| 路由 | go_router 14.x（ShellRoute 四 Tab + 启动门控 redirect，旧路由 redirect 兼容） |
 | 网络 | dio 5.x，`HithinkFinanceClient` 统一信封解析 |
-| 图表 | fl_chart 1.x（K 线/量柱/折线）；复杂交互用 CustomPainter |
-| 存储 | sqflite（本地缓存/自选/设置）+ flutter_secure_storage（API Key） |
-| 其他 | intl、logger、connectivity_plus、url_launcher、webview_flutter |
+| 图表 | fl_chart 1.x（K 线/量柱/折线）+ CustomPainter（手势、tooltip、区间统计） |
+| 存储 | sqflite 2.4（schema v5：缓存/自选/设置/索引）+ flutter_secure_storage（API Key） |
+| 其他 | intl、logger、connectivity_plus、url_launcher、webview_flutter；CI 用 GitHub Actions |
 
 模型全部手写 `fromJson`（无 freezed / json_serializable），字段为空时按缺省值兜底。
+
+**数据域与资产类型（勿混为一谈）**：行情快照只有三个域——A 股、指数、基金；标的检索/代码表按 10 个叶子类型返回（`a-share`、`a-share-index`、`fund-otc/etf/lof/reits`、`forex`、`futures`、`futures-commodity-index`、`options`）。客户端把类型分桶到快照域：指数→指数快照，基金→基金快照，其余→A 股快照；期货/期权只有 intraday/daily，外汇/债券无行情接口（资金/行情降级展示）。详见 [`api-contract.md`](api-contract.md) §3.4 与 [`unsupported-features.md`](unsupported-features.md) U-21。
 
 ## 3. 分层与职责
 
@@ -56,7 +68,9 @@ UI 不直接发 HTTP，application 不拼 SQL；跨模块复用走 `core` 或 `s
 - `providers.dart`：`apiTokenController`（安全存储）→ `dioProvider`（挂鉴权/默认头/重试）→ `hithinkClientProvider`。
 - Repository 依赖 client 与 `AppDatabase`，页面 provider 通过 `ref.watch` 拿数据。
 - 刷新：页面下拉调用 `ref.invalidate`；跨页面共享状态用 `StateProvider`（如 `specialTradeDateProvider`、`marketIndexSelectionProvider`）。
-- 启动门控：未配置 API Key → `/onboarding/`；已配置 → Shell 首页。设置页改 Key 会级联重建 client。
+- 启动门控：未配置 API Key → `/onboarding`；已配置 → Shell 首页。设置页改 Key 会级联重建 client，旧路由用 redirect 保持兼容（`/limit-pool`、`/sentiment` → `/limit-up` 等）。
+- 展示与外观：`ThemeModeProvider` / `AppAccent` 持久化在 `app_settings`；市场页「展示设置」与「指数总览」可编辑项同样落库。
+- 本地全量索引：`localIndexController` 后台分批拉 `/api/meta/tickers/list` 写入 `instruments`（v5 带 `source_asset_type`），搜索优先走本地索引。
 
 ## 5. 数据流（以 K 线为例）
 
@@ -74,16 +88,20 @@ flowchart LR
 
 派生计算（均线/MACD/区间统计/复权价等）在应用层完成并登记 [`derived-data.md`](derived-data.md)。
 
+K 线 2.0 的交互层：列表页 `KlineChart` 默认日 K（只做快速浏览）；全屏页 `/stock/:thscode/kline` 承载周期/区间/复权/副图/MA 设置与区间统计，进入横屏、退出先恢复竖屏；MA/MACD 参数持久化后列表页与全屏共享。
+
 ## 6. API 集成约定
 
 - 基址 `https://fuyao.aicubes.cn`，Header `X-api-key`；Key 仅存安全存储，不落日志、不进代码。
 - 信封统一：`{code, message, data}`；`code != 0` 抛 `ApiException`，按错误码映射 `AppError`（1001 参数、1003 时间范围/参数越界、2004 不支持等）。
 - 时间：毫秒时间戳；「用户可选交易日」统一走 `MarketClock.tradeDate()`（09:00 前取上一交易日，非交易日取最近交易日），见 [`api-contract.md`](api-contract.md) §0。
 - 限流/重试：Dio 拦截器做退避；批量接口按 URL 长度分块（快照 100、历史批量 50）。
+- 资产类型：检索/代码表按 10 个叶子 `asset_type` 返回，无「大类」字段；客户端 `AssetType.fromWire` 映射 10 值，`Instrument.typeLabel` 负责展示细分标签。
+- 已知返回码语义：`3004` 基金行情/日线不可用（场外基金，U-21）、`1002` A 股端点无该标的、`5003` 区间统计不稳定（U-13，按单日/≤30 天查询）。
 
 ## 7. 本地存储
 
-`AppDatabase`（sqflite）表：`instruments`、`watchlist`、`watchlist_items`、`quote_snapshots`、`klines`、`cache_meta`、`app_settings`、`index_constituents`。
+`AppDatabase`（sqflite，`AppConfig.dbVersion = 5`）表：`instruments`（全量代码索引，含 `source_asset_type`）、`watchlist`（分组，含 category）、`watchlist_items`（组内代码与排序）、`quote_snapshots`、`klines`、`cache_meta`、`app_settings`（主题/展示/刷新策略）、`index_constituents`（指数成分缓存）。
 TTL 与失效策略见 [`data-model-and-storage.md`](data-model-and-storage.md) §3。
 
 ```mermaid
@@ -108,11 +126,13 @@ flowchart TD
 ## 9. 测试与质量
 
 - 分层：模型/工具/解析（单测）→ provider/Repository（单测，sqflite_common_ffi）→ 页面（widget）→ 导出落点（`integration_test/`，真机）。
-- 基线：444 例全绿、行覆盖率 70.5%、`flutter analyze` 0 issue、`dart format` 无变更；详见 [`testing-plan.md`](testing-plan.md)。
+- 基线：**445 例全绿**、行覆盖率 **77.4%**（10851/14024）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与导出落点（真机）。
+- CI：GitHub Actions 两个 job——`quality`（format/analyze/全量测试 + 核心层覆盖率门槛 60%）、`build-android`（release APK artifact，不依赖 API Key）；详见 [`testing-plan.md`](testing-plan.md)。
 
 ## 10. 构建与发布
 
 - 正式版：`scripts/gen_keystore.ps1`（首次）→ `scripts/release_build.ps1`（AAB + 分 ABI APK、R8 混淆、mapping）→ `dist/`。
+- CI 产物：`fenmark-release-apk`（release APK，用仓库 secret 签名；无 secret 时回退 debug 签名仅用于构建烟测）。
 - 发布检查与回滚：[`release.md`](release.md)；日常运行见 [`project-init-run-build.md`](project-init-run-build.md)。
 
 ## 附录 A：架构与链路图
@@ -169,3 +189,17 @@ sequenceDiagram
 ### 图 6 构建流水线
 
 见 [`release.md`](release.md) §8。
+
+### 图 7 数据域与资产类型映射
+
+```mermaid
+flowchart LR
+    T["标的检索 10 个 leaf asset_type"] --> A["a-share"]
+    T --> I["a-share-index"]
+    T --> F["fund-otc / fund-etf / fund-lof / fund-reits"]
+    T --> O["futures / futures-commodity-index / options / forex"]
+    A --> S1["A 股快照 /api/a-share/prices/snapshot"]
+    I --> S2["指数快照 /api/a-share-index/prices/snapshot"]
+    F --> S3["基金快照 /api/fund/market/snapshot"]
+    O --> X["无快照：期货期权 intraday/daily；外汇无接口；bond 仅持仓字段"]
+```

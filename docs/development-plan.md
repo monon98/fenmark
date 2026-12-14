@@ -1,6 +1,7 @@
 # Fenmark 开发计划与落地记录
 
 > §3–§5 的波次是 2026-12 初的历史计划，实际落地见 §9；未完成事项统一在 `todo.md`。
+> 本文 §0–§5 是 2026-12-03 的起点计划与波次划分，保留作决策/过程记录；当前能力以 `README.md` 能力矩阵与 `docs/architecture.md` 为准，落地提交见 §9，未完成项见 `todo.md`。
 
 > 状态：**Wave 0 已完成**（脚手架 + 网络/存储/状态/路由骨架已落地）。
 > 目标：用 4 条互相不重叠的工作流把 MVP（A 股行情 + K 线 + 自选股）推到可发布。
@@ -8,36 +9,37 @@
 
 ---
 
-## 0. 现在仓库里已经有什么
+## 0. 起点快照（2026-12-03）
 
 | 能力 | 位置 | 状态 |
 | --- | --- | --- |
 | 设计 Token（色板/间距/圆角/动效/阴影） | `lib/shared/tokens/` | ✅ 完整，可直接用 |
 | 网络层（Dio + 鉴权头 + 重试） | `lib/core/network/` | ✅ 完整 |
 | 信封解析与错误模型 | `lib/core/network/api_envelope.dart`、`lib/core/error/app_error.dart` | ✅ 完整 |
-| 同花顺接口客户端 | `lib/core/network/hithink_client.dart` | ✅ 快照/历史/批量/检索；估值接口待补 |
-| SQLite Schema | `lib/core/storage/app_database.dart` | ✅ 7 张表 + 索引 |
+| 同花顺接口客户端 | `lib/core/network/hithink_client.dart` | ✅ 现覆盖行情/财务/基金/资讯/竞价/异动/龙虎榜/热榜/新股等 50+ 接口（「估值待补」已完成） |
+| SQLite Schema | `lib/core/storage/app_database.dart` | ✅ 起点 7 张表；现 8 张表 + 增量迁移（v2 起） |
 | Token 安全存储 | `lib/core/storage/token_store.dart` | ✅ |
 | 数据模型 | `lib/core/models/` | ✅ `Quote` / `Instrument` / `Kline`（手写 fromJson） |
 | 缓存优先 Repository | `lib/core/data/` | ✅ 行情快照、日 K、标的检索 |
 | Riverpod 依赖注入 | `lib/core/di/providers.dart` | ✅ |
-| 路由 + 底部三 Tab 壳 | `lib/app/router.dart`、`lib/app/app_shell.dart` | ✅ 已联调跳转逻辑 |
-| 页面骨架 | `lib/features/*/presentation/` | 🟡 市场页可用；搜索/详情/自选/设置可用但待完善 |
-| 测试 | `test/` | ❌ 仅模板文件，待 Wave 1 建立 |
+| 路由 + 底部四 Tab 壳 | `lib/app/router.dart`、`lib/app/app_shell.dart` | ✅ 已联调跳转逻辑 |
+| 页面骨架 | `lib/features/*/presentation/` | ✅ 全部页面已落地（清单见 README 能力矩阵） |
+| 测试 | `test/`、`integration_test/` | ✅ 445 例（102 个文件）+ 2 个真机集成用例 |
 
 **自检命令**：
 
 ```bash
-# 依赖：沙箱内可用 dart.exe（不需要派生进程）
-export FLUTTER_ROOT='D:\Software\flutter' PUB_CACHE='D:\Code\Financial-APP\.pub-cache'
-/d/Software/flutter/bin/cache/dart-sdk/bin/dart.exe pub get
-
-# 分析 / 测试 / 编译校验（需要允许派生编译与测试子进程；本机已验证通过）
-flutter analyze --fatal-warnings
-flutter test
-flutter build bundle --debug      # 全量编译 Dart，无需 Android SDK / 真机
-flutter run -d windows
+# 本机（Windows + DSH）：flutter/dart 垫片不可靠，直接走 SDK
+DART="D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe"
+TOOLS="D:/Software/flutter/bin/cache/flutter_tools.snapshot"
+$DART $TOOLS pub get
+$DART $TOOLS analyze              # 必须 0 issue
+$DART $TOOLS test                 # 当前 445 例
+$DART $TOOLS build apk --debug    # 需 Android SDK；CI 里跑 release APK
+$DART $TOOLS run -d windows
 ```
+
+> 提交前还要跑 `dart format --set-exit-if-changed lib test`；CI 门禁与基线见 `docs/testing-plan.md` §9/§16。
 
 > 本仓库**零代码生成**：无 `*.g.dart` / `*.freezed.dart` / `build_runner`，克隆后 `flutter pub get` 即可编译。
 
@@ -73,6 +75,7 @@ flutter run -d windows
 市场页刷新与跳转、详情页（盘口 + 估值 + 近 5 日K）、搜索与最近搜索、自选 CRUD（乐观更新 + 撤销）、
 设置页连接测试与数据管理占位；E 流的 fixtures、CI 工作流、纯 Dart 冒烟脚本已就绪。
 剩余：`flutter analyze` / `flutter test` 需在沙箱外跑一遍（§7），以及 Wave 2 各项。
+> 2026-12-04 起 Wave 2/3 已逐步落地（K 线 2.0、自选增强、导出、CI 等），见 §9；后续能力扩展（基金/资讯/特色数据）不在原波次内，按 §9 记录。
 
 ```
 Wave 0  ✅ 已完成（1 人 / 本会话）
@@ -211,24 +214,28 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ## 7. 环境与已知遗留
 
-**工具链实测（重要）**：
+**工具链（当前，2026-12-14）**：
 
-- **严格受限沙箱**（默认 workspace-write）里 `flutter.bat` 会因写 SDK `bin/cache` 被拒而挂死（> 45s 无输出）；
-  `dart analyze` / `dart test` 也会因无法派生 `analysis_server`、`test` 子进程失败
-  （`CreateFile failed 5 (拒绝访问)`）。此时只能跑不派生进程的 `dart.exe pub get` / `dart.exe <script>.dart`。
-- **放宽子进程权限后全部跑通**（本仓库 2026-12-03 验证）：`flutter analyze --fatal-warnings` → **No issues found!**；
-  `flutter test` → **26 个用例全绿**；`flutter build bundle --debug` → 产物正常生成。CI 按这条路径配置。
-- 结论：在 CI 或普通终端里使用 `flutter analyze / test / build`；在受限会话里先用 `dart tool/smoke.dart`
-  和 `tool/check_imports.sh` 兜底。
-- `curl` 因 schannel 证书问题不可用，抓接口数据请用 **Dart HttpClient 脚本**（`tmp/net_probe.dart` 有样板）；
-- 本项目最终放弃代码生成（无 `build_runner`），以下为历史经验，仅当未来重新引入代码生成时参考：
-  `build_runner` 首次运行会编译 `frontend_server`，需对 SDK cache 有写权限。
+- 本机 Windows + DSH：`dart` / `flutter` 垫片不可靠，统一用
+  `D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe D:/Software/flutter/bin/cache/flutter_tools.snapshot <cmd>`；
+  需要写 SDK cache 的权限（本会话为 danger-full-access，`format` / `analyze` / `test` / `build` 均可跑）。
+- 当前实测基线：`flutter analyze` 0 issue、`dart format` 无变更、445 例全绿、覆盖率 77.4%、`flutter build apk` 通过
+  （基线见 `docs/testing-plan.md` §16）。
+- 仓库部分文件是 CRLF（如 `special_market.dart`、`router.dart`、`docs/api-contract.md`）；脚本改文件须按字节读写并保留原行尾，
+  `dart format` 会保留各文件原行尾，避免整文件 diff。
+- CI（GitHub Actions）：Flutter 固定 3.47.6 + JDK 17；`quality`（format/analyze/test/覆盖率门槛 60%）+
+  `build-android`（release APK，无 upload keystore 时走 debug 签名，仅验证可构建）。日志不便直接查看时，
+  用 job summary 与 annotation 定位（排障记录见 `docs/debug-records.md`）。
+- `curl` 因 schannel 证书问题不可用，抓接口数据用 **PowerShell `Invoke-RestMethod`** 或 Dart HttpClient
+  （`tool/api_contract_check.dart` 可作样板）。
+- 本项目仍**放弃代码生成**（无 `build_runner` / freezed / json_serializable），模型与 provider 手写，
+  容错解析集中在 `lib/core/models/json_utils.dart`。
 
 **已知遗留（Wave 1 顺手修）**：
 
-- [ ] `docs/ui-design-spec.md` 写「green 涨 red 跌」，代码按 A 股「红涨绿跌」实现——**需产品确认后统一文档**。
-- [ ] 指数代码（`000001.SH` 等）需用真实 Key 跑一次 `prices/snapshot` 校验；若接口对指数用绝对代码，改 `kMarketIndices` 即可（单点）。
-- [x] 静态分析与单测已在放宽权限后跑通（0 issue、26 tests passed）；后续 CI 以 `--fatal-warnings` 为门槛。
+- [x] `docs/ui-design-spec.md` 的涨跌色表述已统一为 A 股「红涨绿跌」（`up` 红 / `down` 绿，文字用 `upText`/`downText`），2026-12-14 清掉旧 `green/red` 写法。
+- [x] 指数代码（`000001.SH` 等）已用真实 Key 校验快照（`debug-records.md` 实测；契约见 `api-contract.md`）。
+- [x] 静态分析与单测已在放宽权限后跑通；CI 以 analyze 0 issue + 全量测试 + 覆盖率门槛为门禁。
 
 **已解决**：相对导入深度错误（已全量校验可解析）、`market_page`/`search_page` 缺 `app_error` 导入、
 `DioExceptionType.transformTimeout` 未覆盖导致 switch 非穷尽。
@@ -240,12 +247,13 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ## 8. 里程碑
 
-| 里程碑 | 内容 | 预计 |
+| 里程碑 | 内容 | 状态 |
 | --- | --- | --- |
-| M0 | Wave 0（本提交） | 已完成 |
-| M1 | Wave 1 合并：市场/搜索/自选/设置全链路 | +1 周 |
-| M2 | Wave 2 合并：K 线图 + 打磨 + 缓存治理 | +2 周 |
-| M3 | 发布候选：集成测试 + 性能 + 隐私 | +3 周 |
+| M0 | Wave 0：脚手架/网络/存储/路由骨架 | ✅ 2026-12-03 |
+| M1 | Wave 1：市场/搜索/自选/设置全链路 | ✅ 2026-12-03 并行合入 |
+| M2 | Wave 2：K 线图 + 打磨 + 缓存治理 + 导出 | ✅ 2026-12-06 起逐步落地 |
+| M3 | Wave 3：集成测试 + 对比度/语义 + 发布清单 | ✅ 沙箱内可做项已闭环；签名/真机项见 `todo.md` §3 |
+| M4 | 能力扩展（2026-12 中）：基金/资讯/特色数据/K 线 2.0 | ✅ 见 §9 与 README 能力矩阵 |
 
 ## 9. 2026-12 落地记录（对照提交）
 
@@ -253,4 +261,16 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 龙虎榜三榜与行详情：`916ace1` / `18c26c2` / `f4884c0` / `7f003b1`；热榜三块与排名走势：`916ace1` / `81e98d2` / `07646a7`。
 - 异动监控/解读：`6215761` / `07d8cc9`；集合竞价：`2a2f4d7` / `0fa56c1` / `3329589` / `333f817` / `11e43e7`。
 - A 股新股更名与港股新股：`13a4624`；导出到系统下载 + macOS 权限：`c582673` / `1a803c9`。
-- 质量基线：`flutter analyze` 0 issue、370 例单测全绿、行覆盖率 70.5%。
+- 质量基线：`flutter analyze` 0 issue、445 例单测全绿、行覆盖率 77.4%。
+
+### 2026-12-09 – 12-14 追加
+
+- 能力扩展：基金全链路（档案/经理/多期财务/持有人/持仓多报告期/回测/日线/场内基金对比）、资讯多频道与正文/公告、
+  集合竞价（快照/基准/机会）、异动（监控/解读）、龙虎榜（三榜/机构/营业部）、热榜与排名走势、新股与募资、
+  QDII 额度、批量对比、K 线 2.0（均线/MACD/区间统计/全屏/周线概览）、主题色六档与导出落点（MediaStore）。
+- 品牌与文档：Fenmark 全量更名（`eb18ed4` / `a45beea` / `a9ba33c`）；文档收敛为 23 篇（`9b4caab` 等）；
+  README 与 MIT LICENSE 刷新（`36d47cd`）；主分支统一 master（`74ecc06`）。
+- CI：固定 Flutter 3.47.6、失败注解与会话摘要、UTC+8 取日修复（`a679246` / `90b67b9` / `8c24e29` / `e11b0e4`）；
+  无 Key 构建 release APK artifact（`d9178b0` / `5086cd3`）。
+- 文档口径：测试计划重写（445 例 / 77.4% / CI 两步）与待办收敛（已完成项迁入 `debug-records` /
+  `ui-design-spec` / `testing-plan`）。
