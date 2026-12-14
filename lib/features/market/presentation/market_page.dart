@@ -125,7 +125,6 @@ class _MarketPageState extends ConsumerState<MarketPage>
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final state = ref.watch(marketViewControllerProvider);
     final columns = ref.watch(marketIndexColumnsProvider).valueOrNull ?? 2;
     // 交易日历异步到达后重绘「盘中/收盘」与自动刷新判定；值本身不需要展示。
@@ -223,30 +222,36 @@ class _MarketPageState extends ConsumerState<MarketPage>
                         );
                       },
                     ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const SizedBox(height: AppSpacing.xs),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () => context.push('/indices/broad'),
-                        icon: const Icon(Icons.unfold_more, size: 18),
-                        label: const Text('展开全部大盘指数'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _TextLink(
+                            label: '全部大盘指数',
+                            onTap: () => context.push('/indices/broad'),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                            child: Text(
+                              '·',
+                              style: TextStyle(color: palette.muted),
+                            ),
+                          ),
+                          _TextLink(
+                            label: '指数总览',
+                            onTap: () => context.push('/indices'),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _IndexOverviewEntry(onTap: () => context.push('/indices')),
                     const SizedBox(height: AppSpacing.md),
                     const _SpecialDataEntry(),
                     const SizedBox(height: AppSpacing.lg),
-                    SectionCard(
-                      title: '关于数据',
-                      child: Text(
-                        '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
-                        '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
-                        ),
-                      ),
-                    ),
+                    const _AboutDataCard(),
                   ],
                 );
               },
@@ -407,34 +412,73 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return Row(
-      // 标题、日期与编辑图标按垂直居中对齐，避免 18px 图标把整行拉偏。
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          title,
-          style: textTheme.titleMedium?.copyWith(
-            color: palette.text,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const Spacer(),
-        if (subtitle != null)
-          Text(
+    final titleText = Text(
+      title,
+      style: textTheme.titleMedium?.copyWith(
+        fontSize: 18,
+        color: palette.text,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    final statusText = subtitle == null
+        ? null
+        : Text(
             subtitle!,
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
-          ),
-        if (onEdit != null) ...[
-          const SizedBox(width: AppSpacing.xs),
-          IconButton(
+          );
+    final editButton = onEdit == null
+        ? null
+        : IconButton(
             onPressed: onEdit,
             tooltip: '编辑展示的指数',
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 28, height: 28),
             icon: Icon(Icons.tune, size: 18, color: palette.muted),
+          );
+
+    // 标题 → 弹性空白 → 数据时间（紧挨配置图标）。窄屏时间放不下时
+    // 用 FittedBox 轻微缩放，而不是换行或省略号，保证日期完整。
+    return Row(
+      // 标题、日期与编辑图标按垂直居中对齐，避免 18px 图标把整行拉偏。
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        titleText,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(fit: BoxFit.scaleDown, child: statusText),
           ),
+        ),
+        if (editButton != null) ...[
+          const SizedBox(width: AppSpacing.xs),
+          editButton,
         ],
       ],
+    );
+  }
+}
+
+/// 区块尾部的纯文字链接：不加按钮内边距，只占一行文字高度。
+class _TextLink extends StatelessWidget {
+  const _TextLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.smAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(color: palette.brand, fontWeight: FontWeight.w600),
+        ),
+      ),
     );
   }
 }
@@ -513,77 +557,93 @@ class _IndexCard extends StatelessWidget {
   }
 }
 
-/// 市场页入口：进入指数总览（390 只同花顺指数/板块）。
-class _SpecialDataEntry extends StatelessWidget {
+/// 市场页「市场数据」：热门入口 2×2 宫格 + 其余入口折叠。
+///
+/// 10 个入口若全按行铺开约 700pt，热门功能会被推到第三屏；这里把
+/// 涨跌停/热榜/龙虎榜/竞价做成宫格，其余按组折叠（默认收起）。
+class _SpecialDataEntry extends StatefulWidget {
   const _SpecialDataEntry();
 
-  static const _groups = <(String, List<(IconData, String, String, String)>)>[
+  @override
+  State<_SpecialDataEntry> createState() => _SpecialDataEntryState();
+}
+
+/// 入口：图标、标题、短副标题、路由。
+typedef _MarketEntry = (
+  IconData icon,
+  String title,
+  String subtitle,
+  String route,
+);
+
+class _SpecialDataEntryState extends State<_SpecialDataEntry> {
+  static const _hot = <_MarketEntry>[
+    (Icons.local_fire_department_rounded, '涨跌停专题', '涨停统计 · 连板天梯', '/limit-up'),
+    (Icons.trending_up_rounded, '同花顺热榜', '飙升榜 · 热股榜', '/hot-stocks'),
+    (Icons.leaderboard_rounded, '龙虎榜', '机构榜 · 游资榜', '/dragon-tiger'),
+    (Icons.gavel_rounded, '集合竞价', '基准 · 机会 · 快照', '/auction'),
+  ];
+
+  static const _more = <(String, List<_MarketEntry>)>[
     (
-      '行情与资金',
+      '资金与席位',
       [
-        (
-          Icons.local_fire_department_rounded,
-          '涨跌停专题',
-          '涨停统计 / 连板天梯 / 涨停跌停炸板池',
-          '/limit-up',
-        ),
-        (
-          Icons.local_fire_department_rounded,
-          '同花顺热榜',
-          '飙升榜 / 热股榜 / 历史排行',
-          '/hot-stocks',
-        ),
-        (Icons.leaderboard_rounded, '龙虎榜', '全部 / 机构榜 / 游资榜', '/dragon-tiger'),
-        (Icons.insights_rounded, '异动', '监控 / 当日解读 / 历史回顾', '/anomaly'),
-        (Icons.gavel_rounded, '集合竞价', '基准 / 竞价机会 / 自选快照', '/auction'),
+        (Icons.bolt_rounded, '异动', '监控 · 当日解读', '/anomaly'),
+        (Icons.inventory_2_rounded, '期货仓单', '按合约查仓单', '/futures/receipts'),
       ],
     ),
     (
-      '发行与募集',
+      '发行与基金',
       [
         (
           Icons.event_available_rounded,
           '新股与募资',
-          'A 股申购 / 港股新股 / 基金募集',
+          'A 股 · 港股 · 基金',
           '/new-shares',
         ),
-        (
-          Icons.public_rounded,
-          'QDII 额度',
-          '纳指/标普等分类额度与限额基金',
-          '/fund/qdii-quota',
-        ),
+        (Icons.public_rounded, 'QDII 额度', '分类额度与限额', '/fund/qdii-quota'),
       ],
-    ),
-    (
-      '期货与衍生',
-      [(Icons.warehouse_rounded, '期货仓单', '按合约查历史仓单变化', '/futures/receipts')],
     ),
     (
       '工具',
       [
-        (
-          Icons.compare_arrows_rounded,
-          '批量对比',
-          'A 股 / 指数 / 场内基金区间走势对比',
-          '/compare',
-        ),
-        (Icons.insights_rounded, '基金回测', '选择基金后运行在线回测', '/fund-backtest'),
+        (Icons.compare_arrows_rounded, '批量对比', '区间走势对比', '/compare'),
+        (Icons.query_stats_rounded, '基金回测', '在线运行回测', '/fund-backtest'),
       ],
     ),
   ];
+
+  bool _expanded = false;
+
+  int get _moreCount => _more.fold(0, (sum, group) => sum + group.$2.length);
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return SectionCard(
-      title: '市场数据',
-      child: Column(
-        children: [
-          for (final (group, entries) in _groups) ...[
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '市场数据',
+          style: textTheme.titleMedium?.copyWith(
+            fontSize: 18,
+            color: palette.text,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _MarketEntryGrid(entries: _hot),
+        const SizedBox(height: AppSpacing.md),
+        _MoreToggle(
+          expanded: _expanded,
+          count: _moreCount,
+          onTap: () => setState(() => _expanded = !_expanded),
+        ),
+        if (_expanded) ...[
+          for (final (group, entries) in _more) ...[
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              padding: const EdgeInsets.only(top: AppSpacing.md),
               child: Text(
                 group,
                 style: textTheme.labelSmall?.copyWith(
@@ -593,54 +653,93 @@ class _SpecialDataEntry extends StatelessWidget {
               ),
             ),
             for (final (icon, title, subtitle, route) in entries)
-              InkWell(
-                onTap: () => context.push(route),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 20, color: palette.brand),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: palette.text,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: palette.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: palette.muted,
-                      ),
-                    ],
-                  ),
-                ),
+              _MarketEntryRow(
+                icon: icon,
+                title: title,
+                subtitle: subtitle,
+                route: route,
               ),
           ],
         ],
-      ),
+      ],
     );
   }
 }
 
-class _IndexOverviewEntry extends StatelessWidget {
-  const _IndexOverviewEntry({required this.onTap});
+/// 热门入口 2 列宫格：每格一图标 + 标题 + 单行副标题。
+class _MarketEntryGrid extends StatelessWidget {
+  const _MarketEntryGrid({required this.entries});
 
+  final List<_MarketEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    const gap = AppSpacing.md;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - gap) / 2;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (icon, title, subtitle, route) in entries)
+              SizedBox(
+                width: width,
+                child: Material(
+                  color: palette.panel2,
+                  borderRadius: AppRadius.mdAll,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push(route),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(icon, size: 20, color: palette.brand),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: palette.text,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 「更多市场数据」折叠开关行。
+class _MoreToggle extends StatelessWidget {
+  const _MoreToggle({
+    required this.expanded,
+    required this.count,
+    required this.onTap,
+  });
+
+  final bool expanded;
+  final int count;
   final VoidCallback onTap;
 
   @override
@@ -649,17 +748,137 @@ class _IndexOverviewEntry extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return InkWell(
       onTap: onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Icon(Icons.grid_view_rounded, size: 16, color: palette.muted),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              '更多市场数据',
+              style: textTheme.bodyMedium?.copyWith(
+                color: palette.text,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              '· $count',
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+            const Spacer(),
+            AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: AppMotion.short,
+              child: Icon(
+                Icons.expand_more_rounded,
+                size: 20,
+                color: palette.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 折叠区内的一行入口（沿用原行样式）。
+class _MarketEntryRow extends StatelessWidget {
+  const _MarketEntryRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.route,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push(route),
+      borderRadius: AppRadius.mdAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: palette.brand),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: palette.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 「关于数据」：默认收起，点开看完整说明，避免尾部常驻大段文字。
+class _AboutDataCard extends StatefulWidget {
+  const _AboutDataCard();
+
+  @override
+  State<_AboutDataCard> createState() => _AboutDataCardState();
+}
+
+class _AboutDataCardState extends State<_AboutDataCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => setState(() => _expanded = !_expanded),
       borderRadius: AppRadius.lgAll,
       child: SectionCard(
-        title: '指数总览',
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          color: palette.textSecondary,
+        title: '关于数据',
+        trailing: AnimatedRotation(
+          turns: _expanded ? 0.5 : 0,
+          duration: AppMotion.short,
+          child: Icon(
+            Icons.expand_more_rounded,
+            size: 20,
+            color: palette.muted,
+          ),
         ),
-        child: Text(
-          '同花顺 390 只概念/行业指数，含实时行情、搜索与排序。',
-          style: textTheme.bodySmall?.copyWith(color: palette.textSecondary),
-        ),
+        child: _expanded
+            ? Text(
+                '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
+                '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
+                style: textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                ),
+              )
+            : Text(
+                '数据来源与缓存说明',
+                style: textTheme.bodySmall?.copyWith(color: palette.muted),
+              ),
       ),
     );
   }

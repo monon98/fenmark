@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 市场页布局重组：指数卡片下方新增「全部大盘指数 · 指数总览」入口并放大字号；市场数据区去掉卡片包裹，热门 4 项（涨跌停专题/同花顺热榜/龙虎榜/集合竞价）改 2×2 宫格，其余入口收进「更多市场数据」折叠（资金与席位 / 发行与基金 / 工具，基金回测归入工具）；「关于数据」改为默认收起的说明卡；区块标题放大到 18 号；数据时间回到标题行右侧、紧挨配置图标，窄屏轻微缩放而不换行。
 - 文档：重写 `docs/ui-design-spec.md` 为现状对齐版——4 Tab 导航、真实组件清单（AppButton/AppDialog/showAppSheet/showAppNotice/OptionField/InfoRow/AppFilterChip/state_views/EmptyIllustration/TabAppBar）、各页面结构与状态、K 线 2.0 交互、报表与响应式规则、对比度与触控约束、验收清单；删除已废弃的首页/5 Tab/分享菜单与不存在的组件名。
 - 文档：更新 `docs/architecture.md`——补数据域与资产类型映射（行情快照三域 vs 检索 10 个 leaf 类型）、工程树补 `scripts/tool/integration_test`、K 线 2.0 交互层、API 3004/1002 边界、DB 8 表与 CI 基线。
 - 文档：`docs/todo.md` 新增「UI 优化改进」清单（UI-01…UI-19，2026-12-14 UI 审计），原「运维与一次性」「维护约定」顺延为 §6、§7。
