@@ -4,6 +4,7 @@
 /// 不允许直接引用单个 token 文件，便于后续整体替换设计体系。
 library;
 
+export 'app_layout.dart';
 export 'app_motion.dart';
 export 'app_palette.dart';
 export 'app_radius.dart';

@@ -80,7 +80,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,
-          AppSpacing.md,
+          AppSpacing.sm,
           AppSpacing.page,
           AppSpacing.xxl,
         ),

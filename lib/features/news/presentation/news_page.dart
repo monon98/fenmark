@@ -9,6 +9,7 @@ import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/max_content_width.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
@@ -70,17 +71,21 @@ class _NewsPageState extends ConsumerState<NewsPage>
     }
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: AppLayout.appBarHeight,
         title: const Text('资讯'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: _ChannelTabBar(controller: _controller),
+          preferredSize: const Size.fromHeight(AppLayout.tabBarHeight),
+          child: SizedBox(
+            height: AppLayout.tabBarHeight,
+            child: _ChannelTabBar(controller: _controller),
+          ),
         ),
       ),
       body: TabBarView(
         controller: _controller,
         children: const [
-          _FlashList(key: ValueKey<String>('flash')),
-          _NewsList(key: ValueKey<String>('hot')),
+          MaxContentWidth(child: _FlashList(key: ValueKey<String>('flash'))),
+          MaxContentWidth(child: _NewsList(key: ValueKey<String>('hot'))),
         ],
       ),
     );
@@ -138,73 +143,150 @@ class _NewsListState extends ConsumerState<_NewsList> {
     }
   }
 
+  void _jumpToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      _controller.jumpTo(0);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return ref
-        .watch(newsFeedProvider)
-        .when(
-          loading: () => const LoadingView(message: '正在加载资讯…'),
-          error: (error, _) => ErrorView(
-            error: error is AppException ? error.error : const UnknownError(),
-            onRetry: () => ref.invalidate(newsFeedProvider),
-          ),
-          data: (feed) {
-            final articles = feed.articles;
-            if (articles.isEmpty) {
-              return const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看');
-            }
-            return Column(
-              children: [
-                const _HotFilterBar(),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () =>
-                        ref.read(newsFeedProvider.notifier).refresh(),
-                    child: ListView.separated(
-                      controller: _controller,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.page,
-                        vertical: AppSpacing.md,
-                      ),
-                      itemCount: articles.length + 1,
-                      separatorBuilder: (_, _) =>
-                          Divider(height: 1, color: palette.line),
-                      itemBuilder: (context, index) {
-                        if (index == articles.length) {
-                          return _ListFooter(
-                            loading: ref
-                                .read(newsFeedProvider.notifier)
-                                .loadingMore,
-                            hasMore: feed.canLoadMore,
-                          );
-                        }
-                        return _NewsTile(article: articles[index]);
-                      },
-                    ),
+    ref.listen<bool>(hotImportantOnlyProvider, (_, _) => _jumpToTop());
+    final feedAsync = ref.watch(newsFeedProvider);
+    return feedAsync.when(
+      skipLoadingOnReload: true,
+      loading: () => const LoadingView(message: '正在加载资讯…'),
+      error: (error, _) => _RefreshableBox(
+        onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
+        child: ErrorView(
+          error: error is AppException ? error.error : const UnknownError(),
+          onRetry: () => ref.read(newsFeedProvider.notifier).refresh(),
+        ),
+      ),
+      data: (feed) {
+        final articles = feed.articles;
+        if (articles.isEmpty) {
+          return _RefreshableBox(
+            onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
+            child: const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看'),
+          );
+        }
+        return Column(
+          children: [
+            const _HotFilterBar(),
+            if (feedAsync.isLoading) const _ReloadBar(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
+                child: ListView.separated(
+                  controller: _controller,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.page,
+                    vertical: AppSpacing.sm,
                   ),
+                  itemCount: articles.length + 1,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: palette.line),
+                  itemBuilder: (context, index) {
+                    if (index == articles.length) {
+                      return _LoadMoreFooter(
+                        loading: feed.loadingMore,
+                        hasMore: feed.canLoadMore,
+                        error: feed.loadMoreError,
+                        onRetry: () =>
+                            ref.read(newsFeedProvider.notifier).retryLoadMore(),
+                      );
+                    }
+                    return _NewsTile(article: articles[index]);
+                  },
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+          ],
         );
+      },
+    );
   }
 }
 
-class _ListFooter extends StatelessWidget {
-  const _ListFooter({required this.loading, required this.hasMore});
-
-  final bool loading;
-  final bool hasMore;
+/// 刷新 / 重新加载期间的细进度条：保留旧列表，不整屏切 Loading。
+class _ReloadBar extends StatelessWidget {
+  const _ReloadBar();
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    return LinearProgressIndicator(
+      minHeight: 2,
+      color: palette.brand,
+      backgroundColor: palette.line,
+    );
+  }
+}
+
+/// 错误态 / 空态的可下拉刷新容器：占满视口高度且可下拉。
+class _RefreshableBox extends StatelessWidget {
+  const _RefreshableBox({required this.onRefresh, required this.child});
+
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: LayoutBuilder(
+        builder: (context, constraints) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [SizedBox(height: constraints.maxHeight, child: child)],
+        ),
+      ),
+    );
+  }
+}
+
+/// 列表底部翻页状态：加载中 / 失败重试 / 没有更多 / 占位。
+class _LoadMoreFooter extends StatelessWidget {
+  const _LoadMoreFooter({
+    required this.loading,
+    required this.hasMore,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final bool loading;
+  final bool hasMore;
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     if (loading) {
       return const Padding(
         padding: EdgeInsets.all(AppSpacing.lg),
         child: Center(child: AppSpinner()),
+      );
+    }
+    if (error != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 16, color: palette.muted),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              '加载更多失败',
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+            TextButton(onPressed: onRetry, child: const Text('重试')),
+          ],
+        ),
       );
     }
     if (!hasMore) {
@@ -213,8 +295,7 @@ class _ListFooter extends StatelessWidget {
         child: Center(
           child: Text(
             '没有更多了',
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: palette.muted),
+            style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
         ),
       );
@@ -235,17 +316,19 @@ class _NewsTile extends StatelessWidget {
     final meta = article.source.isEmpty
         ? article.sourceCreatedAt
         : '${article.source} · ${article.sourceCreatedAt}';
+    final seq = newsEncodedSeqOf(article.url);
+    final pinLabel = article.pinLabel;
     return InkWell(
       borderRadius: AppRadius.mdAll,
-      onTap: () {
-        if (newsEncodedSeqOf(article.url) != null) {
-          context.push('/news/view', extra: article);
-        } else if (isHttpUrl(article.url)) {
-          if (!blockWebUnderThrottle(context)) {
-            context.push('/news/web', extra: article.url);
-          }
-        }
-      },
+      onTap: seq != null
+          ? () => context.push('/news/view', extra: article)
+          : (isHttpUrl(article.url)
+                ? () {
+                    if (!blockWebUnderThrottle(context)) {
+                      context.push('/news/web', extra: article.url);
+                    }
+                  }
+                : null),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
@@ -279,9 +362,16 @@ class _NewsTile extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     children: [
-                      if (article.pinLabel != null)
+                      if (pinLabel != null && pinLabel.isNotEmpty)
                         _MetaTag(
-                          text: article.pinLabel!,
+                          text: pinLabel,
+                          color: palette.brand,
+                          background: palette.brandSoft,
+                        ),
+                      if (article.pinned &&
+                          (pinLabel == null || pinLabel.isEmpty))
+                        _MetaTag(
+                          text: '置顶',
                           color: palette.brand,
                           background: palette.brandSoft,
                         ),
@@ -364,13 +454,30 @@ class _FlashListState extends ConsumerState<_FlashList>
     with WidgetsBindingObserver {
   final _controller = ScrollController();
   Timer? _timer;
+  bool _visible = false;
+  bool _appResumed = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_onScroll);
-    _startTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // go_router 的 StatefulNavigationShell 用 TickerMode/Offstage 控制非活跃
+    // 分支；左侧 Tab 都还挂着，只有当前可见的资讯 Tab 才允许跑定时刷新。
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (_visible == visible) return;
+    _visible = visible;
+    _syncTimer();
+    if (visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(flashFeedProvider.notifier).refreshNewest();
+      });
+    }
   }
 
   @override
@@ -385,18 +492,20 @@ class _FlashListState extends ConsumerState<_FlashList>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _startTimer();
+    final resumed = state == AppLifecycleState.resumed;
+    if (resumed == _appResumed) return;
+    _appResumed = resumed;
+    _syncTimer();
+    if (resumed && _visible) {
       ref.read(flashFeedProvider.notifier).refreshNewest();
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
-      _timer?.cancel();
-      _timer = null;
     }
   }
 
-  void _startTimer() {
+  /// 只有页面可见（当前在快讯 Tab 且 App 在前台）时才运行 60s 定时刷新。
+  void _syncTimer() {
     _timer?.cancel();
+    _timer = null;
+    if (!_visible || !_appResumed) return;
     _timer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (!mounted) return;
       ref.read(flashFeedProvider.notifier).refreshNewest();
@@ -410,70 +519,72 @@ class _FlashListState extends ConsumerState<_FlashList>
     }
   }
 
+  void _jumpToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      _controller.jumpTo(0);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return ref
-        .watch(flashFeedProvider)
-        .when(
-          loading: () => const LoadingView(message: '正在加载资讯…'),
-          error: (error, _) => RefreshIndicator(
+    ref.listen<int>(flashTagProvider, (_, _) => _jumpToTop());
+    final flashAsync = ref.watch(flashFeedProvider);
+    return flashAsync.when(
+      skipLoadingOnReload: true,
+      loading: () => const LoadingView(message: '正在加载资讯…'),
+      error: (error, _) => _RefreshableBox(
+        onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
+        child: ErrorView(
+          error: error is AppError ? error : const UnknownError(),
+          onRetry: () => ref.read(flashFeedProvider.notifier).refresh(),
+        ),
+      ),
+      data: (feed) {
+        if (feed.items.isEmpty) {
+          return _RefreshableBox(
             onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: MediaQuery.sizeOf(context).height * 0.5,
-                  child: ErrorView(
-                    error: error is AppError ? error : const UnknownError(),
-                    onRetry: () =>
-                        ref.read(flashFeedProvider.notifier).refresh(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          data: (items) {
-            if (items.isEmpty) {
-              return RefreshIndicator(
+            child: const EmptyView(title: '暂无快讯', message: '下拉刷新试试'),
+          );
+        }
+        return Column(
+          children: [
+            const _FlashTagBar(),
+            if (flashAsync.isLoading) const _ReloadBar(),
+            Expanded(
+              child: RefreshIndicator(
                 onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
-                child: ListView(
+                child: ListView.separated(
+                  controller: _controller,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
-                    SizedBox(
-                      height: 320,
-                      child: EmptyView(title: '暂无快讯', message: '下拉刷新试试'),
-                    ),
-                  ],
-                ),
-              );
-            }
-            return Column(
-              children: [
-                const _FlashTagBar(),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () =>
-                        ref.read(flashFeedProvider.notifier).refresh(),
-                    child: ListView.separated(
-                      controller: _controller,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.page,
-                        vertical: AppSpacing.md,
-                      ),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) =>
-                          Divider(height: 1, color: palette.line),
-                      itemBuilder: (context, index) =>
-                          _FlashTile(item: items[index]),
-                    ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.page,
+                    vertical: AppSpacing.sm,
                   ),
+                  itemCount: feed.items.length + 1,
+                  separatorBuilder: (_, _) =>
+                      Divider(height: 1, color: palette.line),
+                  itemBuilder: (context, index) {
+                    if (index == feed.items.length) {
+                      return _LoadMoreFooter(
+                        loading: feed.loadingMore,
+                        hasMore: feed.hasMore,
+                        error: feed.loadMoreError,
+                        onRetry: () => ref
+                            .read(flashFeedProvider.notifier)
+                            .retryLoadMore(),
+                      );
+                    }
+                    return _FlashTile(item: feed.items[index]);
+                  },
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+          ],
         );
+      },
+    );
   }
 }
 
@@ -672,13 +783,11 @@ class _FilterPillBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = Row(
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.xs),
-          Expanded(child: children[i]),
-        ],
-      ],
+    final wrap = Wrap(
+      alignment: WrapAlignment.start,
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      children: children,
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -687,16 +796,32 @@ class _FilterPillBar extends StatelessWidget {
         AppSpacing.page,
         AppSpacing.xs,
       ),
-      child: SizedBox(
-        width: double.infinity,
-        child: justify
-            ? row
-            : Wrap(
-                alignment: WrapAlignment.start,
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: children,
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (!justify || children.isEmpty) {
+            return SizedBox(width: double.infinity, child: wrap);
+          }
+          final count = children.length;
+          final perChip =
+              (constraints.maxWidth - AppSpacing.xs * (count - 1)) / count;
+          final textScale = MediaQuery.textScalerOf(context).scale(1);
+          // 每项仍有足够点击宽度且未放大字体时才等宽铺满；窄屏（≤320）
+          // 或大字体下改为左对齐自动换行，避免胶囊被挤扁或溢出。
+          if (perChip < AppSpacing.tapTarget || textScale > 1.1) {
+            return SizedBox(width: double.infinity, child: wrap);
+          }
+          return SizedBox(
+            width: double.infinity,
+            child: Row(
+              children: [
+                for (var i = 0; i < count; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: children[i]),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }

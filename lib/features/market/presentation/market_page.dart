@@ -143,7 +143,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,
-                  AppSpacing.md,
+                  AppSpacing.sm,
                   AppSpacing.page,
                   AppSpacing.xxl,
                 ),
@@ -181,7 +181,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
-                    AppSpacing.md,
+                    AppSpacing.sm,
                     AppSpacing.page,
                     AppSpacing.xxl,
                   ),

@@ -47,3 +47,10 @@
 | 个股分时新闻 | 同旧版 | 链接为旧版数字 id |
 
 结论：正文能力已闭环（能解析的走站内，不能的走 WebView/浏览器），不再按能力缺口登记。
+
+## 2026-12-15 资讯页交互修复
+
+| 现象 | 根因 | 处理 |
+| --- | --- | --- |
+| 翻页失败后底部一直转圈，`pumpAndSettle` 超时 | 失败分支 `copyWith(loadMoreError: error)` 未把 `loadingMore` 复位，守卫又阻止重试 | 失败态同时 `loadingMore: false`；补 provider 与页面 widget 测试 |
+| `TickerMode.of` 在 Flutter 3.47 被标记废弃（analyze info） | API 迁移 | 改用 `TickerMode.valuesOf(context).enabled` |

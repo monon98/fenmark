@@ -35,6 +35,8 @@ class NewsFeedState {
     required this.articles,
     this.nextCursor,
     required this.hasMore,
+    this.loadingMore = false,
+    this.loadMoreError,
   });
 
   final List<NewsArticle> articles;
@@ -43,17 +45,35 @@ class NewsFeedState {
   final String? nextCursor;
   final bool hasMore;
 
+  /// 正在加载下一页（底部展示加载态）。
+  final bool loadingMore;
+
+  /// 最近一次加载下一页失败的原因；保留现有列表，底部给出重试。
+  final Object? loadMoreError;
+
   bool get canLoadMore => hasMore && nextCursor != null;
+
+  NewsFeedState copyWith({
+    bool? loadingMore,
+    Object? loadMoreError,
+    bool clearLoadMoreError = false,
+  }) {
+    return NewsFeedState(
+      articles: articles,
+      nextCursor: nextCursor,
+      hasMore: hasMore,
+      loadingMore: loadingMore ?? this.loadingMore,
+      loadMoreError: clearLoadMoreError
+          ? null
+          : loadMoreError ?? this.loadMoreError,
+    );
+  }
 }
 
 /// 「热门话题」资讯流：上游已合并成单流，按 `cursor` 翻页。
 ///
 /// 2026-12 起 `hot-list` 拒绝 `tab_id`（传即 `1002`），栏目过滤不可用（U-20）。
 class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
-  bool _loadingMore = false;
-
-  bool get loadingMore => _loadingMore;
-
   @override
   Future<NewsFeedState> build() => _fetchFirst();
 
@@ -85,15 +105,24 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
   static String _keyOf(NewsArticle article) =>
       article.id.isNotEmpty ? article.id : article.url;
 
+  /// 下拉刷新：保留现有列表（外层展示细进度条），失败才进入错误态。
   Future<void> refresh() async {
-    state = const AsyncLoading();
+    final previous = state;
+    state = const AsyncLoading<NewsFeedState>().copyWithPrevious(previous);
     state = await AsyncValue.guard(_fetchFirst);
   }
 
   Future<void> loadMore() async {
     final current = state.valueOrNull;
-    if (current == null || _loadingMore || !current.canLoadMore) return;
-    _loadingMore = true;
+    if (current == null ||
+        current.loadingMore ||
+        !current.canLoadMore ||
+        current.loadMoreError != null) {
+      return;
+    }
+    state = AsyncData(
+      current.copyWith(loadingMore: true, clearLoadMoreError: true),
+    );
     try {
       final page = await ref
           .read(hithinkClientProvider)
@@ -101,6 +130,8 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
             cursor: current.nextCursor,
             importantOnly: ref.read(hotImportantOnlyProvider),
           );
+      final latest = state.valueOrNull;
+      if (latest == null || !latest.loadingMore) return;
       state = AsyncData(
         NewsFeedState(
           articles: _merge(page.articles, base: current.articles),
@@ -108,11 +139,23 @@ class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
           hasMore: page.hasMore,
         ),
       );
-    } on Object {
-      // 翻页失败保留现有列表，不把页面打回错误态。
-    } finally {
-      _loadingMore = false;
+    } on Object catch (error) {
+      // 翻页失败保留现有列表，底部给出重试。
+      final latest = state.valueOrNull;
+      if (latest != null && latest.loadingMore) {
+        state = AsyncData(
+          latest.copyWith(loadingMore: false, loadMoreError: error),
+        );
+      }
     }
+  }
+
+  /// 清掉翻页错误并重新请求下一页。
+  Future<void> retryLoadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || current.loadMoreError == null) return;
+    state = AsyncData(current.copyWith(clearLoadMoreError: true));
+    await loadMore();
   }
 }
 
@@ -121,21 +164,57 @@ final newsFeedProvider =
       NewsFeedController.new,
     );
 
-/// 快讯列表，seq 逐页累加。
-class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
+/// 快讯列表状态：列表 + 翻页状态。
+class FlashFeedState {
+  const FlashFeedState({
+    required this.items,
+    required this.hasMore,
+    this.loadingMore = false,
+    this.loadMoreError,
+  });
+
+  final List<FlashItem> items;
+  final bool hasMore;
+
+  /// 正在加载下一页（底部展示加载态）。
+  final bool loadingMore;
+
+  /// 最近一次加载下一页失败的原因；保留现有列表，底部给出重试。
+  final Object? loadMoreError;
+
+  FlashFeedState copyWith({
+    List<FlashItem>? items,
+    bool? hasMore,
+    bool? loadingMore,
+    Object? loadMoreError,
+    bool clearLoadMoreError = false,
+  }) {
+    return FlashFeedState(
+      items: items ?? this.items,
+      hasMore: hasMore ?? this.hasMore,
+      loadingMore: loadingMore ?? this.loadingMore,
+      loadMoreError: clearLoadMoreError
+          ? null
+          : loadMoreError ?? this.loadMoreError,
+    );
+  }
+}
+
+/// 快讯列表，`seq` 逐页累加。
+class FlashFeedController extends AutoDisposeAsyncNotifier<FlashFeedState> {
+  static const int _pageSize = 20;
+
   String _seq = '0';
-  bool _hasMore = true;
-  bool _loadingMore = false;
 
   @override
-  Future<List<FlashItem>> build() async {
+  Future<FlashFeedState> build() async {
+    _seq = '0';
     final tagId = ref.watch(flashTagProvider);
     final items = await ref
         .watch(hithinkClientProvider)
         .fetchFlashList(tagId: tagId);
     _seq = items.isEmpty ? '0' : items.last.seq;
-    _hasMore = items.length >= 20;
-    return items;
+    return FlashFeedState(items: items, hasMore: items.length >= _pageSize);
   }
 
   /// 无感刷新：只拉「已知最新之后」的增量，静默前置到列表，不切 Loading。
@@ -143,8 +222,9 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
   /// 失败静默（保留现有列表），不会把页面打回错误态。
   Future<void> refreshNewest() async {
     final current = state.valueOrNull;
-    if (current == null || current.isEmpty) return;
-    final first = current.first;
+    if (current == null || current.items.isEmpty) return;
+    final items = current.items;
+    final first = items.first;
     if (first.seq.isEmpty || first.createdAtMs == null) return;
     final base = first.createdAtMs! - first.createdAtMs! % 1000;
     try {
@@ -152,62 +232,88 @@ class FlashFeedController extends AutoDisposeAsyncNotifier<List<FlashItem>> {
           .read(hithinkClientProvider)
           .refreshFlash(seq: first.seq, createTimeMs: base);
       if (fresh.isEmpty) return;
+      // 等待期间页面可能已切栏目 / 下拉刷新，旧结果不再写入。
+      if (!identical(state.valueOrNull, current)) return;
       final known = <String>{
-        for (final item in current) ...[item.seq, item.id],
+        for (final item in items) ...[item.seq, item.id],
       };
       final added = <FlashItem>[
         for (final item in fresh)
           if (!known.contains(item.seq) && !known.contains(item.id)) item,
       ];
       if (added.isEmpty) return;
-      state = AsyncData([...added, ...current]);
+      state = AsyncData(current.copyWith(items: [...added, ...items]));
     } catch (_) {
       // 无感刷新失败不改状态。
     }
   }
 
-  /// 下拉刷新：从首屏重新拉取。
+  /// 下拉刷新：从首屏重新拉取；保留旧列表并展示细进度条。
   Future<void> refresh() async {
     _seq = '0';
-    _hasMore = true;
-    state = const AsyncLoading();
+    final previous = state;
+    state = const AsyncLoading<FlashFeedState>().copyWithPrevious(previous);
     state = await AsyncValue.guard(build);
   }
 
-  bool get hasMore => _hasMore;
-  bool get loadingMore => _loadingMore;
-
   Future<void> loadMore() async {
-    if (_loadingMore || !_hasMore) return;
-    _loadingMore = true;
+    final current = state.valueOrNull;
+    if (current == null ||
+        current.loadingMore ||
+        current.loadMoreError != null ||
+        !current.hasMore) {
+      return;
+    }
+    final tagId = ref.read(flashTagProvider);
+    state = AsyncData(
+      current.copyWith(loadingMore: true, clearLoadMoreError: true),
+    );
     try {
-      final tagId = ref.read(flashTagProvider);
       final items = await ref
           .read(hithinkClientProvider)
           .fetchFlashList(tagId: tagId, seq: _seq);
+      final latest = state.valueOrNull;
+      // 等待期间切了栏目或下拉刷新：旧栏目结果丢弃。
+      if (latest == null || !latest.loadingMore) return;
       if (items.isEmpty) {
-        _hasMore = false;
-      } else {
-        _seq = items.last.seq;
-        _hasMore = items.length >= 20;
-        final current = state.valueOrNull ?? const <FlashItem>[];
-        final known = <String>{for (final item in current) item.id};
-        state = AsyncData([
-          ...current,
-          for (final item in items)
-            if (known.add(item.id)) item,
-        ]);
+        state = AsyncData(latest.copyWith(hasMore: false, loadingMore: false));
+        return;
       }
-    } catch (_) {
-      // 保留已加载内容。
-    } finally {
-      _loadingMore = false;
+      _seq = items.last.seq;
+      final hasMore = items.length >= _pageSize;
+      final known = <String>{for (final item in latest.items) item.id};
+      state = AsyncData(
+        FlashFeedState(
+          items: [
+            ...latest.items,
+            for (final item in items)
+              if (known.add(item.id)) item,
+          ],
+          hasMore: hasMore,
+        ),
+      );
+    } on Object catch (error) {
+      // 翻页失败保留现有列表，底部给出重试。
+      final latest = state.valueOrNull;
+      if (latest != null && latest.loadingMore) {
+        state = AsyncData(
+          latest.copyWith(loadingMore: false, loadMoreError: error),
+        );
+      }
     }
+  }
+
+  /// 清掉翻页错误并重新请求下一页。
+  Future<void> retryLoadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || current.loadMoreError == null) return;
+    state = AsyncData(current.copyWith(clearLoadMoreError: true));
+    await loadMore();
   }
 }
 
 final flashFeedProvider =
-    AsyncNotifierProvider.autoDispose<FlashFeedController, List<FlashItem>>(
+    AsyncNotifierProvider.autoDispose<FlashFeedController, FlashFeedState>(
       FlashFeedController.new,
     );
 

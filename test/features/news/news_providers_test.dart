@@ -84,7 +84,10 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect((await container.read(flashFeedProvider.future)).single.id, 'a');
+    expect(
+      (await container.read(flashFeedProvider.future)).items.single.id,
+      'a',
+    );
     expect(client.tagIds, [21103]);
   });
 
@@ -114,6 +117,53 @@ void main() {
     await container.read(flashFeedProvider.future);
 
     expect(client.tagIds, [21103, 21105]);
+  });
+
+  test('翻页失败保留现有列表并暴露错误，重试后恢复', () async {
+    final client = _FlakyHotClient();
+    final container = ProviderContainer(
+      overrides: [hithinkClientProvider.overrideWithValue(client)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(newsFeedProvider.notifier);
+    await container.read(newsFeedProvider.future);
+
+    await notifier.loadMore();
+    var state = container.read(newsFeedProvider).valueOrNull!;
+    expect(state.articles.map((a) => a.id), ['a']);
+    expect(state.loadingMore, isFalse);
+    expect(state.loadMoreError, isA<StateError>());
+
+    await notifier.retryLoadMore();
+    state = container.read(newsFeedProvider).valueOrNull!;
+    expect(state.articles.map((a) => a.id), ['b', 'a']);
+    expect(state.loadMoreError, isNull);
+    expect(state.hasMore, isFalse);
+  });
+
+  test('快讯翻页失败保留列表并可重试', () async {
+    final client = _FlakyFlashClient();
+    final container = ProviderContainer(
+      overrides: [hithinkClientProvider.overrideWithValue(client)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(flashFeedProvider.notifier);
+    await container.read(flashFeedProvider.future);
+
+    await notifier.loadMore();
+    var state = container.read(flashFeedProvider).valueOrNull!;
+    expect(state.items, hasLength(20));
+    expect(state.loadingMore, isFalse);
+    expect(state.loadMoreError, isA<StateError>());
+
+    await notifier.retryLoadMore();
+    state = container.read(flashFeedProvider).valueOrNull!;
+    expect(state.items, hasLength(21));
+    expect(state.items.last.id, 'f20');
+    expect(state.loadMoreError, isNull);
+    expect(state.hasMore, isFalse);
   });
 
   test('首屏失败时抛出错误', () async {
@@ -164,5 +214,72 @@ class _FailingClient extends HithinkFinanceClient {
     bool importantOnly = false,
   }) async {
     throw StateError('network down');
+  }
+}
+
+class _FlakyHotClient extends HithinkFinanceClient {
+  _FlakyHotClient() : super(dio: Dio());
+
+  int _cursorCalls = 0;
+
+  @override
+  Future<NewsFeedPage> fetchHotTopics({
+    String? cursor,
+    int limit = 10,
+    bool importantOnly = false,
+  }) async {
+    if (cursor == null) {
+      return NewsFeedPage(
+        articles: [_article('a', '2026-12-05 10:00:00')],
+        nextCursor: 'cursor-1',
+        hasMore: true,
+      );
+    }
+    _cursorCalls++;
+    if (_cursorCalls == 1) throw StateError('page failed');
+    return NewsFeedPage(
+      articles: [_article('b', '2026-12-06 09:00:00')],
+      hasMore: false,
+    );
+  }
+}
+
+class _FlakyFlashClient extends HithinkFinanceClient {
+  _FlakyFlashClient() : super(dio: Dio());
+
+  int _seqCalls = 0;
+
+  @override
+  Future<List<FlashItem>> fetchFlashList({
+    int tagId = 21103,
+    String seq = '0',
+  }) async {
+    if (seq == '0') {
+      return [
+        for (var i = 0; i < 20; i++)
+          FlashItem(
+            id: 'f$i',
+            seq: '${i + 1}',
+            title: '快讯 $i',
+            url: 'https://x/$i',
+            createdAtMs: 1000 + i,
+            source: '同花顺',
+            summary: '',
+          ),
+      ];
+    }
+    _seqCalls++;
+    if (_seqCalls == 1) throw StateError('page failed');
+    return [
+      FlashItem(
+        id: 'f20',
+        seq: '21',
+        title: '快讯 20',
+        url: 'https://x/20',
+        createdAtMs: 2020,
+        source: '同花顺',
+        summary: '',
+      ),
+    ];
   }
 }

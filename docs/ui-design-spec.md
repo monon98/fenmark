@@ -2,13 +2,13 @@
 
 > 定位：本文描述**当前代码已实现**的 UI 事实与约定。规划中的能力显式标注「🧭 规划」，实现中的例外标注「⚠️ 例外」。
 > 原则：本文与代码不一致时以代码为准，并立即修订本文；所有引用的组件类名都必须能在 `lib/` 中检索到。
-> 上一版（2026-12-04）为「目标态规格」，其废弃项见附录 A。本次按 2026-12-14 全量 UI 审计重写，2026-12-15 随设置页布局优化同步 §4.10 与 §2.1。
+> 上一版（2026-12-04）为「目标态规格」，其废弃项见附录 A。本次按 2026-12-14 全量 UI 审计重写，2026-12-15 随设置页布局优化同步 §4.10 与 §2.1，晚些随资讯页优化同步 §2.8 与 §4.4。
 
 ## 0 阅读方式
 
 - 记号：✅ 现状、🧭 规划、⚠️ 例外。
 - 引用：`文件:行`；尺寸单位默认逻辑像素（dp）。
-- 修订记录：2026-12-15 同步设置页 8 组布局、行内主题色点、dangerText token；2026-12-14 v3 按代码重写（4 Tab、真实页面、真实组件清单）；2026-12-11 v2 增补选项/信息行与三统一组件。
+- 修订记录：2026-12-15 资讯页：内容限宽、保留旧列表细进度条、回顶、错误重试、置顶标签；2026-12-15 同步设置页 8 组布局、行内主题色点、dangerText token；2026-12-14 v3 按代码重写（4 Tab、真实页面、真实组件清单）；2026-12-11 v2 增补选项/信息行与三统一组件。
 
 ---
 
@@ -85,19 +85,28 @@
 
 16 / 18 / 20 / 24 四档；`IconButton` 必须有 `tooltip`（语义化）；涨跌箭头只在胶囊/图表内使用，不与文字重复。
 
+### 2.8 内容宽度（`app_layout.dart`）
+
+`AppLayout.maxContentWidth = 720`：宽屏（桌面/平板）下列表与详情正文用 `MaxContentWidth`（`Center` + `ConstrainedBox(maxWidth: 720)` + `SizedBox.expand`）居中封顶；窄屏不生效。当前接入：资讯页两个子页与资讯详情正文；其余页面见 `docs/todo.md` UI-13。
+
+### 2.9 顶栏与页面标签高度（`app_layout.dart`）
+
+`AppLayout.appBarHeight = 44`、`AppLayout.tabBarHeight = 44`：全站 `AppBar`（`AppBarTheme.toolbarHeight`）与 `TabAppBar` 统一 44，页面顶部 `TabBar`（资讯频道等）44；比 Material 默认 56/48 紧凑，缩短标题与下方标签/首屏内容的视觉间距。页面首屏顶部内边距统一 `AppSpacing.sm`(8)（市场 / 设置 / 自选 / 资讯列表）。
+
 ---
 
 ## 3 通用组件（真实类名）
 
 | 组件 | 位置 | 约定 |
 | --- | --- | --- |
-| `TabAppBar` | `lib/app/app_shell.dart:52` | 标题 + 可选搜索入口；高 `kToolbarHeight`(56)；禁止再放「更多」 |
+| `TabAppBar` | `lib/app/app_shell.dart:52` | 标题 + 可选搜索入口；高 `AppLayout.appBarHeight`(44)；禁止再放「更多」 |
 | `SectionCard` / `SectionActionButton` | `state_views.dart:244` / `:306` | 卡片统一：`panel` 底 + `lgAll` 圆角 + `panel` 内 padding `lg`；标题行 trailing 只放文字按钮 |
 | `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
 | `QuoteRow` / `ChangeBadge` | `quote_widgets.dart` | 行情行固定布局：名称/代码 + 价 + 涨跌胶囊 |
 | `AppButton` | `app_button.dart` | 三级：primary 每屏≤1、secondary 行内、text 卡头；`loading` 时禁用并显示 `AppSpinner` |
-| `AppFilterChip` | `app_filter_chip.dart` | 筛选/分段唯一胶囊实现（标签+选中态），禁止 `FilterChip/ActionChip` |
+| `AppFilterChip` | `app_filter_chip.dart` | 筛选/分段唯一胶囊实现（标签+选中态），禁止 `FilterChip/ActionChip`；标签文字保持居中（等宽铺满拉伸胶囊时仍居中） |
+| `MaxContentWidth` | `shared/widgets/max_content_width.dart` | 宽屏正文限宽（`AppLayout.maxContentWidth = 720`），包在滚动区外层 |
 | `AppSearchField` | `app_search_field.dart` | 搜索框唯一实现（防抖、清除、返回键） |
 | `EmptyIllustration` | `empty_illustration.dart` | 空态插图（CustomPainter，无网络依赖） |
 | `SkeletonBox` / `SkeletonDetail` | `skeleton.dart` | 首屏骨架；列表翻页用 `AppSpinner`，不重复骨架 |
@@ -139,10 +148,11 @@
 
 ### 4.4 资讯（`/news`）
 
-- 两个 Tab：**快讯 / 热门深度专题**（[news_page.dart:102](../lib/features/news/presentation/news_page.dart#L102)）；公告列表按个股维度开放（U-9 已关闭），不设独立公告 Tab。
-- 快讯：时间轴列表（时间 + 标签 + 标题 + 摘要 2 行 + 来源）；顶部六个栏目胶囊 **A 股 / 港股 / 美股 / 期货 / 异动 / 公告**，≤6 项两端铺满（等宽，`labelPadding` 压缩），不滚动；点击切换栏目并重置列表。
-- 热门：卡片列表（标题 + 摘要 + 热度 + 排名）；「仅重要」胶囊左对齐；点击进站内正文（新版密文解析）或 WebView（旧版，U-11）。
-- 分页：滚动到底自动加载下一页；到底显示「没有更多了」；失败显示底部重试行。
+- 两个 Tab：**快讯 / 热门深度专题**（[news_page.dart:102](../lib/features/news/presentation/news_page.dart#L102)）；顶栏 44 + 频道 TabBar 44（§2.9）；公告列表按个股维度开放（U-9 已关闭），不设独立公告 Tab。
+- 内容最大宽度 720（`MaxContentWidth`，§2.8）；两个子页均支持：下拉刷新、首屏失败 `ErrorView` / 空列表 `EmptyView` 外层可下拉刷新、滚动到底自动加载下一页。
+- 快讯：时间轴列表（时间 + 标签 + 标题 + 摘要 2 行 + 来源，卡片配图）；顶部六个栏目胶囊 **A 股 / 港股 / 美股 / 期货 / 异动 / 公告**（`AppFilterChip`）——屏宽与字体允许（每项 ≥ `AppSpacing.tapTarget` 且字体缩放 ≤1.1）时等宽铺满一整行，窄屏（如 280/320）或大字体时 `Wrap` 左对齐自动换行，不溢出、不滚动；点击切换栏目重置游标与分页状态、列表回到顶部并保留旧列表，顶部显示 2px 细进度条直到新数据返回。
+- 热门深度专题：单流卡片列表（封面/标题/摘要/来源·时间，保留置顶与自定义标签）；置顶标签优先显示 `pinLabel`，否则显示「置顶」；「仅重要」筛选胶囊左对齐，切换时保留旧列表、显示细进度条并回到顶部；点击仅可进入密文快讯（`/news/view`）或 http(s) 链接（`/news/web`，受网络节流限制），其余链接不可点击。
+- 分页与刷新：翻页失败保留现有条目并在列表底部显示「加载更多失败」+「重试」；加载中底部 `AppSpinner`；到底显示「没有更多了」。快讯 60 秒无感增量刷新仅在页面可见（`TickerMode`）且应用前台时运行，后台/不可见自动停表；刷新结果按 `seq/id` 去重前置到列表顶部。
 
 ### 4.5 搜索（`/search`）
 
@@ -234,6 +244,7 @@
 
 - 首屏：`SkeletonDetail` / `SkeletonIndexGrid`（按页面类型）；局部：`LoadingView`；按钮/翻页：`AppSpinner`（16–20）。
 - 禁止裸 `CircularProgressIndicator`（`lib/` 已统一为 `AppSpinner`）。
+- 刷新/切筛选保留旧列表：顶部 2px 细进度条表示加载中，不整页切 Loading；失败且无旧数据才整页错误态。
 
 ### 6.3 空态
 
@@ -244,6 +255,7 @@
 
 - 组件：`ErrorView`（图标 `warning`/`down`，不使用不存在的 `red`）；文案由 `AppError` 映射（网络/鉴权/限流/上游限制/未知）。
 - 可重试区块保留重试按钮；不可恢复（如 U-13 `5003`）改成「当前区间不可用，已切换为单日」等可执行提示。
+- 列表翻页失败不清空列表，底部显示「加载更多失败」+「重试」；`ErrorView` 与空态外包可下拉刷新的滚动容器。
 
 ### 6.5 轻提示与弹层
 
@@ -264,7 +276,7 @@
 - 窄屏优先级：先换行（标题/指标胶囊），再缩放（`FittedBox` 只用于数值），最后省略（仅路径类文本）。
 - 表格类（财务报表）：冻结首列 + 横向滚动；表头两层（分组/指标）。
 - Tab 规则：≤6 项两端铺满或等分；>6 项左对齐可滚动；标签最多 6 字，超出换行或缩字号，不省略成「…」。
-- 宽屏（桌面/平板）：内容按最大宽度约束（列表/卡片居中），图表高度可提升；不新增第五 Tab。
+- 宽屏（桌面/平板）：内容按 `AppLayout.maxContentWidth`（720）居中封顶（`MaxContentWidth`，当前接入资讯页与资讯详情正文），图表高度可提升；不新增第五 Tab。
 - 字体缩放：关键行（报价、选项卡）用 `maxLines: 1 + FittedBox` 或固定行高 + 换行；禁止在 `OptionField`/`InfoRow` 内用省略号截断名称。
 
 ---
@@ -287,6 +299,7 @@
 - [x] 弹窗/弹层/轻提示三统一（`AppDialog` / `showAppSheet` / `showAppNotice`）
 - [x] 全部异步区块具备加载/空/错三态（320 盲测覆盖主要页面）
 - [x] 全量测试 457 例通过、`flutter analyze` 0 issue
+- [x] 资讯页 280/320 窄屏胶囊换行、390 等宽铺满与交互回归（2026-12-15，11 例）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

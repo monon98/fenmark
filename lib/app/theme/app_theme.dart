@@ -44,6 +44,7 @@ abstract final class AppTheme {
         dividerHeight: 1,
       ),
       appBarTheme: AppBarTheme(
+        toolbarHeight: AppLayout.appBarHeight,
         backgroundColor: palette.bg,
         surfaceTintColor: palette.bg,
         foregroundColor: palette.text,

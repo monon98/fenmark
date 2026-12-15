@@ -9,6 +9,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/max_content_width.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
@@ -93,46 +94,51 @@ class _ReadableDetail extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          Text(
-            detail.title.isEmpty ? article.title : detail.title,
-            style: textTheme.headlineSmall?.copyWith(
-              color: palette.text,
-              fontWeight: FontWeight.w700,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            [
-              if (detail.source.isNotEmpty) detail.source,
-              Fmt.msDateTime(detail.publishTimeMs),
-              if (detail.author.isNotEmpty) detail.author,
-            ].join(' · '),
-            style: textTheme.bodySmall?.copyWith(color: palette.muted),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (paragraphs.isEmpty)
-            _EmptyBody(summary: detail.summary, url: article.url)
-          else
-            for (final paragraph in paragraphs) ...[
-              Text(
-                paragraph,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: palette.text,
-                  height: 1.7,
-                ),
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          children: [
+            Text(
+              detail.title.isEmpty ? article.title : detail.title,
+              style: textTheme.headlineSmall?.copyWith(
+                color: palette.text,
+                fontWeight: FontWeight.w700,
+                height: 1.4,
               ),
-              const SizedBox(height: AppSpacing.md),
-            ],
-          const SizedBox(height: AppSpacing.xl),
-          const Text(
-            '正文为第三方内容，观点仅供参考，不构成投资建议。',
-            style: TextStyle(fontSize: 12, height: 1.6),
-          ),
-        ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              [
+                if (detail.source.isNotEmpty) detail.source,
+                Fmt.msDateTime(detail.publishTimeMs),
+                if (detail.author.isNotEmpty) detail.author,
+              ].join(' · '),
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            if (paragraphs.isEmpty)
+              _EmptyBody(summary: detail.summary, url: article.url)
+            else
+              for (final paragraph in paragraphs) ...[
+                Text(
+                  paragraph,
+                  style: textTheme.bodyLarge?.copyWith(
+                    color: palette.text,
+                    height: 1.7,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+            const SizedBox(height: AppSpacing.xl),
+            Text(
+              '正文为第三方内容，观点仅供参考，不构成投资建议。',
+              style: textTheme.bodySmall?.copyWith(
+                color: palette.muted,
+                height: 1.6,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -203,73 +209,75 @@ class _InfoDetail extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('资讯详情')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          Text(
-            article.title,
-            style: textTheme.headlineSmall?.copyWith(
-              color: palette.text,
-              fontWeight: FontWeight.w700,
-              height: 1.4,
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          children: [
+            Text(
+              article.title,
+              style: textTheme.headlineSmall?.copyWith(
+                color: palette.text,
+                fontWeight: FontWeight.w700,
+                height: 1.4,
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            article.sourceCreatedAt,
-            style: textTheme.bodySmall?.copyWith(color: palette.muted),
-          ),
-          if (article.propagationChain != null) ...[
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              article.sourceCreatedAt,
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+            if (article.propagationChain != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: palette.brandSoft,
+                  borderRadius: AppRadius.mdAll,
+                ),
+                child: Text(
+                  article.propagationChain!,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: palette.brand,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: palette.brandSoft,
+                color: palette.panel2,
                 borderRadius: AppRadius.mdAll,
               ),
               child: Text(
-                article.propagationChain!,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: palette.brand,
-                  height: 1.5,
-                ),
+                reason,
+                style: textTheme.bodyMedium?.copyWith(color: palette.muted),
               ),
             ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: palette.panel2,
-              borderRadius: AppRadius.mdAll,
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton.icon(
+              onPressed: () => _openInBrowser(context, article.url),
+              icon: const Icon(Icons.open_in_browser_rounded, size: 18),
+              label: const Text('在浏览器打开'),
             ),
-            child: Text(
-              reason,
-              style: textTheme.bodyMedium?.copyWith(color: palette.muted),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton.icon(
-            onPressed: () => _openInBrowser(context, article.url),
-            icon: const Icon(Icons.open_in_browser_rounded, size: 18),
-            label: const Text('在浏览器打开'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
-            onPressed: () => _copyLink(context, article.url),
-            icon: const Icon(Icons.link_rounded, size: 18),
-            label: const Text('复制链接'),
-          ),
-          if (onRetry != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            TextButton(onPressed: onRetry, child: const Text('重新加载')),
+            OutlinedButton.icon(
+              onPressed: () => _copyLink(context, article.url),
+              icon: const Icon(Icons.link_rounded, size: 18),
+              label: const Text('复制链接'),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              TextButton(onPressed: onRetry, child: const Text('重新加载')),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              article.url,
+              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            article.url,
-            style: textTheme.bodySmall?.copyWith(color: palette.muted),
-          ),
-        ],
+        ),
       ),
     );
   }

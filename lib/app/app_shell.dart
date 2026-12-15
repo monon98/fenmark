@@ -62,7 +62,7 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(AppLayout.appBarHeight);
 
   @override
   Widget build(BuildContext context) {

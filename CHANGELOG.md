@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- 收紧页面标题与下方标签/内容的间距：全站顶栏与 `TabAppBar` 高度从 56 降为 44（`AppLayout.appBarHeight`）、资讯频道 `TabBar` 从 48 降为 44（`AppLayout.tabBarHeight`）；市场 / 自选 / 设置 / 资讯列表首屏顶部内边距统一 8（`AppSpacing.sm`）。
+- 修复 `AppFilterChip` 等宽铺满时文字偏左：胶囊内标签统一居中，资讯六栏目、批量对比等共用胶囊同步生效；补充 390 等宽居中回归断言。
+- 资讯页优化：快讯六栏目胶囊在窄屏/大字体下自动换行左对齐、常规宽度等宽铺满；切换栏目/「仅重要」保留旧列表并显示顶部细进度条、列表回到顶部；首屏失败/空列表支持整页下拉刷新；翻页失败保留现有条目，底部显示「加载更多失败」与「重试」；快讯 60 秒增量与定时器仅在页面可见（`TickerMode`）且前台时运行，切换栏目重置游标；热门卡显示置顶/自定义标签（优先 `pinLabel`），非 http(s) 或密文链接不可点击；资讯页与详情正文限宽 720（`AppLayout.maxContentWidth` / `MaxContentWidth`）；`newsFeedProvider` / `flashFeedProvider` 改为列表状态 + `retryLoadMore`，新增资讯页与 provider 测试 11 例。
+- 文档：同步 `docs/ui-design-spec.md` §2.8/§3/§4.4/§6.2/§6.4/§7/§9、`docs/todo.md`（UI-12/UI-13 说明）、`README.md` 资讯行与 `docs/debug-records.md`。
 - 搜索页：资产类型过滤补齐服务端 10 个 leaf 值（移除非法 `bond`、新增「商品指数」）；结果始终展示细分类型标签，仅已有详情页的 A 股 / 指数 / 基金可点击进入并记入最近搜索，期货 / 商品指数 / 期权 / 外汇置灰、副标题标注「暂无详情页」且不可点击；新增 `Instrument.hasDetailPage` 与搜索页 widget 测试（覆盖 10 个类型标签、点击门控与过滤枚举）。
 - 文档：`docs/api-inventory.md` 新增 §6「资产类型 × 详情能力矩阵」（10 个 leaf 值 → API 详情能力与客户端详情页现状）并补全 §1.4 枚举；`docs/unsupported-features.md` 新增 U-24（外汇无详情/行情端点、债券非独立资产类型）；同步 `docs/api-contract.md` 枚举说明、`docs/ui-design-spec.md` §4.5 搜索节与 `README.md` 搜索行。
 - 设置页优化：区块头统一 18 号并按「账户与连接 / 显示与外观 / 网络与刷新 / 本地缓存 / 本地全量 thscode 索引 / 数据管理 / 清空与重置 / 关于」八组重排；「网络节流」与「仅 Wi-Fi 刷新」合并一张卡；「清空自选」独立为危险区；「关于」的开发者信息与缓存口径默认折叠；主题色改为行内色点（点选即生效）；本地缓存新增数据库占用；索引构建显示线性进度条；API Key 读取中显示「读取中…」并禁用按钮；失败色改用独立 dangerText token 并纳入对比度断言；补设置页 widget 测试 6 例。

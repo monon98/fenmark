@@ -43,6 +43,7 @@ class AppFilterChip extends StatelessWidget {
         ),
         child: Text(
           label,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: fontSize,
             height: 1.2,
