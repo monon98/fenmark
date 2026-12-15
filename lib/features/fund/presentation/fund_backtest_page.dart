@@ -410,14 +410,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '可用指标说明',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const AppSheetTitle(title: '可用指标说明'),
                     Text(
                       'type / value_kind 为上游定义值；状态型指标按 state_rules 的区间填写阈值，'
                       '如「走强」对应 0 < 值 < 10。',

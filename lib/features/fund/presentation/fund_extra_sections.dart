@@ -253,7 +253,6 @@ class _DividendRow extends StatelessWidget {
 }
 
 Future<void> _showDividendSheet(BuildContext context, FundDividend item) {
-  final palette = AppPalette.of(context);
   String money(double? value) =>
       value == null ? '--' : '${value.toStringAsFixed(2)} 元';
   final rows = <(String, String)>[
@@ -283,15 +282,7 @@ Future<void> _showDividendSheet(BuildContext context, FundDividend item) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '分红详情',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: palette.text,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
+            const AppSheetTitle(title: '分红详情'),
             for (final (label, value) in rows)
               InfoRow(label: label, value: value),
           ],

@@ -633,7 +633,6 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final entries =
         ref.watch(watchlistAllEntriesProvider).valueOrNull ??
         const <WatchlistEntry>[];
@@ -679,10 +678,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                 ),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    '添加${widget.market.label}标的',
-                    style: textTheme.titleMedium,
-                  ),
+                  child: AppSheetTitle(title: '添加${widget.market.label}标的'),
                 ),
               ),
               Padding(

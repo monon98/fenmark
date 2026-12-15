@@ -1152,38 +1152,18 @@ class _DragonTigerDetailSheet extends StatelessWidget {
                 borderRadius: AppRadius.pillAll,
               ),
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    stock.name,
-                    style: textTheme.titleMedium?.copyWith(color: palette.text),
-                  ),
+            AppSheetTitle(
+              title: stock.name,
+              subtitle:
+                  '${stock.thscode} · 游资净买 ${hotMoneyNet == null ? '--' : Fmt.compact(hotMoneyNet)}',
+              trailing: Text(
+                change == null ? '--' : Fmt.percent(change * 100),
+                style: textTheme.titleMedium?.copyWith(
+                  color: tone(change),
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                Text(
-                  change == null ? '--' : Fmt.percent(change * 100),
-                  style: textTheme.titleMedium?.copyWith(
-                    color: tone(change),
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Text(
-                  stock.thscode,
-                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  '游资净买 ${hotMoneyNet == null ? '--' : Fmt.compact(hotMoneyNet)}',
-                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm + AppSpacing.sm),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
@@ -2242,19 +2222,10 @@ class _HkIpoDetailSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            item.name,
-            style: textTheme.titleMedium?.copyWith(
-              color: palette.text,
-              fontWeight: FontWeight.w600,
-            ),
+          AppSheetTitle(
+            title: item.name,
+            subtitle: '${item.issueCode} · ${item.currency ?? 'HKD'}',
           ),
-          const SizedBox(height: 2),
-          Text(
-            '${item.issueCode} · ${item.currency ?? 'HKD'}',
-            style: textTheme.bodySmall?.copyWith(color: palette.muted),
-          ),
-          const SizedBox(height: AppSpacing.md),
           async.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
@@ -3060,38 +3031,17 @@ void _showAuctionDetail(BuildContext context, AuctionQuote quote) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          quote.name,
-                          style: textTheme.titleMedium?.copyWith(
-                            color: palette.text,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          quote.thscode,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: palette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
+              AppSheetTitle(
+                title: quote.name,
+                subtitle: quote.thscode,
+                trailing: Text(
+                  Fmt.price(quote.auctionPrice),
+                  style: textTheme.headlineSmall?.copyWith(
+                    color: _auctionColor(palette, quote.auctionPct),
+                    fontWeight: FontWeight.w700,
                   ),
-                  Text(
-                    Fmt.price(quote.auctionPrice),
-                    style: textTheme.headlineSmall?.copyWith(
-                      color: _auctionColor(palette, quote.auctionPct),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.sm),
               _AuctionDetailRow('竞价涨幅', Fmt.percent(quote.auctionPct)),
               _AuctionDetailRow('开盘价', Fmt.price(quote.openPrice)),
               _AuctionDetailRow('昨收', Fmt.price(quote.preClosePrice)),

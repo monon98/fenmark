@@ -87,17 +87,10 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '对比基准',
-                  style: textTheme.titleMedium?.copyWith(
-                    color: palette.text,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '最多选 ${KlineComparePrefs.maxSelected} 个；不选则只显示个股走势。选择会全局保存。',
-                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                AppSheetTitle(
+                  title: '对比基准',
+                  subtitle:
+                      '最多选 ${KlineComparePrefs.maxSelected} 个；不选则只显示个股走势。选择会全局保存。',
                 ),
               ],
             ),

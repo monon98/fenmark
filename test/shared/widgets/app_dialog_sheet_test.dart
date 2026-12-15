@@ -74,6 +74,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('排序分组'), findsOneWidget);
     expect(find.text('拖动调整顺序'), findsOneWidget);
+    final titleStyle = tester.widget<Text>(find.text('排序分组')).style;
+    expect(titleStyle?.fontSize, 18);
+    expect(titleStyle?.fontWeight, FontWeight.w600);
+    expect(tester.widget<Text>(find.text('拖动调整顺序')).style?.fontSize, 12);
 
     await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();

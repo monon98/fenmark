@@ -71,6 +71,7 @@
 | --- | --- | --- |
 | display | 20–24 / w700 | 详情页主数值（价格、净值） |
 | title | 18 / w700 | 页面卡片主标题 |
+| sheetTitle | 18 / w600 | 底部弹层标题（`AppSheetTitle`），必须大于正文 16 与列表主文本 14 |
 | section | 16 / w600 | 区块标题（`SectionCard.title`） |
 | body | 14 / w400–500 | 正文、列表值 |
 | label | 13 / w400 | 信息行标签、选项字段名 |
@@ -112,7 +113,7 @@
 | `SkeletonBox` / `SkeletonDetail` | `skeleton.dart` | 首屏骨架；列表翻页用 `AppSpinner`，不重复骨架 |
 | `AppSpinner` / `LoadingView` / `ErrorView` / `EmptyView` | `state_views.dart:13/…/…/…` | 全站唯一定义；错误态带 `AppError` 文案映射 + 重试 |
 | `AppDialog` / `NameInputDialog` | `app_dialog.dart` / `name_input_dialog.dart` | 确认/输入弹窗唯一实现；按钮宽度跟随文字，底部弹层内例外 |
-| `showAppSheet` / `AppSheetTitle` | `app_sheet.dart` | 底部弹层唯一入口；统一 drag handle、内边距、键盘避让 |
+| `showAppSheet` / `AppSheetTitle` | `app_sheet.dart` | 底部弹层唯一入口；统一 drag handle、内边距、键盘避让；标题行一律用 `AppSheetTitle`（18/w600，可带 12 号副标题与右侧操作），禁止用 `ListTile` / `Text` 自绘弹层标题 |
 | `showAppNotice` | `top_toast.dart` | 轻提示唯一入口（顶部 toast）；`SnackBar` 仅 Undo/多行错误等 5 处例外 |
 | `ThrottledImage` | `throttled_image.dart` | 网络图（头像、新闻图）统一缓存与占位 |
 | `TradeDatePicker` | `features/market/presentation/trade_date_picker.dart` | 需要用户选交易日的区块共用（null=自动） |
@@ -141,9 +142,11 @@
 
 ### 4.3 自选（`/watchlist`）
 
-- 顶部：`TabAppBar('自选')`；分组切换用 `AppFilterChip` 横向滚动，末尾「管理分组」。
-- 列表：`QuoteRow` 行高 64；分组头显示名称与条数；空分组用 `EmptyView('该分组暂无标的')`。
-- 交互：点行进详情；长按/滑动删除用 `Dismissible` + 顶部 toast「已删除 · 撤销」（`showAppNotice` 仅此处保留 Undo）；删除后 `ref.invalidate` 局部刷新报价。
+- 顶部：`TabAppBar('自选')`，右侧为「调整分组顺序」（组数 ≥2 时出现，进入/退出排序模式）与常驻「管理分组」（弹层：新建分组 / 排序分组 / 重命名当前 / 删除当前，头部用 `AppSheetTitle`）。分组不再用胶囊切换，改为单页纵向长列表平铺全部分组。
+- 列表：每组一个可折叠组头（分组名 + 条数 + 箭头，折叠状态持久化到本地设置，长按组头弹出该分组快捷操作）；组内 `QuoteRow` 行高 64；空分组用 `EmptyView('该分组暂无标的')`；置顶项固定在前，拖拽排序不跨置顶边界，排序只改当前组的 `sortOrder` 并保留类别/净值快照。
+- 排序模式：右上角按钮切换为「完成排序」，分组以可拖拽列表纵向排列，拖拽后写回 `watchlist_lists.sort_order`；不足两个分组时按钮隐藏。
+- 交互：点行进详情；滑动删除用 `Dismissible` + 顶部 toast「已移出自选 · 撤销」（`showAppNotice` 仅此处保留 Undo）；侧滑只从当前分组移除，撤销恢复原分组、类别、置顶状态与位置并同步分组计数；组内长按拖拽手柄或行拖拽排序。
+- 刷新：下拉刷新期间保留旧列表（顶部 2px 进度）；失败时顶部提示「刷新失败，显示上次数据」+「重试」，不整页切错误态；仅首次加载无数据时用 `LoadingView` / `ErrorView`。
 - 「我的自选」空态：`EmptyIllustration` + 「去搜索添加」主按钮 + 三行引导。
 
 ### 4.4 资讯（`/news`）
@@ -261,7 +264,7 @@
 
 - 轻提示：`showAppNotice`（顶部 toast，2 秒，最多 2 行）；`SnackBar` 仅 5 处例外（撤销删除、多行导出错误等）。
 - 弹窗：`AppDialog`（居中，最多 3 个按钮；按钮宽度跟随文字；底部弹层内按钮除外）。
-- 弹层：`showAppSheet`（统一 drag handle / 内边距 / 键盘避让）；标题用 `AppSheetTitle`；操作按钮固定在底部。
+- 弹层：`showAppSheet`（统一 drag handle / 内边距 / 键盘避让）；标题行一律用 `AppSheetTitle`（18/w600 + 12 号次要色副标题，右侧可放关闭或辅助操作）；操作按钮固定在底部或随内容排列。全站弹层包括管理分组、加自选选组、基金经理/公司/持仓/分红详情、K 线指标与对比基准、日期选择、竞价与涨跌停详情、港股发行详情、批量对比选择等统一使用 `AppSheetTitle`。
 - 确认：破坏性操作一律二次确认，主按钮用 `down` 色文字而非整块红底。
 
 ### 6.6 撤销与恢复
@@ -297,9 +300,12 @@
 - [x] 浅色/深色对比度测试通过（`test/shared/tokens/palette_contrast_test.dart`）
 - [x] 全站 `SnackBar` 收敛至 5 处例外
 - [x] 弹窗/弹层/轻提示三统一（`AppDialog` / `showAppSheet` / `showAppNotice`）
+- [x] 全站 `showAppSheet` 头部统一 `AppSheetTitle`（18/w600），管理分组、加自选、基金/K 线/竞价/涨跌停/批量对比弹层及回归断言（2026-12-16）
 - [x] 全部异步区块具备加载/空/错三态（320 盲测覆盖主要页面）
-- [x] 全量测试 457 例通过、`flutter analyze` 0 issue
+- [x] 全量测试 479 例通过、`flutter analyze` 0 issue
 - [x] 资讯页 280/320 窄屏胶囊换行、390 等宽铺满与交互回归（2026-12-15，11 例）
+- [x] 自选页刷新失败保留、分组管理入口、删除撤销恢复回归（2026-12-16，9 例）
+- [x] 自选页改为可折叠分组的长列表 + 分组排序模式（2026-12-16）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

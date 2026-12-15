@@ -6,18 +6,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_shell.dart';
 import '../../../core/data/watchlist_repository.dart';
-import '../../../core/models/instrument.dart';
 import '../../../core/error/app_error.dart';
+import '../../../core/models/instrument.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/top_toast.dart';
 import '../../market/application/special_data_providers.dart';
 import '../application/watchlist_providers.dart';
 import 'widgets/watchlist_anomaly_card.dart';
 import 'widgets/watchlist_switcher.dart';
-import '../../../shared/widgets/top_toast.dart';
-import '../../../shared/widgets/app_dialog.dart';
 
 /// 异动解读按股票批量查询只接受 A 股代码；指数/基金/期货代码不能混入。
 final RegExp _aShareCodePattern = RegExp(
@@ -25,49 +25,141 @@ final RegExp _aShareCodePattern = RegExp(
   caseSensitive: false,
 );
 
-/// 自选页：自选股列表 + 下拉刷新 + 侧滑 / 长按删除（带撤销）+ 手柄拖拽排序。
+/// 自选页：全部分组按单个长列表滚动展示。
 ///
-/// 行情与名称由 [WatchlistController] 批量补齐；缺失行情时回退展示「--」，
+/// - 组头可点击折叠 / 展开（状态持久化），长按可管理该分组；
+/// - 组内保留置顶置前、拖拽排序、侧滑 / 长按删除（带撤销）；
+/// - 右上角可进入「排序模式」拖动调整分组顺序，另有管理分组入口。
+/// 行情与名称由 [WatchlistGroupsController] 批量补齐；缺失行情时回退展示「--」，
 /// 并在顶部提示「数据可能不是最新」。
-class WatchlistPage extends ConsumerWidget {
+class WatchlistPage extends ConsumerStatefulWidget {
   const WatchlistPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
-    final state = ref.watch(watchlistControllerProvider);
+  ConsumerState<WatchlistPage> createState() => _WatchlistPageState();
+}
 
-    // 异动解读是当日快照：下拉刷新时一并失效，避免看到旧解读。
-    Future<void> refresh() {
-      ref.invalidate(anomalyAnalysisStockProvider);
-      return ref.read(watchlistControllerProvider.notifier).refresh();
+class _WatchlistPageState extends ConsumerState<WatchlistPage> {
+  bool _sorting = false;
+
+  // 异动解读是当日快照：下拉刷新时一并失效，避免看到旧解读。
+  Future<void> _refresh() async {
+    ref.invalidate(anomalyAnalysisStockProvider);
+    await ref.read(watchlistGroupsProvider.notifier).refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final state = ref.watch(watchlistGroupsProvider);
+    final groups = state.valueOrNull;
+    final collapsed =
+        ref.watch(watchlistCollapsedProvider).valueOrNull ?? const <int>{};
+    final refreshFailed = state.hasError && groups != null;
+    final sorting = _sorting && groups != null && groups.length >= 2;
+
+    final Widget content;
+    if (groups == null) {
+      content = state.hasError
+          ? _ScrollableCenter(
+              child: ErrorView(
+                error: state.error is AppException
+                    ? (state.error! as AppException).error
+                    : const UnknownError(),
+                onRetry: _refresh,
+              ),
+            )
+          : const LoadingView();
+    } else if (groups.isEmpty) {
+      content = const _EmptyWatchlist();
+    } else if (sorting) {
+      content = _GroupSortList(groups: groups);
+    } else {
+      content = _GroupsList(
+        groups: groups,
+        collapsed: collapsed,
+        onToggleGroup: (id) =>
+            ref.read(watchlistCollapsedProvider.notifier).toggle(id),
+      );
     }
 
     return Scaffold(
-      appBar: const TabAppBar(title: '自选'),
+      appBar: TabAppBar(
+        title: '自选',
+        actions: [
+          if (groups != null && groups.length >= 2)
+            IconButton(
+              tooltip: sorting ? '完成排序' : '调整分组顺序',
+              onPressed: () => setState(() => _sorting = !_sorting),
+              icon: Icon(
+                sorting ? Icons.check_rounded : Icons.swap_vert_rounded,
+                size: 20,
+              ),
+            ),
+          const WatchlistGroupManageButton(),
+        ],
+      ),
       body: Column(
         children: [
-          const SizedBox(height: AppSpacing.sm),
-          const WatchlistSwitcher(),
+          if (refreshFailed) _RefreshFailedHint(onRetry: _refresh),
           Expanded(
             child: RefreshIndicator(
               color: palette.brand,
-              onRefresh: refresh,
-              child: state.when(
-                loading: () => const LoadingView(),
-                error: (error, _) => _ScrollableCenter(
-                  child: ErrorView(
-                    error: error is AppException
-                        ? error.error
-                        : const UnknownError(),
-                    onRetry: refresh,
-                  ),
-                ),
-                data: (entries) => entries.isEmpty
-                    ? const _EmptyWatchlist()
-                    : _WatchlistList(entries: entries),
-              ),
+              onRefresh: _refresh,
+              child: content,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 下拉刷新失败：旧列表仍在展示，顶部给出原因提示与重试入口。
+class _RefreshFailedHint extends StatelessWidget {
+  const _RefreshFailedHint({required this.onRetry});
+
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.xs,
+        AppSpacing.page,
+        AppSpacing.xs,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.warning.withValues(alpha: 0.14),
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: palette.warning.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.sync_problem_rounded,
+            size: 16,
+            color: palette.warningText,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              '刷新失败，显示上次数据',
+              style: TextStyle(color: palette.warningText, fontSize: 12),
+            ),
+          ),
+          TextButton(
+            onPressed: () => unawaited(onRetry()),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('重试', style: TextStyle(fontSize: 12)),
           ),
         ],
       ),
@@ -95,29 +187,42 @@ class _EmptyWatchlist extends StatelessWidget {
   }
 }
 
-/// 自选列表（顶部计数 + 可选时效提示 + 行情行，支持长按手柄拖拽排序）。
-class _WatchlistList extends ConsumerWidget {
-  const _WatchlistList({required this.entries});
+/// 全部自选分组的长列表：顶部汇总 + 每个分组一个可折叠区块。
+class _GroupsList extends ConsumerWidget {
+  const _GroupsList({
+    required this.groups,
+    required this.collapsed,
+    required this.onToggleGroup,
+  });
 
-  final List<WatchlistEntry> entries;
+  final List<WatchlistGroup> groups;
+  final Set<int> collapsed;
+  final void Function(int listId) onToggleGroup;
 
-  /// `onReorderItem` 传入的 `toIndex` 已由框架处理「移除后位移」，
-  /// 这里只需按目标下标移动；本地先算出新顺序，交给 controller 做乐观更新
-  /// （失败回滚 + SnackBar 提示）。
   void _onReorder(
     BuildContext context,
     WidgetRef ref,
+    WatchlistGroup group,
     int oldIndex,
     int newIndex,
   ) {
-    final reordered = List<WatchlistEntry>.of(entries);
+    final reordered = List<WatchlistEntry>.of(group.entries);
     final moved = reordered.removeAt(oldIndex);
     reordered.insert(newIndex, moved);
-
+    // 置顶项始终在未置顶项之前：拖过边界会导致乐观顺序与界面顺序不一致，
+    // 直接拒绝并提示。
+    final firstUnpinned = reordered.indexWhere((entry) => !entry.pinned);
+    if (firstUnpinned >= 0 &&
+        reordered.skip(firstUnpinned).any((entry) => entry.pinned)) {
+      showAppNotice(context, '置顶项固定在最前，不能拖入未置顶区域', success: false);
+      return;
+    }
     unawaited(
       ref
-          .read(watchlistControllerProvider.notifier)
-          .reorder(<String>[for (final entry in reordered) entry.thscode])
+          .read(watchlistGroupsProvider.notifier)
+          .reorderInGroup(group.id, <String>[
+            for (final entry in reordered) entry.thscode,
+          ])
           .catchError((Object _) {
             if (context.mounted) {
               showAppNotice(context, '排序保存失败，请重试', success: false);
@@ -129,78 +234,277 @@ class _WatchlistList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
-    final needsFreshnessHint = entries.any(
-      (entry) => entry.quote == null || entry.quote!.stale,
+    final totalCount = groups.fold<int>(0, (sum, g) => sum + g.count);
+    final needsFreshnessHint = groups.any(
+      (group) => group.entries.any(
+        (entry) => entry.quote == null || entry.quote!.stale,
+      ),
     );
-    // 异动解读只查 A 股：批量接口对非法代码整体返回 1002。
-    final anomalyCodes = <String>[
-      for (final entry in entries)
-        if (_aShareCodePattern.hasMatch(entry.thscode))
-          entry.thscode.toUpperCase(),
-    ];
+    // 异动解读只查 A 股：批量接口对非法代码整体返回 1002；跨分组按代码去重。
+    final anomalyCodes = <String>[];
+    final seen = <String>{};
+    for (final group in groups) {
+      for (final entry in group.entries) {
+        if (_aShareCodePattern.hasMatch(entry.thscode)) {
+          final code = entry.thscode.toUpperCase();
+          if (seen.add(code)) {
+            anomalyCodes.add(code);
+          }
+        }
+      }
+    }
 
-    return ReorderableListView.builder(
-      // 手柄显式指定，行内其余区域保持原有点击 / 侧滑手势。
-      buildDefaultDragHandles: false,
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-      itemCount: entries.length,
-      onReorderItem: (oldIndex, newIndex) =>
-          _onReorder(context, ref, oldIndex, newIndex),
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.md,
               AppSpacing.page,
-              AppSpacing.sm,
+              AppSpacing.xs,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '共 ${entries.length} 只',
-                    style: TextStyle(
-                      color: palette.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
+            child: Text(
+              '共 $totalCount 只',
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
             ),
           ),
-          if (needsFreshnessHint)
-            const Padding(
+        ),
+        if (needsFreshnessHint)
+          const SliverToBoxAdapter(
+            child: Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.page,
                 0,
                 AppSpacing.page,
-                AppSpacing.md,
+                AppSpacing.sm,
               ),
               child: _StaleHint(),
             ),
-          if (anomalyCodes.isNotEmpty)
-            WatchlistAnomalyCard(codes: anomalyCodes.take(50).toList()),
-        ],
-      ),
-      itemBuilder: (context, index) {
-        final entry = entries[index];
-        return Column(
-          // ReorderableListView 要求每个 item 有稳定 key。
-          key: ValueKey<String>(entry.thscode),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _WatchlistEntryTile(entry: entry, index: index),
-            if (index != entries.length - 1)
-              Divider(
-                color: palette.line,
-                height: 1,
-                indent: AppSpacing.page,
-                endIndent: AppSpacing.page,
+          ),
+        if (anomalyCodes.isNotEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: WatchlistAnomalyCard(
+                codes: anomalyCodes.take(50).toList(),
               ),
-          ],
+            ),
+          ),
+        for (final group in groups) ...[
+          SliverToBoxAdapter(
+            child: _GroupHeader(
+              group: group,
+              collapsed: collapsed.contains(group.id),
+              onTap: () => onToggleGroup(group.id),
+              onLongPress: () => showWatchlistGroupActions(
+                context,
+                ref,
+                WatchlistSummary(
+                  id: group.id,
+                  name: group.name,
+                  count: group.count,
+                  category: group.category,
+                ),
+              ),
+            ),
+          ),
+          if (!collapsed.contains(group.id))
+            if (group.entries.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.xs,
+                    AppSpacing.page,
+                    AppSpacing.md,
+                  ),
+                  child: Text(
+                    '该分组暂无自选',
+                    style: TextStyle(color: palette.muted, fontSize: 12),
+                  ),
+                ),
+              )
+            else
+              SliverReorderableList(
+                itemCount: group.entries.length,
+                onReorderItem: (oldIndex, newIndex) =>
+                    _onReorder(context, ref, group, oldIndex, newIndex),
+                itemBuilder: (context, index) {
+                  final entry = group.entries[index];
+                  return _GroupEntryRow(
+                    key: ValueKey<String>('entry-${group.id}-${entry.thscode}'),
+                    groupId: group.id,
+                    entry: entry,
+                    index: index,
+                    isLast: index == group.entries.length - 1,
+                  );
+                },
+              ),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xs)),
+        ],
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
+      ],
+    );
+  }
+}
+
+/// 分组头：展开 / 收起箭头 + 名称 + 数量，点击折叠、长按管理。
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({
+    required this.group,
+    required this.collapsed,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final WatchlistGroup group;
+  final bool collapsed;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+          child: Row(
+            children: [
+              Icon(
+                collapsed
+                    ? Icons.chevron_right_rounded
+                    : Icons.expand_more_rounded,
+                size: 20,
+                color: palette.muted,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  group.name,
+                  style: TextStyle(
+                    color: palette.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                '${group.count} 只',
+                style: TextStyle(color: palette.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 组内单条 + 分隔线（SliverReorderableList 要求 item 带稳定 key）。
+class _GroupEntryRow extends StatelessWidget {
+  const _GroupEntryRow({
+    super.key,
+    required this.groupId,
+    required this.entry,
+    required this.index,
+    required this.isLast,
+  });
+
+  final int groupId;
+  final WatchlistEntry entry;
+  final int index;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _WatchlistEntryTile(entry: entry, index: index, groupId: groupId),
+        if (!isLast)
+          Divider(
+            color: palette.line,
+            height: 1,
+            indent: AppSpacing.page,
+            endIndent: AppSpacing.page,
+          ),
+      ],
+    );
+  }
+}
+
+/// 分组排序模式：只显示分组行，拖动右侧手柄调整顺序，点右上角完成。
+class _GroupSortList extends ConsumerWidget {
+  const _GroupSortList({required this.groups});
+
+  final List<WatchlistGroup> groups;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.of(context);
+    return ReorderableListView.builder(
+      buildDefaultDragHandles: false,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+      header: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.md,
+          AppSpacing.page,
+          AppSpacing.sm,
+        ),
+        child: Text(
+          '拖动右侧手柄调整分组顺序，完成后点右上角「完成」',
+          style: TextStyle(color: palette.muted, fontSize: 12),
+        ),
+      ),
+      itemCount: groups.length,
+      onReorderItem: (oldIndex, newIndex) {
+        final reordered = List<WatchlistGroup>.of(groups);
+        final moved = reordered.removeAt(oldIndex);
+        reordered.insert(newIndex, moved);
+        unawaited(
+          ref
+              .read(watchlistGroupsProvider.notifier)
+              .reorderGroups(<int>[for (final group in reordered) group.id])
+              .catchError((Object _) {
+                if (context.mounted) {
+                  showAppNotice(context, '分组排序保存失败，请重试', success: false);
+                }
+              }),
+        );
+      },
+      itemBuilder: (context, index) {
+        final group = groups[index];
+        return ListTile(
+          key: ValueKey<String>('sort-group-${group.id}'),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.page,
+          ),
+          leading: Icon(Icons.folder_outlined, color: palette.textSecondary),
+          title: Text(
+            group.name,
+            style: TextStyle(
+              color: palette.text,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            '${group.count} 只自选',
+            style: TextStyle(color: palette.muted, fontSize: 12),
+          ),
+          trailing: ReorderableDragStartListener(
+            index: index,
+            child: Icon(Icons.drag_handle_rounded, color: palette.muted),
+          ),
         );
       },
     );
@@ -209,19 +513,26 @@ class _WatchlistList extends ConsumerWidget {
 
 /// 单条自选：点击进详情、左滑删除、右侧手柄拖拽排序。
 class _WatchlistEntryTile extends ConsumerWidget {
-  const _WatchlistEntryTile({required this.entry, required this.index});
+  const _WatchlistEntryTile({
+    required this.entry,
+    required this.index,
+    required this.groupId,
+  });
 
   final WatchlistEntry entry;
 
-  /// 在列表中的位置，拖拽手柄需要它来定位可拖拽的 item。
+  /// 在分组内的位置，拖拽手柄需要它来定位可拖拽的 item。
   final int index;
+
+  /// 所属分组 id：删除 / 撤销 / 置顶 / 排序都只作用于该分组。
+  final int groupId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final nav = entry.navSnapshot?.unitNav;
     return Dismissible(
-      key: ValueKey<String>('dismiss-${entry.thscode}'),
+      key: ValueKey<String>('dismiss-$groupId-${entry.thscode}'),
       direction: DismissDirection.endToStart,
       background: const _DeleteBackground(),
       onDismissed: (_) => _removeWithUndo(context, ref),
@@ -278,8 +589,8 @@ class _WatchlistEntryTile extends ConsumerWidget {
   void _togglePinned(BuildContext context, WidgetRef ref) {
     unawaited(
       ref
-          .read(watchlistControllerProvider.notifier)
-          .togglePinned(entry.thscode)
+          .read(watchlistGroupsProvider.notifier)
+          .togglePinnedInGroup(groupId, entry.thscode)
           .catchError((Object _) {
             if (context.mounted) {
               showAppNotice(context, '置顶保存失败，请重试', success: false);
@@ -293,7 +604,7 @@ class _WatchlistEntryTile extends ConsumerWidget {
     final confirmed = await showAppConfirmDialog(
       context: context,
       title: '移出自选',
-      message: '确定把「${entry.label}」移出自选吗？',
+      message: '确定把「${entry.label}」移出当前分组吗？',
       confirmLabel: '移出',
     );
     if (!confirmed || !context.mounted) {
@@ -302,14 +613,14 @@ class _WatchlistEntryTile extends ConsumerWidget {
     _removeWithUndo(context, ref);
   }
 
-  /// 删除 + SnackBar「撤销」（撤销 = 重新加入自选）。
+  /// 删除 + SnackBar「撤销」（撤销 = 按原分组 / 置顶 / 位置恢复）。
   void _removeWithUndo(BuildContext context, WidgetRef ref) {
     final messenger = ScaffoldMessenger.of(context);
-    final controller = ref.read(watchlistControllerProvider.notifier);
-    final name = entry.name.trim().isEmpty ? null : entry.name;
+    final controller = ref.read(watchlistGroupsProvider.notifier);
+    final removedEntry = entry;
     unawaited(
       controller
-          .remove(entry.thscode)
+          .removeFromGroup(groupId, entry.thscode)
           .then((_) {
             messenger
               ..hideCurrentSnackBar()
@@ -320,13 +631,13 @@ class _WatchlistEntryTile extends ConsumerWidget {
                     label: '撤销',
                     onPressed: () {
                       unawaited(
-                        controller.add(entry.thscode, name: name).catchError((
-                          Object _,
-                        ) {
-                          messenger.showSnackBar(
-                            const SnackBar(content: Text('撤销失败，请稍后重试')),
-                          );
-                        }),
+                        controller
+                            .restoreToGroup(removedEntry, groupId)
+                            .catchError((Object _) {
+                              messenger.showSnackBar(
+                                const SnackBar(content: Text('撤销失败，请稍后重试')),
+                              );
+                            }),
                       );
                     },
                   ),

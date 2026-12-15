@@ -40,7 +40,10 @@ Future<T?> showAppSheet<T>({
   );
 }
 
-/// 弹层标题行：左标题 15/w600，右侧可放关闭或辅助操作。
+/// 弹层标题行：左标题 18/w600，右侧可放关闭或辅助操作。
+///
+/// 标题必须大于正文（16）与列表主文本（14），避免弹层出现「标题比正文小」
+/// 的层级倒挂（`docs/ui-design-spec.md` §2.6）。
 class AppSheetTitle extends StatelessWidget {
   const AppSheetTitle({
     super.key,
@@ -69,7 +72,7 @@ class AppSheetTitle extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: palette.text,
-                    fontSize: 15,
+                    fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

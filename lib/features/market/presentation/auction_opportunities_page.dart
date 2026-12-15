@@ -178,7 +178,6 @@ class _AuctionOpportunitiesViewState
       context: context,
       builder: (sheetContext) {
         final palette = AppPalette.of(sheetContext);
-        final textTheme = Theme.of(sheetContext).textTheme;
         final shared = ref.read(auctionTradeDateProvider);
         return SafeArea(
           child: SizedBox(
@@ -193,13 +192,7 @@ class _AuctionOpportunitiesViewState
                     AppSpacing.page,
                     AppSpacing.sm,
                   ),
-                  child: Text(
-                    '选择交易日',
-                    style: textTheme.titleSmall?.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  child: const AppSheetTitle(title: '选择交易日'),
                 ),
                 Expanded(
                   child: ListView(
@@ -507,7 +500,6 @@ void _showOpportunityDetail(BuildContext context, AuctionOpportunity item) {
     context: context,
     builder: (sheetContext) {
       final palette = AppPalette.of(sheetContext);
-      final textTheme = Theme.of(sheetContext).textTheme;
       final warn = item.warnName.isNotEmpty ? item.warnName : item.warnType;
       return SafeArea(
         child: SingleChildScrollView(
@@ -520,38 +512,19 @@ void _showOpportunityDetail(BuildContext context, AuctionOpportunity item) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.name,
-                          style: textTheme.titleMedium?.copyWith(
-                            color: palette.text,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          '${item.code} · ${_hhmmss(item.warnTimestamp)}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: palette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    item.bidChangeRatio == null
-                        ? '--'
-                        : Fmt.percent(item.bidChangeRatio! * 100),
-                    style: textTheme.headlineSmall?.copyWith(
-                      color: _pctColor(palette, item.bidChangeRatio),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+              AppSheetTitle(
+                title: item.name,
+                subtitle: '${item.code} · ${_hhmmss(item.warnTimestamp)}',
+                trailing: Text(
+                  item.bidChangeRatio == null
+                      ? '--'
+                      : Fmt.percent(item.bidChangeRatio! * 100),
+                  style: Theme.of(sheetContext).textTheme.headlineSmall
+                      ?.copyWith(
+                        color: _pctColor(palette, item.bidChangeRatio),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
               _DetailRow('机会类型', warn),

@@ -346,7 +346,6 @@ class _UpRow extends StatelessWidget {
 /// 涨停池行点击后弹出的完整字段（不跳转详情）。
 Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
   final palette = AppPalette.of(context);
-  final textTheme = Theme.of(context).textTheme;
   return showAppSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
@@ -361,34 +360,11 @@ Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  item.ticker,
-                  style: textTheme.bodyMedium?.copyWith(color: palette.muted),
-                ),
-                if (item.isSt) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  _Tag(text: 'ST', color: palette.warningText),
-                ],
-                if (item.isNew) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  _Tag(text: '新股', color: palette.brand),
-                ],
-              ],
+            AppSheetTitle(
+              title: item.name,
+              subtitle:
+                  '${item.ticker}${item.isSt ? ' · ST' : ''}${item.isNew ? ' · 新股' : ''}',
             ),
-            const SizedBox(height: AppSpacing.md),
             _DetailRow(label: '现价', value: Fmt.price(item.lastPrice)),
             _DetailRow(
               label: '涨跌幅',

@@ -99,9 +99,17 @@ class WatchlistToggleButton extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              ListTile(
-                title: const Text('加入自选'),
-                subtitle: Text('还没有「${assetType.label}」分组，将自动创建并加入。'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.xs,
+                  AppSpacing.page,
+                  0,
+                ),
+                child: AppSheetTitle(
+                  title: '加入自选',
+                  subtitle: '还没有「${assetType.label}」分组，将自动创建并加入。',
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.create_new_folder_rounded),
@@ -126,7 +134,15 @@ class WatchlistToggleButton extends ConsumerWidget {
           child: ListView(
             shrinkWrap: true,
             children: <Widget>[
-              ListTile(dense: true, title: Text('加入「${assetType.label}」分组')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.xs,
+                  AppSpacing.page,
+                  0,
+                ),
+                child: AppSheetTitle(title: '加入「${assetType.label}」分组'),
+              ),
               for (final group in groups)
                 ListTile(
                   leading: const Icon(Icons.folder_outlined),

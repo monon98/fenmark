@@ -1307,15 +1307,7 @@ Future<void> _showManagerPicker(
           shrinkWrap: true,
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            Text(
-              '选择基金经理',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: palette.text,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
+            const AppSheetTitle(title: '选择基金经理'),
             for (final manager in managers)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1400,7 +1392,6 @@ class _CompanySheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.of(context);
     final company = ref.watch(fundCompanyProvider(companyId));
     return SafeArea(
       child: Padding(
@@ -1425,15 +1416,7 @@ class _CompanySheet extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '基金公司',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: palette.text,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
+                    const AppSheetTitle(title: '基金公司'),
                     InfoRow(label: '公司名称', value: data.name ?? '--'),
                     InfoRow(label: '公司类型', value: data.type ?? '--'),
                     InfoRow(
@@ -1654,7 +1637,6 @@ Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
   return showAppSheet<void>(
     context: context,
     builder: (sheetContext) {
-      final sheetPalette = AppPalette.of(sheetContext);
       String ratioText(double? value) =>
           value == null ? '--' : '${value.toStringAsFixed(2)}%';
       return SafeArea(
@@ -1669,15 +1651,7 @@ Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                item.name ?? item.ticker ?? item.thscode,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: sheetPalette.text,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
+              AppSheetTitle(title: item.name ?? item.ticker ?? item.thscode),
               InfoRow(label: '资产名称', value: item.name ?? item.ticker ?? '--'),
               InfoRow(label: '代码', value: item.thscode),
               InfoRow(label: '资产类型', value: _assetTypeLabel(item.assetType)),

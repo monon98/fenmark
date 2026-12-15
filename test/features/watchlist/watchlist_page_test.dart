@@ -1,0 +1,462 @@
+import 'package:dio/dio.dart';
+import 'package:fenmark/app/theme/app_theme.dart';
+import 'package:fenmark/core/data/instrument_repository.dart';
+import 'package:fenmark/core/data/watchlist_repository.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/core/models/special_market.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
+import 'package:fenmark/core/storage/app_database.dart';
+import 'package:fenmark/features/market/application/special_data_providers.dart';
+import 'package:fenmark/features/watchlist/application/watchlist_providers.dart';
+import 'package:fenmark/features/watchlist/presentation/watchlist_page.dart';
+import 'package:fenmark/shared/widgets/app_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _NoopClient extends HithinkFinanceClient {
+  _NoopClient() : super(dio: Dio());
+}
+
+class _ListData {
+  _ListData({
+    required this.id,
+    required this.name,
+    required this.category,
+    List<WatchlistEntry>? entries,
+  }) : entries = entries ?? <WatchlistEntry>[];
+
+  final int id;
+  String name;
+  final AssetType category;
+  final List<WatchlistEntry> entries;
+}
+
+/// 纯内存的自选仓库：widget 测试不依赖 sqflite isolate 的异步调度。
+class _MemoryRepository extends WatchlistRepository {
+  _MemoryRepository({
+    required super.database,
+    required super.client,
+    required super.instruments,
+  });
+
+  final List<_ListData> lists = <_ListData>[];
+  int? activeId;
+  int _nextId = 1;
+  bool failLoad = false;
+
+  _ListData? get _active {
+    for (final list in lists) {
+      if (list.id == activeId) {
+        return list;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<void> seedDefaultsIfNeeded() async {
+    if (lists.isNotEmpty) {
+      return;
+    }
+    final list = _ListData(
+      id: _nextId++,
+      name: '指数',
+      category: AssetType.marketIndex,
+      entries: <WatchlistEntry>[
+        for (final (index, code) in <String>[
+          '000001.SH',
+          '399001.SZ',
+          '399006.SZ',
+        ].indexed)
+          WatchlistEntry(
+            thscode: code,
+            name: '指数${index + 1}',
+            quote: Quote(thscode: code, lastPrice: 4000 + index.toDouble()),
+            sortOrder: index,
+            category: AssetType.marketIndex,
+          ),
+      ],
+    );
+    lists.add(list);
+    activeId = list.id;
+  }
+
+  @override
+  Future<({List<WatchlistSummary> lists, int? activeId})>
+  listWatchlists() async => (
+    lists: <WatchlistSummary>[
+      for (final list in lists)
+        WatchlistSummary(
+          id: list.id,
+          name: list.name,
+          count: list.entries.length,
+          category: list.category,
+        ),
+    ],
+    activeId: activeId,
+  );
+
+  @override
+  Future<List<WatchlistEntry>> loadEntries() async {
+    if (failLoad) {
+      throw StateError('offline');
+    }
+    final list = _active;
+    if (list == null) {
+      return const <WatchlistEntry>[];
+    }
+    return List<WatchlistEntry>.of(list.entries)..sort((a, b) {
+      if (a.pinned != b.pinned) {
+        return a.pinned ? -1 : 1;
+      }
+      return a.sortOrder.compareTo(b.sortOrder);
+    });
+  }
+
+  @override
+  Future<List<String>> listCodes() async =>
+      (await loadEntries()).map((entry) => entry.thscode).toList();
+
+  @override
+  Future<int> createList(
+    String name, {
+    AssetType category = AssetType.stock,
+  }) async {
+    final list = _ListData(id: _nextId++, name: name, category: category);
+    lists.add(list);
+    activeId = list.id;
+    return list.id;
+  }
+
+  @override
+  Future<void> activateList(int id) async {
+    activeId = id;
+  }
+
+  @override
+  Future<void> renameList(int id, String name) async {
+    for (final list in lists) {
+      if (list.id == id) {
+        list.name = name;
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteList(int id) async {
+    lists.removeWhere((list) => list.id == id);
+    if (activeId == id) {
+      activeId = lists.isEmpty ? null : lists.first.id;
+    }
+  }
+
+  @override
+  Future<void> reorderLists(List<int> orderedIds) async {
+    lists.sort(
+      (a, b) => orderedIds.indexOf(a.id).compareTo(orderedIds.indexOf(b.id)),
+    );
+  }
+
+  @override
+  Future<void> add(
+    String thscode, {
+    String? name,
+    AssetType category = AssetType.stock,
+    int? listId,
+  }) async {
+    final code = thscode.trim();
+    _ListData? target;
+    if (listId != null) {
+      for (final list in lists) {
+        if (list.id == listId) {
+          target = list;
+        }
+      }
+    }
+    target ??= lists.where((list) => list.category == category).firstOrNull;
+    if (target == null) {
+      target = _ListData(
+        id: _nextId++,
+        name: category == AssetType.fund ? '基金' : 'A 股',
+        category: category,
+      );
+      lists.add(target);
+    }
+    activeId = target.id;
+    if (target.entries.any((entry) => entry.thscode == code)) {
+      return;
+    }
+    target.entries.add(
+      WatchlistEntry(
+        thscode: code,
+        name: name ?? '',
+        sortOrder: target.entries.length,
+        category: target.category,
+      ),
+    );
+  }
+
+  @override
+  Future<void> remove(String thscode) async {
+    for (final list in lists) {
+      list.entries.removeWhere((entry) => entry.thscode == thscode);
+    }
+  }
+
+  @override
+  Future<int> restoreEntry(WatchlistEntry entry, {int? listId}) async {
+    var target = _active;
+    if (listId != null) {
+      for (final list in lists) {
+        if (list.id == listId) {
+          target = list;
+        }
+      }
+    }
+    target ??= _ListData(
+      id: _nextId++,
+      name: entry.category == AssetType.fund ? '基金' : 'A 股',
+      category: entry.category,
+    );
+    if (!lists.contains(target)) {
+      lists.add(target);
+    }
+    if (target.entries.every((item) => item.thscode != entry.thscode)) {
+      target.entries.add(entry);
+    }
+    return target.id;
+  }
+
+  @override
+  Future<void> reorder(List<String> orderedCodes) async {
+    final list = _active;
+    if (list == null) {
+      return;
+    }
+    final byCode = <String, WatchlistEntry>{
+      for (final entry in list.entries) entry.thscode: entry,
+    };
+    final ordered = <WatchlistEntry>[];
+    for (final code in orderedCodes) {
+      final entry = byCode[code];
+      if (entry != null) {
+        ordered.add(entry);
+      }
+    }
+    for (var i = 0; i < ordered.length; i++) {
+      final entry = ordered[i];
+      final index = list.entries.indexWhere((e) => e.thscode == entry.thscode);
+      if (index >= 0) {
+        list.entries[index] = entry.copyWith(sortOrder: i);
+      }
+    }
+  }
+
+  @override
+  Future<void> setPinned(String thscode, bool pinned) async {
+    for (final list in lists) {
+      for (var i = 0; i < list.entries.length; i++) {
+        final entry = list.entries[i];
+        if (entry.thscode == thscode) {
+          list.entries[i] = entry.copyWith(pinned: pinned);
+        }
+      }
+    }
+  }
+
+  @override
+  Future<bool> contains(String thscode) async => lists.any(
+    (list) => list.entries.any((entry) => entry.thscode == thscode),
+  );
+
+  @override
+  Future<List<WatchlistGroup>> loadGroups() async {
+    if (failLoad) {
+      throw StateError('offline');
+    }
+    return <WatchlistGroup>[
+      for (final list in lists)
+        WatchlistGroup(
+          id: list.id,
+          name: list.name,
+          category: list.category,
+          entries: List<WatchlistEntry>.of(list.entries)
+            ..sort((a, b) {
+              if (a.pinned != b.pinned) {
+                return a.pinned ? -1 : 1;
+              }
+              return a.sortOrder.compareTo(b.sortOrder);
+            }),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> removeFromList(int listId, String thscode) async {
+    for (final list in lists) {
+      if (list.id == listId) {
+        list.entries.removeWhere((entry) => entry.thscode == thscode);
+      }
+    }
+  }
+
+  @override
+  Future<void> setPinnedInList(int listId, String thscode, bool pinned) async {
+    for (final list in lists) {
+      if (list.id != listId) {
+        continue;
+      }
+      for (var i = 0; i < list.entries.length; i++) {
+        final entry = list.entries[i];
+        if (entry.thscode == thscode) {
+          list.entries[i] = entry.copyWith(pinned: pinned);
+        }
+      }
+    }
+  }
+
+  @override
+  Future<void> reorderInList(int listId, List<String> orderedCodes) async {
+    for (final list in lists) {
+      if (list.id != listId) {
+        continue;
+      }
+      final byCode = <String, WatchlistEntry>{
+        for (final entry in list.entries) entry.thscode: entry,
+      };
+      final ordered = <WatchlistEntry>[];
+      for (final code in orderedCodes) {
+        final entry = byCode[code];
+        if (entry != null) {
+          ordered.add(entry);
+        }
+      }
+      for (var i = 0; i < ordered.length; i++) {
+        final index = list.entries.indexWhere(
+          (entry) => entry.thscode == ordered[i].thscode,
+        );
+        if (index >= 0) {
+          list.entries[index] = ordered[i].copyWith(sortOrder: i);
+        }
+      }
+    }
+  }
+
+  @override
+  Future<Set<int>> loadCollapsedListIds() async => const <int>{};
+
+  @override
+  Future<void> saveCollapsedListIds(Set<int> ids) async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(sqfliteFfiInit);
+
+  late AppDatabase database;
+  late _MemoryRepository repository;
+
+  setUp(() {
+    database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    final client = _NoopClient();
+    repository = _MemoryRepository(
+      database: database,
+      client: client,
+      instruments: InstrumentRepository(client: client, database: database),
+    );
+  });
+
+  tearDown(() => database.close());
+
+  Future<void> pumpPage(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          watchlistRepositoryProvider.overrideWithValue(repository),
+          anomalyAnalysisStockProvider.overrideWith(
+            (ref, key) async => const <AnomalyItem>[],
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.dark(), home: const WatchlistPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('下拉刷新失败保留上次列表并提示，重试后恢复', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('共 3 只'), findsOneWidget);
+
+    repository.failLoad = true;
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 300),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('刷新失败，显示上次数据'), findsOneWidget);
+    expect(find.text('共 3 只'), findsOneWidget);
+
+    repository.failLoad = false;
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(find.text('刷新失败，显示上次数据'), findsNothing);
+    expect(find.text('共 3 只'), findsOneWidget);
+  });
+
+  testWidgets('分组管理入口：新建分组、重命名与删除当前分组', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byTooltip('管理分组'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSheetTitle), findsOneWidget);
+    expect(find.text('新建分组'), findsOneWidget);
+    expect(find.text('排序分组'), findsOneWidget);
+    expect(find.text('重命名「指数」'), findsOneWidget);
+    expect(find.text('删除「指数」'), findsOneWidget);
+
+    await tester.tap(find.text('新建分组'));
+    await tester.pumpAndSettle();
+    expect(find.text('选择分组类别'), findsOneWidget);
+    await tester.tap(find.text('A 股'));
+    await tester.pumpAndSettle();
+    expect(find.text('新建A 股分组'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '科技');
+    await tester.tap(find.text('确定'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('科技'), findsOneWidget);
+    expect(repository.lists.map((list) => list.name), contains('科技'));
+  });
+
+  testWidgets('侧滑删除后撤销恢复原分组与计数', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('共 3 只'), findsOneWidget);
+
+    await tester.drag(find.byType(Dismissible).first, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('共 2 只'), findsOneWidget);
+    expect(find.textContaining('已移出自选'), findsOneWidget);
+
+    await tester.tap(find.text('撤销'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('共 3 只'), findsOneWidget);
+    expect((await repository.listCodes()).length, 3);
+    final lists = (await repository.listWatchlists()).lists;
+    expect(lists.single.count, 3);
+  });
+}

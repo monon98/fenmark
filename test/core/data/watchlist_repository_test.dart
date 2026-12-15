@@ -176,4 +176,56 @@ void main() {
     expect(lists.lists, hasLength(1));
     expect(lists.lists.single.name, '我的自选');
   });
+
+  test('撤销删除保留分组、类别、置顶与顺序', () async {
+    await repository.add('600519.SH', name: '贵州茅台');
+    await repository.add('000001.SZ', name: '平安银行');
+    await repository.setPinned('000001.SZ', true);
+
+    final before = await repository.loadEntries();
+    final pinned = before.firstWhere((entry) => entry.thscode == '000001.SZ');
+    expect(before.first.thscode, '000001.SZ');
+
+    await repository.remove('000001.SZ');
+    expect(await repository.listCodes(), <String>['600519.SH']);
+
+    final snapshot = await repository.listWatchlists();
+    final restoredId = await repository.restoreEntry(
+      pinned,
+      listId: snapshot.activeId,
+    );
+    expect(restoredId, snapshot.activeId);
+    expect(await repository.listCodes(), <String>['000001.SZ', '600519.SH']);
+    final after = (await repository.loadEntries()).first;
+    expect(after.pinned, isTrue);
+    expect(after.name, '平安银行');
+    expect(after.category, AssetType.stock);
+  });
+
+  test('撤销删除恢复基金类别与原分组', () async {
+    await repository.add('600519.SH');
+    final fundList = await repository.createList(
+      '基金',
+      category: AssetType.fund,
+    );
+    await repository.add(
+      '510300.SH',
+      name: '沪深300ETF',
+      category: AssetType.fund,
+    );
+
+    final entry = (await repository.loadEntries()).single;
+    await repository.remove('510300.SH');
+    final aShareId = (await repository.listWatchlists()).lists.first.id;
+    await repository.activateList(aShareId);
+
+    final restoredId = await repository.restoreEntry(entry, listId: fundList);
+    expect(restoredId, fundList);
+    expect((await repository.listWatchlists()).lists.last.count, 1);
+
+    await repository.activateList(fundList);
+    final entries = await repository.loadEntries();
+    expect(entries.single.category, AssetType.fund);
+    expect(entries.single.name, '沪深300ETF');
+  });
 }

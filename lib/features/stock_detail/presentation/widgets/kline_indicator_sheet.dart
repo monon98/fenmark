@@ -169,19 +169,10 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '指标参数',
-              style: textTheme.titleMedium?.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
-              ),
+            const AppSheetTitle(
+              title: '指标参数',
+              subtitle: '全局生效：保存后详情页与全屏 K 线共用；留空的 MA 槽位不显示。',
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              '全局生效：保存后详情页与全屏 K 线共用；留空的 MA 槽位不显示。',
-              style: textTheme.bodySmall?.copyWith(color: palette.muted),
-            ),
-            const SizedBox(height: AppSpacing.md),
             Text(
               '均线周期（MA）',
               style: textTheme.labelMedium?.copyWith(color: palette.muted),

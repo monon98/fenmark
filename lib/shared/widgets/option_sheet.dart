@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tokens/tokens.dart';
+import 'app_sheet.dart';
 
 /// 弹窗选项的一项。
 class OptionItem<T> {
@@ -53,16 +54,9 @@ Future<T?> showOptionSheet<T>({
                   AppSpacing.page,
                   AppSpacing.md,
                   AppSpacing.page,
-                  AppSpacing.sm,
+                  0,
                 ),
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    color: palette.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: AppSheetTitle(title: title),
               ),
               Divider(height: 1, color: palette.line),
               Flexible(

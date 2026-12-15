@@ -42,12 +42,12 @@ class WatchlistEntry {
   /// 是否置顶（置顶项排在列表最前；拖拽只改相对顺序，不改置顶状态）。
   final bool pinned;
 
-  WatchlistEntry copyWith({bool? pinned}) => WatchlistEntry(
+  WatchlistEntry copyWith({bool? pinned, int? sortOrder}) => WatchlistEntry(
     thscode: thscode,
     name: name,
     quote: quote,
     navSnapshot: navSnapshot,
-    sortOrder: sortOrder,
+    sortOrder: sortOrder ?? this.sortOrder,
     pinned: pinned ?? this.pinned,
     category: category,
   );
@@ -71,6 +71,30 @@ class WatchlistSummary {
 
   /// 分组类别（A 股 / 指数 / 基金），决定可加入的标的类型。
   final AssetType category;
+}
+
+/// 一个自选分组的完整视图：分组信息 + 组内条目（已按置顶 / 排序排好）。
+class WatchlistGroup {
+  const WatchlistGroup({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.entries,
+  });
+
+  final int id;
+  final String name;
+  final AssetType category;
+  final List<WatchlistEntry> entries;
+
+  int get count => entries.length;
+
+  WatchlistGroup copyWith({List<WatchlistEntry>? entries}) => WatchlistGroup(
+    id: id,
+    name: name,
+    category: category,
+    entries: entries ?? this.entries,
+  );
 }
 
 /// 自选股仓库（`docs/data-model-and-storage.md` §2.2 / §2.3）。
@@ -106,6 +130,9 @@ class WatchlistRepository {
 
   /// 当前激活列表 id 的设置键（`app_settings`）。
   static const String activeListKey = 'active_watchlist_id';
+
+  /// 折叠分组 id 的设置键（逗号分隔）。
+  static const String collapsedListsKey = 'watchlist_collapsed_ids';
 
   // ---------------------------------------------------------------------------
   // 读
@@ -182,6 +209,101 @@ class WatchlistRepository {
         row['thscode']! as String: ((row['pinned'] as int?) ?? 0) == 1,
     };
 
+    final data = await _loadMarketData(codes);
+    return <WatchlistEntry>[
+      for (var i = 0; i < codes.length; i++)
+        WatchlistEntry(
+          thscode: codes[i],
+          name: data.instruments[codes[i]]?.name ?? '',
+          quote: data.quotes[codes[i]],
+          navSnapshot: data.navSnapshots[codes[i]],
+          sortOrder: i,
+          pinned: pinnedByCode[codes[i]] ?? false,
+          category:
+              data.instruments[codes[i]]?.assetType ??
+              _fallbackCategory(codes[i]),
+        ),
+    ];
+  }
+
+  /// 读取全部分组及其条目与行情（自选页长列表用）。
+  ///
+  /// 行情按代码去重后一次取数；同一代码出现在多个分组时各组的行情共用。
+  Future<List<WatchlistGroup>> loadGroups() async {
+    final db = await _database.database;
+    final listRows = await db.query(
+      DbTables.watchlist,
+      columns: const <String>['id', 'name', 'category'],
+      orderBy: 'sort_order ASC, id ASC',
+    );
+    if (listRows.isEmpty) {
+      return const <WatchlistGroup>[];
+    }
+    final itemRows = await db.query(
+      DbTables.watchlistItems,
+      columns: const <String>['watchlist_id', 'thscode', 'pinned'],
+      orderBy: 'pinned DESC, sort_order ASC, added_at ASC',
+    );
+    final codes = <String>[];
+    final seen = <String>{};
+    for (final row in itemRows) {
+      final code = row['thscode']! as String;
+      if (seen.add(code)) {
+        codes.add(code);
+      }
+    }
+    final data = codes.isEmpty
+        ? (
+            instruments: const <String, Instrument>{},
+            quotes: const <String, Quote>{},
+            navSnapshots: const <String, FundNavSnapshot>{},
+          )
+        : await _loadMarketData(codes);
+    final entriesByList = <int, List<WatchlistEntry>>{
+      for (final row in listRows) row['id']! as int: <WatchlistEntry>[],
+    };
+    for (final row in itemRows) {
+      final listId = row['watchlist_id']! as int;
+      final entries = entriesByList[listId];
+      if (entries == null) {
+        continue;
+      }
+      final code = row['thscode']! as String;
+      entries.add(
+        WatchlistEntry(
+          thscode: code,
+          name: data.instruments[code]?.name ?? '',
+          quote: data.quotes[code],
+          navSnapshot: data.navSnapshots[code],
+          sortOrder: entries.length,
+          pinned: ((row['pinned'] as int?) ?? 0) == 1,
+          category:
+              data.instruments[code]?.assetType ?? _fallbackCategory(code),
+        ),
+      );
+    }
+    return <WatchlistGroup>[
+      for (final row in listRows)
+        WatchlistGroup(
+          id: row['id']! as int,
+          name: (row['name'] as String?) ?? defaultListName,
+          category: AssetType.fromWire((row['category'] as String?) ?? ''),
+          entries: List<WatchlistEntry>.unmodifiable(
+            entriesByList[row['id']! as int]!,
+          ),
+        ),
+    ];
+  }
+
+  /// 名称 / 类型解析 + 三类行情批量取数（失败降级为空，不阻断展示）。
+  Future<
+    ({
+      Map<String, Instrument> instruments,
+      Map<String, Quote> quotes,
+      Map<String, FundNavSnapshot> navSnapshots,
+    })
+  >
+  _loadMarketData(List<String> codes) async {
     // 名称与类型先解析：行情要按代码真实类型分组取数。
     final instruments = <String, Instrument>{};
     try {
@@ -265,19 +387,11 @@ class WatchlistRepository {
       }
     }
 
-    return <WatchlistEntry>[
-      for (var i = 0; i < codes.length; i++)
-        WatchlistEntry(
-          thscode: codes[i],
-          name: instruments[codes[i]]?.name ?? '',
-          quote: quotes[codes[i]],
-          navSnapshot: navSnapshots[codes[i]],
-          sortOrder: i,
-          pinned: pinnedByCode[codes[i]] ?? false,
-          category:
-              instruments[codes[i]]?.assetType ?? _fallbackCategory(codes[i]),
-        ),
-    ];
+    return (
+      instruments: instruments,
+      quotes: quotes,
+      navSnapshots: navSnapshots,
+    );
   }
 
   /// 代码类型兜底：解析不到 instrument 时按后缀判断，供列表行显示类别。
@@ -367,18 +481,13 @@ class WatchlistRepository {
         'pinned': 0,
         'added_at': now,
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      final displayName = name?.trim() ?? '';
-      if (displayName.isNotEmpty) {
-        await txn.insert(DbTables.instruments, <String, Object?>{
-          'thscode': code,
-          'ticker': code.split('.').first,
-          'name': displayName,
-          // 调用方已声明类别（加入入口来自对应类别详情页）。
-          'asset_type': category.wire,
-          'currency': 'CNY',
-          'updated_at': now,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      }
+      await _insertPlaceholderInstrument(
+        txn,
+        code,
+        name: name?.trim() ?? '',
+        category: category,
+        now: now,
+      );
       await txn.update(
         DbTables.watchlist,
         <String, Object?>{'updated_at': now},
@@ -386,6 +495,79 @@ class WatchlistRepository {
         whereArgs: <Object?>[targetId],
       );
     });
+  }
+
+  /// 撤销删除：把 [entry] 放回指定分组（默认当前激活分组），保留置顶状态与
+  /// 原始排序位置。返回实际写入的分组 id。
+  ///
+  /// 顺序由调用方随后按完整列表调用 [reorder] 归一化；删除会跨分组生效，
+  /// 撤销只恢复到目标分组（避免把条目复制到所有曾属分组）。
+  Future<int> restoreEntry(WatchlistEntry entry, {int? listId}) async {
+    final code = entry.thscode.trim();
+    final db = await _database.database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (code.isEmpty) {
+      return _ensureListIdForCategory(db, now, entry.category);
+    }
+    return db.transaction((txn) async {
+      int? targetId = listId;
+      if (targetId != null) {
+        final exists = await txn.query(
+          DbTables.watchlist,
+          columns: const <String>['id'],
+          where: 'id = ?',
+          whereArgs: <Object?>[targetId],
+          limit: 1,
+        );
+        if (exists.isEmpty) {
+          targetId = null;
+        }
+      }
+      targetId ??= await _ensureListIdForCategory(txn, now, entry.category);
+      await txn.insert(DbTables.watchlistItems, <String, Object?>{
+        'watchlist_id': targetId,
+        'thscode': code,
+        'sort_order': entry.sortOrder,
+        'pinned': entry.pinned ? 1 : 0,
+        'added_at': now,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      await _insertPlaceholderInstrument(
+        txn,
+        code,
+        name: entry.name.trim(),
+        category: entry.category,
+        now: now,
+      );
+      await txn.update(
+        DbTables.watchlist,
+        <String, Object?>{'updated_at': now},
+        where: 'id = ?',
+        whereArgs: <Object?>[targetId],
+      );
+      return targetId;
+    });
+  }
+
+  /// 写入占位标的（名称/类别兜底），已有记录时不覆盖检索回填的数据。
+  Future<void> _insertPlaceholderInstrument(
+    DatabaseExecutor txn,
+    String code, {
+    required String name,
+    required AssetType category,
+    required int now,
+  }) async {
+    if (name.isEmpty) {
+      return;
+    }
+    await txn.insert(DbTables.instruments, <String, Object?>{
+      'thscode': code,
+      'ticker': code.split('.').first,
+      'name': name,
+      // 调用方已声明类别（加入/撤销入口来自对应类别）。
+      'asset_type': category.wire,
+      'currency': 'CNY',
+      'updated_at': now,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
   /// 移出自选（不存在时静默成功）。
@@ -400,6 +582,16 @@ class WatchlistRepository {
     );
   }
 
+  /// 从指定分组移出单个条目（不影响同代码在其他分组里的记录）。
+  Future<void> removeFromList(int listId, String thscode) async {
+    final db = await _database.database;
+    await db.delete(
+      DbTables.watchlistItems,
+      where: 'watchlist_id = ? AND thscode = ?',
+      whereArgs: <Object?>[listId, thscode],
+    );
+  }
+
   /// 置顶 / 取消置顶。置顶项永远排在未置顶项之前，拖拽不会改变置顶状态。
   Future<void> setPinned(String thscode, bool pinned) async {
     final db = await _database.database;
@@ -407,6 +599,26 @@ class WatchlistRepository {
     if (listId == null) {
       return;
     }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.update(
+        DbTables.watchlistItems,
+        <String, Object?>{'pinned': pinned ? 1 : 0},
+        where: 'watchlist_id = ? AND thscode = ?',
+        whereArgs: <Object?>[listId, thscode],
+      );
+      await txn.update(
+        DbTables.watchlist,
+        <String, Object?>{'updated_at': now},
+        where: 'id = ?',
+        whereArgs: <Object?>[listId],
+      );
+    });
+  }
+
+  /// 在指定分组内设置置顶状态。
+  Future<void> setPinnedInList(int listId, String thscode, bool pinned) async {
+    final db = await _database.database;
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.transaction((txn) async {
       await txn.update(
@@ -457,6 +669,71 @@ class WatchlistRepository {
       );
       await batch.commit(noResult: true);
     });
+  }
+
+  /// 在指定分组内按给定顺序重排条目（只影响该分组）。
+  Future<void> reorderInList(int listId, List<String> orderedCodes) async {
+    if (orderedCodes.isEmpty) {
+      return;
+    }
+    final db = await _database.database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final unique = <String>[];
+    for (final code in orderedCodes) {
+      if (!unique.contains(code)) {
+        unique.add(code);
+      }
+    }
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (var i = 0; i < unique.length; i++) {
+        batch.update(
+          DbTables.watchlistItems,
+          <String, Object?>{'sort_order': i},
+          where: 'watchlist_id = ? AND thscode = ?',
+          whereArgs: <Object?>[listId, unique[i]],
+        );
+      }
+      batch.update(
+        DbTables.watchlist,
+        <String, Object?>{'updated_at': now},
+        where: 'id = ?',
+        whereArgs: <Object?>[listId],
+      );
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// 读取折叠的分组 id。
+  Future<Set<int>> loadCollapsedListIds() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      DbTables.appSettings,
+      columns: const <String>['value'],
+      where: 'key = ?',
+      whereArgs: const <Object?>[collapsedListsKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      return const <int>{};
+    }
+    final raw = rows.first['value'];
+    if (raw is! String || raw.trim().isEmpty) {
+      return const <int>{};
+    }
+    return <int>{for (final part in raw.split(',')) ?int.tryParse(part.trim())};
+  }
+
+  /// 保存折叠的分组 id（空集合时删除设置项）。
+  Future<void> saveCollapsedListIds(Set<int> ids) async {
+    final db = await _database.database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (ids.isEmpty) {
+      await _clearSetting(db, collapsedListsKey);
+      return;
+    }
+    final sorted = ids.toList()..sort();
+    await _writeSetting(db, collapsedListsKey, sorted.join(','), now);
   }
 
   // ---------------------------------------------------------------------------
