@@ -46,6 +46,25 @@ class _MemoryRepository extends WatchlistRepository {
   int? activeId;
   int _nextId = 1;
   bool failLoad = false;
+  int quoteRefreshes = 0;
+
+  @override
+  Future<List<WatchlistGroup>> refreshGroupQuotes(
+    List<WatchlistGroup> groups,
+  ) async {
+    quoteRefreshes++;
+    return <WatchlistGroup>[
+      for (final group in groups)
+        group.copyWith(
+          entries: <WatchlistEntry>[
+            for (final entry in group.entries)
+              entry.copyWith(
+                quote: Quote(thscode: entry.thscode, lastPrice: 999.5),
+              ),
+          ],
+        ),
+    ];
+  }
 
   _ListData? get _active {
     for (final list in lists) {
@@ -375,7 +394,11 @@ void main() {
 
   tearDown(() => database.close());
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    DateTime Function()? now,
+    bool tickerEnabled = true,
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -387,7 +410,13 @@ void main() {
             (ref, key) async => const <AnomalyItem>[],
           ),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const WatchlistPage()),
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          home: TickerMode(
+            enabled: tickerEnabled,
+            child: WatchlistPage(now: now),
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -458,5 +487,41 @@ void main() {
     expect((await repository.listCodes()).length, 3);
     final lists = (await repository.listWatchlists()).lists;
     expect(lists.single.count, 3);
+  });
+
+  testWidgets('交易时段自选页自动刷新行情（仅刷有行情接口的类型）', (tester) async {
+    await pumpPage(tester, now: () => DateTime(2026, 12, 16, 10, 0));
+    expect(repository.quoteRefreshes, 0);
+
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(repository.quoteRefreshes, 1);
+    expect(find.text('999.50'), findsWidgets);
+
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(repository.quoteRefreshes, 2);
+  });
+
+  testWidgets('非交易时段自选页不自动刷新', (tester) async {
+    await pumpPage(tester, now: () => DateTime(2026, 12, 19, 10, 0));
+    expect(repository.quoteRefreshes, 0);
+
+    await tester.pump(const Duration(seconds: 25));
+    await tester.pump();
+    expect(repository.quoteRefreshes, 0);
+  });
+
+  testWidgets('自选页不可见（TickerMode 关闭）时不自动刷新', (tester) async {
+    await pumpPage(
+      tester,
+      now: () => DateTime(2026, 12, 16, 10, 0),
+      tickerEnabled: false,
+    );
+    expect(repository.quoteRefreshes, 0);
+
+    await tester.pump(const Duration(seconds: 25));
+    await tester.pump();
+    expect(repository.quoteRefreshes, 0);
   });
 }

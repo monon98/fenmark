@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- 基金详情：场外基金最新净值日期超过 3 个自然月时，头部显示警示条「最新净值已超过 3 个月，数据可能过时」（`MarketClock.isOlderThanMonths`，月末钳制）；新增基金详情与时钟单测。
+- 市场与自选自动刷新：交易时段每 10 秒刷新一次行情，仅在页面可见（`TickerMode`）且应用前台时运行，后台/不可见自动停表；「仅 Wi-Fi 刷新」只限制下拉与手动刷新；自选页只刷新 A 股 / 指数 / 场内基金 / 场外基金净值等有接口类型，债券/期货/期权/外汇跳过并保留旧值；新增 `WatchlistRepository.refreshGroupQuotes`、`WatchlistGroupsController.refreshQuotes` 与页面/仓库回归测试。
+- 市场页市场数据四组卡片统一 `panel` 底 + `line` 描边 + `AppShadow.card` 提升对比度；分组标题改用 `SectionLabel`（14/w600 次要色，上 `AppSpacing.lg` / 下 `AppSpacing.xs`），修复标题比正文小、上下过近。
+- 文档：同步 `docs/ui-design-spec.md` §2.6/§3/§4.1/§4.3/§4.7/§9、`docs/todo.md`、`docs/feature-catalog.md` 与 `README.md`/`AGENTS.md`/`docs/testing-plan.md` 测试基线（486 例 / 行覆盖率 77.2%）。
 - 自选长列表改造：分组改为单页纵向平铺，组头可折叠/展开并持久化折叠状态、长按打开分组操作；组内保留置顶/拖拽排序/侧滑删除撤销；右上角新增「调整分组顺序」排序模式（组数 ≥2 时显示）；弹层头部统一改用 `AppSheetTitle`（18/w600，含副标题与右侧操作），并同步全站基金/K 线/竞价/涨跌停/批量对比/管理分组/加自选等所有 `showAppSheet` 弹层；更新自选页测试与 `app_dialog_sheet_test` 标题字号断言。
 - 文档：同步 `docs/ui-design-spec.md` §2.6/§3/§4.3/§6.5/§9、`docs/todo.md`（UI-09/UI-12 说明）、`docs/feature-catalog.md` 自选行与 `README.md` 自选行。
 - 自选页优化：刷新期间保留旧列表，刷新失败顶部提示「刷新失败，显示上次数据」可重试；侧滑删除撤销恢复原分组、类别、置顶状态与位置并同步分组计数；拖动排序保留类别/净值快照等字段且置顶项固定最前；分组切换栏末尾改为常驻「管理分组」按钮（新建分组 / 排序分组 / 重命名当前 / 删除当前），长按快捷菜单保留；新增自选仓库/provider/页面回归测试 9 例、补充分组快照计数断言；测试基线更新为 479 例、行覆盖率 77.9%（11965/15353）。

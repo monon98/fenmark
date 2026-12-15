@@ -173,4 +173,24 @@ void main() {
     expect(date.month, 10);
     expect(date.day, 15);
   });
+
+  test('净值过时：超过 3 个自然月才算过时，月末按当月最后一天钳制', () {
+    final at = DateTime(2026, 12, 16);
+    expect(
+      MarketClock.isOlderThanMonths(DateTime(2026, 9, 16), 3, at),
+      isFalse,
+    );
+    expect(MarketClock.isOlderThanMonths(DateTime(2026, 9, 15), 3, at), isTrue);
+
+    // 2026-05-31 往前推 3 个月为 2026-02-28（2 月最后一天）。
+    final endOfMonth = DateTime(2026, 5, 31);
+    expect(
+      MarketClock.isOlderThanMonths(DateTime(2026, 2, 28), 3, endOfMonth),
+      isFalse,
+    );
+    expect(
+      MarketClock.isOlderThanMonths(DateTime(2026, 2, 27), 3, endOfMonth),
+      isTrue,
+    );
+  });
 }

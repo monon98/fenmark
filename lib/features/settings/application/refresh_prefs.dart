@@ -5,9 +5,10 @@ import '../data/settings_store.dart';
 
 /// 「仅 Wi-Fi 刷新」开关（`app_settings.wifi_only_refresh`）。
 ///
-/// 语义：打开后，市场页的**自动刷新**与下拉刷新都会先探测网络类型；
-/// 走移动数据时跳过并提示。手动改回真实请求永远是用户显式关闭开关的结果，
-/// 所以这里不做「静默降级」，避免用户以为刷新成功。
+/// 语义：打开后，下拉刷新与市场页的手动刷新都会先探测网络类型；
+/// 走移动数据时跳过并提示。交易时段的 10s 自动刷新（市场页、自选页）用于
+/// 保证行情及时，不受该开关限制。请求被跳过时不做「静默降级」，
+/// 避免用户以为刷新成功。
 class WifiOnlyRefreshController extends AsyncNotifier<bool> {
   @override
   Future<bool> build() async {

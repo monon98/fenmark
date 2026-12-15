@@ -408,6 +408,25 @@ class WatchlistGroupsController extends AsyncNotifier<List<WatchlistGroup>> {
     }
   }
 
+  /// 自动刷新：只重取行情 / 净值并就地更新，不重查分组与名称、不触发 loading。
+  ///
+  /// 只刷新有行情接口的类型（A 股 / 指数 / 场内基金 / 场外基金净值），
+  /// 期货 / 期权 / 外汇 / 债券等跳过；失败时保留旧行情，不打断列表。
+  Future<void> refreshQuotes() async {
+    final previous = state.valueOrNull;
+    if (previous == null || previous.isEmpty) {
+      return;
+    }
+    try {
+      final updated = await ref
+          .read(watchlistRepositoryProvider)
+          .refreshGroupQuotes(previous);
+      state = AsyncValue<List<WatchlistGroup>>.data(updated);
+    } catch (_) {
+      // 自动刷新失败静默保留上一份行情。
+    }
+  }
+
   void _set(List<WatchlistGroup> groups) {
     state = AsyncValue<List<WatchlistGroup>>.data(groups);
   }

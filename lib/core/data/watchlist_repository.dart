@@ -42,11 +42,16 @@ class WatchlistEntry {
   /// 是否置顶（置顶项排在列表最前；拖拽只改相对顺序，不改置顶状态）。
   final bool pinned;
 
-  WatchlistEntry copyWith({bool? pinned, int? sortOrder}) => WatchlistEntry(
+  WatchlistEntry copyWith({
+    bool? pinned,
+    int? sortOrder,
+    Quote? quote,
+    FundNavSnapshot? navSnapshot,
+  }) => WatchlistEntry(
     thscode: thscode,
     name: name,
-    quote: quote,
-    navSnapshot: navSnapshot,
+    quote: quote ?? this.quote,
+    navSnapshot: navSnapshot ?? this.navSnapshot,
     sortOrder: sortOrder ?? this.sortOrder,
     pinned: pinned ?? this.pinned,
     category: category,
@@ -311,19 +316,41 @@ class WatchlistRepository {
     } on AppException {
       // 名称解析失败降级为展示代码，不影响行情。
     }
+    final types = <String, AssetType>{
+      for (final code in codes)
+        code: instruments[code]?.assetType ?? _fallbackCategory(code),
+    };
+    final data = await _fetchMarketData(codes, types);
+    return (
+      instruments: instruments,
+      quotes: data.quotes,
+      navSnapshots: data.navSnapshots,
+    );
+  }
 
+  /// 只取行情 / 净值（按代码类型分组，失败的分支静默降级保留空 map）。
+  ///
+  /// 只请求有快照行情的类型：A 股快照、指数快照、场内基金快照、场外基金净值；
+  /// 债券 / 期货 / 期权 / 外汇等没有快照行情的类型直接跳过，不混入批量请求
+  /// 以免整批失败。
+  Future<
+    ({Map<String, Quote> quotes, Map<String, FundNavSnapshot> navSnapshots})
+  >
+  _fetchMarketData(
+    List<String> codes,
+    Map<String, AssetType> types, {
+    bool forceRefresh = false,
+  }) async {
     final stockCodes = <String>[];
     final indexCodes = <String>[];
     final fundCodes = <String>[];
     for (final code in codes) {
-      final type = instruments[code]?.assetType;
-      if (type == AssetType.marketIndex ||
-          (type == null && isMarketIndexCode(code))) {
+      final type = types[code];
+      if (type == AssetType.marketIndex) {
         indexCodes.add(code);
-      } else if (type == AssetType.fund ||
-          (type == null && code.endsWith('.OF'))) {
+      } else if (type == AssetType.fund) {
         fundCodes.add(code);
-      } else {
+      } else if (type == AssetType.stock && _aShareCode.hasMatch(code)) {
         stockCodes.add(code);
       }
     }
@@ -341,6 +368,7 @@ class WatchlistRepository {
           (await _quoteRepository.loadQuotes(
             stockCodes,
             ttl: _quoteTtl(),
+            forceRefresh: forceRefresh,
           )).quotes,
         );
       } on AppException {
@@ -354,6 +382,7 @@ class WatchlistRepository {
             indexCodes,
             isIndex: true,
             ttl: _quoteTtl(),
+            forceRefresh: forceRefresh,
           )).quotes,
         );
       } on AppException {
@@ -387,11 +416,80 @@ class WatchlistRepository {
       }
     }
 
-    return (
-      instruments: instruments,
-      quotes: quotes,
-      navSnapshots: navSnapshots,
-    );
+    return (quotes: quotes, navSnapshots: navSnapshots);
+  }
+
+  static final RegExp _aShareCode = RegExp(
+    r'^\d{6}\.(SH|SZ|BJ)$',
+    caseSensitive: false,
+  );
+
+  /// 自选条目的行情类型：只返回有快照 / 净值接口的类别，其余返回 `null` 跳过。
+  static AssetType? _quoteTypeOf(WatchlistEntry entry) {
+    final code = entry.thscode.toUpperCase();
+    switch (entry.category) {
+      case AssetType.marketIndex:
+        return AssetType.marketIndex;
+      case AssetType.fund:
+        if (code.endsWith('.OF') ||
+            code.endsWith('.SH') ||
+            code.endsWith('.SZ')) {
+          return AssetType.fund;
+        }
+        return null;
+      case AssetType.stock:
+        return _aShareCode.hasMatch(code) ? AssetType.stock : null;
+      case AssetType.bond:
+      case AssetType.futures:
+      case AssetType.option:
+      case AssetType.forex:
+      case AssetType.unknown:
+        return null;
+    }
+  }
+
+  /// 自动刷新用：只按现有条目类别重取行情 / 净值，不重查数据库与名称。
+  ///
+  /// - 只刷新有行情接口的类型，债券 / 期货 / 期权 / 外汇等直接跳过；
+  /// - 取数成功的代码替换为新值，失败或未返回的代码保留旧值；
+  /// - 行情按代码去重，同一代码出现在多个分组时共用结果。
+  Future<List<WatchlistGroup>> refreshGroupQuotes(
+    List<WatchlistGroup> groups,
+  ) async {
+    final codes = <String>[];
+    final types = <String, AssetType>{};
+    for (final group in groups) {
+      for (final entry in group.entries) {
+        if (types.containsKey(entry.thscode)) {
+          continue;
+        }
+        final type = _quoteTypeOf(entry);
+        if (type == null) {
+          continue;
+        }
+        types[entry.thscode] = type;
+        codes.add(entry.thscode);
+      }
+    }
+    if (codes.isEmpty) {
+      return groups;
+    }
+    final data = await _fetchMarketData(codes, types, forceRefresh: true);
+    if (data.quotes.isEmpty && data.navSnapshots.isEmpty) {
+      return groups;
+    }
+    return <WatchlistGroup>[
+      for (final group in groups)
+        group.copyWith(
+          entries: List<WatchlistEntry>.unmodifiable(<WatchlistEntry>[
+            for (final entry in group.entries)
+              entry.copyWith(
+                quote: data.quotes[entry.thscode],
+                navSnapshot: data.navSnapshots[entry.thscode],
+              ),
+          ]),
+        ),
+    ];
   }
 
   /// 代码类型兜底：解析不到 instrument 时按后缀判断，供列表行显示类别。

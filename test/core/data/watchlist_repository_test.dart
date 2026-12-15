@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:fenmark/core/config/app_config.dart';
 import 'package:fenmark/core/data/instrument_repository.dart';
 import 'package:fenmark/core/data/watchlist_repository.dart';
 import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/models/fund_extra.dart';
+import 'package:fenmark/core/models/quote.dart';
 import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:fenmark/core/storage/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -228,4 +231,127 @@ void main() {
     expect(entries.single.category, AssetType.fund);
     expect(entries.single.name, '沪深300ETF');
   });
+
+  test('自动刷新只请求有行情的类型，跳过债券/期货/期权/外汇且保留旧值', () async {
+    final client = _RecordingClient();
+    final repo = WatchlistRepository(
+      database: database,
+      client: client,
+      instruments: InstrumentRepository(client: client, database: database),
+    );
+    final groups = <WatchlistGroup>[
+      WatchlistGroup(
+        id: 1,
+        name: '混合',
+        category: AssetType.stock,
+        entries: const <WatchlistEntry>[
+          WatchlistEntry(
+            thscode: '600519.SH',
+            name: '贵州茅台',
+            category: AssetType.stock,
+            quote: Quote(thscode: '600519.SH', lastPrice: 1),
+          ),
+          WatchlistEntry(
+            thscode: '000001.SH',
+            name: '上证指数',
+            category: AssetType.marketIndex,
+            quote: Quote(thscode: '000001.SH', lastPrice: 1),
+          ),
+          WatchlistEntry(
+            thscode: '510300.SH',
+            name: '沪深300ETF',
+            category: AssetType.fund,
+            quote: Quote(thscode: '510300.SH', lastPrice: 1),
+          ),
+          WatchlistEntry(
+            thscode: '000001.OF',
+            name: '场外基金',
+            category: AssetType.fund,
+          ),
+          WatchlistEntry(
+            thscode: 'T2603',
+            name: '期货',
+            category: AssetType.futures,
+            quote: Quote(thscode: 'T2603', lastPrice: 7),
+          ),
+          WatchlistEntry(
+            thscode: '10000001',
+            name: '期权',
+            category: AssetType.option,
+          ),
+          WatchlistEntry(
+            thscode: 'USDCNY',
+            name: '外汇',
+            category: AssetType.forex,
+          ),
+          WatchlistEntry(
+            thscode: '113050.SH',
+            name: '转债',
+            category: AssetType.bond,
+          ),
+        ],
+      ),
+    ];
+
+    final updated = await repo.refreshGroupQuotes(groups);
+    expect(client.stockCodes, <String>['600519.SH']);
+    expect(client.indexCodes, <String>['000001.SH']);
+    expect(client.fundCodes, <String>['510300.SH']);
+    expect(client.navCodes, <String>['000001.OF']);
+    final entries = updated.single.entries;
+    expect(entries[0].quote?.lastPrice, 10);
+    expect(entries[1].quote?.lastPrice, 11);
+    expect(entries[2].quote?.lastPrice, 12);
+    expect(entries[3].navSnapshot?.unitNav, 2);
+    // 不支持的类别不请求、保留旧值（没有旧的仍为空）。
+    expect(entries[4].quote?.lastPrice, 7);
+    expect(entries[5].quote, isNull);
+  });
+}
+
+class _RecordingClient extends HithinkFinanceClient {
+  _RecordingClient() : super(dio: Dio());
+
+  final List<String> stockCodes = <String>[];
+  final List<String> indexCodes = <String>[];
+  final List<String> fundCodes = <String>[];
+  final List<String> navCodes = <String>[];
+
+  @override
+  Future<List<Quote>> fetchQuotes(List<String> thscodes) async {
+    stockCodes.addAll(thscodes);
+    return <Quote>[
+      for (final code in thscodes) Quote(thscode: code, lastPrice: 10),
+    ];
+  }
+
+  @override
+  Future<List<Quote>> fetchIndexQuotes(List<String> thscodes) async {
+    indexCodes.addAll(thscodes);
+    return <Quote>[
+      for (final code in thscodes) Quote(thscode: code, lastPrice: 11),
+    ];
+  }
+
+  @override
+  Future<List<Quote>> fetchFundSnapshots(
+    List<String> thscodes, {
+    int chunkSize = AppConfig.fundSnapshotBatchLimit,
+  }) async {
+    fundCodes.addAll(thscodes);
+    return <Quote>[
+      for (final code in thscodes) Quote(thscode: code, lastPrice: 12),
+    ];
+  }
+
+  @override
+  Future<Map<String, FundNavSnapshot>> fetchFundNavSnapshots(
+    List<String> thscodes,
+  ) async {
+    navCodes.addAll(thscodes);
+    return <String, FundNavSnapshot>{
+      for (final code in thscodes)
+        code: FundNavSnapshot(thscode: code, unitNav: 2),
+    };
+  }
 }

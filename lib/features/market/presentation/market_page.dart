@@ -14,6 +14,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
+import '../../../shared/widgets/section_label.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../settings/application/refresh_prefs.dart';
@@ -33,18 +34,38 @@ class MarketPage extends ConsumerStatefulWidget {
 
 class _MarketPageState extends ConsumerState<MarketPage>
     with WidgetsBindingObserver {
-  /// 盘中自动刷新间隔。开盘时段 30s 与行情缓存 TTL（盘中 30s）对齐，
-  /// 一次自动刷新最多产生一次真实请求。
-  static const Duration _autoRefreshInterval = Duration(seconds: 30);
+  /// 盘中自动刷新间隔：10s 一次，只刷新行情（指数快照），不受「仅 Wi-Fi」限制。
+  static const Duration _autoRefreshInterval = Duration(seconds: 10);
 
   Timer? _autoTimer;
   bool _refreshing = false;
+  bool? _visible;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _startAutoTimer();
+  }
+
+  /// 页面可见性（底部 Tab 切换时 TickerMode 会关闭）：隐藏即停表，切回再启动并补一次刷新。
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible == _visible) {
+      return;
+    }
+    final wasVisible = _visible;
+    _visible = visible;
+    if (visible) {
+      _startAutoTimer();
+      if (wasVisible == false) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _autoRefresh());
+      }
+    } else {
+      _autoTimer?.cancel();
+      _autoTimer = null;
+    }
   }
 
   @override
@@ -58,10 +79,13 @@ class _MarketPageState extends ConsumerState<MarketPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _startAutoTimer();
-      _autoRefresh();
+      if (_visible ?? false) {
+        _startAutoTimer();
+        _autoRefresh();
+      }
     } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached) {
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
       _autoTimer?.cancel();
       _autoTimer = null;
     }
@@ -77,7 +101,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
     if (!mounted || !MarketClock.isTrading() || _refreshing) {
       return;
     }
-    await _refresh(showMeteredHint: false);
+    await _refresh(showMeteredHint: false, respectWifiOnly: false);
   }
 
   /// 「仅 Wi-Fi 刷新」闸门：返回 `false` 表示本次刷新应被跳过。
@@ -94,11 +118,14 @@ class _MarketPageState extends ConsumerState<MarketPage>
   ///
   /// 自动刷新被 Wi-Fi 开关拦下时不提示（用户没在等这次刷新），
   /// 下拉刷新被拦下时必须提示，否则用户会以为「拉了没反应」。
-  Future<void> _refresh({bool showMeteredHint = true}) async {
+  Future<void> _refresh({
+    bool showMeteredHint = true,
+    bool respectWifiOnly = true,
+  }) async {
     if (_refreshing) {
       return;
     }
-    if (!await _allowedToRefresh()) {
+    if (respectWifiOnly && !await _allowedToRefresh()) {
       if (showMeteredHint && mounted) {
         showAppNotice(
           context,
@@ -642,16 +669,7 @@ class _SpecialDataEntryState extends State<_SpecialDataEntry> {
         ),
         if (_expanded) ...[
           for (final (group, entries) in _more) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: Text(
-                group,
-                style: textTheme.labelSmall?.copyWith(
-                  color: palette.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+            SectionLabel(group),
             for (final (icon, title, subtitle, route) in entries)
               _MarketEntryRow(
                 icon: icon,
@@ -686,38 +704,47 @@ class _MarketEntryGrid extends StatelessWidget {
             for (final (icon, title, subtitle, route) in entries)
               SizedBox(
                 width: width,
-                child: Material(
-                  color: palette.panel2,
-                  borderRadius: AppRadius.mdAll,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => context.push(route),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(icon, size: 20, color: palette.brand),
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: palette.text,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: palette.muted),
-                          ),
-                        ],
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadius.mdAll,
+                    boxShadow: AppShadow.card(palette),
+                  ),
+                  child: Material(
+                    color: palette.panel,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppRadius.mdAll,
+                      side: BorderSide(color: palette.line),
+                    ),
+                    child: InkWell(
+                      onTap: () => context.push(route),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(icon, size: 20, color: palette.brand),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: palette.text,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: palette.muted),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

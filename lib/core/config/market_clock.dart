@@ -130,6 +130,25 @@ abstract final class MarketClock {
     return DateTime(now.year, now.month, now.day);
   }
 
+  /// 日期是否早于 [months] 个月前的今天（自然月回退，目标月天数不足时取月末）。
+  ///
+  /// 用于「最新净值超过三个月」这类按日粒度的过时判定：净值恰好落在
+  /// 三个月前的同一天不算过时，再早一天才算。
+  static bool isOlderThanMonths(DateTime date, int months, [DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final day = DateTime(date.year, date.month, date.day);
+    final today = DateTime(now.year, now.month, now.day);
+    return day.isBefore(_subtractMonths(today, months));
+  }
+
+  static DateTime _subtractMonths(DateTime date, int months) {
+    final total = date.year * 12 + (date.month - 1) - months;
+    final year = total ~/ 12;
+    final month = total % 12 + 1;
+    final lastDay = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, date.day > lastDay ? lastDay : date.day);
+  }
+
   /// 龙虎榜日界：交易日收盘后（15:30）才按「当天」查询。
   ///
   /// T 日榜单盘后发布，盘中传当天只会拿到空数据；调用方仍需对空结果做

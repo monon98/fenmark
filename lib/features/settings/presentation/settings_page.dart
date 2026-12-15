@@ -366,7 +366,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           _SettingSwitch(
             title: '仅 Wi-Fi 刷新',
-            subtitle: '打开后，自动刷新与下拉刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）。',
+            subtitle:
+                '打开后，下拉刷新与市场页手动刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）；'
+                '交易时段自动刷新不受此开关限制。',
             value: wifiOnly,
             onChanged: _toggleWifiOnly,
           ),
@@ -381,7 +383,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '自动刷新：交易时段每 30 秒一次；盘后不发请求。',
+            '自动刷新：市场页与自选页在交易时段每 10 秒刷新一次行情（自选仅刷新有行情接口的类型）；'
+            '盘后不发请求。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
         ],

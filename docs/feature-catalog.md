@@ -56,7 +56,7 @@
 | 能力 | 端点 | 实测 | 可做功能 |
 |---|---|---|---|
 | 场内基金历史日线 | `fund/market/historical` | ✅ 仅 ETF；LOF/封闭式/REITs 返回 `3004`（批量静默省略）；详情概览「历史日线行情」（最新在上、滚动回补）+ `/fund/:thscode/daily-k` 全量页 | 历史日线行情 |
-| 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 8 档、`nav_type` 单位/复权；无场内价格（场外基金无场内行情） | 基金净值曲线 |
+| 净值走势 | `performance/nav` | ✅ `nav_date/unit_nav/adj_nav`，`range` 8 档、`nav_type` 单位/复权；无场内价格（场外基金无场内行情） | 基金净值曲线；场外基金最新净值超 3 个自然月显示过时提示 |
 | 区间收益 | `performance/returns` | ✅ 周/月/季/半年/1/2/3/5 年/今年/成立以来 + 同类均值 + 排名 + 同类总数；最大回撤并入同表第 3 列（首列冻结、横向滑动） | 收益对比表 |
 | 回撤 | `performance/drawdowns` | ✅ 各周期回撤 | 风险卡 |
 | 持仓（股/债历史） | `portfolio/holdings|stock-history|bond-history` | ✅ 已接入（先取 `*-report-dates` 再按报告期拉；`report_type=quarter|year` 季度/年报切换） | 「历史持仓」：前十大按 `rank` 1–10，其余按持仓占比降序 |
@@ -111,7 +111,7 @@
 | 龙虎榜三榜 + 行详情 | `/dragon-tiger` | 全部 / 机构榜 / 游资榜；游资行展开营业部明细；个股机构买卖 `/dragon-tiger/:thscode`、营业部 `/department/:id` |
 | 同花顺热榜三 Tab + 个股排名走势 | `/hot-stocks`；个股详情 | 飙升 / 热股 / 历史排行，日榜/小时榜；走势 30 天 / 1 年 |
 | 个股公告列表 | 个股详情「资讯」Tab（最近 4 条 +「查看全部」进公告页）/ `/stock/:thscode/notices` | 分类筛选、游标分页、点按进公告解读 |
-| 自选长列表与分组排序 | `/watchlist` | 分组纵向平铺、组头折叠（持久化）、长按分组操作、右上角分组排序模式、管理分组弹层（`AppSheetTitle` 头部）；组内置顶/拖拽/侧滑撤销不变 |
+| 自选长列表与分组排序 | `/watchlist` | 分组纵向平铺、组头折叠（持久化）、长按分组操作、右上角分组排序模式、管理分组弹层（`AppSheetTitle` 头部）；组内置顶/拖拽/侧滑撤销不变；交易时段每 10 秒自动刷新（仅可见/前台，按支持类型刷新） |
 | 异动（监控中 / 当日解读 / 历史回顾） | `/anomaly` | 自选页与详情页就地展开解读；`/abnormal`、`/anomaly-insight` 重定向 |
 | 集合竞价（基准 / 机会 / 快照） | `/auction` | 基准按交易日；机会 ST 过滤 + 分页；快照自选/手输代码 |
 | 新股与募资（A 股 / 港股 / 基金募集） | `/new-shares` | 港股：认购中 / 待上市 / 递表 + 招股详情；基金募集：当前募集 / 即将募集切换 |

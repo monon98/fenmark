@@ -22,7 +22,7 @@ Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
   ),
 );
 
-List<Override> _overrides({bool snapshotNull = false}) => [
+List<Override> _overrides({bool snapshotNull = false, DateTime? navDate}) => [
   if (snapshotNull)
     fundSnapshotProvider.overrideWith((ref, code) async => null)
   else
@@ -148,10 +148,19 @@ List<Override> _overrides({bool snapshotNull = false}) => [
     ),
   ),
   fundNavProvider.overrideWith(
-    (ref, q) async => const FundNavSeries(
+    (ref, q) async => FundNavSeries(
       points: [
-        FundNavPoint(dateMs: 1764547200000, unitNav: 4.08),
-        FundNavPoint(dateMs: 1764633600000, unitNav: 4.12),
+        const FundNavPoint(dateMs: 1764547200000, unitNav: 4.08),
+        FundNavPoint(
+          dateMs: navDate == null
+              ? 1764633600000
+              : DateTime.utc(
+                  navDate.year,
+                  navDate.month,
+                  navDate.day,
+                ).subtract(const Duration(hours: 8)).millisecondsSinceEpoch,
+          unitNav: 4.12,
+        ),
       ],
     ),
   ),
@@ -502,6 +511,32 @@ void main() {
     expect(find.text('4.08'), findsOneWidget);
     expect(find.textContaining('净值日期 2025-12-02 · 场外基金无实时行情'), findsOneWidget);
     expect(find.text('历史日线行情'), findsNothing);
+  });
+
+  testWidgets('场外基金：净值超过 3 个月显示过时提示', (tester) async {
+    final container = ProviderContainer(
+      overrides: _overrides(
+        snapshotNull: true,
+        navDate: DateTime.now().subtract(const Duration(days: 100)),
+      ),
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_app(container));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('最新净值已超过 3 个月'), findsOneWidget);
+  });
+
+  testWidgets('场外基金：净值未超 3 个月不显示过时提示', (tester) async {
+    final container = ProviderContainer(
+      overrides: _overrides(
+        snapshotNull: true,
+        navDate: DateTime.now().subtract(const Duration(days: 10)),
+      ),
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(_app(container));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('最新净值已超过 3 个月'), findsNothing);
   });
 
   testWidgets('基金档案：点经理名称进入经理详情', (tester) async {

@@ -273,6 +273,8 @@ class _Header extends ConsumerWidget {
     final price = snapshot?.lastPrice ?? unitNav;
     final changePct = snapshot?.priceChangeRatioPct;
     final navDate = snapshot == null ? _navDateOf(ref, thscode) : null;
+    final navStale =
+        navDate != null && MarketClock.isOlderThanMonths(navDate, 3);
     final String note;
     if (snapshot != null) {
       note = snapshot.timestamp == null
@@ -352,6 +354,42 @@ class _Header extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(note, style: TextStyle(fontSize: 12, color: palette.muted)),
+          if (snapshot == null && navStale)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: palette.warning.withValues(alpha: 0.14),
+                borderRadius: AppRadius.smAll,
+                border: Border.all(
+                  color: palette.warning.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: palette.warningText,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      '最新净值已超过 3 个月，数据可能过时',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: palette.warningText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
