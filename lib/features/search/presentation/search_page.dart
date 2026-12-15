@@ -17,7 +17,8 @@ import '../application/search_providers.dart';
 ///
 /// - 输入 300ms 去抖后再发请求，避免每个字符触发一次网络调用；
 /// - 关键词为空时展示「最近搜索」（本地 `app_settings`，最多 20 条、展示 8 条）；
-/// - 点击结果进入详情页，同时把标的名称写入最近搜索。
+/// - 结果始终展示细分类型标签；仅已支持详情页的类型（A 股 / 指数 / 基金）可点击进入，
+///   同时把标的名称写入最近搜索，其余类型（期货 / 期权 / 外汇等）置灰不可点击。
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
 
@@ -64,6 +65,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 
   void _openDetail(Instrument item) {
+    if (!item.hasDetailPage) {
+      return;
+    }
     final keyword = item.name.trim().isEmpty ? item.thscode : item.name;
     unawaited(ref.read(recentSearchesProvider.notifier).record(keyword));
     if (item.assetType == AssetType.fund) {
@@ -149,7 +153,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           final item = items[index];
                           return _ResultTile(
                             item: item,
-                            onTap: () => _openDetail(item),
+                            onTap: item.hasDetailPage
+                                ? () => _openDetail(item)
+                                : null,
                           );
                         },
                       );
@@ -291,9 +297,9 @@ class _SearchFilterBar extends StatelessWidget {
     ('fund-otc', '场外基金'),
     ('fund-reits', 'REITs'),
     ('futures', '期货'),
+    ('futures-commodity-index', '商品指数'),
     ('options', '期权'),
     ('forex', '外汇'),
-    ('bond', '债券'),
   ];
 
   final AppPalette palette;
@@ -377,11 +383,12 @@ class _ResultTile extends StatelessWidget {
   const _ResultTile({required this.item, required this.onTap});
 
   final Instrument item;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final enabled = item.hasDetailPage;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.page,
@@ -391,7 +398,7 @@ class _ResultTile extends StatelessWidget {
       title: Text(
         item.name.isEmpty ? item.thscode : item.name,
         style: TextStyle(
-          color: palette.text,
+          color: enabled ? palette.text : palette.muted,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
@@ -402,8 +409,14 @@ class _ResultTile extends StatelessWidget {
           [
             if (item.displayCode.isNotEmpty) item.displayCode,
             if ((item.exchange ?? '').isNotEmpty) Fmt.exchange(item.exchange),
+            if (!enabled) '暂无详情页',
           ].join(' · '),
-          style: TextStyle(color: palette.muted, fontSize: 12),
+          style: TextStyle(
+            color: enabled
+                ? palette.muted
+                : palette.muted.withValues(alpha: 0.8),
+            fontSize: 12,
+          ),
         ),
       ),
       trailing: Container(
@@ -417,7 +430,10 @@ class _ResultTile extends StatelessWidget {
         ),
         child: Text(
           item.typeLabel,
-          style: TextStyle(color: palette.textSecondary, fontSize: 11),
+          style: TextStyle(
+            color: enabled ? palette.textSecondary : palette.muted,
+            fontSize: 11,
+          ),
         ),
       ),
     );

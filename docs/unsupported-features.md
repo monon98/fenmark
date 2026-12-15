@@ -132,6 +132,12 @@
 - 可用：`/api/a-share/corporate-actions/adjustment-factors` 提供结构化 `ex_date_ms`（除权除息，可作可靠标记）；公告列表已接入，可看发布日期。
 - 现状：K 线暂不加财报/业绩标记；如需「除权除息」标记可后续单独实现（数据已在 client）。
 
+### U-24 外汇无详情 / 行情端点、债券非独立资产类型（2026-12-15 调研）
+
+- 证据：标的目录 `asset_type` 的 10 个 leaf 值含 `forex`，`meta/tickers/search` 可检索外汇代码；但公开 API 业务域只有 `a-share` / `a-share-index` / `fund` / `futures` / `options` / `hk-share` / `meta` / `news`，没有 `/api/forex/*` 的行情或详情端点。债券不在搜枚举中（传 `bond` → `1003`），`bond` 仅作为基金持仓 `asset_type=stock|bond|fund` 的字段值出现。
+- 影响：外汇标的只能搜索出代码与类型标签，无法进入详情、无行情数据；债券不能作为独立标的搜索。
+- 绕过：搜索结果仅对客户端已有详情页的类型开放点击（A 股 / 指数 / 基金，见 `docs/api-inventory.md` §6）；期货 / 商品指数 / 期权 / 外汇置灰并标注「暂无详情页」；类型过滤条不含 `bond`，新增「商品指数」与枚举对齐。
+
 ## 3. 与其它文档的关系
 
 - 接口事实：`docs/api-contract.md`（含附录 A）

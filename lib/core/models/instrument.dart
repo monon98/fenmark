@@ -101,6 +101,13 @@ class Instrument {
   /// 纯代码（无交易所后缀）。
   String get plainTicker => ticker ?? thscode.split('.').first;
 
+  /// 客户端是否已提供该类型的详情页：A 股与指数共用个股详情页，基金使用基金详情页；
+  /// 期货、期权、外汇、债券暂无详情页（API 支持情况见 `docs/api-inventory.md` §6）。
+  bool get hasDetailPage => switch (assetType) {
+    AssetType.stock || AssetType.marketIndex || AssetType.fund => true,
+    _ => false,
+  };
+
   /// 展示用「代码.交易所」。
   String get displayCode =>
       ticker == null ? thscode : '$plainTicker.${_suffix()}';

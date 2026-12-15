@@ -147,8 +147,9 @@
 ### 4.5 搜索（`/search`）
 
 - `AppSearchField` 自动聚焦；空查询显示历史（可清空）；输入防抖 300ms。
-- 结果行：名称 + 代码 + 交易所 + 类型胶囊（`typeLabel`，覆盖 10 个 wire 类型）；A 股先于指数、ETF、LOF、REITs、其余。
-- 资产过滤胶囊：全部 / A 股 / 指数 / ETF / LOF / 场外基金 / 债券 / 期货 / 期权 / 外汇；非 A 股点击进基金/通用详情路由。
+- 结果行：名称 + 代码 + 交易所 + 类型胶囊（`typeLabel`，覆盖 10 个 wire 类型）；A 股先于指数、ETF、LOF、REITs、其余。类型标签始终展示，不受是否可点击影响。
+- 资产过滤胶囊：全部 / A 股 / 指数 / ETF / LOF / 场外基金 / REITs / 期货 / 商品指数 / 期权 / 外汇（与服务端 10 个 `asset_type` leaf 值一致，不含 `bond`）。
+- 点击规则：仅客户端已有详情页的类型可点击并写入最近搜索——A 股 / 指数 → `/stock/:thscode`，基金四类（ETF / LOF / 场外基金 / REITs）→ `/fund/:thscode`；期货 / 商品指数 / 期权 / 外汇行置灰、副标题带「暂无详情页」、不可点击（`Instrument.hasDetailPage`，API 能力见 `api-inventory.md` §6）。
 
 ### 4.6 个股详情（`/stock/:thscode`）
 

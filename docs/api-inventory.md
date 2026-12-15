@@ -57,7 +57,7 @@
 | 全量代码表 | `GET /api/meta/tickers/list` | `asset_type`、`limit/offset` | `limit` ≤10000；全表 79072 条（8 页） | ⚪（仅排行探索用过） |
 | 交易日历 | `GET /api/a-share/calendar/trading-days` | `start_date`/`end_date`（成对，yyyyMMdd） | 跨度 ≤10 年；省略 = 近一年；未来日期也返回 | ✅ `fetchTradingDays`（缓存 `trading_days_cache`） |
 
-`asset_type` 枚举：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`futures`、`options` 等。
+`asset_type` 枚举（10 个 leaf 值）：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`forex`、`futures`、`futures-commodity-index`、`options`。**不含 `bond`**（搜索传 `bond` 返回 `1003`；债券仅作为基金持仓 `asset_type=stock|bond|fund` 出现）。
 
 ### 1.5 其他 A 股能力
 
@@ -164,3 +164,25 @@
 3. 指数周/月 K 线 ❌（U-1）；指数批量 K 线仅 `1d`；分时 ❌（U-3）；估值无市值字段（U-5）。
 4. 搜索 `limit` ≤50；代码表 `limit` ≤10000。
 5. 资讯：公告按个股维度可列表、正文按链接类型分流：密文走 `article/detail`，旧版/专题走 WebView 或浏览器；`hot-list` 的 `tab_id` 已废弃（传即 `1002`，U-20），只能单流 `cursor` 翻页。
+
+---
+
+## 6. 资产类型 × 详情能力矩阵（2026-12-15 调研）
+
+> 标的检索 / 代码表只有 10 个叶子 `asset_type`，**没有「大类」字段**；「三大类」仅指行情快照的三个数据域（A 股 / 指数 / 基金）。下表按叶子类型记录 API 层可取的详情能力与客户端详情页现状；客户端仅对已有详情页的类型开放点击（`Instrument.hasDetailPage`）。
+
+| `asset_type`（wire） | 中文 | 行情 / K 线 | 档案 / 基本面 / 特色 | 客户端详情页 | 说明 |
+|---|---|---|---|---|---|
+| `a-share` | A 股 | 快照；单标的日 K、批量日/周/月 K；前/后复权 | 估值快照、财务指标与三表、公告、龙虎榜/热榜机构、集合竞价、所属板块、复权因子等 | ✅ `/stock/:thscode`（行情 / 资讯 / 基本面三 Tab） | 已接入 |
+| `a-share-index` | 指数 | 快照；仅日 K；批量仅 `1d`；无复权 | 成分股、指数目录、个股反查、所属板块 | ✅ `/stock/:thscode`（个股详情指数分支） | 已接入（U-1 / U-2） |
+| `fund-etf` | 场内 ETF | 行情快照、历史日线（仅 ETF）、批量日线；净值曲线/快照 | 档案、持仓与配置、诊断、持有人、经理、公司、财务、回测、资讯、募集、分红 | ✅ `/fund/:thscode` | 已接入 |
+| `fund-lof` | 场内 LOF | 快照可用；历史日线 `3004`；净值可用 | 同上 | ✅ `/fund/:thscode` | 已接入（U-21：历史日线仅 ETF） |
+| `fund-reits` | REITs | 快照与历史日线 `3004`；净值曲线/快照可用 | 同上 | ✅ `/fund/:thscode` | 已接入（走势走净值，U-21） |
+| `fund-otc` | 场外基金（`.OF`） | 无行情（`3004`）；净值曲线/快照可用 | 同上 | ✅ `/fund/:thscode` | 已接入（U-21） |
+| `futures` | 期货 | 分时与日 K（端外分时仅当日、K 线仅日 K；端内全周期）；主力/连续/次级合约 | 合约详情/列表、持仓、基差、仓单、交易日历；F10 端内专用 | ❌ 未建详情页 | 行情公开可接，客户端未接入；搜索结果置灰 |
+| `futures-commodity-index` | 期货商品指数 | 同期货行情（如 `850002.TI`） | 商品指数合约列表 | ❌ 未建详情页 | 同上 |
+| `options` | 期权 | 分时与日 K（端外分时仅当日、K 线仅日 K） | 合约详情/列表、品类、交易日历 | ❌ 未建详情页 | 公开可接，客户端未接入；搜索结果置灰 |
+| `forex` | 外汇 | 无行情 / 详情端点 | 无 | ❌ | 仅代码表/搜索可见（U-24） |
+
+- 客户端点击规则：`a-share` / `a-share-index` → `/stock/:thscode`，`fund-*`（ETF / LOF / 场外基金 / REITs）→ `/fund/:thscode`，点击同时写入最近搜索；其余类型展示细分标签但置灰、副标题「暂无详情页」、不写最近搜索。
+- 债券不是独立资产类型，不在搜索枚举中，无独立详情页。

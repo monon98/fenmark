@@ -284,7 +284,7 @@ class Quote {
 | `asset_type` | query | string | 否 | 单值或逗号分隔多值；非法值 `code=1003` | - |
 | `limit` | query | int | 否 | 最大 50 | `10` |
 
-`asset_type` 枚举：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`forex`、`futures`、`futures-commodity-index`、`options`。
+`asset_type` 枚举：`a-share`、`a-share-index`、`fund-otc`、`fund-etf`、`fund-lof`、`fund-reits`、`forex`、`futures`、`futures-commodity-index`、`options`。 `bond` 不在枚举中（传入返回 `code=1003`）；债券仅作为基金持仓 `asset_type` 字段值出现。
 
 **响应 `data`**
 
