@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 个股详情行情 Tab：热榜排名 / 龙虎榜机构 / 异动解读三个次要区块改为可折叠（详情页内默认收起，点标题行展开/收起，收起时隐藏 trailing 与内容，chevron 指示；展开状态按代码在当前会话记忆，离开页面恢复默认收起）；新增共享 `CollapsibleCard`（`state_views.dart`，无 `onToggle` 时等同 `SectionCard`），并补 3 例折叠回归测试。
 - UI 字号 Token：新增 `AppTextStyles`（`lib/shared/tokens/app_text_styles.dart`）九级文字样式与字号尺寸常量；共享组件（`SectionCard` / `EmptyView` / `InfoBanner` / `InfoRow` / `OptionField` / `AppSheetTitle` / `AppDialog` 等）、市场页与设置页标题、基金详情与基金表格、财务三表及个股近期 K 线行改用 Token；新增 `test/shared/tokens/app_text_styles_test.dart` 3 例；同步 `docs/ui-design-spec.md` §2.6/§3/§9 与 `docs/todo.md`（UI-03 移出）。
 
 - 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字改用 `warningText`，`down`/`warning` 仅用于图形与背景）；`AppButton` 三档按钮主题统一 `tapTargetSize: padded` + `VisualDensity.standard`（桌面/移动点击区均 ≥48×48）；新增 `AppTabBar` 统一页面 TabBar（≤4 项等分铺满、5–6 项紧凑铺满、>6 项左对齐滚动，标签缩放不省略），替换全站 TabBar 并移除页面级 `labelPadding`/`padding`/`isScrollable` 覆盖，集合竞价标签收短为「竞价基准 / 竞价机会 / 竞价快照」；新增 `InfoBanner`（中性 / 告警）统一说明提示条，替换 `_HintCard` / `_Hint` / `_StaleHint` / `_TruncatedHint`；新增并更新 7 例回归测试。

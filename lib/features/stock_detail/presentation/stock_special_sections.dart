@@ -12,6 +12,11 @@ import '../../../shared/widgets/state_views.dart';
 import '../../market/application/dragon_tiger_detail_providers.dart';
 import '../../market/application/special_data_providers.dart';
 
+/// 详情页次要区块（热榜 / 机构 / 异动）的折叠状态，按 `thscode:key` 记忆；
+/// 默认收起，离开页面（autoDispose）后恢复默认。
+final stockSectionExpandedProvider = StateProvider.autoDispose
+    .family<bool, String>((ref, key) => false);
+
 /// 详情页龙虎榜机构摘要：只留最近一次上榜的一日/三日净买与家数，
 /// 营业部明细、区间细节进 `/dragon-tiger/:thscode` 二级页。
 class StockInstitutionSection extends ConsumerWidget {
@@ -19,35 +24,66 @@ class StockInstitutionSection extends ConsumerWidget {
     super.key,
     required this.thscode,
     this.name = '',
+    this.collapsible = false,
   });
 
   final String thscode;
   final String name;
+  final bool collapsible;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(
       dragonTigerInstitutionProvider((thscode: thscode, date: '')),
     );
+    final stateKey = '$thscode:institution';
+    final expanded =
+        !collapsible || ref.watch(stockSectionExpandedProvider(stateKey));
+    final onToggle = collapsible
+        ? () =>
+              ref.read(stockSectionExpandedProvider(stateKey).notifier).state =
+                  !expanded
+        : null;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
-        loading: () => const _SectionLoading(title: '龙虎榜机构'),
+        loading: () => _SectionLoading(
+          title: '龙虎榜机构',
+          expanded: expanded,
+          onToggle: onToggle,
+        ),
         // 机构榜是增强信息：接口失败时整块隐藏，不影响主盘面。
         error: (error, _) => const SizedBox.shrink(),
         data: (detail) => detail.ranges.isEmpty
-            ? const _SectionEmpty(title: '龙虎榜机构', message: '近 60 个交易日无机构上榜记录')
-            : _InstitutionCard(detail: detail, name: name),
+            ? _SectionEmpty(
+                title: '龙虎榜机构',
+                message: '近 60 个交易日无机构上榜记录',
+                expanded: expanded,
+                onToggle: onToggle,
+              )
+            : _InstitutionCard(
+                detail: detail,
+                name: name,
+                expanded: expanded,
+                onToggle: onToggle,
+              ),
       ),
     );
   }
 }
 
 class _InstitutionCard extends StatelessWidget {
-  const _InstitutionCard({required this.detail, required this.name});
+  const _InstitutionCard({
+    required this.detail,
+    required this.name,
+    this.expanded = true,
+    this.onToggle,
+  });
 
   final DragonTigerInstitution detail;
   final String name;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -56,8 +92,10 @@ class _InstitutionCard extends StatelessWidget {
     // 一日/三日区间都展示：机构席位通常看三日口径，一日用于对照。
     final ranges = [...detail.ranges]
       ..sort((a, b) => a.rangeDays.compareTo(b.rangeDays));
-    return SectionCard(
+    return CollapsibleCard(
       title: '龙虎榜机构',
+      expanded: expanded,
+      onToggle: onToggle,
       trailing: detail.tradeDate.isEmpty
           ? null
           : Text(
@@ -157,9 +195,14 @@ class _RangeSummary extends StatelessWidget {
 
 /// 详情页个股热度排名走势：30 天 / 1 年可切换，排名越小越靠前。
 class StockHotRankTrendSection extends ConsumerStatefulWidget {
-  const StockHotRankTrendSection({super.key, required this.thscode});
+  const StockHotRankTrendSection({
+    super.key,
+    required this.thscode,
+    this.collapsible = false,
+  });
 
   final String thscode;
+  final bool collapsible;
 
   @override
   ConsumerState<StockHotRankTrendSection> createState() =>
@@ -175,15 +218,30 @@ class _StockHotRankTrendSectionState
     final async = ref.watch(
       hotStockRankTrendProvider((thscode: widget.thscode, window: _window)),
     );
+    final stateKey = '${widget.thscode}:hotRank';
+    final expanded =
+        !widget.collapsible ||
+        ref.watch(stockSectionExpandedProvider(stateKey));
+    final onToggle = widget.collapsible
+        ? () =>
+              ref.read(stockSectionExpandedProvider(stateKey).notifier).state =
+                  !expanded
+        : null;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
-        loading: () => const _SectionLoading(title: '同花顺热榜'),
+        loading: () => _SectionLoading(
+          title: '同花顺热榜',
+          expanded: expanded,
+          onToggle: onToggle,
+        ),
         error: (error, _) => const SizedBox.shrink(),
         data: (trend) => _RankTrendCard(
           trend: trend,
           window: _window,
           onWindowChanged: (window) => setState(() => _window = window),
+          expanded: expanded,
+          onToggle: onToggle,
         ),
       ),
     );
@@ -195,11 +253,15 @@ class _RankTrendCard extends StatelessWidget {
     required this.trend,
     required this.window,
     required this.onWindowChanged,
+    this.expanded = true,
+    this.onToggle,
   });
 
   final HotStockRankTrend trend;
   final HotRankWindow window;
   final ValueChanged<HotRankWindow> onWindowChanged;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -209,8 +271,10 @@ class _RankTrendCard extends StatelessWidget {
     final best = ranks.isEmpty ? 0 : ranks.reduce(math.min);
     final worst = ranks.isEmpty ? 0 : ranks.reduce(math.max);
     final latest = trend.latestRank ?? (ranks.isEmpty ? 0 : ranks.last);
-    return SectionCard(
+    return CollapsibleCard(
       title: '同花顺热榜',
+      expanded: expanded,
+      onToggle: onToggle,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -500,14 +564,22 @@ class _RankTooltip extends StatelessWidget {
 }
 
 class _SectionLoading extends StatelessWidget {
-  const _SectionLoading({required this.title});
+  const _SectionLoading({
+    required this.title,
+    this.expanded = true,
+    this.onToggle,
+  });
 
   final String title;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
+    return CollapsibleCard(
       title: title,
+      expanded: expanded,
+      onToggle: onToggle,
       child: const SizedBox(
         height: 44,
         child: Center(child: AppSpinner(size: 18)),
@@ -517,15 +589,24 @@ class _SectionLoading extends StatelessWidget {
 }
 
 class _SectionEmpty extends StatelessWidget {
-  const _SectionEmpty({required this.title, required this.message});
+  const _SectionEmpty({
+    required this.title,
+    required this.message,
+    this.expanded = true,
+    this.onToggle,
+  });
 
   final String title;
   final String message;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
+    return CollapsibleCard(
       title: title,
+      expanded: expanded,
+      onToggle: onToggle,
       child: InfoBanner(message: message),
     );
   }
@@ -684,9 +765,14 @@ class _AuctionMetric extends StatelessWidget {
 
 /// 个股异动解读：当日该股的异动标签、原因与关键词；当日无异动时整块隐藏。
 class StockAnomalySection extends ConsumerWidget {
-  const StockAnomalySection({super.key, required this.thscode});
+  const StockAnomalySection({
+    super.key,
+    required this.thscode,
+    this.collapsible = false,
+  });
 
   final String thscode;
+  final bool collapsible;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -695,21 +781,43 @@ class StockAnomalySection extends ConsumerWidget {
     if (async.hasError || (async.hasValue && async.value!.isEmpty)) {
       return const SizedBox.shrink();
     }
+    final stateKey = '$thscode:anomaly';
+    final expanded =
+        !collapsible || ref.watch(stockSectionExpandedProvider(stateKey));
+    final onToggle = collapsible
+        ? () =>
+              ref.read(stockSectionExpandedProvider(stateKey).notifier).state =
+                  !expanded
+        : null;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
-        loading: () => const _SectionLoading(title: '异动解读'),
+        loading: () => _SectionLoading(
+          title: '异动解读',
+          expanded: expanded,
+          onToggle: onToggle,
+        ),
         error: (error, _) => const SizedBox.shrink(),
-        data: (items) => _AnomalyReasonCard(items: items),
+        data: (items) => _AnomalyReasonCard(
+          items: items,
+          expanded: expanded,
+          onToggle: onToggle,
+        ),
       ),
     );
   }
 }
 
 class _AnomalyReasonCard extends StatefulWidget {
-  const _AnomalyReasonCard({required this.items});
+  const _AnomalyReasonCard({
+    required this.items,
+    this.expanded = true,
+    this.onToggle,
+  });
 
   final List<AnomalyItem> items;
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   State<_AnomalyReasonCard> createState() => _AnomalyReasonCardState();
@@ -732,8 +840,10 @@ class _AnomalyReasonCardState extends State<_AnomalyReasonCard> {
             for (final item in widget.items)
               if (item.tagName == _tag) item,
           ];
-    return SectionCard(
+    return CollapsibleCard(
       title: '异动解读',
+      expanded: widget.expanded,
+      onToggle: widget.onToggle,
       trailing: Text(
         '${visible.length} 条',
         style: textTheme.labelSmall?.copyWith(color: palette.muted),

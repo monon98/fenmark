@@ -107,6 +107,7 @@
 | `SectionCard` / `SectionActionButton` | `state_views.dart:244` / `:306` | 卡片统一：`panel` 底 + `lgAll` 圆角 + `panel` 内 padding `lg`；标题行 trailing 只放文字按钮 |
 | `SectionLabel` | `lib/shared/widgets/section_label.dart` | 分组小标题：14/w600、`textSecondary`、上 `AppSpacing.lg` / 下 `AppSpacing.xs`；用于「更多市场数据」三组标题 |
 | `AppTextStyles` | `lib/shared/tokens/app_text_styles.dart` | 字号/字重/尺寸 Token 唯一来源（§2.6）；新代码禁止写 fontSize 字面量 |
+| `CollapsibleCard` | `lib/shared/widgets/state_views.dart` | `SectionCard` 的可折叠版：点击标题行收起/展开，收起时隐藏 trailing 与内容并显示 chevron；`onToggle == null` 时等同普通 `SectionCard`；点击区 ≥ `AppSpacing.tapTarget`（48） |
 | `AutoRefreshMixin` | `lib/shared/widgets/auto_refresh.dart` | 页面级定时刷新混入：交易时段按 `AppConfig.quoteAutoRefreshInterval`（10 秒）调用 `onAutoRefresh`，仅 `TickerMode` 可见且应用前台时运行，后台/不可见停表；可用 `autoRefreshNow` 注入时间源供测试 |
 | `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
@@ -177,6 +178,7 @@
 
 - 三个 Tab：**行情 / 资讯 / 基本面**；`TabBarView` 禁用横滑（K 线横向拖动优先，切 Tab 走点击）。
 - 行情 Tab 顺序：板块卡（行业/地域/概念）→ 集合竞价（仅 A 股）→ K 线卡（含区间统计）→ 最近日 K → 热榜排名 → 龙虎榜机构 → 异动解读 → 所属板块入口（[stock_detail_page.dart:240](../lib/features/stock_detail/presentation/stock_detail_page.dart#L240)）。
+- 折叠：热榜排名 → 龙虎榜机构 → 异动解读三个次要区块默认收起（只显示标题行，点标题行展开/收起，chevron 指示，收起隐藏 trailing 与内容）；展开状态按 `thscode:key` 记在 `stockSectionExpandedProvider`，离开页面（autoDispose）恢复默认收起；顺序不变（[stock_special_sections.dart:17](../lib/features/stock_detail/presentation/stock_special_sections.dart#L17)）。
 - K 线卡：默认日 K、不显示复权选择（列表页只做快速浏览）；右上「全屏」双击/按钮进入；支持周期/区间/副图/MA 开关的设置全部在全屏或弹层内完成（§5）。
 - 资讯 Tab：公司新闻 → 公告列表 → 免责提示。\n- 基本面 Tab：资料卡（公司/行业/股本等）→ 估值卡 → 财务指标（按「盈利 / 成长 / 偿债 / 运营」分组，分组标题带品牌色竖条；窄屏单列）。
 - 自动刷新：交易时段每 10 秒仅刷新行情头（`StockDetailController.refreshQuotes` 强制绕过快照 TTL）；估值、K 线、财务与龙虎榜 / 热榜不自动刷新；失败保留旧行情。
@@ -326,6 +328,7 @@
 - [x] 集合竞价基准 / 自选快照交易时段 10 秒自动刷新（仅当前 Tab；09:25 后补刷一次）回归通过（2026-12-16）
 - [x] 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字 `warningText`、`down/warning` 仅图形/背景）、`AppButton` 48 点击区（含桌面平台）、`AppTabBar` 统一规则并替换全站页面 TabBar、`InfoBanner` 统一提示条并替换自绘提示组件（2026-12-16，新增 7 例回归）
 - [x] 字号 Token 收口：`AppTextStyles` 九级样式与尺寸常量、共享组件/卡片标题/信息行/选项字段/基金与财务表格/近期 K 线替换，新增 `app_text_styles_test.dart`（3 例，2026-12-16）
+- [x] 个股详情行情 Tab 次要区块可折叠：热榜排名 / 龙虎榜机构 / 异动解读在详情页默认收起，点标题行展开再收起并隐藏 trailing；`CollapsibleCard` 无 `onToggle` 退化为 `SectionCard`（2026-12-16，新增 3 例回归）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

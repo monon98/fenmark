@@ -262,13 +262,18 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     const SizedBox(height: AppSpacing.md),
                     _RecentKlineSection(thscode: thscode),
                     // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
+                    // 三个次要区块在详情页默认折叠，点击标题行展开。
                     if (isAShare) ...[
-                      StockHotRankTrendSection(thscode: thscode),
+                      StockHotRankTrendSection(
+                        thscode: thscode,
+                        collapsible: true,
+                      ),
                       StockInstitutionSection(
                         thscode: thscode,
                         name: instrument?.name ?? '',
+                        collapsible: true,
                       ),
-                      StockAnomalySection(thscode: thscode),
+                      StockAnomalySection(thscode: thscode, collapsible: true),
                     ],
                     const SizedBox(height: AppSpacing.md),
                     // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。

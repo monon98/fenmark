@@ -92,4 +92,70 @@ void main() {
       expect(find.byIcon(Icons.info_outline_rounded), findsNWidgets(2));
     },
   );
+
+  testWidgets('CollapsibleCard：点击标题行收起/展开，收起隐藏内容与 trailing，点击区≥48', (
+    tester,
+  ) async {
+    var expanded = true;
+    late StateSetter setState;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setter) {
+              setState = setter;
+              return CollapsibleCard(
+                title: '同花顺热榜',
+                expanded: expanded,
+                onToggle: () => setState(() => expanded = !expanded),
+                trailing: const Text('30天'),
+                child: const Text('内容区'),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('内容区'), findsOneWidget);
+    expect(find.text('30天'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_less_rounded), findsOneWidget);
+    final headerHeight = tester.getSize(find.byType(InkWell)).height;
+    expect(headerHeight, greaterThanOrEqualTo(AppSpacing.tapTarget));
+
+    await tester.tap(find.text('同花顺热榜'));
+    await tester.pumpAndSettle();
+    expect(find.text('内容区'), findsNothing);
+    expect(find.text('30天'), findsNothing);
+    expect(find.byIcon(Icons.expand_more_rounded), findsOneWidget);
+
+    await tester.tap(find.text('同花顺热榜'));
+    await tester.pumpAndSettle();
+    expect(find.text('内容区'), findsOneWidget);
+    expect(find.text('30天'), findsOneWidget);
+  });
+
+  testWidgets('CollapsibleCard：无 onToggle 时等同 SectionCard，不显示展开箭头', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: CollapsibleCard(
+            title: '普通卡片',
+            trailing: Text('右'),
+            child: Text('内容'),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('普通卡片'), findsOneWidget);
+    expect(find.text('右'), findsOneWidget);
+    expect(find.text('内容'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_more_rounded), findsNothing);
+    expect(find.byIcon(Icons.expand_less_rounded), findsNothing);
+  });
 }

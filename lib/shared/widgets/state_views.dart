@@ -356,6 +356,99 @@ class SectionCard extends StatelessWidget {
   }
 }
 
+/// 可折叠卡片：与 [SectionCard] 同视觉，标题行可点击展开/收起。
+///
+/// [onToggle] 为 null 时退化为普通 [SectionCard]；有值时标题行整行可点
+/// （最小高度 [AppSpacing.tapTarget]），右侧显示展开/收起箭头，收起时隐藏
+/// [trailing] 与内容区。
+class CollapsibleCard extends StatelessWidget {
+  const CollapsibleCard({
+    super.key,
+    required this.child,
+    this.title,
+    this.trailing,
+    this.expanded = true,
+    this.onToggle,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.margin = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final String? title;
+  final Widget? trailing;
+  final bool expanded;
+  final VoidCallback? onToggle;
+  final EdgeInsets padding;
+  final EdgeInsets margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final collapsible = onToggle != null;
+    Widget header = Row(
+      children: [
+        Expanded(
+          child: Text(
+            title!,
+            style: AppTextStyles.section.copyWith(color: palette.text),
+          ),
+        ),
+        if (expanded || !collapsible) ?trailing,
+        if (collapsible) ...[
+          const SizedBox(width: AppSpacing.xs),
+          Icon(
+            expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            size: 20,
+            color: palette.muted,
+          ),
+        ],
+      ],
+    );
+    if (collapsible) {
+      header = Semantics(
+        button: true,
+        expanded: expanded,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: AppRadius.smAll,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSpacing.tapTarget,
+              ),
+              child: Align(alignment: Alignment.centerLeft, child: header),
+            ),
+          ),
+        ),
+      );
+    }
+    return Container(
+      margin: margin,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: palette.panel,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: palette.line),
+        boxShadow: AppShadow.card(palette),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) header,
+          if (title != null && expanded) const SizedBox(height: AppSpacing.md),
+          AnimatedSize(
+            duration: AppMotion.mid,
+            curve: AppMotion.curveStandard,
+            alignment: Alignment.topCenter,
+            child: expanded ? child : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 区块标题右侧的「查看全部」类操作：紧凑文本按钮。
 ///
 /// 默认 [TextButton] 的最小点击高度是 48、左右还有内边距；放进标题行或单行

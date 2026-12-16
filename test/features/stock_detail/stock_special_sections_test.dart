@@ -331,4 +331,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('异动解读'), findsNothing);
   });
+
+  testWidgets('详情页次要区块：可折叠时默认收起，点标题展开并可再收起', (tester) async {
+    const detail = DragonTigerInstitution(
+      thscode: '600519.SH',
+      tradeDate: '2026-12-05',
+      ranges: [
+        DragonTigerInstitutionRange(rangeDays: 1, orgNetValue: 130000000),
+      ],
+    );
+    const trend = HotStockRankTrend(
+      points: [HotStockRankPoint(date: '2026-12-05', rank: 88)],
+    );
+    const items = [
+      AnomalyItem(
+        stockName: '贵州茅台',
+        analysisContent: '异动内容',
+        keywordList: ['白酒'],
+        thscode: '600519.SH',
+        tagName: '大涨',
+      ),
+    ];
+    await tester.pumpWidget(
+      _wrap(
+        const Column(
+          children: [
+            StockHotRankTrendSection(thscode: '600519.SH', collapsible: true),
+            StockInstitutionSection(thscode: '600519.SH', collapsible: true),
+            StockAnomalySection(thscode: '600519.SH', collapsible: true),
+          ],
+        ),
+        [
+          dragonTigerInstitutionProvider.overrideWith(
+            (ref, query) async => detail,
+          ),
+          hotStockRankTrendProvider.overrideWith((ref, query) async => trend),
+          anomalyAnalysisStockProvider.overrideWith(
+            (ref, codes) async => items,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 默认收起：只保留标题行，内容与 trailing 不渲染。
+    expect(find.text('同花顺热榜'), findsOneWidget);
+    expect(find.text('龙虎榜机构'), findsOneWidget);
+    expect(find.text('异动解读'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_more_rounded), findsNWidgets(3));
+    expect(find.text('最新排名'), findsNothing);
+    expect(find.text('完整机构详情'), findsNothing);
+    expect(find.text('异动内容'), findsNothing);
+    expect(find.text('1 条'), findsNothing);
+
+    await tester.tap(find.text('龙虎榜机构'));
+    await tester.pumpAndSettle();
+    expect(find.text('完整机构详情'), findsOneWidget);
+    expect(find.text('最新排名'), findsNothing);
+
+    await tester.tap(find.text('同花顺热榜'));
+    await tester.pumpAndSettle();
+    expect(find.text('最新排名'), findsOneWidget);
+    expect(find.text('异动内容'), findsNothing);
+
+    await tester.tap(find.text('异动解读'));
+    await tester.pumpAndSettle();
+    expect(find.text('异动内容'), findsOneWidget);
+    expect(find.text('1 条'), findsOneWidget);
+
+    await tester.tap(find.text('龙虎榜机构'));
+    await tester.pumpAndSettle();
+    expect(find.text('完整机构详情'), findsNothing);
+  });
 }
