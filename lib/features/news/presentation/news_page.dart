@@ -15,6 +15,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
 import '../application/news_providers.dart';
+import '../data/news_marks_store.dart';
 import 'web_page.dart';
 
 /// 资讯页：两个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
@@ -152,6 +153,9 @@ class _NewsListState extends ConsumerState<_NewsList> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     ref.listen<bool>(hotImportantOnlyProvider, (_, _) => _jumpToTop());
+    ref.listen<bool>(hotFavoritesOnlyProvider, (_, _) => _jumpToTop());
+    final favoritesOnly = ref.watch(hotFavoritesOnlyProvider);
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
     final feedAsync = ref.watch(newsFeedProvider);
     return feedAsync.when(
       skipLoadingOnReload: true,
@@ -171,6 +175,26 @@ class _NewsListState extends ConsumerState<_NewsList> {
             child: const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看'),
           );
         }
+        final visible = favoritesOnly
+            ? articles.where((a) => marks.isFavorite(a.id)).toList()
+            : articles;
+        if (visible.isEmpty) {
+          return Column(
+            children: [
+              const _HotFilterBar(),
+              Expanded(
+                child: _RefreshableBox(
+                  onRefresh: () =>
+                      ref.read(newsFeedProvider.notifier).refresh(),
+                  child: const EmptyView(
+                    title: '暂无收藏',
+                    message: '点击资讯卡片上的收藏图标，收藏后在这里查看',
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
         return Column(
           children: [
             const _HotFilterBar(),
@@ -185,11 +209,11 @@ class _NewsListState extends ConsumerState<_NewsList> {
                     horizontal: AppSpacing.page,
                     vertical: AppSpacing.sm,
                   ),
-                  itemCount: articles.length + 1,
+                  itemCount: visible.length + 1,
                   separatorBuilder: (_, _) =>
                       Divider(height: 1, color: palette.line),
                   itemBuilder: (context, index) {
-                    if (index == articles.length) {
+                    if (index == visible.length) {
                       return _LoadMoreFooter(
                         loading: feed.loadingMore,
                         hasMore: feed.canLoadMore,
@@ -198,7 +222,7 @@ class _NewsListState extends ConsumerState<_NewsList> {
                             ref.read(newsFeedProvider.notifier).retryLoadMore(),
                       );
                     }
-                    return _NewsTile(article: articles[index]);
+                    return _NewsTile(article: visible[index]);
                   },
                 ),
               ),
@@ -302,31 +326,37 @@ class _LoadMoreFooter extends StatelessWidget {
   }
 }
 
-class _NewsTile extends StatelessWidget {
+class _NewsTile extends ConsumerWidget {
   const _NewsTile({required this.article});
 
   final NewsArticle article;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
+    final isRead = marks.isRead(article.id);
+    final isFavorite = marks.isFavorite(article.id);
     final meta = article.source.isEmpty
         ? article.sourceCreatedAt
         : '${article.source} · ${article.sourceCreatedAt}';
     final seq = newsEncodedSeqOf(article.url);
     final pinLabel = article.pinLabel;
+    void open() {
+      if (seq != null) {
+        ref.read(newsMarksProvider.notifier).markRead(article.id);
+        context.push('/news/view', extra: article);
+      } else if (isHttpUrl(article.url) && !blockWebUnderThrottle(context)) {
+        ref.read(newsMarksProvider.notifier).markRead(article.id);
+        context.push('/news/web', extra: article.url);
+      }
+    }
+
+    final canOpen = seq != null || isHttpUrl(article.url);
     return InkWell(
       borderRadius: AppRadius.mdAll,
-      onTap: seq != null
-          ? () => context.push('/news/view', extra: article)
-          : (isHttpUrl(article.url)
-                ? () {
-                    if (!blockWebUnderThrottle(context)) {
-                      context.push('/news/web', extra: article.url);
-                    }
-                  }
-                : null),
+      onTap: canOpen ? open : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(
@@ -341,8 +371,8 @@ class _NewsTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.titleMedium?.copyWith(
-                      color: palette.text,
-                      fontWeight: FontWeight.w600,
+                      color: isRead ? palette.muted : palette.text,
+                      fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
                       height: 1.4,
                     ),
                   ),
@@ -379,6 +409,12 @@ class _NewsTile extends StatelessWidget {
                           color: palette.warningText,
                           background: palette.warning.withValues(alpha: 0.14),
                         ),
+                      if (isRead)
+                        _MetaTag(
+                          text: '已读',
+                          color: palette.muted,
+                          background: palette.panel2,
+                        ),
                       Expanded(
                         child: Text(
                           meta,
@@ -387,6 +423,26 @@ class _NewsTile extends StatelessWidget {
                           style: textTheme.bodySmall?.copyWith(
                             color: palette.muted,
                           ),
+                        ),
+                      ),
+                      IconButton(
+                        key: ValueKey<String>('newsFavorite-${article.id}'),
+                        tooltip: isFavorite ? '取消收藏' : '收藏',
+                        onPressed: () => ref
+                            .read(newsMarksProvider.notifier)
+                            .toggleFavorite(article.id),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: AppSpacing.xxl,
+                          minHeight: AppSpacing.xl,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        iconSize: 18,
+                        color: isFavorite ? palette.brand : palette.muted,
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
                         ),
                       ),
                     ],
@@ -726,6 +782,7 @@ class _HotFilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final importantOnly = ref.watch(hotImportantOnlyProvider);
+    final favoritesOnly = ref.watch(hotFavoritesOnlyProvider);
     return _FilterPillBar(
       children: [
         AppFilterChip(
@@ -734,6 +791,14 @@ class _HotFilterBar extends ConsumerWidget {
           selected: importantOnly,
           onTap: () {
             ref.read(hotImportantOnlyProvider.notifier).state = !importantOnly;
+          },
+        ),
+        AppFilterChip(
+          label: '只看收藏',
+          fontSize: 13,
+          selected: favoritesOnly,
+          onTap: () {
+            ref.read(hotFavoritesOnlyProvider.notifier).state = !favoritesOnly;
           },
         ),
       ],

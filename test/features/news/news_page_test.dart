@@ -6,12 +6,14 @@ import 'package:fenmark/core/di/providers.dart';
 import 'package:fenmark/core/models/news_article.dart';
 import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:fenmark/features/news/application/news_providers.dart';
+import 'package:fenmark/features/news/data/news_marks_store.dart';
 import 'package:fenmark/features/news/presentation/news_page.dart';
 import 'package:fenmark/shared/widgets/app_filter_chip.dart';
 import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 NewsArticle _article(
   String id,
@@ -120,6 +122,28 @@ class _InMemoryChannelController extends NewsChannelController {
   }
 }
 
+class _FakeNewsMarksController extends NewsMarksController {
+  @override
+  Future<NewsMarks> build() async => const NewsMarks();
+
+  @override
+  Future<void> markRead(String id) async {
+    final current = state.valueOrNull ?? const NewsMarks();
+    if (id.isEmpty || current.isRead(id)) return;
+    state = AsyncData(
+      current.copyWith(readIds: <String>{...current.readIds, id}),
+    );
+  }
+
+  @override
+  Future<void> toggleFavorite(String id) async {
+    final current = state.valueOrNull ?? const NewsMarks();
+    final favorites = <String>{...current.favoriteIds};
+    if (!favorites.remove(id)) favorites.add(id);
+    state = AsyncData(current.copyWith(favoriteIds: favorites));
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester,
   _FakeNewsClient client, {
@@ -137,6 +161,7 @@ Future<void> _pump(
         newsChannelProvider.overrideWith(
           () => _InMemoryChannelController(channel),
         ),
+        newsMarksProvider.overrideWith(_FakeNewsMarksController.new),
       ],
       child: MaterialApp(
         theme: AppTheme.dark(),
@@ -402,6 +427,80 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
     await tester.pump();
     expect(client.refreshCalls, baseline + 1);
+    await _dispose(tester);
+  });
+
+  testWidgets('热门：收藏切换、只看收藏过滤与空收藏提示', (tester) async {
+    final client = _FakeNewsClient()
+      ..hot = (cursor, importantOnly) async => _page(_articles(2));
+    await _pump(tester, client, channel: 1);
+    await tester.pumpAndSettle();
+    expect(find.text('文章 0'), findsOneWidget);
+    expect(find.text('文章 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('newsFavorite-a1')));
+    await tester.pump();
+    expect(find.byTooltip('取消收藏'), findsOneWidget);
+    expect(find.text('已读'), findsNothing);
+
+    await tester.tap(find.text('只看收藏'));
+    await tester.pump();
+    expect(find.text('文章 1'), findsOneWidget);
+    expect(find.text('文章 0'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('newsFavorite-a1')));
+    await tester.pump();
+    expect(find.text('暂无收藏'), findsOneWidget);
+    expect(find.text('点击资讯卡片上的收藏图标，收藏后在这里查看'), findsOneWidget);
+
+    await tester.tap(find.text('只看收藏'));
+    await tester.pump();
+    expect(find.text('文章 0'), findsOneWidget);
+    expect(find.text('文章 1'), findsOneWidget);
+    await _dispose(tester);
+  });
+
+  testWidgets('热门：点击卡片进入正文时记录已读并显示已读标签', (tester) async {
+    final client = _FakeNewsClient()
+      ..hot = (cursor, importantOnly) async => _page([
+        _article('a0', '可读文章', url: 'https://example.com/abc123.shtml'),
+        _article('a1', '未读文章', url: 'https://example.com/other.shtml'),
+      ]);
+    tester.view.physicalSize = const Size(400, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const NewsPage()),
+        GoRoute(
+          path: '/news/view',
+          builder: (context, state) => const Scaffold(body: Text('资讯正文页')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          hithinkClientProvider.overrideWithValue(client),
+          newsChannelProvider.overrideWith(() => _InMemoryChannelController(1)),
+          newsMarksProvider.overrideWith(_FakeNewsMarksController.new),
+        ],
+        child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('已读'), findsNothing);
+
+    await tester.tap(find.text('可读文章'));
+    await tester.pumpAndSettle();
+    expect(find.text('资讯正文页'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('已读'), findsOneWidget);
+    expect(find.text('未读文章'), findsOneWidget);
     await _dispose(tester);
   });
 }

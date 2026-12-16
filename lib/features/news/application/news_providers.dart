@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/news_article.dart';
+import '../data/news_marks_store.dart';
 import '../data/news_tab_prefs.dart';
 
 /// 资讯页当前频道：0 = 快讯，1 = 热门话题。
@@ -28,6 +29,63 @@ final flashTagProvider = StateProvider<int>((_) => 21103);
 
 /// 热门话题「仅重要」开关。
 final hotImportantOnlyProvider = StateProvider<bool>((_) => false);
+
+/// 热门话题「只看收藏」开关（会话内切换，不持久化）。
+final hotFavoritesOnlyProvider = StateProvider<bool>((_) => false);
+
+/// 热门卡已读 / 收藏标记：首次读取 `app_settings`，改动即时落库。
+///
+/// 本地写入失败不阻断阅读与收藏状态（仍保留本次会话内的展示）。
+class NewsMarksController extends AsyncNotifier<NewsMarks> {
+  Future<void> _pending = Future<void>.value();
+
+  @override
+  Future<NewsMarks> build() {
+    return NewsMarksStore(database: ref.watch(appDatabaseProvider)).read();
+  }
+
+  Future<void> markRead(String id) async {
+    if (id.isEmpty) return;
+    final current = state.valueOrNull;
+    if (current == null || current.isRead(id)) return;
+    final next = current.copyWith(
+      readIds: _trim(<String>{...current.readIds, id}),
+    );
+    state = AsyncData(next);
+    await _persist(next);
+  }
+
+  Future<void> toggleFavorite(String id) async {
+    if (id.isEmpty) return;
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final favorites = <String>{...current.favoriteIds};
+    if (!favorites.remove(id)) {
+      favorites.add(id);
+    }
+    final next = current.copyWith(favoriteIds: _trim(favorites));
+    state = AsyncData(next);
+    await _persist(next);
+  }
+
+  Set<String> _trim(Set<String> ids) {
+    if (ids.length <= NewsMarksStore.maxIds) return ids;
+    return ids.toList().sublist(ids.length - NewsMarksStore.maxIds).toSet();
+  }
+
+  /// 串行写入，避免快速连续点击时旧值覆盖新值。
+  Future<void> _persist(NewsMarks marks) {
+    final store = NewsMarksStore(database: ref.read(appDatabaseProvider));
+    _pending = _pending
+        .then((_) => store.write(marks))
+        .catchError((Object _) {});
+    return _pending;
+  }
+}
+
+final newsMarksProvider = AsyncNotifierProvider<NewsMarksController, NewsMarks>(
+  NewsMarksController.new,
+);
 
 /// 热门话题首屏 / 翻页状态。
 class NewsFeedState {
