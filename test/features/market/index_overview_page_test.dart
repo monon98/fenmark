@@ -67,8 +67,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          for (final board in IndexBoard.values)
-            indexOverviewProvider(board).overrideWith((ref) async => rows),
+          indexOverviewProvider.overrideWith(
+            () => _StaticOverviewController(rows),
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
@@ -113,4 +114,67 @@ void main() {
     expect(find.text('名称 ↓'), findsOneWidget);
     expect(top(tester, '甲板块'), lessThan(top(tester, '丁板块')));
   });
+
+  testWidgets('交易时段每 10 秒只自动刷新当前板块，非交易时段不刷新', (tester) async {
+    final created = <_StaticOverviewController>[];
+    var now = DateTime(2026, 12, 9, 10);
+    int callsFor(IndexBoard board) => created
+        .where((c) => c.arg == board)
+        .fold(0, (sum, c) => sum + c.refreshQuotesCalls);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          indexOverviewProvider.overrideWith(() {
+            final controller = _StaticOverviewController(rows);
+            created.add(controller);
+            return controller;
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          home: IndexOverviewPage(clock: () => now),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(callsFor(IndexBoard.industry), 0);
+
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    expect(callsFor(IndexBoard.industry), 1);
+    expect(callsFor(IndexBoard.concept), 0);
+    expect(callsFor(IndexBoard.region), 0);
+    expect(callsFor(IndexBoard.tszs), 0);
+
+    // 切到概念板块后，下一轮只刷概念板块，被保留的行业板块不再刷新。
+    await tester.tap(find.text('概念板块'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump();
+    expect(callsFor(IndexBoard.industry), 1);
+    expect(callsFor(IndexBoard.concept), 1);
+
+    // 午间休市：到点也不发请求。
+    now = DateTime(2026, 12, 9, 12);
+    await tester.pump(const Duration(seconds: 30));
+    expect(callsFor(IndexBoard.concept), 1);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+class _StaticOverviewController extends IndexOverviewController {
+  _StaticOverviewController(this.rows);
+
+  final List<IndexOverviewRow> rows;
+  int refreshQuotesCalls = 0;
+
+  @override
+  Future<List<IndexOverviewRow>> build(IndexBoard board) async => rows;
+
+  @override
+  Future<void> refreshQuotes() async {
+    refreshQuotesCalls++;
+  }
 }

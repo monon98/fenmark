@@ -6,6 +6,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_search_field.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -13,18 +14,35 @@ import '../application/index_constituents_provider.dart';
 
 /// 指数成分股：可搜索过滤，点一行进入个股详情。
 class IndexConstituentsPage extends ConsumerStatefulWidget {
-  const IndexConstituentsPage({super.key, required this.thscode});
+  const IndexConstituentsPage({super.key, required this.thscode, this.clock});
 
   final String thscode;
+
+  /// 时间源，测试注入用；默认系统时钟。
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<IndexConstituentsPage> createState() =>
       _IndexConstituentsPageState();
 }
 
-class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage> {
+class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage>
+    with AutoRefreshMixin<IndexConstituentsPage> {
   final _controller = TextEditingController();
   String _keyword = '';
+
+  @override
+  DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
+
+  @override
+  Future<void> onAutoRefresh() async {
+    if (!mounted) {
+      return;
+    }
+    await ref
+        .read(indexConstituentQuotesProvider(widget.thscode).notifier)
+        .refreshQuotes();
+  }
 
   @override
   void dispose() {

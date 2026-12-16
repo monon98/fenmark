@@ -2,8 +2,8 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)](https://dart.dev)
-[![Tests](https://img.shields.io/badge/tests-486%20passed-brightgreen)](test/)
-[![Coverage](https://img.shields.io/badge/coverage-77.2%25-yellowgreen)](coverage/lcov.info)
+[![Tests](https://img.shields.io/badge/tests-496%20passed-brightgreen)](test/)
+[![Coverage](https://img.shields.io/badge/coverage-77.4%25-yellowgreen)](coverage/lcov.info)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
@@ -28,7 +28,7 @@ Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Window
   在线回测、批量对比、财务指标与三表。
 - **资讯**：快讯（六栏目）、热门深度专题、个股公告，支持正文内嵌阅读。
 - **工程质量**：统一设计 Token、Riverpod 分层、SQLite 缓存、本地全量索引、
-  486 例单测 + 覆盖率门槛 + GitHub Actions CI。
+  496 例单测 + 覆盖率门槛 + GitHub Actions CI。
 
 ```
 Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
@@ -56,7 +56,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 财务指标（最近一期，5 组 23 项：成长 / 盈利 / 偿债 / 营运 / 现金流；指数隐藏；位于详情页「基本面」Tab） | ✅ `financials/indicators` 全展示 |
 | 财务报表（利润表 / 资产负债表 / 现金流量表，年报或季报最近 20 期） | ✅ 基本面 Tab「查看完整报表」→ `/stock/:thscode/financials` |
 | 资讯（**默认快讯**；快讯 / 热门深度专题两频道，频道选择记忆；快讯支持栏目切换（A 股 / 港股 / 美股 / 期货 / 异动 / 公告）与下拉刷新 + 60s 无感增量（`flash/refresh`）、卡片配图+标签、`encoded_url` 进入正文；非密文/专题链接用 WebView 内嵌阅读（`webview_flutter`）；热门深度专题单流 + `cursor` 翻页（栏目 `tab_id` 已被上游移除，U-20）、「仅重要」筛选（`important_only`）、卡片封面/重要/置顶；公告以个股为维度，已迁到个股详情「资讯」Tab：`notice/list` 分类+分页 → `notice/detail` 要点与解读；切栏目/仅重要保留旧列表并显示细进度条与回顶、翻页失败底部重试、置顶/自定义标签、非 http 链接不可点、窄屏栏目自动换行、正文限宽 720） | ✅ `news/topic/hot-list`(单流、cursor)、`article/detail`（仅新版密文 id）、`flash/list`、`stock/timeline-list`、`notice/list`（个股维度 + `ctime` 游标）、`notice/detail`（seq 来自列表）；密文 id 取自 URL 末段，旧版/专题走 WebView |
-| 指数成分股（详情页入口，位于 K 线 / 近期数据之后 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照 |
+| 指数成分股（详情页入口，位于 K 线 / 近期数据之后 → 全量列表 + 名称/代码搜索 + 实时价格/涨跌 + 点进个股） | ✅ `a-share-index/constituents` + 一次快照（交易时段每 10 秒刷新） |
 | 首页大盘指数自定义（默认 11 个、全量 19 个：勾选弹窗、至少保留 1 个、恢复默认、每行 2/3 列；「展开全部大盘指数」独立页展示 19 个） | ✅ 本地清单 + 一次批量快照 |
 | 市场数据（市场页四组入口「行情与资金 / 发行与募集 / 期货与衍生 / 工具」：涨跌停专题、龙虎榜、同花顺热榜、异动、集合竞价、新股与募资、QDII 额度、期货仓单、批量对比、基金回测；当日快照，下拉刷新） | ✅ |
 | 涨跌停专题 | ✅ `/limit-up` 五 Tab（涨停统计 / 连板天梯 / 涨停池 / 跌停池 / 炸板池），共享交易日选择器（默认 09:00 边界取最近交易日）；`/limit-pool`、`/sentiment` 旧路由重定向 |
@@ -68,18 +68,18 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 基金在线回测 | ✅ 市场数据 → 工具 → 基金回测 `/fund-backtest`（选基金后进入 `/fund/:thscode/backtest`；指标 + 阈值 + WEEKLY/MONTHLY，展示指标/曲线/交易） |
 | 批量对比 | ✅ 市场数据 → 工具 → 批量对比 `/compare`（A 股 / 指数 / 场内基金三类 Tab，各最多 10 只（接口上限）；A 股 10 年 + 日/周/月线，指数与场内基金 5 年 + 日线；预设区间 + 自定义区间；搜索与全部分组自选添加；归一化走势 + 区间涨跌幅） |
 | 复权事件 / 期货仓单 | ✅ 个股基本面 Tab「复权事件（近 20 次）」；市场数据「期货仓单」→ `/futures/receipts` |
-| 指数总览（市场页入口 → 行业/概念/地域/特色四板块 Tab：320/390/33/105 只，名称/代码搜索 + 涨跌幅/成交额/名称排序（可切换正/逆序） + 一次批量快照 + 点进指数详情 + 使用说明/关于数据） | ✅ `catalog/ths-index-list?tag=` + 一次快照 |
+| 指数总览（市场页入口 → 行业/概念/地域/特色四板块 Tab：320/390/33/105 只，名称/代码搜索 + 涨跌幅/成交额/名称排序（可切换正/逆序） + 一次批量快照（交易时段每 10 秒刷新当前板块） + 点进指数详情 + 使用说明/关于数据） | ✅ `catalog/ths-index-list?tag=` + 一次快照 |
 | 基金详情（搜索基金直接进入，头部无行情快照时展示最新净值日期，五 Tab：概览=净值/场内价格走势 + 区间收益 8 档（对比同类均值/排名）+ 最大回撤 8 档 + 历史日线行情（仅 ETF，含 `/fund/:thscode/daily-k`）；持仓=重仓持仓（按资产类型分组，持仓市值 / 占比 / 排名，点行弹层看全字段）、资产配置与行业配置（多报告期胶囊）、股票/债券历史持仓（季度/年报切换，前十大按排名、其余按持仓占比排序）、持有人结构（合并/独立口径全字段）与前十大持有人；评价=1/3/5 年五维诊断 + 同类对比/韧性、指标历史；财务=财务指标全字段、利润表、资产负债表、分红记录；资料=档案（含基金经理引用与任职明细）、公司、交易规则与费率、基金资讯；`/fund/:thscode`） | ✅ `fund/profile|holdings|market|performance|portfolio|diagnostics|holders|managers|companies|financials|offerings|news` |
 | 空态插画（市场/自选/详情；搜索空态保留图标） | ✅ 纯绘制，随主题取色 |
 | 搜索（代码/名称模糊检索，结果标注「代码 · 交易所」与细分类型标签，最多 50 条，支持按交易所 / 资产类型筛选（覆盖服务端 10 个 leaf 值）；仅 A 股 / 指数 / 基金可点击进入详情并记入最近搜索，期货 / 商品指数 / 期权 / 外汇置灰并标注「暂无详情页」；最近搜索本地保存、可清空） | ✅ `meta/tickers/search` |
 | 导出：自选 CSV + 整库 SQLite（VACUUM INTO） | ✅ 写入用户可见目录：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；重名自动编号；SnackBar 显示落点；暂无系统分享面板 |
-| 盘中自动刷新（交易时段 30s）与「仅 Wi-Fi 刷新」开关（移动网络跳过并提示） | ✅ |
+| 盘中自动刷新（交易时段每 10 秒：市场页 / 指数总览当前板块 / 指数成分股 / 自选页）与「仅 Wi-Fi 刷新」开关（移动网络跳过下拉与手动刷新并提示；自动刷新不受限） | ✅ |
 | 设置页信息架构（账户与连接 / 显示与外观 / 网络与刷新 / 本地缓存 / 本地全量 thscode 索引 / 数据管理 / 清空与重置 / 关于 八组；区块头统一 18 号；API Key 掩码与「测试连接」合并一张卡；关于下移且开发者信息默认折叠） | ✅ |
 | 外观（设置 → 显示与外观：主题模式 `OptionField` 弹框 跟随系统/浅色/深色 + 主题色六档行内色点（金融蓝/深海青/稳健紫/暖金/石墨/玫红，只换品牌色，点选即生效）+ 国际配色 绿涨红跌；持久化 `app_settings.theme_mode` / `theme_accent` / `rise_fall_inverted`） | ✅ |
 | 交互统一（选项一律居中弹框 `OptionField`；筛选胶囊统一 `AppFilterChip`；按钮统一 44 高/圆角/内边距） | ✅ |
 | 网络节流（设置 → 网络与刷新 → 网络节流，默认关：开启后列表封面/配图不自动下载（点按加载）、网页不在 App 内打开；行情/K 线不受影响；`app_settings.throttle_mode`） | ✅ 节流开启时详情页「原文」与快讯/热门链接只提示，不发起请求 |
 | 无障碍与容错（K 线语义标签、WCAG 对比度测试、点击区 ≥48dp、401 直达「检查 API Key」） | ✅ 语义/对比度自动校验；TalkBack 真机待验收 |
-| 单测与冒烟（AppButton 三级 / 模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 均线·MACD·区间统计·全屏 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引 / 涨跌停池 / QDII 额度 / 拦截器与令牌 / 集合竞价与竞价机会 / 异动监控与解读 / 热榜与排名走势 / 新股与募资 / 导出落点 / 交易日 09:00 规则） | ✅ 486 例全绿（按域拆分测试文件）；行覆盖率 77.2%（CI 门槛 60%）；`flutter analyze` 0 issue |
+| 单测与冒烟（AppButton 三级 / 模型 / 信封 / 格式化 / 脱敏 / K 线渲染与区间 / 均线·MACD·区间统计·全屏 / 对比图与量柱 / 板块解析 / 成交量分色 / CSV / 缓存路由 / 缓存统计 / 分组与置顶 / 设置存储 / 主题 / 配色 / 错误态 / 财报解析 / 三表解析与渲染 / 库导出 / 节流图片与弹窗选项 / 日 K 涨跌补算 / 指数卡片列数 / 交易日历与时钟判定 / 基金全接口解析 / 本地全量索引 / 涨跌停池 / QDII 额度 / 拦截器与令牌 / 集合竞价与竞价机会 / 异动监控与解读 / 热榜与排名走势 / 新股与募资 / 导出落点 / 交易日 09:00 规则） | ✅ 496 例全绿（按域拆分测试文件）；行覆盖率 77.4%（CI 门槛 60%）；`flutter analyze` 0 issue |
 | 本地全量标的索引（设置 → 本地全量 thscode 索引：开关「闲时自动构建（7 天刷新）」+ 立即构建/重新重建；约 79,072 条，构建中搜索仍走接口，完成后搜索优先本地模糊匹配、离线可用；`app_settings.instrument_index_enabled` / `instrument_index_built_at`） | ✅ 迁移 v5 增 `instruments.source_asset_type`；8 页 × 10000 构建 |
 
 **已知限制（详见 [`docs/unsupported-features.md`](docs/unsupported-features.md)）**
@@ -168,8 +168,8 @@ flutter build apk --release   # 未配置 keystore 时回退 debug 签名，可�
 
 | 项 | 现状 |
 | --- | --- |
-| 单测 / Widget 测试 | 486 例（按域拆分，`test/` 106 个测试文件） |
-| 行覆盖率 | 77.2%（`flutter test --coverage`，CI 门槛 60%） |
+| 单测 / Widget 测试 | 496 例（按域拆分，`test/` 109 个测试文件） |
+| 行覆盖率 | 77.4%（`flutter test --coverage`，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` |
 | 契约冒烟 | `HITHINK_API_KEY=... dart tool/api_contract_check.dart` |
 

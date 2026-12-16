@@ -52,30 +52,88 @@ final indexCatalogProvider = FutureProvider.autoDispose
 /// 板块代码量最大 390，拼进 URL 约 4.7KB，小于快照接口约 8KB 的上限，
 /// 所以每个板块一次请求即可；快照失败不抛给页面——没有行情的指数仍展示
 /// 名称/代码，涨跌幅显示 `--`，避免一只缺数据就整页报错。
-final indexOverviewProvider = FutureProvider.autoDispose
-    .family<List<IndexOverviewRow>, IndexBoard>((ref, board) async {
-      final catalog = await ref.watch(indexCatalogProvider(board).future);
-      if (catalog.isEmpty) {
-        return const <IndexOverviewRow>[];
+class IndexOverviewController
+    extends AutoDisposeFamilyAsyncNotifier<List<IndexOverviewRow>, IndexBoard> {
+  @override
+  Future<List<IndexOverviewRow>> build(IndexBoard board) async {
+    final catalog = await ref.watch(indexCatalogProvider(board).future);
+    return _loadRows(catalog, forceRefresh: false, throwOnQuoteError: false);
+  }
+
+  /// 下拉刷新：目录与快照都强制重新拉取（否则交易时段内快照会命中 30 秒
+  /// TTL 缓存，下拉后看到的仍是旧数据）。
+  Future<void> refresh() async {
+    final catalog = await ref
+        .read(hithinkClientProvider)
+        .fetchIndexCatalog(tag: arg.tag);
+    final rows = await _loadRows(
+      catalog,
+      forceRefresh: true,
+      throwOnQuoteError: false,
+    );
+    state = AsyncValue.data(rows);
+  }
+
+  /// 自动刷新：沿用当前目录，只强制刷新快照；失败保留旧行情等下一轮。
+  ///
+  /// 首屏失败（无数据）时自动重试一次完整加载，避免页面一直停在错误态。
+  Future<void> refreshQuotes() async {
+    final rows = state.valueOrNull;
+    try {
+      if (rows == null) {
+        await refresh();
+        return;
       }
-      final ttl = MarketClock.isTrading()
-          ? AppConfig.quoteTtlTrading
-          : AppConfig.quoteTtlClosed;
-      final Map<String, Quote> quotes;
-      try {
-        final result = await ref
-            .watch(quoteRepositoryProvider)
-            .loadQuotes(
-              [for (final item in catalog) item.thscode],
-              ttl: ttl,
-              isIndex: true,
-            );
-        quotes = {for (final quote in result.quotes) quote.thscode: quote};
-      } catch (_) {
-        return [for (final item in catalog) IndexOverviewRow(instrument: item)];
+      if (rows.isEmpty) {
+        return;
       }
-      return [
-        for (final item in catalog)
-          IndexOverviewRow(instrument: item, quote: quotes[item.thscode]),
-      ];
-    });
+      final next = await _loadRows(
+        [for (final row in rows) row.instrument],
+        forceRefresh: true,
+        throwOnQuoteError: true,
+      );
+      state = AsyncValue.data(next);
+    } catch (_) {
+      // 自动刷新失败保留旧数据，下次 tick 再试。
+    }
+  }
+
+  Future<List<IndexOverviewRow>> _loadRows(
+    List<Instrument> catalog, {
+    required bool forceRefresh,
+    required bool throwOnQuoteError,
+  }) async {
+    if (catalog.isEmpty) {
+      return const <IndexOverviewRow>[];
+    }
+    final ttl = MarketClock.isTrading()
+        ? AppConfig.quoteTtlTrading
+        : AppConfig.quoteTtlClosed;
+    final Map<String, Quote> quotes;
+    try {
+      final result = await ref
+          .read(quoteRepositoryProvider)
+          .loadQuotes(
+            [for (final item in catalog) item.thscode],
+            ttl: ttl,
+            isIndex: true,
+            forceRefresh: forceRefresh,
+          );
+      quotes = {for (final quote in result.quotes) quote.thscode: quote};
+    } catch (_) {
+      if (throwOnQuoteError) {
+        rethrow;
+      }
+      return [for (final item in catalog) IndexOverviewRow(instrument: item)];
+    }
+    return [
+      for (final item in catalog)
+        IndexOverviewRow(instrument: item, quote: quotes[item.thscode]),
+    ];
+  }
+}
+
+final indexOverviewProvider = AsyncNotifierProvider.autoDispose
+    .family<IndexOverviewController, List<IndexOverviewRow>, IndexBoard>(
+      IndexOverviewController.new,
+    );

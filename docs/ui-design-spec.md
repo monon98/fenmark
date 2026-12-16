@@ -104,6 +104,7 @@
 | `TabAppBar` | `lib/app/app_shell.dart:52` | 标题 + 可选搜索入口；高 `AppLayout.appBarHeight`(44)；禁止再放「更多」 |
 | `SectionCard` / `SectionActionButton` | `state_views.dart:244` / `:306` | 卡片统一：`panel` 底 + `lgAll` 圆角 + `panel` 内 padding `lg`；标题行 trailing 只放文字按钮 |
 | `SectionLabel` | `lib/shared/widgets/section_label.dart` | 分组小标题：14/w600、`textSecondary`、上 `AppSpacing.lg` / 下 `AppSpacing.xs`；用于「更多市场数据」三组标题 |
+| `AutoRefreshMixin` | `lib/shared/widgets/auto_refresh.dart` | 页面级定时刷新混入：交易时段按 `AppConfig.quoteAutoRefreshInterval`（10 秒）调用 `onAutoRefresh`，仅 `TickerMode` 可见且应用前台时运行，后台/不可见停表；可用 `autoRefreshNow` 注入时间源供测试 |
 | `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
 | `QuoteRow` / `ChangeBadge` | `quote_widgets.dart` | 行情行固定布局：名称/代码 + 价 + 涨跌胶囊 |
@@ -141,6 +142,7 @@
 
 - 大盘指数页：涨跌排序网格 + 状态文案；板块列表行含板块名、涨跌幅、领涨股。
 - 板块详情复用个股详情骨架（除交易类操作）；指数详情隐藏复权/周期以外不支持的项，K 线标注「无复权」（U-2）。
+- 自动刷新：指数总览四 Tab 与成分股行情在交易时段每 10 秒刷新一次；指数总览仅刷新当前板块（`TabBarView` 保活的非当前板块不刷新），成分股仅在页面可见且应用前台时刷新；失败静默保留旧值；「仅 Wi-Fi 刷新」不限制自动刷新。
 
 ### 4.3 自选（`/watchlist`）
 
@@ -306,11 +308,12 @@
 - [x] 弹窗/弹层/轻提示三统一（`AppDialog` / `showAppSheet` / `showAppNotice`）
 - [x] 全站 `showAppSheet` 头部统一 `AppSheetTitle`（18/w600），管理分组、加自选、基金/K 线/竞价/涨跌停/批量对比弹层及回归断言（2026-12-16）
 - [x] 全部异步区块具备加载/空/错三态（320 盲测覆盖主要页面）
-- [x] 全量测试 486 例通过、`flutter analyze` 0 issue（覆盖率 77.2%）
+- [x] 全量测试 496 例通过、`flutter analyze` 0 issue（覆盖率 77.4%）
 - [x] 资讯页 280/320 窄屏胶囊换行、390 等宽铺满与交互回归（2026-12-15，11 例）
 - [x] 自选页刷新失败保留、分组管理入口、删除撤销恢复回归（2026-12-16，9 例）
 - [x] 自选页改为可折叠分组的长列表 + 分组排序模式（2026-12-16）
 - [x] 市场页 / 自选页交易时段 10 秒自动刷新（仅可见 + 前台，自选按支持类型刷新）回归通过（2026-12-16）
+- [x] 指数总览 / 指数成分股交易时段 10 秒自动刷新（仅当前板块 / 当前页面）回归通过（2026-12-16）
 - [x] 场外基金最新净值超过 3 个自然月显示过时警示条，未超不显示（2026-12-16）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局

@@ -47,6 +47,46 @@ class _FakeClient extends HithinkFinanceClient {
       const <String, Valuation>{};
 }
 
+class _RefreshClient extends HithinkFinanceClient {
+  _RefreshClient() : super(dio: Dio());
+
+  int quoteCalls = 0;
+  int price = 100;
+  bool fail = false;
+
+  @override
+  Future<List<Instrument>> fetchIndexConstituents(String indexCode) async {
+    return const <Instrument>[
+      Instrument(
+        thscode: '600519.SH',
+        name: '贵州茅台',
+        assetType: AssetType.stock,
+      ),
+    ];
+  }
+
+  @override
+  Future<List<Quote>> fetchQuotes(List<String> thscodes) async {
+    quoteCalls++;
+    if (fail) {
+      throw StateError('quote failed');
+    }
+    final value = price++;
+    return <Quote>[
+      for (final code in thscodes)
+        Quote(
+          thscode: code,
+          lastPrice: value.toDouble(),
+          prevPrice: (value - 1).toDouble(),
+        ),
+    ];
+  }
+
+  @override
+  Future<Map<String, Valuation>> fetchValuations(List<String> thscodes) async =>
+      const <String, Valuation>{};
+}
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -78,5 +118,38 @@ void main() {
     );
     expect(second.length, 2);
     expect(client.quoteCalls, 1, reason: '收盘后/盘中 TTL 内应命中缓存');
+  });
+
+  test('成分股行情刷新强制绕过缓存，失败保留旧行情', () async {
+    final client = _RefreshClient();
+    final database = AppDatabase(
+      factory: databaseFactoryFfi,
+      path: inMemoryDatabasePath,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(database),
+        hithinkClientProvider.overrideWithValue(client),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(database.close);
+
+    final provider = indexConstituentQuotesProvider('000300.SH');
+    final sub = container.listen(provider, (_, _) {});
+    addTearDown(sub.close);
+
+    final first = await container.read(provider.future);
+    expect(first['600519.SH']!.lastPrice, 100);
+    expect(client.quoteCalls, 1);
+
+    await container.read(provider.notifier).refreshQuotes();
+    expect(container.read(provider).valueOrNull!['600519.SH']!.lastPrice, 101);
+    expect(client.quoteCalls, 2);
+
+    client.fail = true;
+    await container.read(provider.notifier).refreshQuotes();
+    expect(container.read(provider).valueOrNull!['600519.SH']!.lastPrice, 101);
+    expect(client.quoteCalls, 3);
   });
 }

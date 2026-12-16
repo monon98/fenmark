@@ -383,7 +383,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '自动刷新：市场页与自选页在交易时段每 10 秒刷新一次行情（自选仅刷新有行情接口的类型）；'
+            '自动刷新：市场页、指数总览、指数成分股与自选页在交易时段每 10 秒刷新一次行情'
+            '（指数总览仅刷新当前板块；自选仅刷新有行情接口的类型）；'
             '盘后不发请求。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),

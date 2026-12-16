@@ -7,8 +7,10 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/top_toast.dart';
 import '../application/index_overview_provider.dart';
 
 /// 指数总览的排序方式。
@@ -28,7 +30,10 @@ enum IndexSort {
 /// 每个板块最多 390 个代码，拼起来约 4.7KB，小于快照 URL 上限，
 /// 一次请求即可拿到全部行情（`docs/api-contract.md` §1.4）。
 class IndexOverviewPage extends StatelessWidget {
-  const IndexOverviewPage({super.key});
+  const IndexOverviewPage({super.key, this.clock});
+
+  /// 时间源，测试注入用；默认系统时钟。
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +51,8 @@ class IndexOverviewPage extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            for (final board in IndexBoard.values) _BoardView(board: board),
+            for (final board in IndexBoard.values)
+              _BoardView(board: board, clock: clock),
           ],
         ),
       ),
@@ -55,16 +61,17 @@ class IndexOverviewPage extends StatelessWidget {
 }
 
 class _BoardView extends ConsumerStatefulWidget {
-  const _BoardView({required this.board});
+  const _BoardView({required this.board, this.clock});
 
   final IndexBoard board;
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<_BoardView> createState() => _BoardViewState();
 }
 
 class _BoardViewState extends ConsumerState<_BoardView>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, AutoRefreshMixin<_BoardView> {
   final _controller = TextEditingController();
   String _keyword = '';
   IndexSort _sort = IndexSort.changeRatio;
@@ -74,6 +81,26 @@ class _BoardViewState extends ConsumerState<_BoardView>
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
+
+  /// TabBarView 里被保活的非当前板块不会收到 TickerMode 关闭，这里显式只让
+  /// 当前选中的板块刷新，避免 4 个板块同时每 10 秒各打一轮批量快照。
+  bool get _isActiveBoard {
+    final controller = DefaultTabController.maybeOf(context);
+    return controller == null || controller.index == widget.board.index;
+  }
+
+  @override
+  Future<void> onAutoRefresh() async {
+    if (!mounted || !_isActiveBoard) {
+      return;
+    }
+    await ref
+        .read(indexOverviewProvider(widget.board).notifier)
+        .refreshQuotes();
+  }
 
   @override
   void dispose() {
@@ -87,10 +114,14 @@ class _BoardViewState extends ConsumerState<_BoardView>
     final palette = AppPalette.of(context);
     final async = ref.watch(indexOverviewProvider(widget.board));
     return async.when(
+      skipLoadingOnReload: true,
       loading: () => const LoadingView(message: '正在加载板块行情…'),
       error: (error, _) => ErrorView(
         error: error is AppException ? error.error : const NetworkError(),
-        onRetry: () => ref.invalidate(indexOverviewProvider(widget.board)),
+        onRetry: () {
+          ref.invalidate(indexCatalogProvider(widget.board));
+          ref.invalidate(indexOverviewProvider(widget.board));
+        },
       ),
       data: (rows) {
         final keyword = _keyword.trim();
@@ -155,8 +186,19 @@ class _BoardViewState extends ConsumerState<_BoardView>
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
-                  ref.invalidate(indexOverviewProvider(widget.board));
-                  await ref.read(indexOverviewProvider(widget.board).future);
+                  try {
+                    await ref
+                        .read(indexOverviewProvider(widget.board).notifier)
+                        .refresh();
+                  } catch (error) {
+                    if (!context.mounted) {
+                      return;
+                    }
+                    final message = error is AppException
+                        ? error.error.userMessage
+                        : '刷新失败，请稍后重试';
+                    showAppNotice(context, message, success: false);
+                  }
                 },
                 child: sorted.isEmpty
                     ? ListView(
@@ -365,7 +407,7 @@ class _GuideCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _GuideLine('指数行情为最近交易日收盘；盘前与休市时不更新，可能延迟 1 个交易日。'),
+          _GuideLine('交易时段行情每 10 秒自动刷新；盘前与休市时不刷新，可能延迟 1 个交易日。'),
           _GuideLine('指数 K 线只支持日线（接口限制），周/月 K 由日线聚合。'),
           _GuideLine('成分股一次最多返回 300 条，列表行情按一次批量快照拉取。'),
           _GuideLine('点按任意一行进入指数详情，可看盘口、K 线与指数成分股。'),

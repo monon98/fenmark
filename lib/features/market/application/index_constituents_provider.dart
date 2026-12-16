@@ -40,22 +40,60 @@ final indexConstituentsProvider = FutureProvider.autoDispose
 ///
 /// 成分股通常 300 只以内，一次快照即可（受 URL 约 8KB 限制，见
 /// [AppConfig.snapshotBatchLimit]）。
-final indexConstituentQuotesProvider = FutureProvider.autoDispose
-    .family<Map<String, Quote>, String>((ref, indexCode) async {
-      final items = await ref.watch(
-        indexConstituentsProvider(indexCode).future,
-      );
-      final codes = items.map((item) => item.thscode).toList(growable: false);
-      if (codes.isEmpty) {
-        return const <String, Quote>{};
-      }
+class IndexConstituentQuotesController
+    extends AutoDisposeFamilyAsyncNotifier<Map<String, Quote>, String> {
+  @override
+  Future<Map<String, Quote>> build(String indexCode) async {
+    final items = await ref.watch(indexConstituentsProvider(indexCode).future);
+    return _load(items, forceRefresh: false);
+  }
+
+  /// 自动刷新：强制刷新快照（绕过交易时段 30 秒 TTL）；失败保留旧行情。
+  Future<void> refreshQuotes() async {
+    final items = ref.read(indexConstituentsProvider(arg)).valueOrNull;
+    final codes = items == null
+        ? (state.valueOrNull?.keys.toList(growable: false) ?? const <String>[])
+        : items.map((item) => item.thscode).toList(growable: false);
+    if (codes.isEmpty) {
+      return;
+    }
+    try {
       final result = await ref
-          .watch(quoteRepositoryProvider)
-          .loadQuotes(codes, ttl: _constituentQuoteTtl());
-      return <String, Quote>{
+          .read(quoteRepositoryProvider)
+          .loadQuotes(codes, ttl: _constituentQuoteTtl(), forceRefresh: true);
+      state = AsyncValue.data(<String, Quote>{
         for (final quote in result.quotes) quote.thscode: quote,
-      };
-    });
+      });
+    } catch (_) {
+      // 自动刷新失败保留旧行情，下次 tick 再试。
+    }
+  }
+
+  Future<Map<String, Quote>> _load(
+    List<Instrument> items, {
+    required bool forceRefresh,
+  }) async {
+    final codes = items.map((item) => item.thscode).toList(growable: false);
+    if (codes.isEmpty) {
+      return const <String, Quote>{};
+    }
+    final result = await ref
+        .read(quoteRepositoryProvider)
+        .loadQuotes(
+          codes,
+          ttl: _constituentQuoteTtl(),
+          forceRefresh: forceRefresh,
+        );
+    return <String, Quote>{
+      for (final quote in result.quotes) quote.thscode: quote,
+    };
+  }
+}
+
+final indexConstituentQuotesProvider = AsyncNotifierProvider.autoDispose
+    .family<IndexConstituentQuotesController, Map<String, Quote>, String>(
+      IndexConstituentQuotesController.new,
+    );
 
 /// 成分股快照时效：交易时段 30 秒；收盘后到次日 9:15 视为已定稿。
 Duration _constituentQuoteTtl() {
