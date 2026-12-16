@@ -224,4 +224,15 @@ void main() {
     expect(volume, greaterThan(0));
     expect(price / volume, closeTo(4, 0.35));
   });
+
+  testWidgets('网格线使用 chartGrid token 且不透明', (tester) async {
+    await tester.pumpWidget(wrap(KlineChart(bars: bars(30, volume: 1000))));
+    await tester.pumpAndSettle();
+    final candle = tester.widget<CandlestickChart>(
+      find.byType(CandlestickChart),
+    );
+    final grid = candle.data.gridData.getDrawingHorizontalLine(0);
+    expect(grid.color, AppPalette.dark.chartGrid);
+    expect(grid.color!.a, 1.0);
+  });
 }

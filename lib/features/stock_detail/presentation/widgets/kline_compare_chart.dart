@@ -318,28 +318,32 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
             final selected = _selected == null
                 ? null
                 : (_selected! - start).clamp(0, visible - 1);
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onScaleStart: _onScaleStart,
-              onScaleUpdate: _onScaleUpdate,
-              onScaleEnd: _onScaleEnd,
-              onTapUp: (details) =>
-                  _selectAt(details.localPosition.dx, start, visible),
-              child: SizedBox(
-                height: widget.height,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: _ComparePainter(
-                    series: windows,
-                    colors: [for (final line in widget.lines) line.color],
-                    labels: [for (final line in widget.lines) line.label],
-                    dates: [for (final bar in windowBars) _dateOf(bar)],
-                    selected: selected,
-                    normalizeTo100: widget.normalizeTo100,
-                    textColor: palette.muted,
-                    gridColor: palette.line,
-                    surface: palette.panel,
-                    border: palette.line,
+            return Semantics(
+              container: true,
+              label: '对比走势图，${widget.lines.length} 条序列，可见 $visible 根 K 线',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onScaleStart: _onScaleStart,
+                onScaleUpdate: _onScaleUpdate,
+                onScaleEnd: _onScaleEnd,
+                onTapUp: (details) =>
+                    _selectAt(details.localPosition.dx, start, visible),
+                child: SizedBox(
+                  height: widget.height,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    painter: _ComparePainter(
+                      series: windows,
+                      colors: [for (final line in widget.lines) line.color],
+                      labels: [for (final line in widget.lines) line.label],
+                      dates: [for (final bar in windowBars) _dateOf(bar)],
+                      selected: selected,
+                      normalizeTo100: widget.normalizeTo100,
+                      textColor: palette.muted,
+                      gridColor: palette.chartGrid,
+                      surface: palette.panel,
+                      border: palette.line,
+                    ),
                   ),
                 ),
               ),

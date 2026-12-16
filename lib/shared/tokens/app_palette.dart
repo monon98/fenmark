@@ -55,6 +55,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.danger,
     required this.dangerText,
     required this.chartSeries,
+    required this.chartGrid,
     required this.overlay,
     required this.shadowSm,
     required this.shadowMd,
@@ -117,6 +118,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// 图表多序列配色（趋势图基准线等），与品牌蓝、涨跌红绿明显区分。
   final List<Color> chartSeries;
 
+  /// 图表网格线：相对 panel / bg ≥ 1.5:1，浅色与暗色都清晰可辨且不抢主序列。
+  final Color chartGrid;
+
   /// 模态遮罩。
   final Color overlay;
 
@@ -170,6 +174,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       Color(0xFFD97706), // 橙
       Color(0xFFDB2777), // 玫红
     ],
+    chartGrid: Color(0xFFC0C8D5),
     overlay: Color(0x66000000),
     shadowSm: Color(0x14000000),
     shadowMd: Color(0x1F000000),
@@ -203,6 +208,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       Color(0xFFFFB020),
       Color(0xFFF472B6),
     ],
+    chartGrid: Color(0xFF3A4457),
     overlay: Color(0x99000000),
     shadowSm: Color(0x33000000),
     shadowMd: Color(0x4D000000),
@@ -244,6 +250,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? danger,
     Color? dangerText,
     List<Color>? chartSeries,
+    Color? chartGrid,
     Color? overlay,
     Color? shadowSm,
     Color? shadowMd,
@@ -271,6 +278,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       danger: danger ?? this.danger,
       dangerText: dangerText ?? this.dangerText,
       chartSeries: chartSeries ?? this.chartSeries,
+      chartGrid: chartGrid ?? this.chartGrid,
       overlay: overlay ?? this.overlay,
       shadowSm: shadowSm ?? this.shadowSm,
       shadowMd: shadowMd ?? this.shadowMd,
@@ -308,6 +316,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
         for (var i = 0; i < chartSeries.length; i++)
           Color.lerp(chartSeries[i], other.chartSeries[i], t)!,
       ],
+      chartGrid: Color.lerp(chartGrid, other.chartGrid, t)!,
       overlay: Color.lerp(overlay, other.overlay, t)!,
       shadowSm: Color.lerp(shadowSm, other.shadowSm, t)!,
       shadowMd: Color.lerp(shadowMd, other.shadowMd, t)!,

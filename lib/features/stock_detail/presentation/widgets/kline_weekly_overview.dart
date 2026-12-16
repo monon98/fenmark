@@ -75,42 +75,46 @@ class KlineWeeklyOverview extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final slot = constraints.maxWidth / shown.length;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (details) {
-            final index = (details.localPosition.dx / slot).floor().clamp(
-              0,
-              shown.length - 1,
-            );
-            final week = shown[index];
-            onSelect?.call(week.start, week.end);
-          },
-          onHorizontalDragUpdate: (details) {
-            final index = (details.localPosition.dx / slot).floor().clamp(
-              0,
-              shown.length - 1,
-            );
-            final week = shown[index];
-            onSelect?.call(week.start, week.end);
-          },
-          child: Container(
-            height: height,
-            decoration: BoxDecoration(
-              color: palette.panel,
-              borderRadius: AppRadius.smAll,
-              border: Border.all(color: palette.line),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: slot * 0.18),
-            child: CustomPaint(
-              painter: _WeeklyOverviewPainter(
-                bars: dailyBars,
-                weeks: shown,
-                offset: offset,
-                slot: slot,
-                up: palette.up,
-                down: palette.down,
-                muted: palette.muted,
-                selected: selectedWeekStart,
+        return Semantics(
+          container: true,
+          label: '周线概览，共 ${shown.length} 周，点选或拖动定位主图窗口',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) {
+              final index = (details.localPosition.dx / slot).floor().clamp(
+                0,
+                shown.length - 1,
+              );
+              final week = shown[index];
+              onSelect?.call(week.start, week.end);
+            },
+            onHorizontalDragUpdate: (details) {
+              final index = (details.localPosition.dx / slot).floor().clamp(
+                0,
+                shown.length - 1,
+              );
+              final week = shown[index];
+              onSelect?.call(week.start, week.end);
+            },
+            child: Container(
+              height: height,
+              decoration: BoxDecoration(
+                color: palette.panel,
+                borderRadius: AppRadius.smAll,
+                border: Border.all(color: palette.line),
+              ),
+              padding: EdgeInsets.symmetric(horizontal: slot * 0.18),
+              child: CustomPaint(
+                painter: _WeeklyOverviewPainter(
+                  bars: dailyBars,
+                  weeks: shown,
+                  offset: offset,
+                  slot: slot,
+                  up: palette.up,
+                  down: palette.down,
+                  muted: palette.muted,
+                  selected: selectedWeekStart,
+                ),
               ),
             ),
           ),

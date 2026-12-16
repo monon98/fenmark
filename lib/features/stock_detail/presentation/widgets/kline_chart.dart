@@ -238,10 +238,8 @@ class KlineChart extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     horizontalInterval: yInterval,
-                    getDrawingHorizontalLine: (_) => FlLine(
-                      color: palette.line.withValues(alpha: 0.55),
-                      strokeWidth: 1,
-                    ),
+                    getDrawingHorizontalLine: (_) =>
+                        FlLine(color: palette.chartGrid, strokeWidth: 1),
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
@@ -622,10 +620,7 @@ class KlineMacdBars extends StatelessWidget {
     minY -= pad;
     maxY += pad;
 
-    final zeroLine = FlLine(
-      color: palette.line.withValues(alpha: 0.8),
-      strokeWidth: 0.8,
-    );
+    final zeroLine = FlLine(color: palette.chartGrid, strokeWidth: 0.8);
     final barChart = BarChart(
       BarChartData(
         minY: minY,

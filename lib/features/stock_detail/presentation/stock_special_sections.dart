@@ -501,33 +501,38 @@ class _RankSparklineChartState extends State<_RankSparklineChart> {
         final left = (width * fraction - _tooltipWidth / 2)
             .clamp(0.0, math.max(0.0, width - _tooltipWidth))
             .toDouble();
-        return GestureDetector(
-          key: const Key('stock-hot-rank-sparkline'),
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (details) => _select(details.localPosition.dx, width),
-          onHorizontalDragUpdate: (details) =>
-              _select(details.localPosition.dx, width),
-          child: SizedBox(
-            height: _sparklineHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _RankSparkline(
-                      points: [for (final point in points) point.rank!],
-                      color: widget.color,
-                      selectedIndex: selected,
+        return Semantics(
+          container: true,
+          label:
+              '排名走势，近 ${points.length} 日，最新第 ${points.last.rank} 名；点按或拖动查看单日排名',
+          child: GestureDetector(
+            key: const Key('stock-hot-rank-sparkline'),
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) => _select(details.localPosition.dx, width),
+            onHorizontalDragUpdate: (details) =>
+                _select(details.localPosition.dx, width),
+            child: SizedBox(
+              height: _sparklineHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _RankSparkline(
+                        points: [for (final point in points) point.rank!],
+                        color: widget.color,
+                        selectedIndex: selected,
+                      ),
                     ),
                   ),
-                ),
-                if (selected != null)
-                  Positioned(
-                    left: left,
-                    top: 0,
-                    child: _RankTooltip(point: points[selected]),
-                  ),
-              ],
+                  if (selected != null)
+                    Positioned(
+                      left: left,
+                      top: 0,
+                      child: _RankTooltip(point: points[selected]),
+                    ),
+                ],
+              ),
             ),
           ),
         );

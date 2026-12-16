@@ -39,6 +39,7 @@
 | `warning` / `info` | 警示 / 信息 |
 | `danger` / `dangerText` | 失败/危险操作底色 / 失败文字（独立 token，浅深均 ≥4.5:1） |
 | `chartSeries[4]` | 图表多序列（紫 / 青 / 橙 / 玫红） |
+| `chartGrid` | 图表网格与零轴（浅 `#C0C8D5` / 深 `#3A4457`；浅深均 ≥1.5:1 且弱于 `muted`，不抢序列） |
 | `shadowSm/Md/Lg`、`placeholder` | 阴影 / 骨架 |
 
 规则：
@@ -47,7 +48,7 @@
 - 主题色六档 `AppAccent`（在 `app_palette.dart`），设置页「主题色」用行内色点 + 名称选择（点选即生效，无弹框）。
 
 **对比度（浅色面板，已测）**：`text` 10.9、`textSecondary` 7.7、`muted` 5.6、`brand` 5.1、`up` 4.3、`down` 3.0 ⚠️、`warning` 4.0 ⚠️。深色全部 ≥ 5.3。
-⚠️ 例外：浅色 `down` 3.0 仅用于 ≥14sp、`w600` 的涨跌数字或带底色胶囊；小字号正文禁用，改用 `up/down` 的加深 Text 变体。守护测试：[palette_contrast_test.dart](../test/shared/tokens/palette_contrast_test.dart)。
+⚠️ 例外：浅色 `down` 3.0 仅用于 ≥14sp、`w600` 的涨跌数字或带底色胶囊；小字号正文禁用，改用 `up/down` 的加深 Text 变体。守护测试：[palette_contrast_test.dart](../test/shared/tokens/palette_contrast_test.dart)；图表对比度守护：[chart_contrast_test.dart](../test/shared/tokens/chart_contrast_test.dart)（暗色/浅色）：轴标签 `muted` 在 `panel`/`bg` ≥4.5、`chartGrid` ≥1.5 且对比度弱于 `muted`、`chartSeries` 与 `up/down` 图形色 ≥3.0。
 
 ### 2.2 间距（`app_spacing.dart`）
 
@@ -253,6 +254,8 @@
 
 图表交互：默认支持横向拖动与双指缩放（`PannableKlineChart` 用 3px 提前接受的水平识别器，避免与列表滚动竞争）；禁用整页横滑的详情页优先保证图表手势。
 
+图表无障碍：K 线主图、对比走势图、周线概览、排名走势与基金指标走势提供整图 `Semantics` 摘要（序列/根数/周数/区间或最新值），内部自绘与逐柱/逐线内容用 `ExcludeSemantics` 排除；网格与零轴统一用 `chartGrid`（弱于 `muted`）。
+
 ---
 
 ## 6 状态与反馈
@@ -340,6 +343,8 @@
 - [x] 全屏 K 线窄屏/矮屏紧凑模式（左列收顶部横条，左列常规 120 宽）与周线概览按高度条件显示、点选聚焦（2026-12-16，新增 2 例回归）
 - [x] 资讯热门卡已读/收藏：点开记录已读（标题淡化 + 「已读」标签）、卡片收藏切换、「只看收藏」过滤与空收藏提示（2026-12-16，新增 5 例回归）
 - [x] 宽屏正文限宽 720 居中：全站页面 `Scaffold.body` 统一接入 `MaxContentWidth`，AppBar 满宽；例外：全屏 K 线、启动页与壳层（2026-12-16，新增 `max_content_width_test.dart` 3 例与批量对比页宽屏回归）
+- [x] 暗色图表对比守护：新增 `AppPalette.chartGrid`（浅 `#C0C8D5` / 深 `#3A4457`，≥1.5 且弱于 `muted`），K 线网格/零轴、对比图与基金指标图改用 `chartGrid`；新增 `chart_contrast_test.dart` 3 例守护（2026-12-16）
+- [x] 图表无障碍 Semantics：K 线主图（含 MACD/成交量）、对比走势图、周线概览、排名走势、基金指标走势提供整图语义摘要并排除内部绘制；新增 4 处 widget 语义断言（2026-12-16）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

@@ -403,4 +403,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('完整机构详情'), findsNothing);
   });
+
+  testWidgets('详情页热榜排名走势：暴露可读语义摘要', (tester) async {
+    const trend = HotStockRankTrend(
+      points: [
+        HotStockRankPoint(date: '2026-11-26', rank: 120),
+        HotStockRankPoint(date: '2026-12-01', rank: 80),
+        HotStockRankPoint(date: '2026-12-03', rank: 45),
+        HotStockRankPoint(date: '2026-12-05', rank: 60),
+      ],
+    );
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [
+        hotStockRankTrendProvider.overrideWith((ref, query) async => trend),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp('排名走势，近 4 日，最新第 60 名')),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
 }

@@ -240,4 +240,16 @@ void main() {
     expect(find.text('线7'), findsNothing);
     expect(find.text('+1 条'), findsOneWidget);
   });
+
+  testWidgets('对比走势图暴露可读语义摘要', (tester) async {
+    final handle = tester.ensureSemantics();
+    final palette = AppPalette.dark;
+    await tester.pumpWidget(wrap(KlineCompareChart(lines: lines(palette))));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(RegExp('对比走势图，2 条序列，可见 10 根 K 线')),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
 }

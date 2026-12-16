@@ -1299,6 +1299,7 @@ class _IndicatorChartState extends State<_IndicatorChart> {
     if (points.isEmpty) {
       return const SizedBox.shrink();
     }
+    final latest = points.last;
     final selected = _selected;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1306,46 +1307,51 @@ class _IndicatorChartState extends State<_IndicatorChart> {
         double xOf(int index) => points.length == 1
             ? width / 2
             : width * index / (points.length - 1);
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (details) => _select(details.localPosition, width),
-          onHorizontalDragUpdate: (details) =>
-              _select(details.localPosition, width),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _IndicatorChartPainter(
-                    series: [
-                      (
-                        [for (final point in points) point.rsi],
-                        palette.chartSeries[0],
-                      ),
-                      (
-                        [for (final point in points) point.donchian],
-                        palette.chartSeries[1],
-                      ),
-                      (
-                        [for (final point in points) point.pePercentile],
-                        palette.chartSeries[2],
-                      ),
-                    ],
-                    grid: palette.line,
-                    selected: selected,
-                    selectedX: selected == null ? null : xOf(selected),
+        return Semantics(
+          container: true,
+          label:
+              '基金指标走势，共 ${points.length} 个交易日；最新 RSI ${latest.rsi?.toStringAsFixed(2) ?? '--'}、唐奇安通道 ${latest.donchian?.toStringAsFixed(2) ?? '--'}、估值百分位 ${latest.pePercentile?.toStringAsFixed(2) ?? '--'}%',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (details) => _select(details.localPosition, width),
+            onHorizontalDragUpdate: (details) =>
+                _select(details.localPosition, width),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _IndicatorChartPainter(
+                      series: [
+                        (
+                          [for (final point in points) point.rsi],
+                          palette.chartSeries[0],
+                        ),
+                        (
+                          [for (final point in points) point.donchian],
+                          palette.chartSeries[1],
+                        ),
+                        (
+                          [for (final point in points) point.pePercentile],
+                          palette.chartSeries[2],
+                        ),
+                      ],
+                      grid: palette.chartGrid,
+                      selected: selected,
+                      selectedX: selected == null ? null : xOf(selected),
+                    ),
                   ),
                 ),
-              ),
-              if (selected != null)
-                Positioned(
-                  left: (xOf(selected) - 72).clamp(
-                    0.0,
-                    (width - 150).clamp(0.0, double.infinity),
+                if (selected != null)
+                  Positioned(
+                    left: (xOf(selected) - 72).clamp(
+                      0.0,
+                      (width - 150).clamp(0.0, double.infinity),
+                    ),
+                    top: 0,
+                    child: _tooltip(points[selected], palette),
                   ),
-                  top: 0,
-                  child: _tooltip(points[selected], palette),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },

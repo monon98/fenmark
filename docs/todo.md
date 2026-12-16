@@ -64,15 +64,14 @@
 > 2026-12-16 晚（批次 2 追加）：UI-11 批量对比图例拥挤修复完成并移出——标的胶囊与图表内图例 >6 条折叠前 6 条，可分别展开/收起；记 `ui-design-spec.md` §4.8/§9、`feature-catalog.md`、`README.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-12 资讯热门卡已读/收藏完成并移出——点开记录已读（标题淡化 + 「已读」标签）、右侧收藏图标切换、「只看收藏」胶囊过滤与空收藏提示，本地 `app_settings` 持久化（各最多 300 条）；记 `ui-design-spec.md` §4.4/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-13 全站页面正文限宽完成并移出——所有页面 `Scaffold.body` 统一接入 `MaxContentWidth`（宽屏 720 居中，AppBar 满宽；例外：全屏 K 线、启动页与壳层）；记 `ui-design-spec.md` §2.8/§7/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
+> 2026-12-16 晚（批次 2 追加）：UI-16 图表无障碍（Semantics 整图摘要 + ExcludeSemantics）与 UI-19 暗色图表对比守护（`chartGrid` + `chart_contrast_test.dart`）完成并移出；记 `ui-design-spec.md` §2.1/§5/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 
 | 编号 | 事项 | 级别 | 状态 | 说明（对应规范章节） |
 | --- | --- | --- | --- | --- |
 | UI-14 | 动效 `stagger` 未使用 | P2 | 📋 | 列表进入 40ms 错峰（§2.4） |
 | UI-15 | 大字体全页回归 | P2 | 📋 | 1.3× 缩放未做全页回归（§9） |
-| UI-16 | 图表无障碍 | P2 | 📋 | 补 `Semantics` 摘要与焦点顺序（§8） |
 | UI-17 | 平板/桌面双栏 | P2 | 📋 | 自选+详情双栏与 Rail 导航（附录 A 规划） |
 | UI-18 | 分享替代 | P2 | 📋 | 无系统分享面板（U-19）；先做复制/截图分享 |
-| UI-19 | 暗色图表对比守护 | P2 | 📋 | 网格/轴标签对比纳入测试（§2.1） |
 
 ## 6. 运维与一次性
 

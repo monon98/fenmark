@@ -442,6 +442,22 @@ void main() {
     expect(find.text('88.00%'), findsOneWidget);
   });
 
+  testWidgets('基金详情评价：指标走势图暴露可读语义摘要', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pumpDetail(tester);
+    await tester.tap(find.text('评价'));
+    await tester.pumpAndSettle();
+    final chart = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString() == '_IndicatorChartPainter',
+    );
+    await tester.ensureVisible(chart);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp(r'基金指标走势，共 \d+ 个交易日')), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('基金详情财务：多期报表切换与分红弹层', (tester) async {
     await _pumpDetail(tester);
     await tester.tap(find.text('财务'));

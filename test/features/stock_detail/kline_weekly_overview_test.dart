@@ -75,4 +75,14 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(CustomPaint), findsWidgets);
   });
+
+  testWidgets('周线概览暴露可读语义摘要', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _wrap(KlineWeeklyOverview(dailyBars: _tradingDays(10))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('周线概览，共 2 周')), findsOneWidget);
+    handle.dispose();
+  });
 }
