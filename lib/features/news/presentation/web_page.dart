@@ -4,6 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// App 内网页容器（方案 B：WebView 内嵌）。
 ///
@@ -82,15 +83,17 @@ class _WebPageState extends State<WebPage> {
               )
             : null,
       ),
-      body: _failed
-          ? ErrorView(
-              error: const UnknownError(message: '页面加载失败，可能是网络或链接已失效'),
-              onRetry: () {
-                setState(() => _failed = false);
-                _controller.reload();
-              },
-            )
-          : WebViewWidget(controller: _controller),
+      body: MaxContentWidth(
+        child: _failed
+            ? ErrorView(
+                error: const UnknownError(message: '页面加载失败，可能是网络或链接已失效'),
+                onRetry: () {
+                  setState(() => _failed = false);
+                  _controller.reload();
+                },
+              )
+            : WebViewWidget(controller: _controller),
+      ),
     );
   }
 }

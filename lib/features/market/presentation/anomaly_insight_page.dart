@@ -12,6 +12,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../application/special_data_providers.dart';
 import 'special_data_pages.dart';
 import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 异动专题：监控 / 当日解读 / 历史回顾，合并「异动监控」与「异动解读」入口。
 class AnomalyPage extends StatelessWidget {
@@ -27,12 +28,14 @@ class AnomalyPage extends StatelessWidget {
           title: const Text('异动'),
           bottom: const AppTabBar(labels: ['监控', '当日解读', '历史回顾']),
         ),
-        body: TabBarView(
-          children: const [
-            AbnormalMonitorPage(embedded: true),
-            DailyAnomalyTab(),
-            HistoryAnomalyTab(),
-          ],
+        body: MaxContentWidth(
+          child: TabBarView(
+            children: const [
+              AbnormalMonitorPage(embedded: true),
+              DailyAnomalyTab(),
+              HistoryAnomalyTab(),
+            ],
+          ),
         ),
       ),
     );

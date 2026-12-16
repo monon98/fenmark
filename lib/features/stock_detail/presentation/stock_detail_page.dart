@@ -40,6 +40,7 @@ import 'widgets/kline_benchmark_sheet.dart';
 import '../application/kline_indicator_prefs.dart';
 import '../application/kline_compare_prefs.dart';
 import 'kline_fullscreen_page.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -146,20 +147,24 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
           const SizedBox(width: AppSpacing.sm),
         ],
       ),
-      body: AnimatedSwitcher(
-        duration: AppMotion.standard,
-        child: KeyedSubtree(
-          key: ValueKey<String>(
-            'detail-${state.isLoading ? 'loading' : (state.hasError ? 'error' : 'data')}',
-          ),
-          child: state.when(
-            loading: () => const SkeletonDetail(),
-            error: (error, _) => ErrorView(
-              error: error is AppException ? error.error : const UnknownError(),
-              onRetry: _reload,
-              onOpenSettings: () => context.push('/settings/token'),
+      body: MaxContentWidth(
+        child: AnimatedSwitcher(
+          duration: AppMotion.standard,
+          child: KeyedSubtree(
+            key: ValueKey<String>(
+              'detail-${state.isLoading ? 'loading' : (state.hasError ? 'error' : 'data')}',
             ),
-            data: (detail) => _buildBody(context, ref, detail, valuation),
+            child: state.when(
+              loading: () => const SkeletonDetail(),
+              error: (error, _) => ErrorView(
+                error: error is AppException
+                    ? error.error
+                    : const UnknownError(),
+                onRetry: _reload,
+                onOpenSettings: () => context.push('/settings/token'),
+              ),
+              data: (detail) => _buildBody(context, ref, detail, valuation),
+            ),
           ),
         ),
       ),

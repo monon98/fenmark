@@ -6,6 +6,7 @@ import '../../../core/models/news_article.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 公告详情与解读（`GET /api/news/notice/detail`）。
 ///
@@ -20,13 +21,15 @@ class NoticeDetailPage extends ConsumerWidget {
     final detail = ref.watch(noticeDetailProvider(seq));
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('公告解读')),
-      body: detail.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          error: error is AppError ? error : const UnknownError(),
-          onRetry: () => ref.invalidate(noticeDetailProvider(seq)),
+      body: MaxContentWidth(
+        child: detail.when(
+          loading: () => const LoadingView(),
+          error: (error, _) => ErrorView(
+            error: error is AppError ? error : const UnknownError(),
+            onRetry: () => ref.invalidate(noticeDetailProvider(seq)),
+          ),
+          data: (detail) => _NoticeBody(detail: detail, seq: seq),
         ),
-        data: (detail) => _NoticeBody(detail: detail, seq: seq),
       ),
     );
   }

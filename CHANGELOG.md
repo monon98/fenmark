@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 宽屏正文限宽：全站页面 `Scaffold.body` 统一接入 `MaxContentWidth`（`AppLayout.maxContentWidth = 720` 居中封顶，AppBar 保持满宽，窄屏占满；例外：全屏 K 线、启动页、壳层），资讯详情加载态同步限宽；新增 `max_content_width_test.dart` 3 例与批量对比页宽屏回归，同步 `ui-design-spec.md` §2.8/§7/§9、`todo.md`（UI-13 移出）与 `feature-catalog.md`。
 - 资讯热门卡已读/收藏：点击可打开的热门卡片进入正文 / 外链时记录已读（标题淡化并显示「已读」标签），卡片右侧收藏图标切换收藏（不触发打开 / 已读），「只看收藏」胶囊过滤已加载列表、无收藏时显示「暂无收藏」提示；已读与收藏写入本地 `app_settings`（`news_read_ids` / `news_favorite_ids`，各最多保留最近 300 条；写入失败不阻断会话内状态）；新增 5 例回归测试并同步 `docs/ui-design-spec.md` §4.4/§9、`docs/todo.md`（UI-12 移出）与 `docs/feature-catalog.md`。
 - 批量对比图例折叠：标的胶囊（颜色图例）与 `KlineCompareChart` 图表内图例超过 6 条时默认只显示前 6 条——胶囊末尾显示「展开全部（N）」/「收起」，图内图例显示「+N 条」/「收起」，两处可独立展开/收起，避免窄屏多行挤压图表；新增 2 例 widget 回归并同步 `ui-design-spec.md` §4.8/§9、`todo.md`（UI-11 移出）、`feature-catalog.md` 与 `README.md`。
 - 搜索空态与无结果补充：空查询（无最近搜索时也展示）与无结果页展示「热门标的」内置清单（10 个 A 股 / 指数 / ETF，点击后直接以带交易所后缀的代码检索并写入最近搜索）；存在交易所 / 类型筛选且无结果时提示筛选无结果并提供「清空筛选」；最近搜索与热门标的并列展示；新增 2 例 widget 回归并同步 `ui-design-spec.md` §4.5/§9、`todo.md`（UI-10 移出）、`feature-catalog.md` 与 `README.md`。

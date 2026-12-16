@@ -10,6 +10,7 @@ import '../../../core/security/api_key_input.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 首次启动引导页：说明如何获取 Key、录入并做一次真实请求验证
 /// （`docs/settings-page-api-token.md` §2.6）。
@@ -92,128 +93,138 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.xxxl,
-            AppSpacing.page,
-            AppSpacing.xxl,
-          ),
-          children: [
-            Center(
-              child: Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: palette.brand,
-                  borderRadius: AppRadius.xlAll,
-                  boxShadow: AppShadow.floating(palette),
-                ),
-                child: Text(
-                  'FP',
-                  style: AppTextStyles.display.copyWith(
-                    color: palette.panel,
-                    letterSpacing: 1,
+      body: MaxContentWidth(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.xxxl,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            children: [
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: palette.brand,
+                    borderRadius: AppRadius.xlAll,
+                    boxShadow: AppShadow.floating(palette),
+                  ),
+                  child: Text(
+                    'FP',
+                    style: AppTextStyles.display.copyWith(
+                      color: palette.panel,
+                      letterSpacing: 1,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              '欢迎使用 Fenmark',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.display.copyWith(color: palette.text),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'A 股行情 · 自选股 · K 线，数据来自同花顺金融数据接口',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: palette.muted, fontSize: 13, height: 1.5),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            _StepItem(
-              index: 1,
-              title: '注册同花顺金融数据平台',
-              description: '打开 $_applyUrl，使用手机号注册并登录。',
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _StepItem(
-              index: 2,
-              title: '创建应用并获取 API Key',
-              description: '在控制台创建应用，进入「API Key」页复制 X-api-key 的完整内容。',
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _StepItem(
-              index: 3,
-              title: '粘贴到下方并验证',
-              description: 'Key 只保存在本机加密存储，不会上传到任何第三方服务器。',
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _copyApplyUrl,
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('复制申请地址'),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                '欢迎使用 Fenmark',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.display.copyWith(color: palette.text),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              controller: _keyController,
-              enabled: !_submitting,
-              obscureText: _obscure,
-              enableSuggestions: false,
-              autocorrect: false,
-              style: TextStyle(color: palette.text, fontSize: 14),
-              onChanged: (_) {
-                if (_error != null) {
-                  setState(() => _error = null);
-                }
-              },
-              decoration: InputDecoration(
-                labelText: 'API Key',
-                hintText: '粘贴 X-api-key 内容',
-                filled: true,
-                fillColor: palette.panel2,
-                border: const OutlineInputBorder(
-                  borderRadius: AppRadius.mdAll,
-                  borderSide: BorderSide.none,
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'A 股行情 · 自选股 · K 线，数据来自同花顺金融数据接口',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 13,
+                  height: 1.5,
                 ),
-                suffixIcon: IconButton(
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(
-                    _obscure
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                    size: 20,
-                    color: palette.muted,
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              _StepItem(
+                index: 1,
+                title: '注册同花顺金融数据平台',
+                description: '打开 $_applyUrl，使用手机号注册并登录。',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _StepItem(
+                index: 2,
+                title: '创建应用并获取 API Key',
+                description: '在控制台创建应用，进入「API Key」页复制 X-api-key 的完整内容。',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _StepItem(
+                index: 3,
+                title: '粘贴到下方并验证',
+                description: 'Key 只保存在本机加密存储，不会上传到任何第三方服务器。',
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _copyApplyUrl,
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: const Text('复制申请地址'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                controller: _keyController,
+                enabled: !_submitting,
+                obscureText: _obscure,
+                enableSuggestions: false,
+                autocorrect: false,
+                style: TextStyle(color: palette.text, fontSize: 14),
+                onChanged: (_) {
+                  if (_error != null) {
+                    setState(() => _error = null);
+                  }
+                },
+                decoration: InputDecoration(
+                  labelText: 'API Key',
+                  hintText: '粘贴 X-api-key 内容',
+                  filled: true,
+                  fillColor: palette.panel2,
+                  border: const OutlineInputBorder(
+                    borderRadius: AppRadius.mdAll,
+                    borderSide: BorderSide.none,
+                  ),
+                  suffixIcon: IconButton(
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      size: 20,
+                      color: palette.muted,
+                    ),
                   ),
                 ),
+                onSubmitted: (_) => _submitting ? null : _submit(),
               ),
-              onSubmitted: (_) => _submitting ? null : _submit(),
-            ),
-            if (_error != null) ...[
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  _error!,
+                  style: TextStyle(color: palette.upText, fontSize: 13),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              AppButton(
+                '验证并进入',
+                expanded: true,
+                loading: _submitting,
+                onPressed: _submitting ? null : _submit,
+              ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                _error!,
-                style: TextStyle(color: palette.upText, fontSize: 13),
+                '服务端状态码非 0 时会给出中文提示；Key 校验失败将自动清除，不会残留。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
               ),
             ],
-            const SizedBox(height: AppSpacing.xl),
-            AppButton(
-              '验证并进入',
-              expanded: true,
-              loading: _submitting,
-              onPressed: _submitting ? null : _submit,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              '服务端状态码非 0 时会给出中文提示；Key 校验失败将自动清除，不会残留。',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -20,6 +20,7 @@ import '../../market/application/special_data_providers.dart';
 import '../application/watchlist_providers.dart';
 import 'widgets/watchlist_anomaly_card.dart';
 import 'widgets/watchlist_switcher.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 异动解读按股票批量查询只接受 A 股代码；指数/基金/期货代码不能混入。
 final RegExp _aShareCodePattern = RegExp(
@@ -166,32 +167,34 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
           const WatchlistGroupManageButton(),
         ],
       ),
-      body: Column(
-        children: [
-          if (_searchOpen && hasEntries && !sorting)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.sm,
-                AppSpacing.page,
-                AppSpacing.xs,
+      body: MaxContentWidth(
+        child: Column(
+          children: [
+            if (_searchOpen && hasEntries && !sorting)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  AppSpacing.xs,
+                ),
+                child: AppSearchField(
+                  controller: _searchController,
+                  autofocus: true,
+                  hintText: '搜索名称或代码',
+                  onChanged: (value) => setState(() => _query = value),
+                ),
               ),
-              child: AppSearchField(
-                controller: _searchController,
-                autofocus: true,
-                hintText: '搜索名称或代码',
-                onChanged: (value) => setState(() => _query = value),
+            if (refreshFailed) _RefreshFailedHint(onRetry: _refresh),
+            Expanded(
+              child: RefreshIndicator(
+                color: palette.brand,
+                onRefresh: _refresh,
+                child: content,
               ),
             ),
-          if (refreshFailed) _RefreshFailedHint(onRetry: _refresh),
-          Expanded(
-            child: RefreshIndicator(
-              color: palette.brand,
-              onRefresh: _refresh,
-              child: content,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

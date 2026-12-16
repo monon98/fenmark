@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/dragon_tiger_detail_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 个股龙虎榜机构交易详情：一日/三日买卖金额 + 买卖营业部。
 class DragonTigerInstitutionPage extends ConsumerWidget {
@@ -30,61 +31,66 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
     );
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('龙虎榜机构详情')),
-      body: async.when(
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(
-          error: error is AppException ? error.error : const UnknownError(),
-          onRetry: () => ref.invalidate(
-            dragonTigerInstitutionProvider((thscode: thscode, date: date)),
-          ),
-        ),
-        data: (detail) {
-          if (detail.ranges.isEmpty) {
-            return const EmptyView(
-              title: '暂无机构上榜记录',
-              message: '该股票在该交易日没有机构专用席位数据。',
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.md,
-              AppSpacing.page,
-              AppSpacing.xxl,
+      body: MaxContentWidth(
+        child: async.when(
+          loading: () => const LoadingView(),
+          error: (error, _) => ErrorView(
+            error: error is AppException ? error.error : const UnknownError(),
+            onRetry: () => ref.invalidate(
+              dragonTigerInstitutionProvider((thscode: thscode, date: date)),
             ),
-            children: [
-              if (_staleNotice(detail.tradeDate) case final notice?) ...[
-                Text(
-                  notice,
-                  style: TextStyle(
-                    color: AppPalette.of(context).up,
-                    fontSize: 12,
+          ),
+          data: (detail) {
+            if (detail.ranges.isEmpty) {
+              return const EmptyView(
+                title: '暂无机构上榜记录',
+                message: '该股票在该交易日没有机构专用席位数据。',
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.md,
+                AppSpacing.page,
+                AppSpacing.xxl,
+              ),
+              children: [
+                if (_staleNotice(detail.tradeDate) case final notice?) ...[
+                  Text(
+                    notice,
+                    style: TextStyle(
+                      color: AppPalette.of(context).up,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                SectionCard(
+                  title: detail.tradeDate.isEmpty ? '交易详情' : detail.tradeDate,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (name.isNotEmpty)
+                        Text(
+                          name,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      Text(
+                        '${detail.thscode} · 数据来自龙虎榜公开披露',
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: AppPalette.of(context).muted),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                for (final range in detail.ranges) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  _RangeCard(range: range),
+                ],
               ],
-              SectionCard(
-                title: detail.tradeDate.isEmpty ? '交易详情' : detail.tradeDate,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (name.isNotEmpty)
-                      Text(name, style: Theme.of(context).textTheme.titleSmall),
-                    Text(
-                      '${detail.thscode} · 数据来自龙虎榜公开披露',
-                      style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: AppPalette.of(context).muted),
-                    ),
-                  ],
-                ),
-              ),
-              for (final range in detail.ranges) ...[
-                const SizedBox(height: AppSpacing.lg),
-                _RangeCard(range: range),
-              ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -265,128 +271,132 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
         // 标题固定为「营业部数据」：席位名可能是「机构专用」，放进标题会误导。
         title: const Text('营业部数据'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.md,
-          AppSpacing.page,
-          AppSpacing.xxl,
-        ),
-        children: [
-          if (widget.departmentName.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: palette.panel,
-                borderRadius: AppRadius.mdAll,
-                border: Border.all(color: palette.line),
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
+          children: [
+            if (widget.departmentName.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: palette.panel,
+                  borderRadius: AppRadius.mdAll,
+                  border: Border.all(color: palette.line),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.departmentName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.departmentId.isEmpty
+                          ? '席位'
+                          : '席位 ID ${widget.departmentId}',
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: palette.muted),
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.departmentName,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.departmentId.isEmpty
-                        ? '席位'
-                        : '席位 ID ${widget.departmentId}',
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: palette.muted),
-                  ),
-                ],
+              const SizedBox(height: AppSpacing.lg),
+            ],
+            SectionCard(
+              title: '经典战绩',
+              child: classic.when(
+                loading: () => const SizedBox(
+                  height: 40,
+                  child: Center(child: AppSpinner()),
+                ),
+                error: (error, _) =>
+                    Text('战绩加载失败', style: TextStyle(color: palette.muted)),
+                data: (record) {
+                  final thscode = record.thscode ?? '';
+                  if (!record.hasRecord) {
+                    return Text(
+                      '该营业部暂无代表战绩',
+                      style: TextStyle(color: palette.muted),
+                    );
+                  }
+                  final textTheme = Theme.of(context).textTheme;
+                  return InkWell(
+                    onTap: thscode.isEmpty
+                        ? null
+                        : () => context.push('/stock/$thscode'),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                record.stockName ?? thscode,
+                                style: textTheme.bodyMedium,
+                              ),
+                              Text(
+                                record.boardPattern ?? '',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: palette.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (thscode.isNotEmpty)
+                          const Icon(Icons.chevron_right_rounded, size: 18),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-          ],
-          SectionCard(
-            title: '经典战绩',
-            child: classic.when(
-              loading: () => const SizedBox(
-                height: 40,
-                child: Center(child: AppSpinner()),
+            history.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(AppSpacing.xl),
+                child: LoadingView(),
               ),
-              error: (error, _) =>
-                  Text('战绩加载失败', style: TextStyle(color: palette.muted)),
-              data: (record) {
-                final thscode = record.thscode ?? '';
-                if (!record.hasRecord) {
-                  return Text(
-                    '该营业部暂无代表战绩',
-                    style: TextStyle(color: palette.muted),
-                  );
-                }
-                final textTheme = Theme.of(context).textTheme;
-                return InkWell(
-                  onTap: thscode.isEmpty
-                      ? null
-                      : () => context.push('/stock/$thscode'),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              record.stockName ?? thscode,
-                              style: textTheme.bodyMedium,
-                            ),
-                            Text(
-                              record.boardPattern ?? '',
-                              style: textTheme.labelSmall?.copyWith(
-                                color: palette.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (thscode.isNotEmpty)
-                        const Icon(Icons.chevron_right_rounded, size: 18),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          history.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.all(AppSpacing.xl),
-              child: LoadingView(),
-            ),
-            error: (error, _) => ErrorView(
-              error: error is AppException ? error.error : const UnknownError(),
-              onRetry: () => ref.invalidate(
-                departmentHistoryProvider((
-                  departmentId: widget.departmentId,
-                  page: _page,
-                )),
-              ),
-            ),
-            data: (page) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionCard(
-                  title: '历史上榜记录',
-                  child: page.items.isEmpty
-                      ? Text('暂无历史记录', style: TextStyle(color: palette.muted))
-                      : Column(
-                          children: [
-                            for (var i = 0; i < page.items.length; i++) ...[
-                              if (i > 0)
-                                Divider(height: 1, color: palette.line),
-                              _HistoryRow(item: page.items[i]),
-                            ],
-                          ],
-                        ),
+              error: (error, _) => ErrorView(
+                error: error is AppException
+                    ? error.error
+                    : const UnknownError(),
+                onRetry: () => ref.invalidate(
+                  departmentHistoryProvider((
+                    departmentId: widget.departmentId,
+                    page: _page,
+                  )),
                 ),
-                _Pagination(page: page, onPrev: _go),
-              ],
+              ),
+              data: (page) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SectionCard(
+                    title: '历史上榜记录',
+                    child: page.items.isEmpty
+                        ? Text('暂无历史记录', style: TextStyle(color: palette.muted))
+                        : Column(
+                            children: [
+                              for (var i = 0; i < page.items.length; i++) ...[
+                                if (i > 0)
+                                  Divider(height: 1, color: palette.line),
+                                _HistoryRow(item: page.items[i]),
+                              ],
+                            ],
+                          ),
+                  ),
+                  _Pagination(page: page, onPrev: _go),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

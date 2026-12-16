@@ -18,6 +18,7 @@ import 'trade_date_picker.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/app_sheet.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 特色数据页面集合（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 集合竞价）。
 ///
@@ -93,14 +94,16 @@ class LimitUpTopicPage extends StatelessWidget {
           title: const Text('涨跌停专题'),
           bottom: const AppTabBar(labels: ['统计', '连板天梯', '涨停池', '跌停池', '炸板池']),
         ),
-        body: const TabBarView(
-          children: [
-            _LimitUpStatsTab(),
-            _LimitUpLadderTab(),
-            LimitPoolTab.up(),
-            LimitPoolTab.down(),
-            LimitPoolTab.breakBoard(),
-          ],
+        body: const MaxContentWidth(
+          child: TabBarView(
+            children: [
+              _LimitUpStatsTab(),
+              _LimitUpLadderTab(),
+              LimitPoolTab.up(),
+              LimitPoolTab.down(),
+              LimitPoolTab.breakBoard(),
+            ],
+          ),
         ),
       ),
     );
@@ -485,12 +488,14 @@ class DragonTigerPage extends StatelessWidget {
           title: const Text('龙虎榜'),
           bottom: const AppTabBar(labels: ['全部', '机构榜', '游资榜']),
         ),
-        body: const TabBarView(
-          children: [
-            _DragonTigerStockTab(boardType: 'all'),
-            _DragonTigerStockTab(boardType: 'org', institution: true),
-            _DragonTigerHotMoneyTab(),
-          ],
+        body: const MaxContentWidth(
+          child: TabBarView(
+            children: [
+              _DragonTigerStockTab(boardType: 'all'),
+              _DragonTigerStockTab(boardType: 'org', institution: true),
+              _DragonTigerHotMoneyTab(),
+            ],
+          ),
         ),
       ),
     );
@@ -1239,12 +1244,14 @@ class HotStockPage extends StatelessWidget {
           title: const Text('同花顺热榜'),
           bottom: const AppTabBar(labels: ['飙升榜', '热股榜', '历史排行']),
         ),
-        body: const TabBarView(
-          children: [
-            _HotRankTab(skyrocket: true, emptyTitle: '暂无飙升数据'),
-            _HotRankTab(skyrocket: false, emptyTitle: '暂无热股数据'),
-            _HotHistoryTab(),
-          ],
+        body: const MaxContentWidth(
+          child: TabBarView(
+            children: [
+              _HotRankTab(skyrocket: true, emptyTitle: '暂无飙升数据'),
+              _HotRankTab(skyrocket: false, emptyTitle: '暂无热股数据'),
+              _HotHistoryTab(),
+            ],
+          ),
         ),
       ),
     );
@@ -1703,7 +1710,7 @@ class AbnormalMonitorPage extends ConsumerWidget {
     }
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('异动监控')),
-      body: body,
+      body: MaxContentWidth(child: body),
     );
   }
 }
@@ -2427,12 +2434,14 @@ class AuctionPage extends StatelessWidget {
           title: const Text('集合竞价'),
           bottom: const AppTabBar(labels: ['竞价基准', '竞价机会', '竞价快照']),
         ),
-        body: TabBarView(
-          children: [
-            _AuctionBenchmarkTab(clock: clock),
-            const AuctionOpportunitiesView(),
-            _AuctionSnapshotTab(clock: clock),
-          ],
+        body: MaxContentWidth(
+          child: TabBarView(
+            children: [
+              _AuctionBenchmarkTab(clock: clock),
+              const AuctionOpportunitiesView(),
+              _AuctionSnapshotTab(clock: clock),
+            ],
+          ),
         ),
       ),
     );

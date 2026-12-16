@@ -28,6 +28,7 @@ import '../data/export_saver.dart';
 import '../data/watchlist_csv.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/app_dialog.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
 /// （`docs/settings-page-api-token.md`）。
@@ -77,47 +78,49 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     return Scaffold(
       appBar: const TabAppBar(title: '设置', showSearch: false),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.sm,
-          AppSpacing.page,
-          AppSpacing.xxl,
-        ),
-        children: [
-          _sectionHeader(
-            '账户与连接',
-            trailing: AppButton(
-              token == null ? '去配置' : '更换',
-              variant: AppButtonVariant.text,
-              onPressed: tokenLoading
-                  ? null
-                  : () => context.push('/settings/token'),
-            ),
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.xxl,
           ),
-          _buildAccountCard(context, palette, token, masked, tokenLoading),
-          const SizedBox(height: AppSpacing.lg),
-          _sectionHeader('显示与外观'),
-          _buildAppearanceCard(palette),
-          const SizedBox(height: AppSpacing.lg),
-          _sectionHeader('网络与刷新'),
-          _buildNetworkCard(palette),
-          const SizedBox(height: AppSpacing.lg),
-          _sectionHeader('本地缓存'),
-          SectionCard(child: _buildCacheBody(context, ref, palette)),
-          const SizedBox(height: AppSpacing.md),
-          _sectionHeader('本地全量 thscode 索引'),
-          _buildLocalIndexCard(palette),
-          const SizedBox(height: AppSpacing.lg),
-          _sectionHeader('数据管理'),
-          _buildDataManagementCard(palette),
-          const SizedBox(height: AppSpacing.lg),
-          _sectionHeader('清空与重置'),
-          _buildResetCard(palette),
-          const SizedBox(height: AppSpacing.lg),
-          _sectionHeader('关于'),
-          _buildAboutCard(palette),
-        ],
+          children: [
+            _sectionHeader(
+              '账户与连接',
+              trailing: AppButton(
+                token == null ? '去配置' : '更换',
+                variant: AppButtonVariant.text,
+                onPressed: tokenLoading
+                    ? null
+                    : () => context.push('/settings/token'),
+              ),
+            ),
+            _buildAccountCard(context, palette, token, masked, tokenLoading),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader('显示与外观'),
+            _buildAppearanceCard(palette),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader('网络与刷新'),
+            _buildNetworkCard(palette),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader('本地缓存'),
+            SectionCard(child: _buildCacheBody(context, ref, palette)),
+            const SizedBox(height: AppSpacing.md),
+            _sectionHeader('本地全量 thscode 索引'),
+            _buildLocalIndexCard(palette),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader('数据管理'),
+            _buildDataManagementCard(palette),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader('清空与重置'),
+            _buildResetCard(palette),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader('关于'),
+            _buildAboutCard(palette),
+          ],
+        ),
       ),
     );
   }

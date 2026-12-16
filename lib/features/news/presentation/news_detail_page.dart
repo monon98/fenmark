@@ -43,7 +43,7 @@ class NewsDetailPage extends ConsumerWidget {
         .when(
           loading: () => Scaffold(
             appBar: AppBar(titleSpacing: 0, title: const Text('资讯详情')),
-            body: const LoadingView(message: '正在加载正文…'),
+            body: const MaxContentWidth(child: LoadingView(message: '正在加载正文…')),
           ),
           error: (error, _) => _InfoDetail(
             article: article,

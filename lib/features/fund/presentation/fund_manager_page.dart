@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/fund_extra_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 基金经理详情（资料 + 代表持仓 + 投资风格 + 年度业绩）。
 class FundManagerPage extends ConsumerWidget {
@@ -24,41 +25,46 @@ class FundManagerPage extends ConsumerWidget {
         titleSpacing: 0,
         title: Text(profile.valueOrNull?.name ?? '基金经理'),
       ),
-      body: profile.when(
-        loading: () => const LoadingView(message: '正在加载经理数据…'),
-        error: (error, _) => ErrorView(
-          error: error is AppException ? error.error : const NetworkError(),
-          onRetry: () => ref.invalidate(fundManagerProfileProvider(managerId)),
-        ),
-        data: (data) => data == null
-            ? const EmptyView(title: '暂无经理资料')
-            : RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(fundManagerProfileProvider(managerId));
-                  ref.invalidate(fundManagerExperienceProvider(managerId));
-                  ref.invalidate(fundManagerStyleProvider(managerId));
-                  await ref.read(fundManagerProfileProvider(managerId).future);
-                },
-                child: ListView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    _ProfileCard(profile: data),
-                    const SizedBox(height: AppSpacing.md),
-                    _StyleCard(
-                      style: ref.watch(fundManagerStyleProvider(managerId)),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _ExperienceCard(
-                      experience: ref.watch(
-                        fundManagerExperienceProvider(managerId),
+      body: MaxContentWidth(
+        child: profile.when(
+          loading: () => const LoadingView(message: '正在加载经理数据…'),
+          error: (error, _) => ErrorView(
+            error: error is AppException ? error.error : const NetworkError(),
+            onRetry: () =>
+                ref.invalidate(fundManagerProfileProvider(managerId)),
+          ),
+          data: (data) => data == null
+              ? const EmptyView(title: '暂无经理资料')
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(fundManagerProfileProvider(managerId));
+                    ref.invalidate(fundManagerExperienceProvider(managerId));
+                    ref.invalidate(fundManagerStyleProvider(managerId));
+                    await ref.read(
+                      fundManagerProfileProvider(managerId).future,
+                    );
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      _ProfileCard(profile: data),
+                      const SizedBox(height: AppSpacing.md),
+                      _StyleCard(
+                        style: ref.watch(fundManagerStyleProvider(managerId)),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _PerformanceCard(managerId: managerId),
-                  ],
+                      const SizedBox(height: AppSpacing.md),
+                      _ExperienceCard(
+                        experience: ref.watch(
+                          fundManagerExperienceProvider(managerId),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _PerformanceCard(managerId: managerId),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }

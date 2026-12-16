@@ -63,10 +63,10 @@
 > 2026-12-16 晚（批次 2 追加）：UI-10 搜索空结果推荐完成并移出——空查询与无结果展示最近搜索 + 内置热门标的（点击直接带后缀代码检索并记录）、筛选无结果可清空筛选；记 `ui-design-spec.md` §4.5/§9、`feature-catalog.md`、`README.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-11 批量对比图例拥挤修复完成并移出——标的胶囊与图表内图例 >6 条折叠前 6 条，可分别展开/收起；记 `ui-design-spec.md` §4.8/§9、`feature-catalog.md`、`README.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-12 资讯热门卡已读/收藏完成并移出——点开记录已读（标题淡化 + 「已读」标签）、右侧收藏图标切换、「只看收藏」胶囊过滤与空收藏提示，本地 `app_settings` 持久化（各最多 300 条）；记 `ui-design-spec.md` §4.4/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
+> 2026-12-16 晚（批次 2 追加）：UI-13 全站页面正文限宽完成并移出——所有页面 `Scaffold.body` 统一接入 `MaxContentWidth`（宽屏 720 居中，AppBar 满宽；例外：全屏 K 线、启动页与壳层）；记 `ui-design-spec.md` §2.8/§7/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 
 | 编号 | 事项 | 级别 | 状态 | 说明（对应规范章节） |
 | --- | --- | --- | --- | --- |
-| UI-13 | 宽屏未限宽 | P1 | 📋 | 桌面/平板内容未限宽；资讯页已用 `AppLayout.maxContentWidth`（720）封顶，其余页面待接入（§2.8/§7） |
 | UI-14 | 动效 `stagger` 未使用 | P2 | 📋 | 列表进入 40ms 错峰（§2.4） |
 | UI-15 | 大字体全页回归 | P2 | 📋 | 1.3× 缩放未做全页回归（§9） |
 | UI-16 | 图表无障碍 | P2 | 📋 | 补 `Semantics` 摘要与焦点顺序（§8） |

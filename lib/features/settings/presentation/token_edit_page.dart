@@ -9,6 +9,7 @@ import '../../../core/security/api_key_input.dart';
 import '../../../core/security/redact.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 更换 API Key 页（`docs/settings-page-api-token.md`）。
 ///
@@ -139,78 +140,82 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
 
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('更换 API Key')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          Text(
-            'Key 更新后立即生效；验证失败会回滚到原 Key（未配置时保持未配置），'
-            '不会残留无效 Key。',
-            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            current == null ? '当前未配置 Key' : '当前 Key：${Redact.apiKey(current)}',
-            style: TextStyle(color: palette.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(
-            controller: _controller,
-            enabled: !_submitting,
-            obscureText: _obscure,
-            enableSuggestions: false,
-            autocorrect: false,
-            style: TextStyle(color: palette.text, fontSize: 14),
-            onChanged: (_) {
-              if (_message != null) {
-                setState(() => _message = null);
-              }
-            },
-            decoration: InputDecoration(
-              labelText: '新的 API Key',
-              filled: true,
-              fillColor: palette.panel2,
-              border: const OutlineInputBorder(
-                borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide.none,
-              ),
-              suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(
-                  _obscure
-                      ? Icons.visibility_off_rounded
-                      : Icons.visibility_rounded,
-                  size: 20,
-                  color: palette.muted,
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          children: [
+            Text(
+              'Key 更新后立即生效；验证失败会回滚到原 Key（未配置时保持未配置），'
+              '不会残留无效 Key。',
+              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              current == null
+                  ? '当前未配置 Key'
+                  : '当前 Key：${Redact.apiKey(current)}',
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _controller,
+              enabled: !_submitting,
+              obscureText: _obscure,
+              enableSuggestions: false,
+              autocorrect: false,
+              style: TextStyle(color: palette.text, fontSize: 14),
+              onChanged: (_) {
+                if (_message != null) {
+                  setState(() => _message = null);
+                }
+              },
+              decoration: InputDecoration(
+                labelText: '新的 API Key',
+                filled: true,
+                fillColor: palette.panel2,
+                border: const OutlineInputBorder(
+                  borderRadius: AppRadius.mdAll,
+                  borderSide: BorderSide.none,
+                ),
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    size: 20,
+                    color: palette.muted,
+                  ),
                 ),
               ),
             ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _submitting ? null : _paste,
-              icon: const Icon(Icons.content_paste_rounded, size: 18),
-              label: const Text('粘贴'),
-            ),
-          ),
-          if (_message != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              _message!,
-              style: TextStyle(
-                color: _isError ? palette.upText : palette.infoText,
-                fontSize: 13,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _submitting ? null : _paste,
+                icon: const Icon(Icons.content_paste_rounded, size: 18),
+                label: const Text('粘贴'),
               ),
             ),
+            if (_message != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                _message!,
+                style: TextStyle(
+                  color: _isError ? palette.upText : palette.infoText,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            AppButton(
+              '验证并保存',
+              expanded: true,
+              loading: _submitting,
+              onPressed: _submitting ? null : _save,
+            ),
           ],
-          const SizedBox(height: AppSpacing.xl),
-          AppButton(
-            '验证并保存',
-            expanded: true,
-            loading: _submitting,
-            onPressed: _submitting ? null : _save,
-          ),
-        ],
+        ),
       ),
     );
   }

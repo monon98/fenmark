@@ -8,6 +8,7 @@ import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../application/stock_notice_providers.dart';
+import '../../../../shared/widgets/max_content_width.dart';
 
 /// 个股详情「资讯」Tab 里的「公告」卡片：最近 4 条 + 查看全部。
 ///
@@ -155,70 +156,75 @@ class _StockNoticesPageState extends ConsumerState<StockNoticesPage> {
     final async = ref.watch(stockNoticesProvider(query));
     return Scaffold(
       appBar: AppBar(title: const Text('公告')),
-      body: async.when(
-        loading: () => const LoadingView(message: '正在加载公告…'),
-        error: (error, _) => ErrorView(
-          error: error is AppError ? error : const UnknownError(),
-          onRetry: () => ref.invalidate(stockNoticesProvider(query)),
-        ),
-        data: (feed) {
-          final types = feed.types;
-          return Column(
-            children: [
-              if (types.isNotEmpty)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.page,
-                    vertical: AppSpacing.xs,
-                  ),
-                  child: Row(
-                    children: [
-                      for (final type in types)
-                        Padding(
-                          padding: const EdgeInsets.only(right: AppSpacing.xs),
-                          child: AppFilterChip(
-                            label: type.name,
-                            fontSize: 11,
-                            selected: type.value == _classify,
-                            onTap: () => setState(() => _classify = type.value),
+      body: MaxContentWidth(
+        child: async.when(
+          loading: () => const LoadingView(message: '正在加载公告…'),
+          error: (error, _) => ErrorView(
+            error: error is AppError ? error : const UnknownError(),
+            onRetry: () => ref.invalidate(stockNoticesProvider(query)),
+          ),
+          data: (feed) {
+            final types = feed.types;
+            return Column(
+              children: [
+                if (types.isNotEmpty)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Row(
+                      children: [
+                        for (final type in types)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              right: AppSpacing.xs,
+                            ),
+                            child: AppFilterChip(
+                              label: type.name,
+                              fontSize: 11,
+                              selected: type.value == _classify,
+                              onTap: () =>
+                                  setState(() => _classify = type.value),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              Expanded(
-                child: feed.items.isEmpty
-                    ? const EmptyView(title: '暂无公告', message: '换个分类试试')
-                    : ListView.separated(
-                        controller: _controller,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.page,
-                          vertical: AppSpacing.md,
+                Expanded(
+                  child: feed.items.isEmpty
+                      ? const EmptyView(title: '暂无公告', message: '换个分类试试')
+                      : ListView.separated(
+                          controller: _controller,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.page,
+                            vertical: AppSpacing.md,
+                          ),
+                          itemCount: feed.items.length + (feed.hasMore ? 1 : 0),
+                          separatorBuilder: (_, _) =>
+                              Divider(height: 1, color: palette.line),
+                          itemBuilder: (context, index) {
+                            if (index >= feed.items.length) {
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.lg,
+                                ),
+                                child: Center(
+                                  child: feed.loadingMore
+                                      ? const AppSpinner()
+                                      : const SizedBox.shrink(),
+                                ),
+                              );
+                            }
+                            return _NoticeRow(item: feed.items[index]);
+                          },
                         ),
-                        itemCount: feed.items.length + (feed.hasMore ? 1 : 0),
-                        separatorBuilder: (_, _) =>
-                            Divider(height: 1, color: palette.line),
-                        itemBuilder: (context, index) {
-                          if (index >= feed.items.length) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: AppSpacing.lg,
-                              ),
-                              child: Center(
-                                child: feed.loadingMore
-                                    ? const AppSpinner()
-                                    : const SizedBox.shrink(),
-                              ),
-                            );
-                          }
-                          return _NoticeRow(item: feed.items[index]);
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

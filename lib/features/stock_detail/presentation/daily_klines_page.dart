@@ -10,6 +10,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 最近日 K 的独立页面：最新一根在最上，向下滚动不断向更早翻页。
 ///
@@ -142,53 +143,55 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: Text(widget.title ?? '近期数据')),
-      body: RefreshIndicator(
-        color: palette.brand,
-        onRefresh: _reload,
-        child: ListView.separated(
-          controller: _scroll,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.sm,
-            AppSpacing.page,
-            AppSpacing.xxl,
-          ),
-          itemCount: _bars.length + 2,
-          separatorBuilder: (_, _) => Divider(height: 1, color: palette.line),
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: _HeaderRow(code: widget.thscode),
-              );
-            }
-            if (index == _bars.length + 1) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Center(
-                  child: _loading
-                      ? const AppSpinner()
-                      : _error != null
-                      ? TextButton(
-                          onPressed: _loadMore,
-                          child: const Text('加载失败，点此重试'),
-                        )
-                      : Text(
-                          _reachedFloor ? '已经到最早一根日 K 了' : '继续下拉加载更早',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: palette.muted,
+      body: MaxContentWidth(
+        child: RefreshIndicator(
+          color: palette.brand,
+          onRefresh: _reload,
+          child: ListView.separated(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.sm,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            itemCount: _bars.length + 2,
+            separatorBuilder: (_, _) => Divider(height: 1, color: palette.line),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: _HeaderRow(code: widget.thscode),
+                );
+              }
+              if (index == _bars.length + 1) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Center(
+                    child: _loading
+                        ? const AppSpinner()
+                        : _error != null
+                        ? TextButton(
+                            onPressed: _loadMore,
+                            child: const Text('加载失败，点此重试'),
+                          )
+                        : Text(
+                            _reachedFloor ? '已经到最早一根日 K 了' : '继续下拉加载更早',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: palette.muted,
+                            ),
                           ),
-                        ),
-                ),
+                  ),
+                );
+              }
+              // 历史接口不带昨收：用列表里更早一根的收盘补算涨跌。
+              return _DayRow(
+                bar: _bars[index - 1],
+                prevClose: index < _bars.length ? _bars[index].lastPrice : null,
               );
-            }
-            // 历史接口不带昨收：用列表里更早一根的收盘补算涨跌。
-            return _DayRow(
-              bar: _bars[index - 1],
-              prevClose: index < _bars.length ? _bars[index].lastPrice : null,
-            );
-          },
+            },
+          ),
         ),
       ),
     );

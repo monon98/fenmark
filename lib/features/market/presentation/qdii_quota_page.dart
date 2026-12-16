@@ -9,6 +9,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/qdii_quota_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// QDII 额度：汇总 5 类额度，列表按「热门/美国/亚太/欧洲」分组展示。
 class QdiiQuotaPage extends StatelessWidget {
@@ -26,10 +27,12 @@ class QdiiQuotaPage extends StatelessWidget {
             labels: [for (final tab in QdiiQuotaListTab.values) tab.label],
           ),
         ),
-        body: TabBarView(
-          children: [
-            for (final tab in QdiiQuotaListTab.values) _QuotaTab(tab: tab),
-          ],
+        body: MaxContentWidth(
+          child: TabBarView(
+            children: [
+              for (final tab in QdiiQuotaListTab.values) _QuotaTab(tab: tab),
+            ],
+          ),
         ),
       ),
     );

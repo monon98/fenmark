@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/fund_extra_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 单只基金的全量资讯列表，滚动到底自动加载下一页。
 ///
@@ -50,49 +51,51 @@ class _FundNewsPageState extends ConsumerState<FundNewsListPage> {
     final palette = AppPalette.of(context);
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('基金资讯')),
-      body: ref
-          .watch(fundNewsProvider(widget.thscode))
-          .when(
-            loading: () => const LoadingView(message: '正在加载基金资讯…'),
-            error: (error, _) => ErrorView(
-              error: error is AppError ? error : const NetworkError(),
-              onRetry: () => ref.invalidate(fundNewsProvider(widget.thscode)),
-            ),
-            data: (items) {
-              if (items.isEmpty) {
-                return const EmptyView(title: '暂无基金资讯', message: '稍后再来看看');
-              }
-              return RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(fundNewsProvider(widget.thscode));
-                  await ref.read(fundNewsProvider(widget.thscode).future);
-                },
-                child: ListView.separated(
-                  controller: _controller,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.page,
-                    vertical: AppSpacing.md,
-                  ),
-                  itemCount: items.length + 1,
-                  separatorBuilder: (_, _) => Divider(color: palette.line),
-                  itemBuilder: (context, index) {
-                    if (index == items.length) {
-                      return ref
-                              .read(fundNewsProvider(widget.thscode).notifier)
-                              .loadingMore
-                          ? const Padding(
-                              padding: EdgeInsets.all(AppSpacing.lg),
-                              child: Center(child: AppSpinner()),
-                            )
-                          : const SizedBox(height: AppSpacing.xl);
-                    }
-                    return _FundNewsTile(item: items[index]);
+      body: MaxContentWidth(
+        child: ref
+            .watch(fundNewsProvider(widget.thscode))
+            .when(
+              loading: () => const LoadingView(message: '正在加载基金资讯…'),
+              error: (error, _) => ErrorView(
+                error: error is AppError ? error : const NetworkError(),
+                onRetry: () => ref.invalidate(fundNewsProvider(widget.thscode)),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return const EmptyView(title: '暂无基金资讯', message: '稍后再来看看');
+                }
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(fundNewsProvider(widget.thscode));
+                    await ref.read(fundNewsProvider(widget.thscode).future);
                   },
-                ),
-              );
-            },
-          ),
+                  child: ListView.separated(
+                    controller: _controller,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                      vertical: AppSpacing.md,
+                    ),
+                    itemCount: items.length + 1,
+                    separatorBuilder: (_, _) => Divider(color: palette.line),
+                    itemBuilder: (context, index) {
+                      if (index == items.length) {
+                        return ref
+                                .read(fundNewsProvider(widget.thscode).notifier)
+                                .loadingMore
+                            ? const Padding(
+                                padding: EdgeInsets.all(AppSpacing.lg),
+                                child: Center(child: AppSpinner()),
+                              )
+                            : const SizedBox(height: AppSpacing.xl);
+                      }
+                      return _FundNewsTile(item: items[index]);
+                    },
+                  ),
+                );
+              },
+            ),
+      ),
     );
   }
 }

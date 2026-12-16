@@ -11,6 +11,7 @@ import '../application/news_providers.dart';
 import 'news_detail_page.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import 'web_page.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 个股详情页里的「新闻」卡片：最近 4 条 + 查看全部。
 class StockNewsSection extends ConsumerWidget {
@@ -115,42 +116,45 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
         widget.thscode;
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: Text('$displayName 个股新闻')),
-      body: ref
-          .watch(stockNewsProvider(widget.thscode))
-          .when(
-            loading: () => const LoadingView(message: '正在加载个股新闻…'),
-            error: (error, _) => ErrorView(
-              error: error is AppError ? error : const NetworkError(),
-              onRetry: () => ref.invalidate(stockNewsProvider(widget.thscode)),
+      body: MaxContentWidth(
+        child: ref
+            .watch(stockNewsProvider(widget.thscode))
+            .when(
+              loading: () => const LoadingView(message: '正在加载个股新闻…'),
+              error: (error, _) => ErrorView(
+                error: error is AppError ? error : const NetworkError(),
+                onRetry: () =>
+                    ref.invalidate(stockNewsProvider(widget.thscode)),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return const EmptyView(title: '暂时没有新闻', message: '稍后再来看看');
+                }
+                return ListView.separated(
+                  controller: _controller,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.page,
+                    vertical: AppSpacing.md,
+                  ),
+                  itemCount: items.length + 1,
+                  separatorBuilder: (_, _) => Divider(color: palette.line),
+                  itemBuilder: (context, index) {
+                    if (index == items.length) {
+                      return ref
+                              .read(stockNewsProvider(widget.thscode).notifier)
+                              .loadingMore
+                          ? const Padding(
+                              padding: EdgeInsets.all(AppSpacing.lg),
+                              child: Center(child: AppSpinner()),
+                            )
+                          : const SizedBox(height: AppSpacing.xl);
+                    }
+                    return _StockNewsTile(item: items[index]);
+                  },
+                );
+              },
             ),
-            data: (items) {
-              if (items.isEmpty) {
-                return const EmptyView(title: '暂时没有新闻', message: '稍后再来看看');
-              }
-              return ListView.separated(
-                controller: _controller,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.page,
-                  vertical: AppSpacing.md,
-                ),
-                itemCount: items.length + 1,
-                separatorBuilder: (_, _) => Divider(color: palette.line),
-                itemBuilder: (context, index) {
-                  if (index == items.length) {
-                    return ref
-                            .read(stockNewsProvider(widget.thscode).notifier)
-                            .loadingMore
-                        ? const Padding(
-                            padding: EdgeInsets.all(AppSpacing.lg),
-                            child: Center(child: AppSpinner()),
-                          )
-                        : const SizedBox(height: AppSpacing.xl);
-                  }
-                  return _StockNewsTile(item: items[index]);
-                },
-              );
-            },
-          ),
+      ),
     );
   }
 }

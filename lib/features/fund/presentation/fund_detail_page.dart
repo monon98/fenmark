@@ -21,6 +21,7 @@ import '../application/fund_extra_providers.dart';
 import '../application/fund_providers.dart';
 import 'fund_extra_sections.dart';
 import '../../../shared/widgets/app_sheet.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
 /// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
@@ -102,38 +103,40 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
             ),
           ],
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.sm,
+        body: MaxContentWidth(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: _Header(
+                  name: displayName,
+                  thscode: thscode,
+                  quote: quote,
+                  unitNav: profile.valueOrNull?.unitNav,
+                ),
               ),
-              child: _Header(
-                name: displayName,
-                thscode: thscode,
-                quote: quote,
-                unitNav: profile.valueOrNull?.unitNav,
+              const AppTabBar(labels: ['概览', '持仓', '评价', '财务', '资料']),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _OverviewTab(
+                      thscode: thscode,
+                      onRefresh: () => _invalidateAll(ref),
+                    ),
+                    _HoldingTab(thscode: thscode),
+                    _RatingTab(thscode: thscode),
+                    _FinanceTab(thscode: thscode),
+                    _InfoTab(thscode: thscode),
+                  ],
+                ),
               ),
-            ),
-            const AppTabBar(labels: ['概览', '持仓', '评价', '财务', '资料']),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _OverviewTab(
-                    thscode: thscode,
-                    onRefresh: () => _invalidateAll(ref),
-                  ),
-                  _HoldingTab(thscode: thscode),
-                  _RatingTab(thscode: thscode),
-                  _FinanceTab(thscode: thscode),
-                  _InfoTab(thscode: thscode),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -22,6 +22,7 @@ import '../data/market_index_prefs.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/app_dialog.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 市场页：大盘指数概览（MVP 首屏）。
 class MarketPage extends ConsumerStatefulWidget {
@@ -97,52 +98,15 @@ class _MarketPageState extends ConsumerState<MarketPage>
 
     return Scaffold(
       appBar: const TabAppBar(title: '市场'),
-      body: Stack(
-        children: [
-          RefreshIndicator(
-            color: palette.brand,
-            onRefresh: _refresh,
-            child: state.when(
-              loading: () => ListView(
-                // 骨架也要可下拉：首屏加载时用户照样能触发刷新。
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.page,
-                  AppSpacing.sm,
-                  AppSpacing.page,
-                  AppSpacing.xxl,
-                ),
-                children: [
-                  const _SkeletonHeader(),
-                  const SizedBox(height: AppSpacing.md),
-                  SkeletonIndexGrid(count: columns * 2),
-                  const SizedBox(height: AppSpacing.sm),
-                  const SkeletonBox(width: 140, height: 20),
-                  const SizedBox(height: AppSpacing.md),
-                  const SkeletonBox(width: double.infinity, height: 64),
-                  const SizedBox(height: AppSpacing.md),
-                  const SkeletonBox(width: double.infinity, height: 96),
-                ],
-              ),
-              error: (error, _) => ErrorView(
-                error: error is AppException
-                    ? error.error
-                    : const UnknownError(),
-                onRetry: _refresh,
-                onOpenSettings: () => context.push('/settings/token'),
-              ),
-              data: (view) {
-                final selected =
-                    ref.watch(marketIndexSelectionProvider).valueOrNull ??
-                    kDefaultMarketIndexCodes;
-                final byCode = <String, MarketIndex>{
-                  for (final item in view.indices) item.thscode: item,
-                };
-                final shown = <MarketIndex>[
-                  for (final code in selected)
-                    if (byCode[code] != null) byCode[code]!,
-                ];
-                return ListView(
+      body: MaxContentWidth(
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              color: palette.brand,
+              onRefresh: _refresh,
+              child: state.when(
+                loading: () => ListView(
+                  // 骨架也要可下拉：首屏加载时用户照样能触发刷新。
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
@@ -151,85 +115,124 @@ class _MarketPageState extends ConsumerState<MarketPage>
                     AppSpacing.xxl,
                   ),
                   children: [
-                    _SectionHeader(
-                      title: '大盘指数',
-                      subtitle: _statusLine(view.asOf),
-                      onEdit: () => _editIndices(context, ref),
-                    ),
+                    const _SkeletonHeader(),
                     const SizedBox(height: AppSpacing.md),
-                    if (view.stale && view.error != null)
-                      StaleNotice(error: view.error!, onRetry: _refresh),
-                    // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
-                    // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
-                    // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        const gap = AppSpacing.md;
-                        final cardWidth =
-                            (constraints.maxWidth - gap * (columns - 1)) /
-                            columns;
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: [
-                            for (final item in shown)
-                              SizedBox(
-                                width: cardWidth,
-                                child: _IndexCard(
-                                  index: item,
-                                  compact: columns >= 3,
-                                  // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
-                                  onTap: () =>
-                                      context.push('/stock/${item.thscode}'),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _TextLink(
-                            label: '全部大盘指数',
-                            onTap: () => context.push('/indices/broad'),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                            ),
-                            child: Text(
-                              '·',
-                              style: TextStyle(color: palette.muted),
-                            ),
-                          ),
-                          _TextLink(
-                            label: '指数总览',
-                            onTap: () => context.push('/indices'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    SkeletonIndexGrid(count: columns * 2),
+                    const SizedBox(height: AppSpacing.sm),
+                    const SkeletonBox(width: 140, height: 20),
                     const SizedBox(height: AppSpacing.md),
-                    const _SpecialDataEntry(),
-                    const SizedBox(height: AppSpacing.lg),
-                    const _AboutDataCard(),
+                    const SkeletonBox(width: double.infinity, height: 64),
+                    const SizedBox(height: AppSpacing.md),
+                    const SkeletonBox(width: double.infinity, height: 96),
                   ],
-                );
-              },
+                ),
+                error: (error, _) => ErrorView(
+                  error: error is AppException
+                      ? error.error
+                      : const UnknownError(),
+                  onRetry: _refresh,
+                  onOpenSettings: () => context.push('/settings/token'),
+                ),
+                data: (view) {
+                  final selected =
+                      ref.watch(marketIndexSelectionProvider).valueOrNull ??
+                      kDefaultMarketIndexCodes;
+                  final byCode = <String, MarketIndex>{
+                    for (final item in view.indices) item.thscode: item,
+                  };
+                  final shown = <MarketIndex>[
+                    for (final code in selected)
+                      if (byCode[code] != null) byCode[code]!,
+                  ];
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.sm,
+                      AppSpacing.page,
+                      AppSpacing.xxl,
+                    ),
+                    children: [
+                      _SectionHeader(
+                        title: '大盘指数',
+                        subtitle: _statusLine(view.asOf),
+                        onEdit: () => _editIndices(context, ref),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      if (view.stale && view.error != null)
+                        StaleNotice(error: view.error!, onRetry: _refresh),
+                      // 用 Wrap + 等宽卡片代替固定宽高比的 GridView：
+                      // GridView 的高度由宽高比算死，字号/系统字体缩放一变就
+                      // 「BOTTOM OVERFLOWED」。Wrap 让卡片按内容自然撑高，永不溢出。
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          const gap = AppSpacing.md;
+                          final cardWidth =
+                              (constraints.maxWidth - gap * (columns - 1)) /
+                              columns;
+                          return Wrap(
+                            spacing: gap,
+                            runSpacing: gap,
+                            children: [
+                              for (final item in shown)
+                                SizedBox(
+                                  width: cardWidth,
+                                  child: _IndexCard(
+                                    index: item,
+                                    compact: columns >= 3,
+                                    // 指数代码同样走个股详情路由：详情页会按 asset_type 解析名称。
+                                    onTap: () =>
+                                        context.push('/stock/${item.thscode}'),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _TextLink(
+                              label: '全部大盘指数',
+                              onTap: () => context.push('/indices/broad'),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                              ),
+                              child: Text(
+                                '·',
+                                style: TextStyle(color: palette.muted),
+                              ),
+                            ),
+                            _TextLink(
+                              label: '指数总览',
+                              onTap: () => context.push('/indices'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      const _SpecialDataEntry(),
+                      const SizedBox(height: AppSpacing.lg),
+                      const _AboutDataCard(),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-          if (_refreshing)
-            const Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: LinearProgressIndicator(minHeight: 2),
-            ),
-        ],
+            if (_refreshing)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+          ],
+        ),
       ),
     );
   }

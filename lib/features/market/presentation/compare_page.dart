@@ -19,6 +19,7 @@ import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/compare_providers.dart';
 import '../../../shared/widgets/app_sheet.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 批量对比：A 股 / 指数 / 场内基金三类标的的归一化走势对比。
 ///
@@ -410,43 +411,46 @@ class _ComparePageState extends ConsumerState<ComparePage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('批量对比')),
-      body: Column(
-        children: [
-          AppTabBar(
-            controller: _tabs,
-            labels: [for (final market in CompareMarket.values) market.label],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.xs,
+      body: MaxContentWidth(
+        child: Column(
+          children: [
+            AppTabBar(
+              controller: _tabs,
+              labels: [for (final market in CompareMarket.values) market.label],
             ),
-            child: AnimatedBuilder(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.xs,
+              ),
+              child: AnimatedBuilder(
+                animation: _tabs,
+                builder: (context, _) {
+                  final market = CompareMarket.values[_tabs.index];
+                  return _rangeRow(market);
+                },
+              ),
+            ),
+            AnimatedBuilder(
               animation: _tabs,
               builder: (context, _) {
                 final market = CompareMarket.values[_tabs.index];
-                return _rangeRow(market);
+                return _intervalRow(market);
               },
             ),
-          ),
-          AnimatedBuilder(
-            animation: _tabs,
-            builder: (context, _) {
-              final market = CompareMarket.values[_tabs.index];
-              return _intervalRow(market);
-            },
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabs,
-              children: [
-                for (final market in CompareMarket.values) _marketBody(market),
-              ],
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  for (final market in CompareMarket.values)
+                    _marketBody(market),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

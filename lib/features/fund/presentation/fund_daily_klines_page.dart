@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 场内基金历史日线（仅 ETF 有数据）：最新一根在最上，向下滚动不断向更早翻页。
 class FundDailyKlinesPage extends ConsumerStatefulWidget {
@@ -114,49 +115,54 @@ class _FundDailyKlinesPageState extends ConsumerState<FundDailyKlinesPage> {
     final error = _error;
     return Scaffold(
       appBar: AppBar(title: const Text('历史日线行情')),
-      body: RefreshIndicator(
-        onRefresh: _reload,
-        child: ListView(
-          controller: _scroll,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: EmptyView(
-                  title: '加载失败',
-                  message: error is AppException
-                      ? error.error.userMessage
-                      : '仅 ETF 支持场内日线行情',
+      body: MaxContentWidth(
+        child: RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: EmptyView(
+                    title: '加载失败',
+                    message: error is AppException
+                        ? error.error.userMessage
+                        : '仅 ETF 支持场内日线行情',
+                  ),
                 ),
-              ),
-            if (_bars.isEmpty && !_loading)
-              const EmptyView(title: '暂无历史日线', message: '该基金暂无场内日线行情（仅 ETF 支持）')
-            else ...[
-              const _FundKlineHeaderRow(),
-              for (var i = _bars.length - 1; i >= 0; i--)
-                _FundKlineRow(
-                  bar: _bars[i],
-                  prevClose: i > 0 ? _bars[i - 1].closePrice : null,
+              if (_bars.isEmpty && !_loading)
+                const EmptyView(
+                  title: '暂无历史日线',
+                  message: '该基金暂无场内日线行情（仅 ETF 支持）',
+                )
+              else ...[
+                const _FundKlineHeaderRow(),
+                for (var i = _bars.length - 1; i >= 0; i--)
+                  _FundKlineRow(
+                    bar: _bars[i],
+                    prevClose: i > 0 ? _bars[i - 1].closePrice : null,
+                  ),
+              ],
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                  child: LoadingView(),
+                )
+              else if (_reachedFloor && _bars.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Text(
+                    '已到最早可查日期（近 $_maxYears 年）',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: palette.muted),
+                  ),
                 ),
             ],
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: LoadingView(),
-              )
-            else if (_reachedFloor && _bars.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Text(
-                  '已到最早可查日期（近 $_maxYears 年）',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: palette.muted),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

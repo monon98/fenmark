@@ -5,6 +5,8 @@ import 'package:fenmark/features/search/application/search_providers.dart';
 import 'package:fenmark/features/watchlist/application/watchlist_providers.dart';
 import 'package:fenmark/features/market/application/compare_providers.dart';
 import 'package:fenmark/features/market/presentation/compare_page.dart';
+import 'package:fenmark/shared/widgets/app_tab_bar.dart';
+import 'package:fenmark/shared/widgets/max_content_width.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,25 @@ const _aSharePicks = {
 };
 
 void main() {
+  testWidgets('宽屏 1200：批量对比正文限宽 720 居中，AppBar 满宽', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(const []));
+    await tester.pump();
+
+    expect(tester.getSize(find.byType(AppBar)).width, 1200);
+    final content = tester.getRect(
+      find.descendant(
+        of: find.byType(MaxContentWidth),
+        matching: find.byType(AppTabBar),
+      ),
+    );
+    expect(content.width, 720);
+    expect(content.left, 240);
+    expect(content.right, 960);
+  });
+
   testWidgets('三个 Tab 与对应空态', (tester) async {
     await tester.pumpWidget(_app(const []));
     expect(find.text('A 股'), findsOneWidget);

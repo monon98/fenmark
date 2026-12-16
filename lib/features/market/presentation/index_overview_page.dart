@@ -13,6 +13,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../application/index_overview_provider.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 指数总览的排序方式。
 enum IndexSort {
@@ -48,11 +49,13 @@ class IndexOverviewPage extends StatelessWidget {
             labels: [for (final board in IndexBoard.values) board.label],
           ),
         ),
-        body: TabBarView(
-          children: [
-            for (final board in IndexBoard.values)
-              _BoardView(board: board, clock: clock),
-          ],
+        body: MaxContentWidth(
+          child: TabBarView(
+            children: [
+              for (final board in IndexBoard.values)
+                _BoardView(board: board, clock: clock),
+            ],
+          ),
         ),
       ),
     );

@@ -2,13 +2,13 @@
 
 > 定位：本文描述**当前代码已实现**的 UI 事实与约定。规划中的能力显式标注「🧭 规划」，实现中的例外标注「⚠️ 例外」。
 > 原则：本文与代码不一致时以代码为准，并立即修订本文；所有引用的组件类名都必须能在 `lib/` 中检索到。
-> 上一版（2026-12-04）为「目标态规格」，其废弃项见附录 A。本次按 2026-12-14 全量 UI 审计重写，2026-12-15 随设置页布局优化同步 §4.10 与 §2.1，晚些随资讯页优化同步 §2.8 与 §4.4。
+> 上一版（2026-12-04）为「目标态规格」，其废弃项见附录 A。本次按 2026-12-14 全量 UI 审计重写，2026-12-15 随设置页布局优化同步 §4.10 与 §2.1，晚些随资讯页优化同步 §2.8 与 §4.4；2026-12-16 晚全站页面正文接入 MaxContentWidth（UI-13）。
 
 ## 0 阅读方式
 
 - 记号：✅ 现状、🧭 规划、⚠️ 例外。
 - 引用：`文件:行`；尺寸单位默认逻辑像素（dp）。
-- 修订记录：2026-12-15 资讯页：内容限宽、保留旧列表细进度条、回顶、错误重试、置顶标签；2026-12-15 同步设置页 8 组布局、行内主题色点、dangerText token；2026-12-14 v3 按代码重写（4 Tab、真实页面、真实组件清单）；2026-12-11 v2 增补选项/信息行与三统一组件。
+- 修订记录：2026-12-15 资讯页：内容限宽、保留旧列表细进度条、回顶、错误重试、置顶标签；2026-12-15 同步设置页 8 组布局、行内主题色点、dangerText token；2026-12-14 v3 按代码重写（4 Tab、真实页面、真实组件清单）；2026-12-11 v2 增补选项/信息行与三统一组件；2026-12-16 UI-13 全站页面正文接入 MaxContentWidth（宽屏 720 居中、AppBar 满宽）。
 
 ---
 
@@ -91,7 +91,7 @@
 
 ### 2.8 内容宽度（`app_layout.dart`）
 
-`AppLayout.maxContentWidth = 720`：宽屏（桌面/平板）下列表与详情正文用 `MaxContentWidth`（`Center` + `ConstrainedBox(maxWidth: 720)` + `SizedBox.expand`）居中封顶；窄屏不生效。当前接入：资讯页两个子页与资讯详情正文；其余页面见 `docs/todo.md` UI-13。
+`AppLayout.maxContentWidth = 720`：宽屏（桌面/平板）下列表与详情正文用 `MaxContentWidth`（`Center` + `ConstrainedBox(maxWidth: 720)` + `SizedBox.expand`）居中封顶；窄屏不生效。当前接入：全站页面 `Scaffold.body`（资讯页两个子页、资讯详情正文与加载态、市场/详情/基金/自选/设置/搜索/新股/指数/竞价等），AppBar 保持满宽；例外：全屏 K 线 `kline_fullscreen_page.dart`、启动页 `splash_page.dart` 与壳层 `app_shell.dart`（子页各自限宽）。
 
 ### 2.9 顶栏与页面标签高度（`app_layout.dart`）
 
@@ -299,7 +299,7 @@
 - 窄屏优先级：先换行（标题/指标胶囊），再缩放（`FittedBox` 只用于数值），最后省略（仅路径类文本）。
 - 表格类（财务报表）：冻结首列 + 横向滚动；表头两层（分组/指标）。
 - Tab 规则：所有页面 TabBar 统一用 `AppTabBar`（`lib/shared/widgets/app_tab_bar.dart`）：≤4 项等分铺满；5–6 项铺满并收紧左右内边距（`sm` 外距 / `xs` 标签距，320 宽不溢出）；>6 项 `isScrollable` + 左对齐滚动；标签最多 6 字，超出自动缩字号（`FittedBox.scaleDown`），不省略成「…」、不淡出；页面不再单独覆盖 `labelPadding` / `padding` / `isScrollable`。
-- 宽屏（桌面/平板）：内容按 `AppLayout.maxContentWidth`（720）居中封顶（`MaxContentWidth`，当前接入资讯页与资讯详情正文），图表高度可提升；不新增第五 Tab。
+- 宽屏（桌面/平板）：页面正文统一按 `AppLayout.maxContentWidth`（720）居中封顶（`MaxContentWidth` 包在各页面 `Scaffold.body`，AppBar 保持满宽；例外：`kline_fullscreen_page.dart`、`splash_page.dart`、`app_shell.dart`），图表高度可提升；不新增第五 Tab。
 - 字体缩放：关键行（报价、选项卡）用 `maxLines: 1 + FittedBox` 或固定行高 + 换行；禁止在 `OptionField`/`InfoRow` 内用省略号截断名称。
 
 ---
@@ -339,6 +339,7 @@
 - [x] 个股详情行情 Tab 次要区块可折叠：热榜排名 / 龙虎榜机构 / 异动解读在详情页默认收起，点标题行展开再收起并隐藏 trailing；`CollapsibleCard` 无 `onToggle` 退化为 `SectionCard`（2026-12-16，新增 3 例回归）
 - [x] 全屏 K 线窄屏/矮屏紧凑模式（左列收顶部横条，左列常规 120 宽）与周线概览按高度条件显示、点选聚焦（2026-12-16，新增 2 例回归）
 - [x] 资讯热门卡已读/收藏：点开记录已读（标题淡化 + 「已读」标签）、卡片收藏切换、「只看收藏」过滤与空收藏提示（2026-12-16，新增 5 例回归）
+- [x] 宽屏正文限宽 720 居中：全站页面 `Scaffold.body` 统一接入 `MaxContentWidth`，AppBar 满宽；例外：全屏 K 线、启动页与壳层（2026-12-16，新增 `max_content_width_test.dart` 3 例与批量对比页宽屏回归）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

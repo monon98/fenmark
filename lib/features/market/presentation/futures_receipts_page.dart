@@ -8,6 +8,7 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/futures_receipts_provider.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 期货历史仓单：按合约 + 日期区间查询。
 class FuturesReceiptsPage extends ConsumerStatefulWidget {
@@ -67,67 +68,69 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
     final query = _query;
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('期货仓单')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.md,
-          AppSpacing.page,
-          AppSpacing.xxl,
-        ),
-        children: [
-          SectionCard(
-            title: '查询条件',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: _contract,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    labelText: '合约代码',
-                    hintText: 'CU2612.SHF',
-                    isDense: true,
-                  ),
-                  onSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    for (final days in const [30, 90, 180])
-                      AppFilterChip(
-                        label:
-                            '近 ${days == 30 ? '1' : (days == 90 ? '3' : '6')} 月',
-                        selected: _days == days,
-                        onTap: () {
-                          setState(() => _days = days);
-                          _submit();
-                        },
-                      ),
-                  ],
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    _error!,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: palette.downText,
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.xxl,
+          ),
+          children: [
+            SectionCard(
+              title: '查询条件',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: _contract,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: '合约代码',
+                      hintText: 'CU2612.SHF',
+                      isDense: true,
                     ),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      for (final days in const [30, 90, 180])
+                        AppFilterChip(
+                          label:
+                              '近 ${days == 30 ? '1' : (days == 90 ? '3' : '6')} 月',
+                          selected: _days == days,
+                          onTap: () {
+                            setState(() => _days = days);
+                            _submit();
+                          },
+                        ),
+                    ],
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      _error!,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.downText,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton('查询', expanded: true, onPressed: _submit),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    '合约必须是上游在库合约；不在库的代码会返回 3001。',
+                    style: textTheme.labelSmall?.copyWith(color: palette.muted),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.md),
-                AppButton('查询', expanded: true, onPressed: _submit),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '合约必须是上游在库合约；不在库的代码会返回 3001。',
-                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (query != null) _ReceiptsCard(query: query),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            if (query != null) _ReceiptsCard(query: query),
+          ],
+        ),
       ),
     );
   }

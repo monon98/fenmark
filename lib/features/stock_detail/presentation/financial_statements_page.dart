@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/stock_detail_provider.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 财务报表页：利润表 / 资产负债表 / 现金流量表，按年报或季报展示最近 20 期。
 class FinancialStatementsPage extends ConsumerStatefulWidget {
@@ -39,49 +40,51 @@ class _FinancialStatementsPageState
             labels: [for (final kind in StatementKind.values) kind.label],
           ),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.xl,
-                0,
-              ),
-              child: Row(
-                children: [
-                  for (final period in StatementPeriod.values) ...[
-                    AppFilterChip(
-                      label: period.label,
-                      selected: _period == period,
-                      onTap: () => setState(() => _period = period),
+        body: MaxContentWidth(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  0,
+                ),
+                child: Row(
+                  children: [
+                    for (final period in StatementPeriod.values) ...[
+                      AppFilterChip(
+                        label: period.label,
+                        selected: _period == period,
+                        onTap: () => setState(() => _period = period),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                    Expanded(
+                      child: Text(
+                        '数据来自最近 20 期财报',
+                        textAlign: TextAlign.right,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.muted),
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
                   ],
-                  Expanded(
-                    child: Text(
-                      '数据来自最近 20 期财报',
-                      textAlign: TextAlign.right,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: palette.muted),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  for (final kind in StatementKind.values)
-                    _StatementView(
-                      thscode: widget.thscode,
-                      kind: kind,
-                      period: _period,
-                    ),
-                ],
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    for (final kind in StatementKind.values)
+                      _StatementView(
+                        thscode: widget.thscode,
+                        kind: kind,
+                        period: _period,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -13,6 +13,7 @@ import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/hot_search_instruments.dart';
 import '../application/search_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 搜索页：代码 / 名称模糊检索（`docs/api-contract.md` §3.4）。
 ///
@@ -98,103 +99,105 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('搜索')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.sm,
+      body: MaxContentWidth(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: AppSearchField(
+                controller: _controller,
+                autofocus: true,
+                hintText: '代码 / 名称，如 600519、茅台',
+                onChanged: _onChanged,
+              ),
             ),
-            child: AppSearchField(
-              controller: _controller,
-              autofocus: true,
-              hintText: '代码 / 名称，如 600519、茅台',
-              onChanged: _onChanged,
+            _SearchFilterBar(
+              palette: palette,
+              exchange: exchange,
+              assetType: assetType,
+              onExchangeChanged: (value) =>
+                  ref.read(searchExchangeProvider.notifier).state = value,
+              onAssetTypeChanged: (value) =>
+                  ref.read(searchAssetTypeProvider.notifier).state = value,
             ),
-          ),
-          _SearchFilterBar(
-            palette: palette,
-            exchange: exchange,
-            assetType: assetType,
-            onExchangeChanged: (value) =>
-                ref.read(searchExchangeProvider.notifier).state = value,
-            onAssetTypeChanged: (value) =>
-                ref.read(searchAssetTypeProvider.notifier).state = value,
-          ),
-          Expanded(
-            child: query.isEmpty
-                ? _RecentSearchesView(onPick: _applyKeyword)
-                : results.when(
-                    loading: () => const LoadingView(message: '正在搜索…'),
-                    error: (error, _) => ErrorView(
-                      error: error is AppException
-                          ? error.error
-                          : const UnknownError(),
-                      onRetry: () =>
-                          ref.invalidate(searchResultsProvider(searchQuery)),
-                      onOpenSettings: () => context.push('/settings/token'),
-                    ),
-                    data: (items) {
-                      if (items.isEmpty) {
-                        final hasFilters =
-                            exchange != null || assetType != null;
-                        return ListView(
-                          padding: const EdgeInsets.only(
-                            bottom: AppSpacing.xxl,
-                          ),
-                          children: [
-                            EmptyView(
-                              title: '没有匹配「$query」的 thscode',
-                              message: hasFilters
-                                  ? '当前交易所 / 类型筛选下无结果，可清空筛选或换个关键词。'
-                                  : '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
-                              icon: Icons.search_off_rounded,
-                              action: hasFilters
-                                  ? TextButton(
-                                      onPressed: _clearFilters,
-                                      child: const Text('清空筛选'),
-                                    )
-                                  : null,
+            Expanded(
+              child: query.isEmpty
+                  ? _RecentSearchesView(onPick: _applyKeyword)
+                  : results.when(
+                      loading: () => const LoadingView(message: '正在搜索…'),
+                      error: (error, _) => ErrorView(
+                        error: error is AppException
+                            ? error.error
+                            : const UnknownError(),
+                        onRetry: () =>
+                            ref.invalidate(searchResultsProvider(searchQuery)),
+                        onOpenSettings: () => context.push('/settings/token'),
+                      ),
+                      data: (items) {
+                        if (items.isEmpty) {
+                          final hasFilters =
+                              exchange != null || assetType != null;
+                          return ListView(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.xxl,
                             ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.page,
+                            children: [
+                              EmptyView(
+                                title: '没有匹配「$query」的 thscode',
+                                message: hasFilters
+                                    ? '当前交易所 / 类型筛选下无结果，可清空筛选或换个关键词。'
+                                    : '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
+                                icon: Icons.search_off_rounded,
+                                action: hasFilters
+                                    ? TextButton(
+                                        onPressed: _clearFilters,
+                                        child: const Text('清空筛选'),
+                                      )
+                                    : null,
                               ),
-                              child: _HotSearchSection(
-                                title: '试试这些热门标的',
-                                onPick: _applyKeyword,
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.page,
+                                ),
+                                child: _HotSearchSection(
+                                  title: '试试这些热门标的',
+                                  onPick: _applyKeyword,
+                                ),
                               ),
-                            ),
-                          ],
-                        );
-                      }
-                      return ListView.separated(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
-                        itemCount: items.length,
-                        separatorBuilder: (_, index) => Divider(
-                          color: palette.line,
-                          height: 1,
-                          indent: AppSpacing.page,
-                          endIndent: AppSpacing.page,
-                        ),
-                        itemBuilder: (context, index) {
-                          final item = items[index];
-                          return _ResultTile(
-                            item: item,
-                            onTap: item.hasDetailPage
-                                ? () => _openDetail(item)
-                                : null,
+                            ],
                           );
-                        },
-                      );
-                    },
-                  ),
-          ),
-        ],
+                        }
+                        return ListView.separated(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          itemCount: items.length,
+                          separatorBuilder: (_, index) => Divider(
+                            color: palette.line,
+                            height: 1,
+                            indent: AppSpacing.page,
+                            endIndent: AppSpacing.page,
+                          ),
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            return _ResultTile(
+                              item: item,
+                              onTap: item.hasDetailPage
+                                  ? () => _openDetail(item)
+                                  : null,
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

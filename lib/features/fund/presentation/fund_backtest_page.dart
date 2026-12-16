@@ -15,6 +15,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../stock_detail/presentation/widgets/kline_compare_chart.dart';
 import '../application/backtest_providers.dart';
 import '../../../shared/widgets/app_sheet.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 基金在线回测（买入/卖出条件均支持多条，条件以 JSON 传给上游）。
 class FundBacktestPage extends ConsumerStatefulWidget {
@@ -150,74 +151,76 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.md,
-          AppSpacing.page,
-          AppSpacing.xxl,
-        ),
-        children: [
-          SectionCard(
-            title: '回测条件',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '买入与卖出条件都支持多条：单条按对象、多条按数组传给上游。'
-                  '频率支持 WEEKLY / MONTHLY。',
-                  style: Theme.of(context).textTheme.labelSmall
-                      ?.copyWith(color: palette.muted),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _conditionGroup(
-                  title: '买入条件',
-                  drafts: _buy,
-                  metaByCode: metaByCode,
-                  options: options,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _conditionGroup(
-                  title: '卖出条件',
-                  drafts: _sell,
-                  metaByCode: metaByCode,
-                  options: options,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                OptionField<String>(
-                  label: '买入频率',
-                  valueLabel: _frequency == 'WEEKLY' ? '每周' : '每月',
-                  selected: _frequency,
-                  items: const [
-                    OptionItem(value: 'WEEKLY', label: '每周'),
-                    OptionItem(value: 'MONTHLY', label: '每月'),
-                  ],
-                  onChanged: (value) => setState(() => _frequency = value),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(child: _field('最大买入次数', _times)),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(child: _field('单次金额（元）', _amount)),
-                  ],
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    _error!,
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: palette.downText),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                AppButton('运行回测', expanded: true, onPressed: _run),
-              ],
-            ),
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.xxl,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          _ResultCard(query: _query, thscode: widget.thscode),
-        ],
+          children: [
+            SectionCard(
+              title: '回测条件',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '买入与卖出条件都支持多条：单条按对象、多条按数组传给上游。'
+                    '频率支持 WEEKLY / MONTHLY。',
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: palette.muted),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _conditionGroup(
+                    title: '买入条件',
+                    drafts: _buy,
+                    metaByCode: metaByCode,
+                    options: options,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _conditionGroup(
+                    title: '卖出条件',
+                    drafts: _sell,
+                    metaByCode: metaByCode,
+                    options: options,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  OptionField<String>(
+                    label: '买入频率',
+                    valueLabel: _frequency == 'WEEKLY' ? '每周' : '每月',
+                    selected: _frequency,
+                    items: const [
+                      OptionItem(value: 'WEEKLY', label: '每周'),
+                      OptionItem(value: 'MONTHLY', label: '每月'),
+                    ],
+                    onChanged: (value) => setState(() => _frequency = value),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Expanded(child: _field('最大买入次数', _times)),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(child: _field('单次金额（元）', _amount)),
+                    ],
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      _error!,
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: palette.downText),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  AppButton('运行回测', expanded: true, onPressed: _run),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _ResultCard(query: _query, thscode: widget.thscode),
+          ],
+        ),
       ),
     );
   }

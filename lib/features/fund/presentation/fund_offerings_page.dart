@@ -8,6 +8,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/fund_extra_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 基金募集（`GET /api/fund/offerings/list?subscribe=active|upcoming`）。
 class FundOfferingsPage extends StatelessWidget {
@@ -17,7 +18,7 @@ class FundOfferingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(titleSpacing: 0, title: const Text('基金募集')),
-      body: const FundOfferingsView(),
+      body: const MaxContentWidth(child: FundOfferingsView()),
     );
   }
 }

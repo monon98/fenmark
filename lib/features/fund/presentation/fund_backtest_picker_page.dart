@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../search/application/search_providers.dart';
 import '../../watchlist/application/watchlist_providers.dart';
+import '../../../shared/widgets/max_content_width.dart';
 
 /// 工具里的「基金回测」入口：先选一只基金，再进入在线回测。
 ///
@@ -75,73 +76,79 @@ class _FundBacktestPickerPageState
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('基金回测')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.sm,
+      body: MaxContentWidth(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                '选择一只基金后进入在线回测；回测条件与结果口径与基金详情页一致。',
+                style: TextStyle(
+                  color: palette.muted,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
+              ),
             ),
-            child: Text(
-              '选择一只基金后进入在线回测；回测条件与结果口径与基金详情页一致。',
-              style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+              child: AppSearchField(
+                hintText: '搜索基金代码或名称，如 510300 / 沪深300ETF',
+                onChanged: _onKeywordChanged,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-            child: AppSearchField(
-              hintText: '搜索基金代码或名称，如 510300 / 沪深300ETF',
-              onChanged: _onKeywordChanged,
-            ),
-          ),
-          if (_keyword.isNotEmpty) ...[
-            _SectionLabel(text: '搜索结果'),
-            if (funds.isEmpty)
+            if (_keyword.isNotEmpty) ...[
+              _SectionLabel(text: '搜索结果'),
+              if (funds.isEmpty)
+                const InfoBanner(
+                  message: '没有匹配的基金，试试代码或简称。',
+                  margin: EdgeInsets.symmetric(
+                    horizontal: AppSpacing.page,
+                    vertical: AppSpacing.sm,
+                  ),
+                ),
+              for (final item in funds)
+                ListTile(
+                  dense: true,
+                  title: Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(item.thscode),
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                  onTap: () => _open(item.thscode),
+                ),
+            ],
+            _SectionLabel(text: '自选基金（全部分组）'),
+            if (watchlistFunds.isEmpty)
               const InfoBanner(
-                message: '没有匹配的基金，试试代码或简称。',
+                message: '自选里暂无基金，可用上方搜索选择。',
                 margin: EdgeInsets.symmetric(
                   horizontal: AppSpacing.page,
                   vertical: AppSpacing.sm,
                 ),
               ),
-            for (final item in funds)
+            for (final entry in watchlistFunds)
               ListTile(
                 dense: true,
                 title: Text(
-                  item.name,
+                  entry.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                subtitle: Text(item.thscode),
+                subtitle: Text('${entry.thscode} · ${entry.category.label}'),
                 trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-                onTap: () => _open(item.thscode),
+                onTap: () => _open(entry.thscode),
               ),
           ],
-          _SectionLabel(text: '自选基金（全部分组）'),
-          if (watchlistFunds.isEmpty)
-            const InfoBanner(
-              message: '自选里暂无基金，可用上方搜索选择。',
-              margin: EdgeInsets.symmetric(
-                horizontal: AppSpacing.page,
-                vertical: AppSpacing.sm,
-              ),
-            ),
-          for (final entry in watchlistFunds)
-            ListTile(
-              dense: true,
-              title: Text(
-                entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text('${entry.thscode} · ${entry.category.label}'),
-              trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-              onTap: () => _open(entry.thscode),
-            ),
-        ],
+        ),
       ),
     );
   }
