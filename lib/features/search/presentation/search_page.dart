@@ -11,6 +11,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../application/hot_search_instruments.dart';
 import '../application/search_providers.dart';
 
 /// 搜索页：代码 / 名称模糊检索（`docs/api-contract.md` §3.4）。
@@ -77,6 +78,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     context.push('/stock/${item.thscode}');
   }
 
+  void _clearFilters() {
+    ref.read(searchExchangeProvider.notifier).state = null;
+    ref.read(searchAssetTypeProvider.notifier).state = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -132,10 +138,36 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ),
                     data: (items) {
                       if (items.isEmpty) {
-                        return EmptyView(
-                          title: '没有匹配「$query」的 thscode',
-                          message: '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
-                          icon: Icons.search_off_rounded,
+                        final hasFilters =
+                            exchange != null || assetType != null;
+                        return ListView(
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.xxl,
+                          ),
+                          children: [
+                            EmptyView(
+                              title: '没有匹配「$query」的 thscode',
+                              message: hasFilters
+                                  ? '当前交易所 / 类型筛选下无结果，可清空筛选或换个关键词。'
+                                  : '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
+                              icon: Icons.search_off_rounded,
+                              action: hasFilters
+                                  ? TextButton(
+                                      onPressed: _clearFilters,
+                                      child: const Text('清空筛选'),
+                                    )
+                                  : null,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.page,
+                              ),
+                              child: _HotSearchSection(
+                                title: '试试这些热门标的',
+                                onPick: _applyKeyword,
+                              ),
+                            ),
+                          ],
                         );
                       }
                       return ListView.separated(
@@ -168,7 +200,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 }
 
-/// 关键词为空时的「最近搜索」区块。
+/// 关键词为空时的「最近搜索 + 热门标的」区块。
 class _RecentSearchesView extends ConsumerWidget {
   const _RecentSearchesView({required this.onPick});
 
@@ -185,13 +217,6 @@ class _RecentSearchesView extends ConsumerWidget {
     if (recent.isLoading) {
       return const LoadingView(message: '正在搜索…');
     }
-    if (items.isEmpty) {
-      return const EmptyView(
-        title: '输入代码或名称开始搜索',
-        message: '支持 A 股、指数、基金、期货等品种，例如 600519.SH、沪深300。',
-        icon: Icons.search_rounded,
-      );
-    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -201,40 +226,132 @@ class _RecentSearchesView extends ConsumerWidget {
         AppSpacing.xxl,
       ),
       children: [
-        Row(
-          children: [
-            Text(
-              '最近搜索',
-              style: TextStyle(
-                color: palette.text,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+        if (items.isEmpty)
+          const EmptyView(
+            title: '输入代码或名称开始搜索',
+            message: '支持 A 股、指数、基金、期货等品种，例如 600519.SH、沪深300。',
+            icon: Icons.search_rounded,
+          )
+        else ...[
+          Row(
+            children: [
+              Text(
+                '最近搜索',
+                style: TextStyle(
+                  color: palette.text,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const Spacer(),
-            TextButton(
-              onPressed: () =>
-                  unawaited(ref.read(recentSearchesProvider.notifier).clear()),
-              style: TextButton.styleFrom(
-                foregroundColor: palette.muted,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                minimumSize: const Size(0, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              const Spacer(),
+              TextButton(
+                onPressed: () => unawaited(
+                  ref.read(recentSearchesProvider.notifier).clear(),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: palette.muted,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('清空'),
               ),
-              child: const Text('清空'),
-            ),
-          ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final keyword in items)
+                _RecentChip(keyword: keyword, onTap: () => onPick(keyword)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+        _HotSearchSection(onPick: onPick),
+      ],
+    );
+  }
+}
+
+/// 热门标的区块：标题 + 胶囊，点击后直接以代码检索。
+class _HotSearchSection extends StatelessWidget {
+  const _HotSearchSection({required this.onPick, this.title = '热门标的'});
+
+  final ValueChanged<String> onPick;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: palette.text,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            for (final keyword in items)
-              _RecentChip(keyword: keyword, onTap: () => onPick(keyword)),
+            for (final hot in kHotSearchInstruments)
+              _HotChip(hot: hot, onTap: () => onPick(hot.code)),
           ],
         ),
       ],
+    );
+  }
+}
+
+class _HotChip extends StatelessWidget {
+  const _HotChip({required this.hot, required this.onTap});
+
+  final HotSearchInstrument hot;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Material(
+      color: palette.panel,
+      borderRadius: AppRadius.pillAll,
+      child: InkWell(
+        borderRadius: AppRadius.pillAll,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: palette.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                hot.name,
+                style: TextStyle(color: palette.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                hot.typeLabel,
+                style: TextStyle(color: palette.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

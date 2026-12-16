@@ -3,9 +3,33 @@ import 'package:fenmark/core/models/instrument.dart';
 import 'package:fenmark/features/search/application/search_providers.dart';
 import 'package:fenmark/features/settings/application/instrument_index_controller.dart';
 import 'package:fenmark/features/search/presentation/search_page.dart';
+import 'package:fenmark/shared/widgets/app_search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FakeRecentSearches extends RecentSearchesController {
+  _FakeRecentSearches(this.initial);
+
+  final List<String> initial;
+  final List<String> recorded = <String>[];
+  bool cleared = false;
+
+  @override
+  Future<List<String>> build() async => initial;
+
+  @override
+  Future<void> record(String keyword) async {
+    recorded.add(keyword);
+    state = AsyncValue.data(<String>[keyword, ...initial]);
+  }
+
+  @override
+  Future<void> clear() async {
+    cleared = true;
+    state = const AsyncValue.data(<String>[]);
+  }
+}
 
 void main() {
   const maotai = Instrument(
@@ -144,5 +168,101 @@ void main() {
     await tester.tap(find.text('沪深300股指期货'));
     await tester.pumpAndSettle();
     expect(find.text('沪深300股指期货'), findsOneWidget);
+  });
+
+  testWidgets('搜索页：空查询展示热门标的，点击热门直接检索并记录', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final queries = <SearchQuery>[];
+    final recent = _FakeRecentSearches(const <String>[]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchQueryProvider.overrideWith((ref) => ''),
+          instrumentIndexReadyProvider.overrideWithValue(false),
+          recentSearchesProvider.overrideWith(() => recent),
+          searchResultsProvider.overrideWith((ref, query) async {
+            queries.add(query);
+            return query.keyword == '600519.SH'
+                ? const <Instrument>[maotai]
+                : const <Instrument>[];
+          }),
+        ],
+        child: MaterialApp(theme: AppTheme.dark(), home: const SearchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('输入代码或名称开始搜索'), findsOneWidget);
+    expect(find.text('热门标的'), findsOneWidget);
+    expect(find.text('贵州茅台'), findsOneWidget);
+    expect(find.text('沪深300ETF'), findsOneWidget);
+    expect(queries.where((query) => query.keyword.isNotEmpty), isEmpty);
+
+    await tester.tap(find.text('贵州茅台'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<AppSearchField>(find.byType(AppSearchField));
+    expect(field.controller!.text, '600519.SH');
+    expect(queries.last.keyword, '600519.SH');
+    expect(recent.recorded, contains('600519.SH'));
+    expect(find.text('600519.SH · 上交所'), findsOneWidget);
+    expect(find.text('热门标的'), findsNothing);
+  });
+
+  testWidgets('搜索页：最近搜索与热门标的并存，无结果可清空筛选', (tester) async {
+    final queries = <SearchQuery>[];
+    final recent = _FakeRecentSearches(const <String>['招商银行']);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchQueryProvider.overrideWith((ref) => ''),
+          instrumentIndexReadyProvider.overrideWithValue(false),
+          recentSearchesProvider.overrideWith(() => recent),
+          searchResultsProvider.overrideWith((ref, query) async {
+            queries.add(query);
+            return query.keyword == '600519.SH'
+                ? const <Instrument>[maotai]
+                : const <Instrument>[];
+          }),
+        ],
+        child: MaterialApp(theme: AppTheme.dark(), home: const SearchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('最近搜索'), findsOneWidget);
+    expect(find.text('招商银行'), findsOneWidget);
+    expect(find.text('热门标的'), findsOneWidget);
+    expect(find.text('贵州茅台'), findsOneWidget);
+
+    await tester.tap(find.text('招商银行'));
+    await tester.pumpAndSettle();
+    expect(queries.last.keyword, '招商银行');
+    expect(find.text('没有匹配「招商银行」的 thscode'), findsOneWidget);
+    expect(find.text('试试这些热门标的'), findsOneWidget);
+    expect(find.text('贵州茅台'), findsOneWidget);
+    expect(recent.recorded, contains('招商银行'));
+
+    await tester.tap(find.text('深交所'));
+    await tester.pumpAndSettle();
+    expect(queries.last.exchange, 'SZ');
+    expect(find.textContaining('当前交易所 / 类型筛选下无结果'), findsOneWidget);
+    expect(find.text('清空筛选'), findsOneWidget);
+
+    await tester.tap(find.text('清空筛选'));
+    await tester.pumpAndSettle();
+    expect(queries.last.exchange, isNull);
+    expect(queries.last.assetType, isNull);
+    expect(find.text('清空筛选'), findsNothing);
+    expect(find.textContaining('换个关键词试试'), findsOneWidget);
+
+    await tester.tap(find.text('贵州茅台'));
+    await tester.pumpAndSettle();
+    expect(queries.last.keyword, '600519.SH');
+    expect(find.text('600519.SH · 上交所'), findsOneWidget);
   });
 }
