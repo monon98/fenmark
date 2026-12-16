@@ -210,4 +210,34 @@ void main() {
     expect(find.byType(KlineCompareChart), findsOneWidget);
     expect(find.byType(KlineVolumeBars), findsNothing);
   });
+
+  testWidgets('图例超过 6 条折叠，可展开再收起', (tester) async {
+    final palette = AppPalette.dark;
+    final many = <CompareLine>[
+      for (var i = 1; i <= 7; i++)
+        CompareLine(
+          label: '线$i',
+          bars: bars([for (var d = 0.0; d < 10; d++) 10 + d + i]),
+          color: palette.chartSeries[i % palette.chartSeries.length],
+        ),
+    ];
+    await tester.pumpWidget(wrap(KlineCompareChart(lines: many)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(find.text('线6'), findsOneWidget);
+    expect(find.text('线7'), findsNothing);
+    expect(find.text('+1 条'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('klineCompareLegendToggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('线7'), findsOneWidget);
+    expect(find.text('收起'), findsOneWidget);
+    expect(find.text('+1 条'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('klineCompareLegendToggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('线7'), findsNothing);
+    expect(find.text('+1 条'), findsOneWidget);
+  });
 }

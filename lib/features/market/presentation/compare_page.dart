@@ -89,6 +89,9 @@ class _ComparePageState extends ConsumerState<ComparePage>
     CompareMarket.fund: KlineInterval.day,
   };
 
+  /// 标的胶囊（颜色图例）超过内联上限时按 Tab 记忆展开状态。
+  final Set<CompareMarket> _legendExpanded = <CompareMarket>{};
+
   @override
   void initState() {
     super.initState();
@@ -252,6 +255,12 @@ class _ComparePageState extends ConsumerState<ComparePage>
   Widget _marketBody(CompareMarket market) {
     final palette = AppPalette.of(context);
     final picks = _picks[market]!;
+    final legendExpanded = _legendExpanded.contains(market);
+    final collapsedLegend =
+        !legendExpanded && picks.length > kCompareLegendInlineLimit;
+    final legendPicks = collapsedLegend
+        ? picks.take(kCompareLegendInlineLimit).toList(growable: false)
+        : picks;
     return Column(
       children: [
         Padding(
@@ -272,8 +281,9 @@ class _ComparePageState extends ConsumerState<ComparePage>
                     : Wrap(
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          for (var i = 0; i < picks.length; i++)
+                          for (var i = 0; i < legendPicks.length; i++)
                             InputChip(
                               avatar: Container(
                                 width: 10,
@@ -284,7 +294,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
                                 ),
                               ),
                               label: Text(
-                                picks[i].name,
+                                legendPicks[i].name,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               labelStyle: TextStyle(
@@ -297,12 +307,38 @@ class _ComparePageState extends ConsumerState<ComparePage>
                               ),
                               onDeleted: () => setState(
                                 () => picks.removeWhere(
-                                  (item) => item.code == picks[i].code,
+                                  (item) => item.code == legendPicks[i].code,
                                 ),
                               ),
                               visualDensity: VisualDensity.compact,
                               materialTapTargetSize:
                                   MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          if (picks.length > kCompareLegendInlineLimit)
+                            InkWell(
+                              key: const ValueKey('compareLegendToggle'),
+                              borderRadius: AppRadius.smAll,
+                              onTap: () => setState(() {
+                                if (!_legendExpanded.remove(market)) {
+                                  _legendExpanded.add(market);
+                                }
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.xs,
+                                  vertical: AppSpacing.xs,
+                                ),
+                                child: Text(
+                                  collapsedLegend
+                                      ? '展开全部（${picks.length}）'
+                                      : '收起',
+                                  style: TextStyle(
+                                    color: palette.brand,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
                             ),
                         ],
                       ),

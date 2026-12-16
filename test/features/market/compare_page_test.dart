@@ -150,4 +150,63 @@ void main() {
     expect(find.text('沪深300ETF'), findsOneWidget);
     expect(find.text('招商中证白酒'), findsNothing);
   });
+
+  testWidgets('图例超过 6 条折叠为前 6 条，可展开与收起', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final picks = <ComparePick>[
+      for (var i = 1; i <= 8; i++)
+        ComparePick(code: '60000$i.SH', name: '标的$i'),
+    ];
+    final series = <String, List<Kline>>{
+      for (final pick in picks)
+        pick.code: <Kline>[_bar(pick.code, 1, 10.0), _bar(pick.code, 2, 11.0)],
+    };
+
+    await tester.pumpWidget(
+      _app(
+        [compareSeriesProvider.overrideWith((ref, query) async => series)],
+        picks: {CompareMarket.stock: picks},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 折叠：标的胶囊与图例都只显示前 6 条，并各有一个展开入口。
+    expect(find.byKey(const ValueKey('compareLegendToggle')), findsOneWidget);
+    expect(find.text('展开全部（8）'), findsOneWidget);
+    expect(find.text('+2 条'), findsOneWidget);
+    expect(find.text('标的6'), findsNWidgets(2));
+    expect(find.text('标的7'), findsNothing);
+    expect(find.text('标的8'), findsNothing);
+
+    // 展开胶囊：胶囊显示全部并收起，图表内图例仍保持折叠。
+    await tester.tap(find.byKey(const ValueKey('compareLegendToggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('收起'), findsOneWidget);
+    expect(find.text('展开全部（8）'), findsNothing);
+    expect(find.text('+2 条'), findsOneWidget);
+    expect(find.text('标的7'), findsOneWidget);
+    expect(find.text('标的8'), findsOneWidget);
+
+    // 图表内图例单独展开：两处都显示全部条目。
+    await tester.tap(find.byKey(const ValueKey('klineCompareLegendToggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('+2 条'), findsNothing);
+    expect(find.text('收起'), findsNWidgets(2));
+    expect(find.text('标的7'), findsNWidgets(2));
+    expect(find.text('标的8'), findsNWidgets(2));
+
+    // 分别收起两张列表，均恢复折叠入口。
+    await tester.tap(find.byKey(const ValueKey('compareLegendToggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('klineCompareLegendToggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('展开全部（8）'), findsOneWidget);
+    expect(find.text('+2 条'), findsOneWidget);
+    expect(find.text('标的7'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

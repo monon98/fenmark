@@ -6,6 +6,9 @@ import '../../../../core/models/quote.dart';
 import '../../../../shared/tokens/tokens.dart';
 import 'kline_chart.dart';
 
+/// 对比图例 / 标的胶囊默认内联展示上限；超过时折叠为「前 N 条 + 展开」。
+const int kCompareLegendInlineLimit = 6;
+
 /// 一根 K 线的「代表价」：高开低收 / 4 加权。
 ///
 /// 对比图统一按涨跌幅展示，代表价用四价均值而不是只取收盘价，避免单日
@@ -104,6 +107,7 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
   int? _selected;
   double _width = 1;
   int _gestureStartVisible = 60;
+  bool _legendExpanded = false;
 
   static const double _axisLeft = 30;
   static const double _axisRight = 6;
@@ -255,15 +259,41 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
       else
         for (var i = 0; i < widget.lines.length; i++) null,
     ];
+    final inlineLimit = kCompareLegendInlineLimit;
+    final collapsed = !_legendExpanded && widget.lines.length > inlineLimit;
+    final legendCount = collapsed ? inlineLimit : widget.lines.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            for (var i = 0; i < widget.lines.length; i++)
+            for (var i = 0; i < legendCount; i++)
               _LegendItem(line: widget.lines[i], pct: legendPcts[i]),
+            if (widget.lines.length > inlineLimit)
+              InkWell(
+                key: const ValueKey('klineCompareLegendToggle'),
+                borderRadius: AppRadius.smAll,
+                onTap: () => setState(() => _legendExpanded = !_legendExpanded),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.xs,
+                  ),
+                  child: Text(
+                    collapsed
+                        ? '+${widget.lines.length - legendCount} 条'
+                        : '收起',
+                    style: TextStyle(
+                      color: palette.brand,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
