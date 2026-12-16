@@ -148,38 +148,47 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon == Icons.inbox_rounded)
-              const EmptyIllustration()
-            else
-              Icon(icon, size: 40, color: palette.muted),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.section.copyWith(color: palette.text),
-            ),
-            if (message != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.label.copyWith(
-                  color: palette.muted,
-                  height: 1.5,
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: constraints.hasBoundedHeight ? constraints.maxHeight : 0,
+          ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xxl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon == Icons.inbox_rounded)
+                    const EmptyIllustration()
+                  else
+                    Icon(icon, size: 40, color: palette.muted),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.section.copyWith(color: palette.text),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.label.copyWith(
+                        color: palette.muted,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                  if (action != null) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    action!,
+                  ],
+                ],
               ),
-            ],
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              action!,
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     );

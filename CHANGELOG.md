@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 大字体（1.3×）全页回归：新增 `test/support/text_scale.dart`（`useTextScale13`），市场、自选、资讯、设置、搜索、基金详情、批量对比、指数总览、涨跌停专题、新股与集合竞价页面补充 320–360 宽 1.3× 字体缩放不溢出回归；`EmptyView` 空态改为可滚动并撑满可用高度（修复窄屏大字体溢出），集合竞价基准日期胶囊改为自动换行、快照状态文案自适应；同步 `docs/ui-design-spec.md` §8/§9、`docs/todo.md`（UI-15 移出）与 `docs/feature-catalog.md`。
 - 列表项进入动效：新增 `StaggeredEntry`（`lib/shared/widgets/staggered_entry.dart`），列表项首次挂载时淡入并轻微上移，按 `index` 以 `AppMotion.stagger`（40ms）错峰、最多累计 8 项；系统关闭动画（`disableAnimations`）时直接呈现；接入资讯热门/快讯列表、搜索结果列表、市场热门入口宫格与「更多市场数据」入口行；新增 3 例 widget 断言；同步 `docs/ui-design-spec.md` §2.4/§3/§9、`docs/todo.md`（UI-14 移出）与 `docs/feature-catalog.md`。
 - 图表对比度与无障碍：新增 `AppPalette.chartGrid`（浅 `#C0C8D5` / 深 `#3A4457`，浅深均 ≥1.5:1 且弱于 `muted`），K 线网格/零轴、对比走势图网格、基金指标走势图网格改用 `chartGrid`；K 线主图（含成交量/MACD）、对比走势图、周线概览、排名走势与基金指标走势增加整图 `Semantics` 摘要并排除内部自绘；新增 `chart_contrast_test.dart` 3 例与 4 处 widget 语义断言；同步 `docs/ui-design-spec.md` §2.1/§5/§9、`docs/todo.md`（UI-16/UI-19 移出）与 `docs/feature-catalog.md`。
 - 宽屏正文限宽：全站页面 `Scaffold.body` 统一接入 `MaxContentWidth`（`AppLayout.maxContentWidth = 720` 居中封顶，AppBar 保持满宽，窄屏占满；例外：全屏 K 线、启动页、壳层），资讯详情加载态同步限宽；新增 `max_content_width_test.dart` 3 例与批量对比页宽屏回归，同步 `ui-design-spec.md` §2.8/§7/§9、`todo.md`（UI-13 移出）与 `feature-catalog.md`。

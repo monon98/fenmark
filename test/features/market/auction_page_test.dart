@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/stub_adapter.dart';
 import '../../support/fake_auction_controllers.dart';
+import '../../support/text_scale.dart';
 
 HithinkFinanceClient _client(StubAdapter adapter) => HithinkFinanceClient(
   dio: Dio(BaseOptions(baseUrl: 'https://api.example.com'))
@@ -303,5 +304,40 @@ void main() {
 
     expect(find.text('2026-12-05'), findsOneWidget);
     expect(adapter.requests.last.queryParameters['date'], '2026-12-05');
+  });
+  testWidgets('大字体（1.3×）集合竞价页窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          watchlistCodesProvider.overrideWith((ref) async => const <String>[]),
+          auctionSnapshotProvider.overrideWith(
+            () => StaticAuctionSnapshotController(
+              const AuctionSnapshot(
+                timestamp: 1791957420099,
+                phase: 'final',
+                dataStatus: 'final',
+                total: 0,
+                items: [],
+              ),
+            ),
+          ),
+          auctionBenchmarkProvider.overrideWith(
+            () => StaticAuctionBenchmarkController(
+              const AuctionBenchmark(date: '2026-12-05', items: []),
+            ),
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.light(), home: const AuctionPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('竞价快照'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

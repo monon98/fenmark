@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 Kline _bar(String code, int day, double close) => Kline(
   thscode: code,
   dateMs: DateTime(2026, 1, day).millisecondsSinceEpoch,
@@ -228,6 +230,15 @@ void main() {
     expect(find.text('展开全部（8）'), findsOneWidget);
     expect(find.text('+2 条'), findsOneWidget);
     expect(find.text('标的7'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('大字体（1.3×）对比页窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(const []));
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }

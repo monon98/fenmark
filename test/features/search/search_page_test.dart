@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 class _FakeRecentSearches extends RecentSearchesController {
   _FakeRecentSearches(this.initial);
 
@@ -264,5 +266,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(queries.last.keyword, '600519.SH');
     expect(find.text('600519.SH · 上交所'), findsOneWidget);
+  });
+  testWidgets('大字体（1.3×）搜索页窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchQueryProvider.overrideWith((ref) => '茅台'),
+          instrumentIndexReadyProvider.overrideWithValue(false),
+          searchResultsProvider.overrideWith(
+            (ref, query) async => const <Instrument>[maotai],
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.dark(), home: const SearchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      MediaQuery.textScalerOf(tester.element(find.byType(SearchPage)))
+          .scale(10),
+      closeTo(13, 0.01),
+      reason: '1.3× 文字缩放应生效',
+    );
+    expect(tester.takeException(), isNull);
   });
 }

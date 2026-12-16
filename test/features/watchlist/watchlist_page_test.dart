@@ -14,6 +14,9 @@ import 'package:fenmark/shared/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/text_scale.dart';
+
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _NoopClient extends HithinkFinanceClient {
@@ -589,5 +592,10 @@ void main() {
     // 关闭搜索后恢复原来的折叠状态。
     expect(listText('指数1'), findsNothing);
     expect(listText('指数3'), findsNothing);
+  });
+  testWidgets('大字体（1.3×）自选页窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    await pumpPage(tester);
+    expect(tester.takeException(), isNull);
   });
 }

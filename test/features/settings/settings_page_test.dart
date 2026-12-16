@@ -15,6 +15,9 @@ import 'package:fenmark/shared/tokens/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/text_scale.dart';
+
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// 固定索引状态，避免 widget 测试里触发目录构建或网络请求。
@@ -232,5 +235,10 @@ void main() {
     expect(status, findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('构建中…'), findsOneWidget);
+  });
+  testWidgets('大字体（1.3×）设置页窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    await pumpSettings(tester, size: const Size(1080, 3600), dpr: 3.0);
+    expect(tester.takeException(), isNull);
   });
 }

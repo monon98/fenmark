@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 /// 市场页卡片是固定宽高比的网格，最容易出现「BOTTOM OVERFLOWED」。
 /// 这里用窄屏（360dp）把最坏情况钉住：卡片内容多点、字号不变时也不能溢出。
 class _FakeMarketController extends MarketViewController {
@@ -201,5 +203,10 @@ void main() {
     await tester.tap(find.text('关于数据'));
     await tester.pumpAndSettle();
     expect(find.textContaining('盘中缓存 30 秒'), findsOneWidget);
+  });
+  testWidgets('大字体（1.3×）窄屏（360dp）指数卡片不溢出', (tester) async {
+    useTextScale13(tester);
+    await pumpMarket(tester, size: const Size(1080, 2340));
+    expect(tester.takeException(), isNull);
   });
 }

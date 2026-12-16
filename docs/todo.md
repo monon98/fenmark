@@ -66,10 +66,10 @@
 > 2026-12-16 晚（批次 2 追加）：UI-13 全站页面正文限宽完成并移出——所有页面 `Scaffold.body` 统一接入 `MaxContentWidth`（宽屏 720 居中，AppBar 满宽；例外：全屏 K 线、启动页与壳层）；记 `ui-design-spec.md` §2.8/§7/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-16 图表无障碍（Semantics 整图摘要 + ExcludeSemantics）与 UI-19 暗色图表对比守护（`chartGrid` + `chart_contrast_test.dart`）完成并移出；记 `ui-design-spec.md` §2.1/§5/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-14 列表项进入 40ms 错峰动效（`StaggeredEntry` 接入资讯热门/快讯、搜索结果、市场热门入口与更多入口）完成并移出；记 `ui-design-spec.md` §2.4/§3/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
+> 2026-12-16 晚（批次 2 追加）：UI-15 大字体（1.3×）全页回归完成并移出——市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价 320–360 宽不溢出；`EmptyView` 空态改可滚动兜底，集合竞价基准日胶囊改换行、快照状态条自适应；记 `ui-design-spec.md` §8/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 
 | 编号 | 事项 | 级别 | 状态 | 说明（对应规范章节） |
 | --- | --- | --- | --- | --- |
-| UI-15 | 大字体全页回归 | P2 | 📋 | 1.3× 缩放未做全页回归（§9） |
 | UI-17 | 平板/桌面双栏 | P2 | 📋 | 自选+详情双栏与 Rail 导航（附录 A 规划） |
 | UI-18 | 分享替代 | P2 | 📋 | 无系统分享面板（U-19）；先做复制/截图分享 |
 

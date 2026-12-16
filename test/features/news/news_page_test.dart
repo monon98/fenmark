@@ -13,6 +13,9 @@ import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/text_scale.dart';
+
 import 'package:go_router/go_router.dart';
 
 NewsArticle _article(
@@ -501,6 +504,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已读'), findsOneWidget);
     expect(find.text('未读文章'), findsOneWidget);
+    await _dispose(tester);
+  });
+  testWidgets('大字体（1.3×）资讯页窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    final client = _FakeNewsClient()
+      ..flash = (tagId, seq) async => [_flashItem('f1', '1')];
+    await _pump(tester, client, size: const Size(320, 640));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     await _dispose(tester);
   });
 }

@@ -2538,7 +2538,10 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab>
             AppSpacing.xxl,
           ),
           children: [
-            Row(
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 AppFilterChip(
                   label: '基准日 ${_ymd(date)}',
@@ -2546,7 +2549,6 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab>
                   onTap: _pickDate,
                 ),
                 if (ref.watch(auctionTradeDateProvider) != null) ...[
-                  const SizedBox(width: AppSpacing.sm),
                   AppFilterChip(
                     label: '自动',
                     selected: false,
@@ -2798,12 +2800,15 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
                 selected: _stage == 'final',
                 onTap: () => _switchStage('final'),
               ),
-              const Spacer(),
-              Text(
-                _isLiveAuctionTime(autoRefreshNow)
-                    ? '竞价进行中 09:15–09:25'
-                    : '非竞价时段，快照为开盘终态',
-                style: textTheme.labelSmall?.copyWith(color: palette.muted),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  _isLiveAuctionTime(autoRefreshNow)
+                      ? '竞价进行中 09:15–09:25'
+                      : '非竞价时段，快照为开盘终态',
+                  textAlign: TextAlign.end,
+                  style: textTheme.labelSmall?.copyWith(color: palette.muted),
+                ),
               ),
             ],
           ),

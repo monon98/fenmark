@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 /// 指数总览的排序：选中项再点一次要在正序/逆序之间切换，
 /// 且缺行情的行始终沉底（不能因为 null 被 reverse 甩到顶部）。
 void main() {
@@ -161,6 +163,14 @@ void main() {
     expect(callsFor(IndexBoard.concept), 1);
 
     await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('大字体（1.3×）指数总览窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(tester);
+    expect(tester.takeException(), isNull);
   });
 }
 

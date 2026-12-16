@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 void main() {
   Future<void> pumpPage(WidgetTester tester) async {
     await tester.pumpWidget(
@@ -307,6 +309,17 @@ void main() {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
     }
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('大字体（1.3×）涨跌停专题窄屏不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpPage(tester);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('涨停池'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

@@ -10,6 +10,9 @@ import 'package:fenmark/features/fund/presentation/fund_extra_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/text_scale.dart';
+
 import 'package:go_router/go_router.dart';
 
 const _thscode = '510300.SH';
@@ -759,6 +762,11 @@ void main() {
     await tester.tap(find.text('宁德时代'));
     await tester.pumpAndSettle();
     expect(find.text('股票页 300750.SZ'), findsOneWidget);
+  });
+  testWidgets('大字体（1.3×）基金详情不溢出', (tester) async {
+    useTextScale13(tester);
+    await _pumpDetail(tester);
+    expect(tester.takeException(), isNull);
   });
 }
 
