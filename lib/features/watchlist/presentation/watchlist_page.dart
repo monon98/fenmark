@@ -11,6 +11,7 @@ import '../../../core/models/instrument.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_dialog.dart';
+import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -46,8 +47,42 @@ class WatchlistPage extends ConsumerStatefulWidget {
 class _WatchlistPageState extends ConsumerState<WatchlistPage>
     with AutoRefreshMixin<WatchlistPage> {
   bool _sorting = false;
+  bool _searchOpen = false;
+  String _query = '';
+  final TextEditingController _searchController = TextEditingController();
 
   DateTime _now() => widget.now?.call() ?? DateTime.now();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _closeSearch() {
+    _searchController.clear();
+    _query = '';
+    _searchOpen = false;
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      if (_searchOpen) {
+        _closeSearch();
+      } else {
+        _searchOpen = true;
+      }
+    });
+  }
+
+  void _toggleSorting() {
+    setState(() {
+      _sorting = !_sorting;
+      if (_sorting) {
+        _closeSearch();
+      }
+    });
+  }
 
   @override
   DateTime get autoRefreshNow => _now();
@@ -77,6 +112,8 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
         ref.watch(watchlistCollapsedProvider).valueOrNull ?? const <int>{};
     final refreshFailed = state.hasError && groups != null;
     final sorting = _sorting && groups != null && groups.length >= 2;
+    final hasEntries =
+        groups != null && groups.any((group) => group.entries.isNotEmpty);
 
     final Widget content;
     if (groups == null) {
@@ -98,6 +135,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
       content = _GroupsList(
         groups: groups,
         collapsed: collapsed,
+        query: _query,
         onToggleGroup: (id) =>
             ref.read(watchlistCollapsedProvider.notifier).toggle(id),
       );
@@ -107,10 +145,19 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
       appBar: TabAppBar(
         title: '自选',
         actions: [
+          if (hasEntries && !sorting)
+            IconButton(
+              tooltip: _searchOpen ? '关闭搜索' : '搜索自选',
+              onPressed: _toggleSearch,
+              icon: Icon(
+                _searchOpen ? Icons.search_off_rounded : Icons.search_rounded,
+                size: 20,
+              ),
+            ),
           if (groups != null && groups.length >= 2)
             IconButton(
               tooltip: sorting ? '完成排序' : '调整分组顺序',
-              onPressed: () => setState(() => _sorting = !_sorting),
+              onPressed: _toggleSorting,
               icon: Icon(
                 sorting ? Icons.check_rounded : Icons.swap_vert_rounded,
                 size: 20,
@@ -121,6 +168,21 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
       ),
       body: Column(
         children: [
+          if (_searchOpen && hasEntries && !sorting)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.xs,
+              ),
+              child: AppSearchField(
+                controller: _searchController,
+                autofocus: true,
+                hintText: '搜索名称或代码',
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
           if (refreshFailed) _RefreshFailedHint(onRetry: _refresh),
           Expanded(
             child: RefreshIndicator(
@@ -212,11 +274,13 @@ class _GroupsList extends ConsumerWidget {
   const _GroupsList({
     required this.groups,
     required this.collapsed,
+    required this.query,
     required this.onToggleGroup,
   });
 
   final List<WatchlistGroup> groups;
   final Set<int> collapsed;
+  final String query;
   final void Function(int listId) onToggleGroup;
 
   void _onReorder(
@@ -254,17 +318,47 @@ class _GroupsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
+    final filter = query.trim().toLowerCase();
+    final filtering = filter.isNotEmpty;
     final totalCount = groups.fold<int>(0, (sum, g) => sum + g.count);
-    final needsFreshnessHint = groups.any(
-      (group) => group.entries.any(
+    final visible = <({WatchlistGroup group, List<WatchlistEntry> entries})>[];
+    for (final group in groups) {
+      final entries = filtering
+          ? group.entries
+                .where(
+                  (entry) =>
+                      entry.label.toLowerCase().contains(filter) ||
+                      entry.thscode.toLowerCase().contains(filter),
+                )
+                .toList()
+          : group.entries;
+      if (filtering && entries.isEmpty) {
+        continue;
+      }
+      visible.add((group: group, entries: entries));
+    }
+    if (filtering && visible.isEmpty) {
+      return const _ScrollableCenter(
+        child: EmptyView(
+          title: '没有匹配的自选',
+          message: '换个名称或代码关键词试试。',
+          icon: Icons.search_off_rounded,
+        ),
+      );
+    }
+    final matchedCount = filtering
+        ? visible.fold<int>(0, (sum, item) => sum + item.entries.length)
+        : totalCount;
+    final needsFreshnessHint = visible.any(
+      (item) => item.entries.any(
         (entry) => entry.quote == null || entry.quote!.stale,
       ),
     );
     // 异动解读只查 A 股：批量接口对非法代码整体返回 1002；跨分组按代码去重。
     final anomalyCodes = <String>[];
     final seen = <String>{};
-    for (final group in groups) {
-      for (final entry in group.entries) {
+    for (final item in visible) {
+      for (final entry in item.entries) {
         if (_aShareCodePattern.hasMatch(entry.thscode)) {
           final code = entry.thscode.toUpperCase();
           if (seen.add(code)) {
@@ -286,7 +380,9 @@ class _GroupsList extends ConsumerWidget {
               AppSpacing.xs,
             ),
             child: Text(
-              '共 $totalCount 只',
+              filtering
+                  ? '匹配 $matchedCount / 共 $totalCount 只'
+                  : '共 $totalCount 只',
               style: TextStyle(color: palette.textSecondary, fontSize: 13),
             ),
           ),
@@ -315,26 +411,27 @@ class _GroupsList extends ConsumerWidget {
               ),
             ),
           ),
-        for (final group in groups) ...[
+        for (final item in visible) ...[
           SliverToBoxAdapter(
             child: _GroupHeader(
-              group: group,
-              collapsed: collapsed.contains(group.id),
-              onTap: () => onToggleGroup(group.id),
+              group: item.group,
+              count: filtering ? item.entries.length : null,
+              collapsed: !filtering && collapsed.contains(item.group.id),
+              onTap: () => onToggleGroup(item.group.id),
               onLongPress: () => showWatchlistGroupActions(
                 context,
                 ref,
                 WatchlistSummary(
-                  id: group.id,
-                  name: group.name,
-                  count: group.count,
-                  category: group.category,
+                  id: item.group.id,
+                  name: item.group.name,
+                  count: item.group.count,
+                  category: item.group.category,
                 ),
               ),
             ),
           ),
-          if (!collapsed.contains(group.id))
-            if (group.entries.isEmpty)
+          if (filtering || !collapsed.contains(item.group.id))
+            if (item.entries.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -349,19 +446,37 @@ class _GroupsList extends ConsumerWidget {
                   ),
                 ),
               )
+            else if (filtering)
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _GroupEntryRow(
+                    key: ValueKey<String>(
+                      'entry-${item.group.id}-${item.entries[index].thscode}',
+                    ),
+                    groupId: item.group.id,
+                    entry: item.entries[index],
+                    index: index,
+                    isLast: index == item.entries.length - 1,
+                    showDragHandle: false,
+                  ),
+                  childCount: item.entries.length,
+                ),
+              )
             else
               SliverReorderableList(
-                itemCount: group.entries.length,
+                itemCount: item.entries.length,
                 onReorderItem: (oldIndex, newIndex) =>
-                    _onReorder(context, ref, group, oldIndex, newIndex),
+                    _onReorder(context, ref, item.group, oldIndex, newIndex),
                 itemBuilder: (context, index) {
-                  final entry = group.entries[index];
+                  final entry = item.entries[index];
                   return _GroupEntryRow(
-                    key: ValueKey<String>('entry-${group.id}-${entry.thscode}'),
-                    groupId: group.id,
+                    key: ValueKey<String>(
+                      'entry-${item.group.id}-${entry.thscode}',
+                    ),
+                    groupId: item.group.id,
                     entry: entry,
                     index: index,
-                    isLast: index == group.entries.length - 1,
+                    isLast: index == item.entries.length - 1,
                   );
                 },
               ),
@@ -377,12 +492,14 @@ class _GroupsList extends ConsumerWidget {
 class _GroupHeader extends StatelessWidget {
   const _GroupHeader({
     required this.group,
+    this.count,
     required this.collapsed,
     required this.onTap,
     required this.onLongPress,
   });
 
   final WatchlistGroup group;
+  final int? count;
   final bool collapsed;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -418,7 +535,7 @@ class _GroupHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                '${group.count} 只',
+                '${count ?? group.count} 只',
                 style: TextStyle(color: palette.muted, fontSize: 12),
               ),
             ],
@@ -437,12 +554,14 @@ class _GroupEntryRow extends StatelessWidget {
     required this.entry,
     required this.index,
     required this.isLast,
+    this.showDragHandle = true,
   });
 
   final int groupId;
   final WatchlistEntry entry;
   final int index;
   final bool isLast;
+  final bool showDragHandle;
 
   @override
   Widget build(BuildContext context) {
@@ -450,7 +569,12 @@ class _GroupEntryRow extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _WatchlistEntryTile(entry: entry, index: index, groupId: groupId),
+        _WatchlistEntryTile(
+          entry: entry,
+          index: index,
+          groupId: groupId,
+          showDragHandle: showDragHandle,
+        ),
         if (!isLast)
           Divider(
             color: palette.line,
@@ -540,6 +664,7 @@ class _WatchlistEntryTile extends ConsumerWidget {
     required this.entry,
     required this.index,
     required this.groupId,
+    this.showDragHandle = true,
   });
 
   final WatchlistEntry entry;
@@ -549,6 +674,7 @@ class _WatchlistEntryTile extends ConsumerWidget {
 
   /// 所属分组 id：删除 / 撤销 / 置顶 / 排序都只作用于该分组。
   final int groupId;
+  final bool showDragHandle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -585,22 +711,23 @@ class _WatchlistEntryTile extends ConsumerWidget {
                 tooltip: entry.pinned ? '取消置顶' : '置顶',
                 visualDensity: VisualDensity.compact,
               ),
-              ReorderableDragStartListener(
-                index: index,
-                child: GestureDetector(
-                  // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
-                  onTap: () {},
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: Icon(
-                      Icons.drag_handle_rounded,
-                      size: 20,
-                      color: palette.muted,
+              if (showDragHandle)
+                ReorderableDragStartListener(
+                  index: index,
+                  child: GestureDetector(
+                    // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
+                    onTap: () {},
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      child: Icon(
+                        Icons.drag_handle_rounded,
+                        size: 20,
+                        color: palette.muted,
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

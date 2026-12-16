@@ -376,6 +376,11 @@ void main() {
 
   setUpAll(sqfliteFfiInit);
 
+  Finder listText(String text) => find.descendant(
+    of: find.byType(CustomScrollView),
+    matching: find.text(text),
+  );
+
   late AppDatabase database;
   late _MemoryRepository repository;
 
@@ -523,5 +528,66 @@ void main() {
     await tester.pump(const Duration(seconds: 25));
     await tester.pump();
     expect(repository.quoteRefreshes, 0);
+  });
+
+  testWidgets('搜索自选：按名称与代码过滤，清空后恢复', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('指数1'), findsOneWidget);
+    expect(find.byIcon(Icons.drag_handle_rounded), findsNWidgets(3));
+
+    await tester.tap(find.byTooltip('搜索自选'));
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '指数2');
+    await tester.pump();
+    expect(find.text('匹配 1 / 共 3 只'), findsOneWidget);
+    expect(listText('指数2'), findsOneWidget);
+    expect(listText('指数1'), findsNothing);
+    expect(listText('指数3'), findsNothing);
+    // 过滤态下不可拖拽排序（避免过滤下标与真实顺序错位）。
+    expect(find.byIcon(Icons.drag_handle_rounded), findsNothing);
+
+    await tester.tap(find.byTooltip('清空'));
+    await tester.pump();
+    expect(find.text('共 3 只'), findsOneWidget);
+    expect(listText('指数1'), findsOneWidget);
+    expect(find.byIcon(Icons.drag_handle_rounded), findsNWidgets(3));
+
+    await tester.enterText(find.byType(TextField), '399006');
+    await tester.pump();
+    expect(find.text('匹配 1 / 共 3 只'), findsOneWidget);
+    expect(listText('指数3'), findsOneWidget);
+    expect(listText('指数1'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '不存在');
+    await tester.pump();
+    expect(find.text('没有匹配的自选'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭搜索'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('共 3 只'), findsOneWidget);
+  });
+
+  testWidgets('搜索时不改动分组折叠状态，展开匹配项后可恢复折叠', (tester) async {
+    await pumpPage(tester);
+    // 先收起唯一分组。
+    await tester.tap(find.text('指数'));
+    await tester.pumpAndSettle();
+    expect(listText('指数1'), findsNothing);
+
+    await tester.tap(find.byTooltip('搜索自选'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '指数1');
+    await tester.pump();
+    expect(listText('指数1'), findsOneWidget);
+    expect(listText('指数2'), findsNothing);
+
+    await tester.tap(find.byTooltip('关闭搜索'));
+    await tester.pumpAndSettle();
+    // 关闭搜索后恢复原来的折叠状态。
+    expect(listText('指数1'), findsNothing);
+    expect(listText('指数3'), findsNothing);
   });
 }
