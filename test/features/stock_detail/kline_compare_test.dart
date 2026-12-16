@@ -172,13 +172,67 @@ void main() {
     expect(zoomed.last, greaterThanOrEqualTo(8));
   });
 
-  testWidgets('点按趋势图显示当日 tooltip 不抛异常', (tester) async {
+  testWidgets('点按趋势图记录选中的交易日并重绘 tooltip', (tester) async {
     final palette = AppPalette.dark;
     await tester.pumpWidget(wrap(KlineCompareChart(lines: lines(palette))));
     await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(200, 150));
+    final painterFinder = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter != null &&
+          w.painter.runtimeType.toString() == '_ComparePainter',
+    );
+    expect(painterFinder, findsOneWidget);
+    final before = tester.widget<CustomPaint>(painterFinder).painter as dynamic;
+    expect(before.selected, isNull);
+    await tester.tapAt(tester.getCenter(painterFinder));
     await tester.pump();
     expect(tester.takeException(), isNull);
+    final after = tester.widget<CustomPaint>(painterFinder).painter as dynamic;
+    expect(after.selected, isNotNull);
+    expect(after.selected, inInclusiveRange(0, 9));
+  });
+
+  test('对比图 tooltip 数据含日期、各线标签与涨跌幅', () {
+    final tip = compareTooltipData(
+      pctSeries: [
+        [0, 10.0, -3.5],
+        [0, -2.0, 5.25],
+        [null, null, null],
+      ],
+      labels: ['本股', '沪深300', '空线'],
+      dates: [DateTime(2026, 9, 1), DateTime(2026, 9, 2), DateTime(2026, 9, 3)],
+      picked: 2,
+    );
+    expect(tip, isNotNull);
+    expect(tip!.header, '2026-09-03');
+    expect(
+      [for (final r in tip.rows) '${r.label} ${r.text}'],
+      ['本股 -3.50%', '沪深300 +5.25%'],
+    );
+    // 越界与所有线都为空 → 不绘制 tooltip。
+    expect(
+      compareTooltipData(
+        pctSeries: [
+          [0, 1],
+        ],
+        labels: ['本股'],
+        dates: [DateTime(2026, 9, 1), DateTime(2026, 9, 2)],
+        picked: 5,
+      ),
+      isNull,
+    );
+    expect(
+      compareTooltipData(
+        pctSeries: [
+          [0, null],
+        ],
+        labels: ['本股'],
+        dates: [DateTime(2026, 9, 1), DateTime(2026, 9, 2)],
+        picked: 1,
+      ),
+      isNull,
+    );
   });
 
   testWidgets('图例涨跌幅按当前可见区间计算', (tester) async {

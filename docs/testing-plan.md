@@ -80,8 +80,8 @@
 
 - `AppButton` / `AppDialog` / `AppSheet` / `OptionField` / `AppFilterChip` / `AppSearchField`
 - `LoadingView` / `EmptyView` / `ErrorView` / `TopToast` / 骨架屏
-- `KlineChart`（均线 / MACD / 区间统计）、`PannableKlineChart`（缩放 / 平移 / 视窗回调）、全屏页、周线概览
-- 基金区段标题、链接行、图表 tooltip
+- `KlineChart`（均线 / MACD / 区间统计/tooltip 文本 `klineTooltipText`）、`PannableKlineChart`（缩放 / 平移 / 视窗回调 / 点按 tooltip）、全屏页、周线概览
+- 基金区段标题、链接行、图表 tooltip（对比图 `compareTooltipData` 与点按选中）
 - 设置页（区块顺序、窄屏不溢出、主题色行内色点、关于折叠、缓存数据库占用、索引进度条）
 
 ### 3.3 状态覆盖

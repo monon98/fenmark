@@ -71,10 +71,92 @@ void main() {
         KlineRangeStatsBar(bars: bars(30, volume: 1000), start: 10, end: 19),
       ),
     );
-    expect(find.textContaining('区间涨跌', findRichText: true), findsOneWidget);
-    expect(find.textContaining('根数 10', findRichText: true), findsOneWidget);
-    expect(find.textContaining('成交量', findRichText: true), findsOneWidget);
-    expect(find.textContaining('振幅', findRichText: true), findsOneWidget);
+    for (final piece in [
+      '区间涨跌 -0.39%',
+      '最高 1,539.00',
+      '最低 1,500.00',
+      '振幅 2.57%',
+      '成交量 1.00万',
+      '成交额 0',
+      '根数 10',
+    ]) {
+      expect(find.text(piece, findRichText: true), findsOneWidget);
+    }
+    final change = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text && w.textSpan?.toPlainText().startsWith('区间涨跌 ') == true,
+      ),
+    );
+    final value = (change.textSpan! as TextSpan).children!.last as TextSpan;
+    expect(value.style?.color, AppPalette.dark.down);
+  });
+
+  testWidgets('区间统计条越界参数自动夹取并按上涨着色', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        KlineRangeStatsBar(bars: bars(30, volume: 1000), start: -5, end: 999),
+      ),
+    );
+    for (final piece in [
+      '区间涨跌 +0.93%',
+      '最高 1,549.00',
+      '最低 1,490.00',
+      '振幅 3.91%',
+      '成交量 3.00万',
+      '根数 30',
+    ]) {
+      expect(find.text(piece, findRichText: true), findsOneWidget);
+    }
+    final change = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text && w.textSpan?.toPlainText().startsWith('区间涨跌 ') == true,
+      ),
+    );
+    final value = (change.textSpan! as TextSpan).children!.last as TextSpan;
+    expect(value.style?.color, AppPalette.dark.up);
+  });
+
+  testWidgets('区间统计条少于 2 根或起止相同自动收窄', (tester) async {
+    await tester.pumpWidget(
+      wrap(KlineRangeStatsBar(bars: bars(1), start: 0, end: 0)),
+    );
+    expect(find.textContaining('区间涨跌', findRichText: true), findsNothing);
+
+    await tester.pumpWidget(
+      wrap(KlineRangeStatsBar(bars: bars(30), start: 10, end: 10)),
+    );
+    // 起止相同 → 至少吞入下一根（10、11），最高 1,531.00、最低 1,500.00。
+    expect(find.text('区间涨跌 -0.92%', findRichText: true), findsOneWidget);
+    expect(find.text('最高 1,531.00', findRichText: true), findsOneWidget);
+    expect(find.text('最低 1,500.00', findRichText: true), findsOneWidget);
+    expect(find.text('根数 2', findRichText: true), findsOneWidget);
+  });
+
+  test('K 线 tooltip 文本含日期、涨跌、OHLC 与量额', () {
+    final data = bars(30, volume: 1000);
+    expect(
+      klineTooltipText(data, 1),
+      '2026-09-02  涨跌 -0.93%\n'
+      '开 1,501.00  高 1,521.00\n'
+      '低 1,491.00  收 1,496.00\n'
+      '  量 1,000',
+    );
+    expect(klineTooltipText(data, -1), isNull);
+    expect(klineTooltipText(data, 30), isNull);
+    // 缺少量额时省略量额行；首根无前收 → 不显示涨跌。
+    final sparse = [
+      for (var i = 0; i < 2; i++)
+        Quote(thscode: '600519.SH', lastPrice: 1500 + i.toDouble()),
+    ];
+    final first = klineTooltipText(sparse, 0)!;
+    expect(first, contains('开 1,500.00'));
+    expect(first, isNot(contains('涨跌')));
+    expect(first, isNot(contains('量')));
+    final second = klineTooltipText(sparse, 1)!;
+    expect(second, contains('涨跌 +0.07%'));
+    expect(second, isNot(contains('量')));
   });
 
   testWidgets('没有成交量数据时退化为纯蜡烛（不画副图）', (tester) async {
@@ -234,5 +316,25 @@ void main() {
     final grid = candle.data.gridData.getDrawingHorizontalLine(0);
     expect(grid.color, AppPalette.dark.chartGrid);
     expect(grid.color!.a, 1.0);
+  });
+
+  testWidgets('点按蜡烛图把 tooltipIndex 传入蜡烛图层', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        PannableKlineChart(
+          bars: bars(120, volume: 1000),
+          visibleBars: 30,
+          zoomToken: 1,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tapAt(tester.getCenter(find.byType(CandlestickChart)));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final candle = tester.widget<CandlestickChart>(
+      find.byType(CandlestickChart),
+    );
+    expect(candle.data.showingTooltipIndicators, isNotEmpty);
   });
 }

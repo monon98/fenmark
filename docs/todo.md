@@ -65,6 +65,7 @@
 > 2026-12-16 晚（批次 2 追加）：UI-12 资讯热门卡已读/收藏完成并移出——点开记录已读（标题淡化 + 「已读」标签）、右侧收藏图标切换、「只看收藏」胶囊过滤与空收藏提示，本地 `app_settings` 持久化（各最多 300 条）；记 `ui-design-spec.md` §4.4/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-13 全站页面正文限宽完成并移出——所有页面 `Scaffold.body` 统一接入 `MaxContentWidth`（宽屏 720 居中，AppBar 满宽；例外：全屏 K 线、启动页与壳层）；记 `ui-design-spec.md` §2.8/§7/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-16 图表无障碍（Semantics 整图摘要 + ExcludeSemantics）与 UI-19 暗色图表对比守护（`chartGrid` + `chart_contrast_test.dart`）完成并移出；记 `ui-design-spec.md` §2.1/§5/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
+> 2026-12-17 凌晨：图表 tooltip / 区间统计 widget 断言补全完成并移出（`klineTooltipText`、`compareTooltipData` 纯函数；K 线 tooltip、区间统计与对比图点按/tooltip 数据断言）；记 `ui-design-spec.md` §9、`testing-plan.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-14 列表项进入 40ms 错峰动效（`StaggeredEntry` 接入资讯热门/快讯、搜索结果、市场热门入口与更多入口）完成并移出；记 `ui-design-spec.md` §2.4/§3/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-15 大字体（1.3×）全页回归完成并移出——市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价 320–360 宽不溢出；`EmptyView` 空态改可滚动兜底，集合竞价基准日胶囊改换行、快照状态条自适应；记 `ui-design-spec.md` §8/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-17 凌晨：UI-18 分享替代完成并移出——个股/指数/基金/资讯详情顶栏「分享」弹层：复制摘要（行情/基金/资讯）与个股/指数/基金行情头截图保存到「下载」（`lib/shared/share/`，无系统分享面板 U-19）；记 `ui-design-spec.md` §3/§4.4/§4.6/§4.7/§9、`feature-catalog.md`、`README.md` 与 `CHANGELOG.md`。

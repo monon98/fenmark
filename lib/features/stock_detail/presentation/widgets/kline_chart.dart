@@ -61,6 +61,39 @@ List<KlineRange> klinePresetsFor(KlineInterval interval) => switch (interval) {
   ],
 };
 
+/// 单根 K 线 tooltip 文本（日期、涨跌、OHLC、量额），供图表绘制与测试共用。
+String? klineTooltipText(List<Quote> bars, int index) {
+  if (index < 0 || index >= bars.length) {
+    return null;
+  }
+  double openOf(Quote bar) => bar.openPrice ?? bar.lastPrice ?? 0;
+  double closeOf(Quote bar) => bar.lastPrice ?? bar.openPrice ?? 0;
+  double highOf(Quote bar) => math.max(
+    bar.highPrice ?? math.max(openOf(bar), closeOf(bar)),
+    math.max(openOf(bar), closeOf(bar)),
+  );
+  double lowOf(Quote bar) => math.min(
+    bar.lowPrice ?? math.min(openOf(bar), closeOf(bar)),
+    math.min(openOf(bar), closeOf(bar)),
+  );
+  final bar = bars[index];
+  final date = bar.asOf;
+  final header = date == null ? '' : Fmt.date(date);
+  final prevClose = index > 0 ? bars[index - 1].lastPrice : null;
+  final change = prevClose == null || prevClose == 0
+      ? null
+      : (closeOf(bar) / prevClose - 1) * 100;
+  final changeText = change == null ? '' : '  涨跌 ${Fmt.percent(change)}';
+  final volume = bar.volume == null ? '' : '  量 ${Fmt.compact(bar.volume!)}';
+  final amount = bar.turnover == null
+      ? ''
+      : '  额 ${Fmt.compact(bar.turnover!)}';
+  return '$header$changeText\n'
+      '开 ${Fmt.price(openOf(bar))}  高 ${Fmt.price(highOf(bar))}\n'
+      '低 ${Fmt.price(lowOf(bar))}  收 ${Fmt.price(closeOf(bar))}\n'
+      '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}';
+}
+
 /// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
 ///
 /// 设计取舍：
@@ -324,32 +357,12 @@ class KlineChart extends StatelessWidget {
                       fitInsideHorizontally: true,
                       fitInsideVertically: true,
                       getTooltipItems: (painter, spot, index) {
-                        if (index < 0 || index >= bars.length) {
+                        final text = klineTooltipText(bars, index);
+                        if (text == null) {
                           return null;
                         }
-                        final bar = bars[index];
-                        final date = bar.asOf;
-                        final header = date == null ? '' : Fmt.date(date);
-                        final prevClose = index > 0
-                            ? bars[index - 1].lastPrice
-                            : null;
-                        final change = prevClose == null || prevClose == 0
-                            ? null
-                            : (spot.close / prevClose - 1) * 100;
-                        final changeText = change == null
-                            ? ''
-                            : '  涨跌 ${Fmt.percent(change)}';
-                        final volume = bar.volume == null
-                            ? ''
-                            : '  量 ${Fmt.compact(bar.volume!)}';
-                        final amount = bar.turnover == null
-                            ? ''
-                            : '  额 ${Fmt.compact(bar.turnover!)}';
                         return CandlestickTooltipItem(
-                          '$header$changeText\n'
-                          '开 ${Fmt.price(spot.open)}  高 ${Fmt.price(spot.high)}\n'
-                          '低 ${Fmt.price(spot.low)}  收 ${Fmt.price(spot.close)}\n'
-                          '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}',
+                          text,
                           textStyle: tabular(
                             Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: palette.text, fontSize: 11),

@@ -427,6 +427,42 @@ class _LegendItem extends StatelessWidget {
   }
 }
 
+/// 对比图 tooltip 内容：日期标题 + 各条线名称与涨跌幅（相对可见区间首值），
+/// 供自绘与 widget 断言共用。
+@visibleForTesting
+({String header, List<({int index, String label, String text})> rows})?
+compareTooltipData({
+  required List<List<double?>> pctSeries,
+  required List<String> labels,
+  required List<DateTime?> dates,
+  required int picked,
+}) {
+  if (pctSeries.isEmpty || picked < 0 || picked >= pctSeries.first.length) {
+    return null;
+  }
+  final date = dates.length > picked ? dates[picked] : null;
+  final header = date == null
+      ? ''
+      : '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+            '${date.day.toString().padLeft(2, '0')}';
+  final rows = <({int index, String label, String text})>[
+    for (var i = 0; i < pctSeries.length; i++)
+      if (i < labels.length &&
+          picked < pctSeries[i].length &&
+          pctSeries[i][picked] != null)
+        (
+          index: i,
+          label: labels[i],
+          text:
+              '${pctSeries[i][picked]! >= 0 ? '+' : ''}${pctSeries[i][picked]!.toStringAsFixed(2)}%',
+        ),
+  ];
+  if (rows.isEmpty) {
+    return null;
+  }
+  return (header: header, rows: rows);
+}
+
 class _ComparePainter extends CustomPainter {
   _ComparePainter({
     required this.series,
@@ -594,24 +630,20 @@ class _ComparePainter extends CustomPainter {
     }
 
     // tooltip：日期 + 每条线的涨跌幅。
-    final date = dates.length > picked ? dates[picked] : null;
-    final header = date == null
-        ? ''
-        : '${date.year}-${date.month.toString().padLeft(2, '0')}-'
-              '${date.day.toString().padLeft(2, '0')}';
-    final rows = <({String label, String text, Color color})>[
-      for (var i = 0; i < transformed.length; i++)
-        if (pctSeries[i][picked] != null)
-          (
-            label: labels[i],
-            text:
-                '${pctSeries[i][picked]! >= 0 ? '+' : ''}${pctSeries[i][picked]!.toStringAsFixed(2)}%',
-            color: colors[i],
-          ),
-    ];
-    if (rows.isEmpty) {
+    final tip = compareTooltipData(
+      pctSeries: pctSeries,
+      labels: labels,
+      dates: dates,
+      picked: picked,
+    );
+    if (tip == null) {
       return;
     }
+    final header = tip.header;
+    final rows = [
+      for (final row in tip.rows)
+        (label: row.label, text: row.text, color: colors[row.index]),
+    ];
     final headerStyle = TextStyle(
       fontSize: 10,
       fontWeight: FontWeight.w600,

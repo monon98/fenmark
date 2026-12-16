@@ -149,6 +149,18 @@ void main() {
     expect(files, isNotEmpty);
     expect(files.first.path, endsWith('fenmark_shot.png'));
     expect(files.first.readAsBytesSync().take(4), [0x89, 0x50, 0x4E, 0x47]);
+    // 全量并发跑测试时保存回调可能稍晚于落盘，轮询等待轻提示出现。
+    for (
+      var i = 0;
+      i < 20 && find.textContaining('截图已保存到').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump();
     expect(find.textContaining('截图已保存到'), findsOneWidget);
   });
 }

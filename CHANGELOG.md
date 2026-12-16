@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 图表 tooltip / 区间统计断言补全：抽出 `klineTooltipText`（`kline_chart.dart`）与 `compareTooltipData`（`kline_compare_chart.dart`）纯函数供绘制与断言共用；新增 K 线 tooltip 精确文本（日期、涨跌幅、OHLC、量额及缺字段退化）、区间统计（精确文本、越界夹取、起止相同收窄、涨跌着色、少于 2 根隐藏）与对比图点按选中 / tooltip 数据断言；同步 `docs/ui-design-spec.md` §9、`docs/todo.md` 与 `docs/testing-plan.md`。
 - 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏新增「分享」按钮，弹层内可复制摘要（行情 / 基金 / 资讯）并提示，个股 / 指数 / 基金可把行情头（RepaintBoundary）截图保存到用户「下载」（PNG，文件名含代码 / 名称 / 时间戳）；新增 `lib/shared/share/{share_summary,capture_share,share_sheet}.dart` 与 4 组测试；无系统分享面板（U-19），同步 `docs/ui-design-spec.md` §3/§4.4/§4.6/§4.7/§9、`docs/todo.md`（UI-18 移出）、`docs/feature-catalog.md` 与 `README.md`。
 - 大字体（1.3×）全页回归：新增 `test/support/text_scale.dart`（`useTextScale13`），市场、自选、资讯、设置、搜索、基金详情、批量对比、指数总览、涨跌停专题、新股与集合竞价页面补充 320–360 宽 1.3× 字体缩放不溢出回归；`EmptyView` 空态改为可滚动并撑满可用高度（修复窄屏大字体溢出），集合竞价基准日期胶囊改为自动换行、快照状态文案自适应；同步 `docs/ui-design-spec.md` §8/§9、`docs/todo.md`（UI-15 移出）与 `docs/feature-catalog.md`。
 - 列表项进入动效：新增 `StaggeredEntry`（`lib/shared/widgets/staggered_entry.dart`），列表项首次挂载时淡入并轻微上移，按 `index` 以 `AppMotion.stagger`（40ms）错峰、最多累计 8 项；系统关闭动画（`disableAnimations`）时直接呈现；接入资讯热门/快讯列表、搜索结果列表、市场热门入口宫格与「更多市场数据」入口行；新增 3 例 widget 断言；同步 `docs/ui-design-spec.md` §2.4/§3/§9、`docs/todo.md`（UI-14 移出）与 `docs/feature-catalog.md`。
