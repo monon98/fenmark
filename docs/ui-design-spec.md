@@ -227,7 +227,8 @@
 ### 4.11 全屏 K 线（`/stock/:thscode/kline`）
 
 - 进入即横屏（`SystemChrome.setPreferredOrientations`），退出先恢复竖屏再 pop（避免列表页先渲染）。
-- 布局：左列 120 宽固定（周期 / 区间 / 复权 → 中间弹框；副图 成交量/MACD；MA 开关）；主图自适应高度（尽量占满剩余）；底部区间统计单行横向滚动。
+- 自适应布局：视口宽或高 < 360（`kKlineFullscreenCompactThreshold`）时启用紧凑模式——隐藏左侧列，退出按钮与周期 / 范围 / 副图 / 均线 / 复权收进顶部横向滚动条；常规横屏左列固定 120 宽（`kKlineFullscreenLeftWidth`）。主图自适应高度；底部区间统计单行横向滚动。
+- 周线概览：日 K 且 ≥10 根、视口高度 ≥ 420（`kKlineFullscreenWeeklyMinHeight`）时显示在图表下方；点选/拖动某周聚焦主图窗口并高亮该周，捏合缩放清除高亮。
 - tooltip：日期、OHLC、涨跌幅、成交量/额；十字线长按拖动；双击返回。
 - 全局设置持久化（MA 周期、MACD 参数），与列表页共享。
 
@@ -329,6 +330,7 @@
 - [x] 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字 `warningText`、`down/warning` 仅图形/背景）、`AppButton` 48 点击区（含桌面平台）、`AppTabBar` 统一规则并替换全站页面 TabBar、`InfoBanner` 统一提示条并替换自绘提示组件（2026-12-16，新增 7 例回归）
 - [x] 字号 Token 收口：`AppTextStyles` 九级样式与尺寸常量、共享组件/卡片标题/信息行/选项字段/基金与财务表格/近期 K 线替换，新增 `app_text_styles_test.dart`（3 例，2026-12-16）
 - [x] 个股详情行情 Tab 次要区块可折叠：热榜排名 / 龙虎榜机构 / 异动解读在详情页默认收起，点标题行展开再收起并隐藏 trailing；`CollapsibleCard` 无 `onToggle` 退化为 `SectionCard`（2026-12-16，新增 3 例回归）
+- [x] 全屏 K 线窄屏/矮屏紧凑模式（左列收顶部横条，左列常规 120 宽）与周线概览按高度条件显示、点选聚焦（2026-12-16，新增 2 例回归）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

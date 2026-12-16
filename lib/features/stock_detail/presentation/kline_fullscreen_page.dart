@@ -13,6 +13,16 @@ import '../application/kline_indicator_prefs.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
 import 'widgets/kline_indicator_sheet.dart';
+import 'widgets/kline_weekly_overview.dart';
+
+/// 全屏左列固定宽度（规范 §4.11）。
+const double kKlineFullscreenLeftWidth = 120;
+
+/// 紧凑模式阈值：视口宽或高小于该值时左列收到顶部横条。
+const double kKlineFullscreenCompactThreshold = 360;
+
+/// 高度不小于该值时才在图表下方显示周线概览。
+const double kKlineFullscreenWeeklyMinHeight = 420;
 
 /// 横屏全屏 K 线页：双击图表进入（详情页内），退出时先转回竖屏再关闭。
 ///
@@ -54,6 +64,10 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
   late KlineSubchart _subchart = widget.subchart;
   KlineRange? _preset;
   int _zoomToken = 0;
+  int? _focusStart;
+  int? _focusEnd;
+  int _focusToken = 0;
+  int? _focusWeekStart;
   int? _visibleStart;
   int? _visibleEnd;
   bool _exiting = false;
@@ -113,6 +127,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       _interval = value;
       _preset = null;
       _zoomToken++;
+      _clearWeekFocus();
     });
   }
 
@@ -121,6 +136,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       _adjust = value;
       _preset = null;
       _zoomToken++;
+      _clearWeekFocus();
     });
   }
 
@@ -128,6 +144,22 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     setState(() {
       _preset = value;
       _zoomToken++;
+      _clearWeekFocus();
+    });
+  }
+
+  void _clearWeekFocus() {
+    _focusStart = null;
+    _focusEnd = null;
+    _focusWeekStart = null;
+  }
+
+  void _selectWeek(int start, int end) {
+    setState(() {
+      _focusWeekStart = start;
+      _focusStart = start;
+      _focusEnd = end;
+      _focusToken++;
     });
   }
 
@@ -259,6 +291,247 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
               if (_visibleMa!.contains(period)) period,
           ];
 
+    Widget chartPanel({required bool showWeekly}) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.sm,
+              AppSpacing.xs,
+              AppSpacing.sm,
+              0,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${widget.name} · ${effectiveInterval.label} · ${effectiveAdjust.label}',
+                    style: theme.textTheme.titleMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(
+                  '共 ${bars.length} 根',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: async.when(
+              loading: () => const Center(child: AppSpinner(size: 20)),
+              error: (error, _) => Center(
+                child: Text(
+                  'K 线加载失败',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.muted,
+                  ),
+                ),
+              ),
+              data: (data) {
+                final list = data.isEmpty ? bars : data;
+                if (list.length < 2) {
+                  return Center(
+                    child: Text(
+                      '暂无 K 线数据',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                  );
+                }
+                return LayoutBuilder(
+                  builder: (context, constraints) => Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs,
+                    ),
+                    child: PannableKlineChart(
+                      bars: list,
+                      height: constraints.maxHeight,
+                      visibleBars: _preset?.days,
+                      zoomToken: _zoomToken,
+                      focusStart: _focusStart,
+                      focusEnd: _focusEnd,
+                      focusToken: _focusToken,
+                      subchart: _subchart,
+                      showMovingAverages: visibleMa.isNotEmpty,
+                      maPeriods: visibleMa,
+                      macdFast: settings.macdFast,
+                      macdSlow: settings.macdSlow,
+                      macdSignal: settings.macdSignal,
+                      onWindowChanged: (start, end) {
+                        if (start == _visibleStart && end == _visibleEnd) {
+                          return;
+                        }
+                        setState(() {
+                          _visibleStart = start;
+                          _visibleEnd = end;
+                        });
+                      },
+                      onZoomChanged: (_) {
+                        if (_focusStart == null && _focusWeekStart == null) {
+                          return;
+                        }
+                        setState(_clearWeekFocus);
+                      },
+                      onDoubleTap: _exit,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (showWeekly &&
+              effectiveInterval == KlineInterval.day &&
+              async.hasValue &&
+              (async.valueOrNull?.length ?? 0) >= 10)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: AppSpacing.sm,
+                right: AppSpacing.sm,
+                top: AppSpacing.xs,
+              ),
+              child: KlineWeeklyOverview(
+                dailyBars: async.valueOrNull!,
+                selectedWeekStart: _focusWeekStart,
+                onSelect: _selectWeek,
+              ),
+            ),
+          if (_visibleStart != null && _visibleEnd != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.xs,
+              ),
+              child: KlineRangeStatsBar(
+                bars: bars,
+                start: _visibleStart,
+                end: _visibleEnd,
+              ),
+            ),
+        ],
+      );
+    }
+
+    Widget controlsColumn() {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sm,
+          0,
+          AppSpacing.sm,
+          AppSpacing.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_isIndexMode)
+              _SettingButton(
+                label: '周期',
+                value: _interval.label,
+                onTap: _pickInterval,
+              ),
+            _SettingButton(
+              label: '范围',
+              value: _preset?.label ?? '自由缩放',
+              onTap: _pickRange,
+            ),
+            const _LeftLabel('副图'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _ToggleButton(
+                label: KlineSubchart.volume.label,
+                selected: _subchart == KlineSubchart.volume,
+                onTap: () => _onSubchartTap(KlineSubchart.volume),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _ToggleButton(
+                label: KlineSubchart.macd.label,
+                selected: _subchart == KlineSubchart.macd,
+                onTap: () => _onSubchartTap(KlineSubchart.macd),
+              ),
+            ),
+            const _LeftLabel('均线'),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final period in settings.maPeriods)
+                  _ToggleButton(
+                    label: 'MA$period',
+                    selected: visibleMa.contains(period),
+                    onTap: () => _toggleMa(period, settings.maPeriods),
+                  ),
+              ],
+            ),
+            if (!_isIndexMode)
+              _SettingButton(
+                label: '复权',
+                value: _adjust.label,
+                onTap: _pickAdjust,
+              ),
+          ],
+        ),
+      );
+    }
+
+    Widget compactControls() {
+      return SingleChildScrollView(
+        key: const ValueKey('klineFullscreenTopBar'),
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (!_isIndexMode)
+              _SettingButton(
+                label: '周期',
+                value: _interval.label,
+                onTap: _pickInterval,
+              ),
+            _SettingButton(
+              label: '范围',
+              value: _preset?.label ?? '自由缩放',
+              onTap: _pickRange,
+            ),
+            const _TopLabel('副图'),
+            _ToggleButton(
+              label: KlineSubchart.volume.label,
+              selected: _subchart == KlineSubchart.volume,
+              onTap: () => _onSubchartTap(KlineSubchart.volume),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            _ToggleButton(
+              label: KlineSubchart.macd.label,
+              selected: _subchart == KlineSubchart.macd,
+              onTap: () => _onSubchartTap(KlineSubchart.macd),
+            ),
+            const _TopLabel('均线'),
+            for (final period in settings.maPeriods) ...[
+              _ToggleButton(
+                label: 'MA$period',
+                selected: visibleMa.contains(period),
+                onTap: () => _toggleMa(period, settings.maPeriods),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
+            if (!_isIndexMode)
+              _SettingButton(
+                label: '复权',
+                value: _adjust.label,
+                onTap: _pickAdjust,
+              ),
+          ],
+        ),
+      );
+    }
+
     return PopScope(
       canPop: _canPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -269,197 +542,87 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       child: Scaffold(
         backgroundColor: palette.bg,
         body: SafeArea(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: 100,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        tooltip: '退出全屏',
-                        onPressed: _exit,
-                        icon: Icon(Icons.close, color: palette.muted),
-                      ),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.sm,
-                          0,
-                          AppSpacing.sm,
-                          AppSpacing.sm,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (!_isIndexMode)
-                              _SettingButton(
-                                label: '周期',
-                                value: _interval.label,
-                                onTap: _pickInterval,
-                              ),
-                            _SettingButton(
-                              label: '范围',
-                              value: _preset?.label ?? '自由缩放',
-                              onTap: _pickRange,
-                            ),
-                            const _LeftLabel('副图'),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: _ToggleButton(
-                                label: KlineSubchart.volume.label,
-                                selected: _subchart == KlineSubchart.volume,
-                                onTap: () =>
-                                    _onSubchartTap(KlineSubchart.volume),
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: _ToggleButton(
-                                label: KlineSubchart.macd.label,
-                                selected: _subchart == KlineSubchart.macd,
-                                onTap: () => _onSubchartTap(KlineSubchart.macd),
-                              ),
-                            ),
-                            const _LeftLabel('均线'),
-                            Wrap(
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xs,
-                              children: [
-                                for (final period in settings.maPeriods)
-                                  _ToggleButton(
-                                    label: 'MA$period',
-                                    selected: visibleMa.contains(period),
-                                    onTap: () =>
-                                        _toggleMa(period, settings.maPeriods),
-                                  ),
-                              ],
-                            ),
-                            if (!_isIndexMode)
-                              _SettingButton(
-                                label: '复权',
-                                value: _adjust.label,
-                                onTap: _pickAdjust,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(width: 1, color: palette.line),
-              Expanded(
-                child: Column(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact =
+                  constraints.maxWidth < kKlineFullscreenCompactThreshold ||
+                  constraints.maxHeight < kKlineFullscreenCompactThreshold;
+              final showWeekly =
+                  constraints.maxHeight >= kKlineFullscreenWeeklyMinHeight;
+              if (compact) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.sm,
+                        AppSpacing.xs,
                         AppSpacing.xs,
                         AppSpacing.sm,
                         0,
                       ),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              '${widget.name} · ${effectiveInterval.label} · ${effectiveAdjust.label}',
-                              style: theme.textTheme.titleMedium,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                          IconButton(
+                            tooltip: '退出全屏',
+                            onPressed: _exit,
+                            icon: Icon(Icons.close, color: palette.muted),
                           ),
-                          Text(
-                            '共 ${bars.length} 根',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: palette.muted,
-                            ),
-                          ),
+                          Expanded(child: compactControls()),
                         ],
                       ),
                     ),
-                    Expanded(
-                      child: async.when(
-                        loading: () =>
-                            const Center(child: AppSpinner(size: 20)),
-                        error: (error, _) => Center(
-                          child: Text(
-                            'K 线加载失败',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: palette.muted,
-                            ),
+                    Expanded(child: chartPanel(showWeekly: showWeekly)),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    key: const ValueKey('klineFullscreenLeftColumn'),
+                    width: kKlineFullscreenLeftWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            tooltip: '退出全屏',
+                            onPressed: _exit,
+                            icon: Icon(Icons.close, color: palette.muted),
                           ),
                         ),
-                        data: (data) {
-                          final list = data.isEmpty ? bars : data;
-                          if (list.length < 2) {
-                            return Center(
-                              child: Text(
-                                '暂无 K 线数据',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: palette.muted,
-                                ),
-                              ),
-                            );
-                          }
-                          return LayoutBuilder(
-                            builder: (context, constraints) => Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.xs,
-                              ),
-                              child: PannableKlineChart(
-                                bars: list,
-                                height: constraints.maxHeight,
-                                visibleBars: _preset?.days,
-                                zoomToken: _zoomToken,
-                                subchart: _subchart,
-                                showMovingAverages: visibleMa.isNotEmpty,
-                                maPeriods: visibleMa,
-                                macdFast: settings.macdFast,
-                                macdSlow: settings.macdSlow,
-                                macdSignal: settings.macdSignal,
-                                onWindowChanged: (start, end) {
-                                  if (start == _visibleStart &&
-                                      end == _visibleEnd) {
-                                    return;
-                                  }
-                                  setState(() {
-                                    _visibleStart = start;
-                                    _visibleEnd = end;
-                                  });
-                                },
-                                onDoubleTap: _exit,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                        Expanded(child: controlsColumn()),
+                      ],
                     ),
-                    if (_visibleStart != null && _visibleEnd != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.sm,
-                          AppSpacing.xs,
-                          AppSpacing.sm,
-                          AppSpacing.xs,
-                        ),
-                        child: KlineRangeStatsBar(
-                          bars: bars,
-                          start: _visibleStart,
-                          end: _visibleEnd,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                  Container(width: 1, color: palette.line),
+                  Expanded(child: chartPanel(showWeekly: showWeekly)),
+                ],
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 顶部横条行内分组标签。
+class _TopLabel extends StatelessWidget {
+  const _TopLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: AppSpacing.sm, right: AppSpacing.xs),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: palette.muted, fontWeight: FontWeight.w600),
       ),
     );
   }

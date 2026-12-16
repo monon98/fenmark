@@ -5,6 +5,7 @@ import 'package:fenmark/features/stock_detail/application/kline_indicator_prefs.
 import 'package:fenmark/features/stock_detail/application/stock_detail_provider.dart';
 import 'package:fenmark/features/stock_detail/presentation/kline_fullscreen_page.dart';
 import 'package:fenmark/features/stock_detail/presentation/widgets/kline_chart.dart';
+import 'package:fenmark/features/stock_detail/presentation/widgets/kline_weekly_overview.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -192,5 +193,73 @@ void main() {
         .toList();
     expect(orientations, isNotEmpty);
     expect(orientations.last, contains('DeviceOrientation.portraitUp'));
+  });
+
+  testWidgets('窄屏与矮屏启用紧凑模式：左列收到顶部横条', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey('klineFullscreenLeftColumn')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
+    for (final label in ['周期', '范围', '副图', '成交量', 'MACD', '均线', 'MA5', '复权']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.byTooltip('退出全屏'), findsOneWidget);
+    expect(find.byType(PannableKlineChart), findsOneWidget);
+
+    // 矮屏（高度 < 阈值）同样收起左列。
+    tester.view.physicalSize = const Size(800, 330);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byKey(const ValueKey('klineFullscreenLeftColumn')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
+    expect(find.text('周期'), findsOneWidget);
+  });
+
+  testWidgets('常规横屏左列固定 120 宽，周线概览按高度显示并点选聚焦', (tester) async {
+    tester.view.physicalSize = const Size(800, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final leftColumn = find.byKey(const ValueKey('klineFullscreenLeftColumn'));
+    expect(leftColumn, findsOneWidget);
+    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsNothing);
+    expect(tester.getSize(leftColumn).width, 120);
+    expect(find.byType(KlineWeeklyOverview), findsOneWidget);
+
+    // 点选最早一周：主图聚焦到该周，底部出现区间统计。
+    final rect = tester.getRect(find.byType(KlineWeeklyOverview));
+    await tester.tapAt(Offset(rect.left + 2, rect.center.dy));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(KlineRangeStatsBar), findsOneWidget);
+    final stats = tester.widget<KlineRangeStatsBar>(
+      find.byType(KlineRangeStatsBar),
+    );
+    expect(stats.start, 0);
+    expect(stats.end, lessThan(19));
+    final overview = tester.widget<KlineWeeklyOverview>(
+      find.byType(KlineWeeklyOverview),
+    );
+    expect(overview.selectedWeekStart, 0);
+
+    // 高度不足 420 时隐藏周线概览（仍保持常规左列）。
+    tester.view.physicalSize = const Size(800, 400);
+    await tester.pumpAndSettle();
+    expect(find.byType(KlineWeeklyOverview), findsNothing);
+    expect(leftColumn, findsOneWidget);
+    expect(find.byType(KlineRangeStatsBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

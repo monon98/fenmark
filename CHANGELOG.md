@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 全屏 K 线窄屏适配：常规横屏左列固定 120 宽；视口宽或高 <360 时左列收进顶部横向滚动条（退出 + 周期/范围/副图/均线/复权），避免挤压主图；日 K 且高度 ≥420 时图表下方显示 `KlineWeeklyOverview`，点选/拖动某周聚焦主图窗口并高亮，捏合缩放清除选中；新增 2 例 widget 回归（窄/矮屏紧凑、左列 120 宽与周线概览按高度显示/点选），同步 `ui-design-spec.md` §4.11/§9、`todo.md` 与 `feature-catalog.md`。
 - 个股详情行情 Tab：热榜排名 / 龙虎榜机构 / 异动解读三个次要区块改为可折叠（详情页内默认收起，点标题行展开/收起，收起时隐藏 trailing 与内容，chevron 指示；展开状态按代码在当前会话记忆，离开页面恢复默认收起）；新增共享 `CollapsibleCard`（`state_views.dart`，无 `onToggle` 时等同 `SectionCard`），并补 3 例折叠回归测试。
 - UI 字号 Token：新增 `AppTextStyles`（`lib/shared/tokens/app_text_styles.dart`）九级文字样式与字号尺寸常量；共享组件（`SectionCard` / `EmptyView` / `InfoBanner` / `InfoRow` / `OptionField` / `AppSheetTitle` / `AppDialog` 等）、市场页与设置页标题、基金详情与基金表格、财务三表及个股近期 K 线行改用 Token；新增 `test/shared/tokens/app_text_styles_test.dart` 3 例；同步 `docs/ui-design-spec.md` §2.6/§3/§9 与 `docs/todo.md`（UI-03 移出）。
 
