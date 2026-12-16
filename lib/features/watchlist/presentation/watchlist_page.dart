@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_shell.dart';
-import '../../../core/config/market_clock.dart';
 import '../../../core/data/watchlist_repository.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_dialog.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/top_toast.dart';
@@ -44,87 +44,22 @@ class WatchlistPage extends ConsumerStatefulWidget {
 }
 
 class _WatchlistPageState extends ConsumerState<WatchlistPage>
-    with WidgetsBindingObserver {
-  /// 盘中自动刷新间隔：10s 一次，只刷新有行情接口的类型（不受「仅 Wi-Fi」限制）。
-  static const Duration _autoRefreshInterval = Duration(seconds: 10);
-
+    with AutoRefreshMixin<WatchlistPage> {
   bool _sorting = false;
-  bool? _visible;
-  bool _appResumed = true;
-  bool _autoRefreshing = false;
-  Timer? _autoTimer;
 
   DateTime _now() => widget.now?.call() ?? DateTime.now();
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
+  DateTime get autoRefreshNow => _now();
 
+  /// 计时器到点：只刷新有行情接口的类型（仓库内按代码类型跳过无接口的标的），
+  /// 不受「仅 Wi-Fi」限制；列表尚未加载时不发请求。
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _autoTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // go_router 的 StatefulNavigationShell 用 TickerMode/Offstage 控制非活跃
-    // 分支；只有当前可见的自选 Tab 才运行定时刷新。
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible == _visible) {
-      return;
-    }
-    final wasVisible = _visible;
-    _visible = visible;
-    _syncAutoTimer();
-    if (visible && wasVisible == false) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _autoRefresh());
-    }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final resumed = state == AppLifecycleState.resumed;
-    if (resumed == _appResumed) {
-      return;
-    }
-    _appResumed = resumed;
-    _syncAutoTimer();
-    if (resumed && (_visible ?? false)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _autoRefresh());
-    }
-  }
-
-  void _syncAutoTimer() {
-    _autoTimer?.cancel();
-    _autoTimer = null;
-    if (_visible != true || !_appResumed) {
-      return;
-    }
-    _autoTimer = Timer.periodic(_autoRefreshInterval, (_) => _autoRefresh());
-  }
-
-  /// 计时器到点：仅交易时段、页面可见且没有刷新在途时刷新行情；盘后不发请求。
-  Future<void> _autoRefresh() async {
-    if (!mounted || _visible != true || !_appResumed) {
-      return;
-    }
-    if (!MarketClock.isTrading(_now()) || _autoRefreshing) {
-      return;
-    }
+  Future<void> onAutoRefresh() async {
     if (ref.read(watchlistGroupsProvider).valueOrNull == null) {
       return;
     }
-    _autoRefreshing = true;
-    try {
-      await ref.read(watchlistGroupsProvider.notifier).refreshQuotes();
-    } finally {
-      _autoRefreshing = false;
-    }
+    await ref.read(watchlistGroupsProvider.notifier).refreshQuotes();
   }
 
   // 异动解读是当日快照：下拉刷新时一并失效，避免看到旧解读。

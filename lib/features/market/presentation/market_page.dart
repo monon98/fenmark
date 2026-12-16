@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +10,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/network/network_probe.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/section_label.dart';
@@ -33,74 +32,13 @@ class MarketPage extends ConsumerStatefulWidget {
 }
 
 class _MarketPageState extends ConsumerState<MarketPage>
-    with WidgetsBindingObserver {
-  /// 盘中自动刷新间隔：10s 一次，只刷新行情（指数快照），不受「仅 Wi-Fi」限制。
-  static const Duration _autoRefreshInterval = Duration(seconds: 10);
-
-  Timer? _autoTimer;
+    with AutoRefreshMixin<MarketPage> {
   bool _refreshing = false;
-  bool? _visible;
 
+  /// 计时器到点或从隐藏/后台恢复：只刷新行情（指数快照），
+  /// 不受「仅 Wi-Fi」限制，盘后不发请求（由 AutoRefreshMixin 判断）。
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  /// 页面可见性（底部 Tab 切换时 TickerMode 会关闭）：隐藏即停表，切回再启动并补一次刷新。
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (visible == _visible) {
-      return;
-    }
-    final wasVisible = _visible;
-    _visible = visible;
-    if (visible) {
-      _startAutoTimer();
-      if (wasVisible == false) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _autoRefresh());
-      }
-    } else {
-      _autoTimer?.cancel();
-      _autoTimer = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _autoTimer?.cancel();
-    super.dispose();
-  }
-
-  /// 后台 / 息屏期间停掉轮询，回到前台再恢复并补一次刷新。
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      if (_visible ?? false) {
-        _startAutoTimer();
-        _autoRefresh();
-      }
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.detached ||
-        state == AppLifecycleState.hidden) {
-      _autoTimer?.cancel();
-      _autoTimer = null;
-    }
-  }
-
-  void _startAutoTimer() {
-    _autoTimer?.cancel();
-    _autoTimer = Timer.periodic(_autoRefreshInterval, (_) => _autoRefresh());
-  }
-
-  /// 计时器到点：只在交易时段、且没有刷新在途时触发，盘后空转一次请求都不发。
-  Future<void> _autoRefresh() async {
-    if (!mounted || !MarketClock.isTrading() || _refreshing) {
-      return;
-    }
+  Future<void> onAutoRefresh() async {
     await _refresh(showMeteredHint: false, respectWifiOnly: false);
   }
 

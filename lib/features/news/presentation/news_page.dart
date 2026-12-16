@@ -1,14 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/max_content_width.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
@@ -451,65 +451,36 @@ class _FlashList extends ConsumerStatefulWidget {
 }
 
 class _FlashListState extends ConsumerState<_FlashList>
-    with WidgetsBindingObserver {
+    with AutoRefreshMixin<_FlashList> {
   final _controller = ScrollController();
-  Timer? _timer;
-  bool _visible = false;
-  bool _appResumed = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _controller.addListener(_onScroll);
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // go_router 的 StatefulNavigationShell 用 TickerMode/Offstage 控制非活跃
-    // 分支；左侧 Tab 都还挂着，只有当前可见的资讯 Tab 才允许跑定时刷新。
-    final visible = TickerMode.valuesOf(context).enabled;
-    if (_visible == visible) return;
-    _visible = visible;
-    _syncTimer();
-    if (visible) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(flashFeedProvider.notifier).refreshNewest();
-      });
-    }
-  }
+  Duration get autoRefreshInterval => AppConfig.newsAutoRefreshInterval;
+
+  /// 快讯全天更新，不限定交易时段。
+  @override
+  bool get autoRefreshEnabled => true;
+
+  /// 与旧实现一致：首次变为可见时也立即拉一次最新快讯。
+  @override
+  bool get autoRefreshOnFirstVisible => true;
+
+  @override
+  Future<void> onAutoRefresh() =>
+      ref.read(flashFeedProvider.notifier).refreshNewest();
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
     _controller
       ..removeListener(_onScroll)
       ..dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final resumed = state == AppLifecycleState.resumed;
-    if (resumed == _appResumed) return;
-    _appResumed = resumed;
-    _syncTimer();
-    if (resumed && _visible) {
-      ref.read(flashFeedProvider.notifier).refreshNewest();
-    }
-  }
-
-  /// 只有页面可见（当前在快讯 Tab 且 App 在前台）时才运行 60s 定时刷新。
-  void _syncTimer() {
-    _timer?.cancel();
-    _timer = null;
-    if (!_visible || !_appResumed) return;
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (!mounted) return;
-      ref.read(flashFeedProvider.notifier).refreshNewest();
-    });
   }
 
   void _onScroll() {

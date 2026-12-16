@@ -46,6 +46,12 @@ abstract final class AppConfig {
   /// 本地数据库版本（`docs/data-model-and-storage.md` §4）。
   static const int dbVersion = 5;
 
+  /// 行情类页面自动刷新间隔（市场 / 自选 / 指数总览 / 成分股 / 详情行情头）。
+  static const Duration quoteAutoRefreshInterval = Duration(seconds: 10);
+
+  /// 快讯页自动刷新间隔。
+  static const Duration newsAutoRefreshInterval = Duration(seconds: 60);
+
   /// 行情缓存 TTL：交易时段。
   static const Duration quoteTtlTrading = Duration(seconds: 30);
 
