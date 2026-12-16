@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 详情页行情头自动刷新：个股 / 指数详情头与场内基金详情头在交易时段每 10 秒刷新（仅行情快照，估值 / K 线与财务不自动刷新）；场外基金（快照为 null）不发自动请求；失败静默保留旧值；`stockDetailProvider` / `fundSnapshotProvider` 改为控制器并提供 `refreshQuotes`，新增 3 例控制器测试。
 - 指数总览与指数成分股行情自动刷新：交易时段每 10 秒刷新一次（指数总览仅刷新当前板块，成分股仅当前可见页面），可见且应用前台时运行，失败静默保留旧值；「仅 Wi-Fi 刷新」不限制自动刷新；新增 `IndexOverviewController.refreshQuotes` / `IndexConstituentQuotesController` 与对应 widget / 仓库缓存测试。
 - 基金详情：场外基金最新净值日期超过 3 个自然月时，头部显示警示条「最新净值已超过 3 个月，数据可能过时」（`MarketClock.isOlderThanMonths`，月末钳制）；新增基金详情与时钟单测。
 - 市场与自选自动刷新：交易时段每 10 秒刷新一次行情，仅在页面可见（`TickerMode`）且应用前台时运行，后台/不可见自动停表；「仅 Wi-Fi 刷新」只限制下拉与手动刷新；自选页只刷新 A 股 / 指数 / 场内基金 / 场外基金净值等有接口类型，债券/期货/期权/外汇跳过并保留旧值；新增 `WatchlistRepository.refreshGroupQuotes`、`WatchlistGroupsController.refreshQuotes` 与页面/仓库回归测试。

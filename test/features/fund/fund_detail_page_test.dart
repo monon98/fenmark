@@ -14,6 +14,15 @@ import 'package:go_router/go_router.dart';
 
 const _thscode = '510300.SH';
 
+class _StaticSnapshotController extends FundSnapshotController {
+  _StaticSnapshotController(this.value);
+
+  final Quote? value;
+
+  @override
+  Future<Quote?> build(String thscode) async => value;
+}
+
 Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
   container: scope,
   child: MaterialApp(
@@ -24,10 +33,12 @@ Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
 
 List<Override> _overrides({bool snapshotNull = false, DateTime? navDate}) => [
   if (snapshotNull)
-    fundSnapshotProvider.overrideWith((ref, code) async => null)
+    fundSnapshotProvider.overrideWith(() => _StaticSnapshotController(null))
   else
     fundSnapshotProvider.overrideWith(
-      (ref, code) async => const Quote(thscode: _thscode, lastPrice: 4.08),
+      () => _StaticSnapshotController(
+        const Quote(thscode: _thscode, lastPrice: 4.08),
+      ),
     ),
   fundPriceHistoryProvider.overrideWith(
     (ref, code) async => const <Kline>[

@@ -46,40 +46,68 @@ class StockDetail {
     ? (interval: KlineInterval.day, adjust: AdjustType.none)
     : (interval: interval, adjust: adjust);
 
-/// 个股详情：一次拉取「名称 + 快照」，缓存优先（`docs/api-contract.md` §3.1）。
-final stockDetailProvider = FutureProvider.autoDispose
-    .family<StockDetail, String>((ref, thscode) async {
-      keepAliveFor(ref);
-      final quotes = ref.watch(quoteRepositoryProvider);
-      final instruments = ref.watch(instrumentRepositoryProvider);
+/// 个股 / 指数详情：一次拉取「名称 + 快照」，缓存优先（`docs/api-contract.md` §3.1）。
+final stockDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<StockDetailController, StockDetail, String>(
+      StockDetailController.new,
+    );
 
-      final ttl = MarketClock.isTrading()
-          ? AppConfig.quoteTtlTrading
-          : AppConfig.quoteTtlClosed;
+class StockDetailController
+    extends AutoDisposeFamilyAsyncNotifier<StockDetail, String> {
+  @override
+  Future<StockDetail> build(String thscode) async {
+    keepAliveFor(ref);
+    return _load(forceRefresh: false);
+  }
 
-      // 先解析标的类型：指数走 `/api/a-share-index/*`，用 A 股端点会报参数错误。
-      final names = await instruments.resolve([thscode]);
-      final instrument = names[thscode];
-      // 搜索接口不一定返回指数标的，解析不到名称时要靠代码本身兜底判断，
-      // 否则会拿指数代码去查 A 股端点，服务端返回 `Target not found`。
-      final isIndex =
-          instrument?.assetType == AssetType.marketIndex ||
-          isMarketIndexCode(thscode);
-      final result = await quotes.loadQuotes(
-        [thscode],
-        ttl: ttl,
-        isIndex: isIndex,
-      );
+  /// 自动刷新行情头：仅强制重新拉快照，不带动估值、K 线、财务等其它区块；
+  /// 失败保留旧行情，等下一轮再试。
+  Future<void> refreshQuotes() async {
+    if (state.valueOrNull == null) {
+      return;
+    }
+    try {
+      final next = await _load(forceRefresh: true);
+      state = AsyncValue.data(next);
+    } catch (_) {
+      // 自动刷新失败保留旧数据，页面不弹错误。
+    }
+  }
 
-      return StockDetail(
-        thscode: thscode,
-        instrument: instrument,
-        quote: result.quotes.isEmpty ? null : result.quotes.first,
-        asOf: result.asOf,
-        stale: result.stale,
-        error: result.error,
-      );
-    });
+  Future<StockDetail> _load({required bool forceRefresh}) async {
+    final thscode = arg;
+    final quotes = ref.read(quoteRepositoryProvider);
+    final instruments = ref.read(instrumentRepositoryProvider);
+
+    final ttl = MarketClock.isTrading()
+        ? AppConfig.quoteTtlTrading
+        : AppConfig.quoteTtlClosed;
+
+    // 先解析标的类型：指数走 `/api/a-share-index/*`，用 A 股端点会报参数错误。
+    final names = await instruments.resolve([thscode]);
+    final instrument = names[thscode];
+    // 搜索接口不一定返回指数标的，解析不到名称时要靠代码本身兜底判断，
+    // 否则会拿指数代码去查 A 股端点，服务端返回 `Target not found`。
+    final isIndex =
+        instrument?.assetType == AssetType.marketIndex ||
+        isMarketIndexCode(thscode);
+    final result = await quotes.loadQuotes(
+      [thscode],
+      ttl: ttl,
+      isIndex: isIndex,
+      forceRefresh: forceRefresh,
+    );
+
+    return StockDetail(
+      thscode: thscode,
+      instrument: instrument,
+      quote: result.quotes.isEmpty ? null : result.quotes.first,
+      asOf: result.asOf,
+      stale: result.stale,
+      error: result.error,
+    );
+  }
+}
 
 /// 详情页「最近日 K」列表展示的根数（卡片内固定高度滚动）。
 const int _recentKlineCount = 20;

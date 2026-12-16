@@ -12,6 +12,7 @@ import '../../../core/utils/a_share.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/presentation/widgets/watchlist_toggle_button.dart';
@@ -22,11 +23,35 @@ import '../../../shared/widgets/app_sheet.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
 /// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
-class FundDetailPage extends ConsumerWidget {
-  const FundDetailPage({super.key, required this.thscode, this.name});
+class FundDetailPage extends ConsumerStatefulWidget {
+  const FundDetailPage({
+    super.key,
+    required this.thscode,
+    this.name,
+    this.clock,
+  });
 
   final String thscode;
   final String? name;
+
+  /// 测试注入的时间源；生产用系统时间。
+  final DateTime Function()? clock;
+
+  @override
+  ConsumerState<FundDetailPage> createState() => _FundDetailPageState();
+}
+
+class _FundDetailPageState extends ConsumerState<FundDetailPage>
+    with AutoRefreshMixin<FundDetailPage> {
+  String get thscode => widget.thscode;
+
+  @override
+  DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
+
+  @override
+  Future<void> onAutoRefresh() async {
+    await ref.read(fundSnapshotProvider(thscode).notifier).refreshQuotes();
+  }
 
   void _invalidateAll(WidgetRef ref) {
     ref.invalidate(fundSnapshotProvider(thscode));
@@ -51,10 +76,10 @@ class FundDetailPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final quote = ref.watch(fundSnapshotProvider(thscode));
     final profile = ref.watch(fundProfileProvider(thscode));
-    final displayName = profile.valueOrNull?.name ?? name ?? thscode;
+    final displayName = profile.valueOrNull?.name ?? widget.name ?? thscode;
 
     return DefaultTabController(
       length: 5,

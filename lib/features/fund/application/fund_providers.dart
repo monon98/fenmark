@@ -26,20 +26,39 @@ final fundHoldingsProvider = FutureProvider.autoDispose
 /// 场外基金（`fund-otc`）没有行情：接口返回业务码 3004
 /// （"This fund does not support market data"）。这里把它当成「无行情」
 /// 返回 `null`，页面回退展示基金档案里的单位净值，而不是整页报错。
-final fundSnapshotProvider = FutureProvider.autoDispose.family<Quote?, String>((
-  ref,
-  thscode,
-) async {
-  try {
-    return await ref.watch(hithinkClientProvider).fetchFundSnapshot(thscode);
-  } on AppException catch (error) {
-    final cause = error.error;
-    if (cause is BusinessError && cause.code == 3004) {
-      return null;
+/// 场内基金快照：场外基金 `3004` 折叠为 `null`（详情页走净值兜底）。
+final fundSnapshotProvider = AsyncNotifierProvider.autoDispose
+    .family<FundSnapshotController, Quote?, String>(FundSnapshotController.new);
+
+class FundSnapshotController
+    extends AutoDisposeFamilyAsyncNotifier<Quote?, String> {
+  @override
+  Future<Quote?> build(String thscode) async {
+    try {
+      return await ref.watch(hithinkClientProvider).fetchFundSnapshot(thscode);
+    } on AppException catch (error) {
+      final cause = error.error;
+      if (cause is BusinessError && cause.code == 3004) {
+        return null;
+      }
+      rethrow;
     }
-    rethrow;
   }
-});
+
+  /// 自动刷新行情头：仅场内基金（有实时快照）会发请求；场外基金当前值为 null
+  /// 时直接跳过。失败保留旧行情，下一轮再试。
+  Future<void> refreshQuotes() async {
+    if (state.valueOrNull == null) {
+      return;
+    }
+    try {
+      final next = await ref.read(hithinkClientProvider).fetchFundSnapshot(arg);
+      state = AsyncData(next);
+    } catch (_) {
+      // 自动刷新失败保留旧数据，页面不弹错误。
+    }
+  }
+}
 
 /// 基金深度数据在 Tab 之间共享：5 分钟内保留缓存，切 Tab 不重复请求。
 const Duration _fundDeepTtl = Duration(minutes: 5);

@@ -20,6 +20,7 @@ import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -74,13 +75,32 @@ bool _isAShareCode(
   return code.endsWith('.SH') || code.endsWith('.SZ') || code.endsWith('.BJ');
 }
 
-class StockDetailPage extends ConsumerWidget {
-  const StockDetailPage({super.key, required this.thscode});
+class StockDetailPage extends ConsumerStatefulWidget {
+  const StockDetailPage({super.key, required this.thscode, this.clock});
 
   final String thscode;
 
+  /// 测试注入的时间源；生产用系统时间。
+  final DateTime Function()? clock;
+
+  @override
+  ConsumerState<StockDetailPage> createState() => _StockDetailPageState();
+}
+
+class _StockDetailPageState extends ConsumerState<StockDetailPage>
+    with AutoRefreshMixin<StockDetailPage> {
+  String get thscode => widget.thscode;
+
+  @override
+  DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
+
+  @override
+  Future<void> onAutoRefresh() async {
+    await ref.read(stockDetailProvider(thscode).notifier).refreshQuotes();
+  }
+
   /// 手动刷新：估值与日K各自独立失效，主行情结果直接 await，供 ErrorView 重试复用。
-  Future<void> _reload(WidgetRef ref) async {
+  Future<void> _reload() async {
     ref.invalidate(stockValuationProvider(thscode));
     // 失效整个 family：周期/复权组合都拿新数据，不必逐个枚举。
     ref.invalidate(stockKlineBarsProvider);
@@ -100,7 +120,7 @@ class StockDetailPage extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(stockDetailProvider(thscode));
     // 估值是增强信息：加载中/失败都静默隐藏，不影响主盘面。
     final valuation = ref.watch(stockValuationProvider(thscode)).valueOrNull;
@@ -112,7 +132,7 @@ class StockDetailPage extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: '刷新',
-            onPressed: () => _reload(ref),
+            onPressed: _reload,
             icon: const Icon(Icons.refresh_rounded, size: AppSpacing.xl),
           ),
           // 契约来自 watchlist 特性（并行开发中），这里只负责挂载，不处理其内部状态。
@@ -135,7 +155,7 @@ class StockDetailPage extends ConsumerWidget {
             loading: () => const SkeletonDetail(),
             error: (error, _) => ErrorView(
               error: error is AppException ? error.error : const UnknownError(),
-              onRetry: () => _reload(ref),
+              onRetry: _reload,
               onOpenSettings: () => context.push('/settings/token'),
             ),
             data: (detail) => _buildBody(context, ref, detail, valuation),
@@ -170,7 +190,7 @@ class StockDetailPage extends ConsumerWidget {
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: StaleNotice(error: error, onRetry: () => _reload(ref)),
+              child: StaleNotice(error: error, onRetry: _reload),
             ),
           _HeaderCard(detail: detail, isIndex: isIndex),
           const SizedBox(height: AppSpacing.md),
@@ -207,10 +227,7 @@ class StockDetailPage extends ConsumerWidget {
                 if (error != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: StaleNotice(
-                      error: error,
-                      onRetry: () => _reload(ref),
-                    ),
+                    child: StaleNotice(error: error, onRetry: _reload),
                   ),
                 _HeaderCard(detail: detail, isIndex: isIndex),
               ],
