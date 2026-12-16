@@ -57,19 +57,14 @@ class AppDialog extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      color: palette.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTextStyles.section.copyWith(color: palette.text),
                   ),
                   if (subtitle != null) ...[
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       subtitle!,
-                      style: TextStyle(
+                      style: AppTextStyles.caption.copyWith(
                         color: palette.muted,
-                        fontSize: 12,
                         height: 1.4,
                       ),
                     ),
@@ -156,9 +151,8 @@ Future<bool> showAppConfirmDialog({
         : Builder(
             builder: (dialogContext) => Text(
               message,
-              style: TextStyle(
+              style: AppTextStyles.body.copyWith(
                 color: AppPalette.of(dialogContext).textSecondary,
-                fontSize: 14,
                 height: 1.5,
               ),
             ),

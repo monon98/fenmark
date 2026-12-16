@@ -56,9 +56,8 @@ class LoadingView extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               Text(
                 text,
-                style: TextStyle(
+                style: AppTextStyles.label.copyWith(
                   color: AppPalette.of(context).muted,
-                  fontSize: 13,
                 ),
               ),
             ],
@@ -106,7 +105,7 @@ class ErrorView extends StatelessWidget {
             Text(
               error.userMessage,
               textAlign: TextAlign.center,
-              style: TextStyle(color: palette.textSecondary, fontSize: 14),
+              style: AppTextStyles.body.copyWith(color: palette.textSecondary),
             ),
             if (isAuth && onOpenSettings != null) ...[
               const SizedBox(height: AppSpacing.lg),
@@ -163,20 +162,15 @@ class EmptyView extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: palette.text,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTextStyles.section.copyWith(color: palette.text),
             ),
             if (message != null) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: AppTextStyles.label.copyWith(
                   color: palette.muted,
-                  fontSize: 13,
                   height: 1.5,
                 ),
               ),
@@ -220,7 +214,7 @@ class StaleNotice extends StatelessWidget {
           Expanded(
             child: Text(
               error.userMessage,
-              style: TextStyle(color: palette.warningText, fontSize: 12),
+              style: AppTextStyles.caption.copyWith(color: palette.warningText),
             ),
           ),
           if (onRetry != null)
@@ -294,7 +288,10 @@ class InfoBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: TextStyle(color: foreground, fontSize: 12, height: 1.5),
+              style: AppTextStyles.caption.copyWith(
+                color: foreground,
+                height: 1.5,
+              ),
             ),
           ),
         ],
@@ -343,10 +340,8 @@ class SectionCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title!,
-                      style: TextStyle(
+                      style: AppTextStyles.section.copyWith(
                         color: palette.text,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

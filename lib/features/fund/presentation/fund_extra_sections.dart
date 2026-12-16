@@ -19,7 +19,7 @@ import '../application/fund_extra_providers.dart';
 import '../../../shared/widgets/app_sheet.dart';
 
 TextStyle _mutedStyle(AppPalette palette) =>
-    TextStyle(fontSize: 12, color: palette.muted);
+    TextStyle(fontSize: AppTextStyles.captionSize, color: palette.muted);
 
 const double _subtitleBarWidth = 3;
 const double _subtitleBarHeight = 14;
@@ -228,12 +228,18 @@ class _DividendRow extends StatelessWidget {
                     '除息 ${_dateLabel(item.exDividendDateMs)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: palette.text),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.labelSize,
+                      color: palette.text,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '每 10 份 税前 $before 元 · 税后 $after 元',
-                    style: TextStyle(fontSize: 11, color: palette.muted),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.microSize,
+                      color: palette.muted,
+                    ),
                   ),
                 ],
               ),
@@ -241,7 +247,10 @@ class _DividendRow extends StatelessWidget {
             if ((item.progress ?? '').isNotEmpty)
               Text(
                 item.progress!,
-                style: TextStyle(fontSize: 11, color: palette.brand),
+                style: TextStyle(
+                  fontSize: AppTextStyles.microSize,
+                  color: palette.brand,
+                ),
               ),
             const SizedBox(width: AppSpacing.xs),
             Icon(Icons.chevron_right, size: 16, color: palette.muted),
@@ -609,7 +618,10 @@ class _FundTopHoldersSectionState extends ConsumerState<FundTopHoldersSection> {
                     width: 22,
                     child: Text(
                       '${holder.rank ?? ''}',
-                      style: TextStyle(fontSize: 12, color: palette.muted),
+                      style: TextStyle(
+                        fontSize: AppTextStyles.captionSize,
+                        color: palette.muted,
+                      ),
                     ),
                   ),
                   Expanded(
@@ -617,14 +629,20 @@ class _FundTopHoldersSectionState extends ConsumerState<FundTopHoldersSection> {
                       holder.name ?? '--',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: palette.text, fontSize: 13),
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: AppTextStyles.labelSize,
+                      ),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Text(
                     '${_holderTypeLabel(holder.type)} · '
                     '${Fmt.ratio(holder.holdRatePct)}',
-                    style: TextStyle(fontSize: 11, color: palette.muted),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.microSize,
+                      color: palette.muted,
+                    ),
                   ),
                 ],
               ),
@@ -691,7 +709,10 @@ class _FundHoldingHistorySectionState
           ? null
           : Text(
               '${_dateLabel(history!.endDateMs)} 报告期',
-              style: TextStyle(fontSize: 11, color: palette.muted),
+              style: TextStyle(
+                fontSize: AppTextStyles.microSize,
+                color: palette.muted,
+              ),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,7 +796,10 @@ class _FundHoldingHistorySectionState
                       width: 22,
                       child: Text(
                         item.rank?.toString() ?? '--',
-                        style: TextStyle(fontSize: 12, color: palette.muted),
+                        style: TextStyle(
+                          fontSize: AppTextStyles.captionSize,
+                          color: palette.muted,
+                        ),
                       ),
                     ),
                     Expanded(
@@ -790,7 +814,7 @@ class _FundHoldingHistorySectionState
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: AppTextStyles.labelSize,
                                   color: palette.brand,
                                 ),
                               ),
@@ -801,7 +825,7 @@ class _FundHoldingHistorySectionState
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppTextStyles.labelSize,
                                 color: palette.text,
                               ),
                             ),
@@ -809,7 +833,7 @@ class _FundHoldingHistorySectionState
                             '持仓市值 ${Fmt.amount(item.marketValue)}'
                             '${item.changePct == null ? '' : ' · 较上期 ${Fmt.percent(item.changePct)}'}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTextStyles.microSize,
                               color: palette.muted,
                             ),
                           ),
@@ -822,7 +846,7 @@ class _FundHoldingHistorySectionState
                           ? '--'
                           : '${item.ratioPct!.toStringAsFixed(2)}%',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTextStyles.captionSize,
                         color: palette.textSecondary,
                       ),
                     ),
@@ -875,7 +899,10 @@ class _FundFinancialsSectionState extends ConsumerState<FundFinancialsSection> {
       title: '财务指标',
       trailing: Text(
         '发布 ${_dateLabel(period.publishDateMs)}',
-        style: TextStyle(fontSize: 11, color: palette.muted),
+        style: TextStyle(
+          fontSize: AppTextStyles.microSize,
+          color: palette.muted,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -891,7 +918,7 @@ class _FundFinancialsSectionState extends ConsumerState<FundFinancialsSection> {
                       label: _dateLabel(periods[i].endDateMs),
                       selected: i == index,
                       onTap: () => setState(() => _index = i),
-                      fontSize: 11,
+                      fontSize: AppTextStyles.microSize,
                     ),
                   ),
               ],
@@ -976,7 +1003,10 @@ class _FundIncomeStatementSectionState
       title: '利润表',
       trailing: Text(
         '发布 ${_dateLabel(period.publishDateMs)}',
-        style: TextStyle(fontSize: 11, color: palette.muted),
+        style: TextStyle(
+          fontSize: AppTextStyles.microSize,
+          color: palette.muted,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1037,7 +1067,10 @@ class _FundBalanceSheetSectionState
       title: '资产负债表',
       trailing: Text(
         '发布 ${_dateLabel(period.publishDateMs)}',
-        style: TextStyle(fontSize: 11, color: palette.muted),
+        style: TextStyle(
+          fontSize: AppTextStyles.microSize,
+          color: palette.muted,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1089,7 +1122,7 @@ class _StatementPeriodChips extends StatelessWidget {
                 label: _dateLabel(periods[i].endDateMs),
                 selected: i == index,
                 onTap: () => onSelected(i),
-                fontSize: 11,
+                fontSize: AppTextStyles.microSize,
               ),
             ),
         ],
@@ -1171,7 +1204,8 @@ class _FundIndicatorHistorySectionState
             Text(
               '净值波动（RSI）为 0–100 指标；趋势强弱（唐奇安通道）为区间位置（可负）；'
               '估值百分位为跟踪指数 PE TTM 五年分位。三条曲线各自归一化展示。',
-              style: _mutedStyle(palette).copyWith(fontSize: 11),
+              style: _mutedStyle(palette)
+                  .copyWith(fontSize: AppTextStyles.microSize),
             ),
           ],
         ],
@@ -1209,7 +1243,7 @@ class _LatestIndicatorRow extends StatelessWidget {
         Text(
           '最新 ${_indicatorDate(latest.dateMs)}',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppTextStyles.captionSize,
             fontWeight: FontWeight.w600,
             color: palette.text,
           ),
@@ -1222,13 +1256,16 @@ class _LatestIndicatorRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: TextStyle(fontSize: 12, color: palette.muted),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.muted,
+                    ),
                   ),
                 ),
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTextStyles.captionSize,
                     color: palette.textSecondary,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -1327,7 +1364,10 @@ class _IndicatorChartState extends State<_IndicatorChart> {
   }
 
   Widget _tooltip(FundIndicatorPoint point, AppPalette palette) {
-    final style = TextStyle(fontSize: 11, color: palette.text);
+    final style = TextStyle(
+      fontSize: AppTextStyles.microSize,
+      color: palette.text,
+    );
     return Container(
       width: 150,
       padding: const EdgeInsets.all(AppSpacing.sm),
@@ -1341,7 +1381,10 @@ class _IndicatorChartState extends State<_IndicatorChart> {
         children: [
           Text(
             _indicatorDate(point.dateMs),
-            style: TextStyle(fontSize: 11, color: palette.muted),
+            style: TextStyle(
+              fontSize: AppTextStyles.microSize,
+              color: palette.muted,
+            ),
           ),
           Text(
             '净值波动（RSI） ${point.rsi?.toStringAsFixed(2) ?? '--'}',

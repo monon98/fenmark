@@ -132,11 +132,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Expanded(
             child: Text(
               title,
-              style: TextStyle(
-                color: palette.text,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTextStyles.sheetTitle.copyWith(color: palette.text),
             ),
           ),
           ?trailing,

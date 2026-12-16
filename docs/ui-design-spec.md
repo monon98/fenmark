@@ -83,6 +83,8 @@
 - 选项字段：名称 13（在框外，不带边框），值 14 w500 放 `panel2` 描边框内（`OptionField`）。
 - 数值用等宽数字（`Fmt` 输出），禁止手动补零。
 
+- 样式集中 `AppTextStyles`（`lib/shared/tokens/app_text_styles.dart`，经 `tokens.dart` 导出）：九级 `TextStyle`（display/title/sheetTitle/section/sectionLabel/body/label/caption/micro）与 `*Size` 尺寸常量；共享组件、市场/设置标题、基金表格、财务三表、近期 K 线行已改用 Token，业务页面禁止新增字号字面量，残留按 UI-03 记录逐步迁移。
+
 ### 2.7 图标
 
 16 / 18 / 20 / 24 四档；`IconButton` 必须有 `tooltip`（语义化）；涨跌箭头只在胶囊/图表内使用，不与文字重复。
@@ -104,6 +106,7 @@
 | `TabAppBar` | `lib/app/app_shell.dart:52` | 标题 + 可选搜索入口；高 `AppLayout.appBarHeight`(44)；禁止再放「更多」 |
 | `SectionCard` / `SectionActionButton` | `state_views.dart:244` / `:306` | 卡片统一：`panel` 底 + `lgAll` 圆角 + `panel` 内 padding `lg`；标题行 trailing 只放文字按钮 |
 | `SectionLabel` | `lib/shared/widgets/section_label.dart` | 分组小标题：14/w600、`textSecondary`、上 `AppSpacing.lg` / 下 `AppSpacing.xs`；用于「更多市场数据」三组标题 |
+| `AppTextStyles` | `lib/shared/tokens/app_text_styles.dart` | 字号/字重/尺寸 Token 唯一来源（§2.6）；新代码禁止写 fontSize 字面量 |
 | `AutoRefreshMixin` | `lib/shared/widgets/auto_refresh.dart` | 页面级定时刷新混入：交易时段按 `AppConfig.quoteAutoRefreshInterval`（10 秒）调用 `onAutoRefresh`，仅 `TickerMode` 可见且应用前台时运行，后台/不可见停表；可用 `autoRefreshNow` 注入时间源供测试 |
 | `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
@@ -322,6 +325,7 @@
 - [x] 个股 / 指数详情行情头与场内基金详情行情头交易时段 10 秒自动刷新回归通过（2026-12-16）
 - [x] 集合竞价基准 / 自选快照交易时段 10 秒自动刷新（仅当前 Tab；09:25 后补刷一次）回归通过（2026-12-16）
 - [x] 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字 `warningText`、`down/warning` 仅图形/背景）、`AppButton` 48 点击区（含桌面平台）、`AppTabBar` 统一规则并替换全站页面 TabBar、`InfoBanner` 统一提示条并替换自绘提示组件（2026-12-16，新增 7 例回归）
+- [x] 字号 Token 收口：`AppTextStyles` 九级样式与尺寸常量、共享组件/卡片标题/信息行/选项字段/基金与财务表格/近期 K 线替换，新增 `app_text_styles_test.dart`（3 例，2026-12-16）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

@@ -379,11 +379,7 @@ class _SectionHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final titleText = Text(
       title,
-      style: textTheme.titleMedium?.copyWith(
-        fontSize: 18,
-        color: palette.text,
-        fontWeight: FontWeight.w700,
-      ),
+      style: AppTextStyles.title.copyWith(color: palette.text),
     );
     final statusText = subtitle == null
         ? null
@@ -585,18 +581,10 @@ class _SpecialDataEntryState extends State<_SpecialDataEntry> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '市场数据',
-          style: textTheme.titleMedium?.copyWith(
-            fontSize: 18,
-            color: palette.text,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text('市场数据', style: AppTextStyles.title.copyWith(color: palette.text)),
         const SizedBox(height: AppSpacing.md),
         _MarketEntryGrid(entries: _hot),
         const SizedBox(height: AppSpacing.md),

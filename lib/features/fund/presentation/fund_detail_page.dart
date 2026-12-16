@@ -326,16 +326,15 @@ class _Header extends ConsumerWidget {
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: palette.text,
-                  ),
+                  style: AppTextStyles.title.copyWith(color: palette.text),
                 ),
               ),
               Text(
                 thscode,
-                style: TextStyle(fontSize: 12, color: palette.muted),
+                style: TextStyle(
+                  fontSize: AppTextStyles.captionSize,
+                  color: palette.muted,
+                ),
               ),
             ],
           ),
@@ -371,7 +370,13 @@ class _Header extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(note, style: TextStyle(fontSize: 12, color: palette.muted)),
+          Text(
+            note,
+            style: TextStyle(
+              fontSize: AppTextStyles.captionSize,
+              color: palette.muted,
+            ),
+          ),
           if (snapshot == null && navStale)
             Container(
               width: double.infinity,
@@ -398,8 +403,7 @@ class _Header extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       '最新净值已超过 3 个月，数据可能过时',
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w600,
                         color: palette.warningText,
                       ),
@@ -498,7 +502,10 @@ class _FrozenColumnTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final headerStyle = TextStyle(fontSize: 11, color: palette.muted);
+    final headerStyle = TextStyle(
+      fontSize: AppTextStyles.microSize,
+      color: palette.muted,
+    );
     final scrollableHeader = [
       for (final label in header.skip(1))
         SizedBox(
@@ -530,7 +537,10 @@ class _FrozenColumnTable extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       row.first,
-                      style: TextStyle(fontSize: 12, color: palette.text),
+                      style: TextStyle(
+                        fontSize: AppTextStyles.captionSize,
+                        color: palette.text,
+                      ),
                     ),
                   ),
                 ),
@@ -561,7 +571,7 @@ class _FrozenColumnTable extends StatelessWidget {
                                 child: Text(
                                   rows[r][i],
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTextStyles.captionSize,
                                     color: _color(signedValues[r][i]),
                                     fontFeatures: const [
                                       FontFeature.tabularFigures(),
@@ -680,7 +690,13 @@ class _DiagnosticGroup extends StatelessWidget {
         FundSectionSubtitle(label),
         const SizedBox(height: AppSpacing.xs),
         child ??
-            Text('暂无数据', style: TextStyle(fontSize: 12, color: palette.muted)),
+            Text(
+              '暂无数据',
+              style: TextStyle(
+                fontSize: AppTextStyles.captionSize,
+                color: palette.muted,
+              ),
+            ),
       ],
     );
   }
@@ -696,7 +712,10 @@ class _ScoreTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final caption = TextStyle(fontSize: 11, color: palette.muted);
+    final caption = TextStyle(
+      fontSize: AppTextStyles.microSize,
+      color: palette.muted,
+    );
     return Column(
       children: [
         Row(
@@ -718,7 +737,10 @@ class _ScoreTable extends StatelessWidget {
                   width: 36,
                   child: Text(
                     '${year.year}年',
-                    style: TextStyle(fontSize: 12, color: palette.text),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.text,
+                    ),
                   ),
                 ),
                 for (final score in [
@@ -734,7 +756,7 @@ class _ScoreTable extends StatelessWidget {
                       score == null ? '--' : score.toStringAsFixed(0),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTextStyles.labelSize,
                         color: score == null ? palette.muted : palette.text,
                         fontWeight: FontWeight.w600,
                       ),
@@ -758,7 +780,10 @@ class _OutlookTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final caption = TextStyle(fontSize: 11, color: palette.muted);
+    final caption = TextStyle(
+      fontSize: AppTextStyles.microSize,
+      color: palette.muted,
+    );
     return Column(
       children: [
         Row(
@@ -775,13 +800,16 @@ class _OutlookTable extends StatelessWidget {
                 Expanded(
                   child: Text(
                     item.label,
-                    style: TextStyle(fontSize: 12, color: palette.text),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.text,
+                    ),
                   ),
                 ),
                 Text(
                   item.profits == null ? '--' : Fmt.ratio(item.profits! * 100),
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppTextStyles.captionSize,
                     color: palette.textSecondary,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -802,8 +830,14 @@ class _ResilienceTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final caption = TextStyle(fontSize: 11, color: palette.muted);
-    final style = TextStyle(fontSize: 12, color: palette.textSecondary);
+    final caption = TextStyle(
+      fontSize: AppTextStyles.microSize,
+      color: palette.muted,
+    );
+    final style = TextStyle(
+      fontSize: AppTextStyles.captionSize,
+      color: palette.textSecondary,
+    );
     return Column(
       children: [
         Row(
@@ -825,7 +859,10 @@ class _ResilienceTable extends StatelessWidget {
                   flex: 3,
                   child: Text(
                     item.label,
-                    style: TextStyle(fontSize: 12, color: palette.text),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.text,
+                    ),
                   ),
                 ),
                 for (final value in [
@@ -887,7 +924,10 @@ class _AssetAllocationCardState extends ConsumerState<_AssetAllocationCard> {
           ? null
           : Text(
               '报告期 ${_reportDateLabel(selected!.reportDateMs)}',
-              style: TextStyle(fontSize: 11, color: palette.muted),
+              style: TextStyle(
+                fontSize: AppTextStyles.microSize,
+                color: palette.muted,
+              ),
             ),
       child: allocation.isLoading
           ? Text('加载中…', style: TextStyle(color: palette.muted))
@@ -954,7 +994,7 @@ class _AssetAllocationCardState extends ConsumerState<_AssetAllocationCard> {
                           Text(
                             '$label ${pct == null ? '--' : '${pct.toStringAsFixed(2)}%'}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTextStyles.captionSize,
                               color: palette.textSecondary,
                             ),
                           ),
@@ -998,7 +1038,10 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
           ? null
           : Text(
               '报告期 ${selected.reportPeriod}',
-              style: TextStyle(fontSize: 11, color: palette.muted),
+              style: TextStyle(
+                fontSize: AppTextStyles.microSize,
+                color: palette.muted,
+              ),
             ),
       child: industry.isLoading
           ? Text('加载中…', style: TextStyle(color: palette.muted))
@@ -1041,7 +1084,10 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
                             item.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: palette.text, fontSize: 13),
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: AppTextStyles.labelSize,
+                            ),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -1069,7 +1115,7 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
                             textAlign: TextAlign.end,
                             style: TextStyle(
                               color: palette.textSecondary,
-                              fontSize: 12,
+                              fontSize: AppTextStyles.captionSize,
                             ),
                           ),
                         ),
@@ -1153,14 +1199,17 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     Expanded(
                       child: Text(
                         rule.title ?? '--',
-                        style: TextStyle(fontSize: 13, color: palette.text),
+                        style: TextStyle(
+                          fontSize: AppTextStyles.labelSize,
+                          color: palette.text,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       rule.displayTime ?? '--',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTextStyles.captionSize,
                         color: palette.textSecondary,
                       ),
                     ),
@@ -1181,7 +1230,10 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                           _rateTypeLabel(rate.rateType),
                           _chargeModeLabel(rate.chargeMode),
                         ].where((item) => item.isNotEmpty).join(' · '),
-                        style: TextStyle(fontSize: 13, color: palette.text),
+                        style: TextStyle(
+                          fontSize: AppTextStyles.labelSize,
+                          color: palette.text,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -1189,7 +1241,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                       _ratePairLabel(rate),
                       textAlign: TextAlign.end,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTextStyles.captionSize,
                         color: palette.textSecondary,
                       ),
                     ),
@@ -1250,20 +1302,26 @@ class _ManagerReferenceBlock extends StatelessWidget {
                   child: Text(
                     '基金经理',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppTextStyles.labelSize,
                       color: palette.textSecondary,
                     ),
                   ),
                 ),
                 Text(
                   selected.name ?? '--',
-                  style: TextStyle(fontSize: 13, color: palette.brand),
+                  style: TextStyle(
+                    fontSize: AppTextStyles.labelSize,
+                    color: palette.brand,
+                  ),
                 ),
                 if (managers.length > 1) ...[
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     '等 ${managers.length} 人',
-                    style: TextStyle(fontSize: 12, color: palette.muted),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.muted,
+                    ),
                   ),
                 ],
               ],
@@ -1326,7 +1384,10 @@ class _CompanyLinkRow extends StatelessWidget {
           children: [
             Text(
               '基金公司',
-              style: TextStyle(color: palette.textSecondary, fontSize: 13),
+              style: TextStyle(
+                color: palette.textSecondary,
+                fontSize: AppTextStyles.labelSize,
+              ),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -1335,7 +1396,7 @@ class _CompanyLinkRow extends StatelessWidget {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   color: palette.brand,
-                  fontSize: 13,
+                  fontSize: AppTextStyles.labelSize,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1369,14 +1430,20 @@ Future<void> _showManagerPicker(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   manager.name ?? '--',
-                  style: TextStyle(fontSize: 14, color: palette.text),
+                  style: TextStyle(
+                    fontSize: AppTextStyles.bodySize,
+                    color: palette.text,
+                  ),
                 ),
                 subtitle: Text(
                   [
                     '任职回报 ${manager.tenureReturnPct == null ? '--' : Fmt.percent(manager.tenureReturnPct!)}',
                     '任职 ${manager.tenureDays == null ? '--' : '${manager.tenureDays} 天'}',
                   ].join(' · '),
-                  style: TextStyle(fontSize: 12, color: palette.muted),
+                  style: TextStyle(
+                    fontSize: AppTextStyles.captionSize,
+                    color: palette.muted,
+                  ),
                 ),
                 trailing:
                     manager.managerId == selected.managerId &&
@@ -1554,7 +1621,7 @@ class _HoldingsCard extends StatelessWidget {
                     child: Text(
                       '${group.label}（${group.items.length}）',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTextStyles.captionSize,
                         fontWeight: FontWeight.w600,
                         color: palette.textSecondary,
                       ),
@@ -1569,7 +1636,7 @@ class _HoldingsCard extends StatelessWidget {
 
   Widget _kv(AppPalette palette, String label, String value) => Text(
     '$label $value',
-    style: TextStyle(fontSize: 12, color: palette.muted),
+    style: TextStyle(fontSize: AppTextStyles.captionSize, color: palette.muted),
   );
 }
 
@@ -1632,7 +1699,10 @@ class _HoldingRow extends StatelessWidget {
               width: 22,
               child: Text(
                 item.rank?.toString() ?? '--',
-                style: TextStyle(fontSize: 12, color: palette.muted),
+                style: TextStyle(
+                  fontSize: AppTextStyles.captionSize,
+                  color: palette.muted,
+                ),
               ),
             ),
             Expanded(
@@ -1659,7 +1729,10 @@ class _HoldingRow extends StatelessWidget {
                     ),
                   Text.rich(
                     TextSpan(
-                      style: TextStyle(fontSize: 11, color: palette.muted),
+                      style: TextStyle(
+                        fontSize: AppTextStyles.microSize,
+                        color: palette.muted,
+                      ),
                       children: [
                         TextSpan(text: '持仓市值 ${Fmt.amount(item.marketValue)}'),
                         if (item.changePct != null) ...[

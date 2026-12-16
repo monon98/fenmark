@@ -1378,7 +1378,6 @@ class _KlineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final close = bar.bar.lastPrice;
     final prevClose = bar.prevClose;
     final change = (close == null || prevClose == null)
@@ -1396,9 +1395,7 @@ class _KlineRow extends StatelessWidget {
             flex: 3,
             child: Text(
               Fmt.date(bar.bar.asOf),
-              style: textTheme.bodyMedium?.copyWith(
-                color: palette.textSecondary,
-              ),
+              style: AppTextStyles.body.copyWith(color: palette.textSecondary),
             ),
           ),
           Expanded(
@@ -1407,7 +1404,7 @@ class _KlineRow extends StatelessWidget {
               Fmt.price(close),
               textAlign: TextAlign.right,
               style: tabular(
-                textTheme.bodyMedium?.copyWith(
+                AppTextStyles.body.copyWith(
                   color: palette.text,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1419,7 +1416,7 @@ class _KlineRow extends StatelessWidget {
             child: Text(
               '${Fmt.change(change)}  ${Fmt.percent(pct)}',
               textAlign: TextAlign.right,
-              style: tabular(textTheme.bodyMedium?.copyWith(color: color)),
+              style: tabular(AppTextStyles.body.copyWith(color: color)),
             ),
           ),
         ],

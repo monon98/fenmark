@@ -130,7 +130,7 @@ class _ProfileCard extends StatelessWidget {
             Text(
               profile.resume!,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppTextStyles.captionSize,
                 height: 1.6,
                 color: palette.textSecondary,
               ),
@@ -140,7 +140,7 @@ class _ProfileCard extends StatelessWidget {
           Text(
             '雷达图对比',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTextStyles.captionSize,
               fontWeight: FontWeight.w600,
               color: palette.textSecondary,
             ),
@@ -150,7 +150,10 @@ class _ProfileCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 row,
-                style: TextStyle(fontSize: 11, color: palette.muted),
+                style: TextStyle(
+                  fontSize: AppTextStyles.microSize,
+                  color: palette.muted,
+                ),
               ),
             ),
           if (radarRows.isEmpty)
@@ -158,7 +161,10 @@ class _ProfileCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 '暂无雷达对比数据',
-                style: TextStyle(fontSize: 11, color: palette.muted),
+                style: TextStyle(
+                  fontSize: AppTextStyles.microSize,
+                  color: palette.muted,
+                ),
               ),
             ),
         ],
@@ -206,7 +212,7 @@ class _ExperienceCard extends StatelessWidget {
                             child: Text(
                               holding.name ?? holding.code ?? '--',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppTextStyles.labelSize,
                                 color: palette.text,
                               ),
                             ),
@@ -217,7 +223,7 @@ class _ExperienceCard extends StatelessWidget {
                                 ? '--'
                                 : Fmt.percent(holding.scalePct),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTextStyles.captionSize,
                               color: palette.textSecondary,
                             ),
                           ),
@@ -241,7 +247,7 @@ class _ExperienceCard extends StatelessWidget {
                                   '（${career.type}）',
                               ].join(),
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppTextStyles.labelSize,
                                 color: palette.text,
                               ),
                             ),
@@ -250,7 +256,7 @@ class _ExperienceCard extends StatelessWidget {
                           Text(
                             '${career.start ?? '--'} ~ ${career.end ?? '--'}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTextStyles.microSize,
                               color: palette.muted,
                             ),
                           ),
@@ -271,13 +277,16 @@ class _ExperienceCard extends StatelessWidget {
                               if ((award.year ?? '').isNotEmpty) award.year!,
                               award.name ?? '--',
                             ].join(' · '),
-                            style: TextStyle(fontSize: 13, color: palette.text),
+                            style: TextStyle(
+                              fontSize: AppTextStyles.labelSize,
+                              color: palette.text,
+                            ),
                           ),
                           if ((award.companyName ?? '').isNotEmpty)
                             Text(
                               award.companyName!,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTextStyles.microSize,
                                 color: palette.muted,
                               ),
                             ),
@@ -342,7 +351,7 @@ class _StyleRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTextStyles.captionSize,
               fontWeight: FontWeight.w600,
               color: palette.textSecondary,
             ),
@@ -375,7 +384,10 @@ class _StyleCard extends StatelessWidget {
                   label: '代表基金',
                   child: Text(
                     data.representativeFundName ?? '--',
-                    style: TextStyle(fontSize: 12, color: palette.text),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.text,
+                    ),
                   ),
                 ),
                 _StyleRow(
@@ -384,7 +396,10 @@ class _StyleCard extends StatelessWidget {
                     data.totalFundScale == null
                         ? '--'
                         : Fmt.amount(data.totalFundScale),
-                    style: TextStyle(fontSize: 12, color: palette.text),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.text,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -395,7 +410,7 @@ class _StyleCard extends StatelessWidget {
                         ? '暂无投资理念'
                         : data.investmentIdea!,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTextStyles.captionSize,
                       height: 1.6,
                       color: (data.investmentIdea ?? '').isEmpty
                           ? palette.muted
@@ -409,7 +424,10 @@ class _StyleCard extends StatelessWidget {
                   child: data.industryPreferences.isEmpty
                       ? Text(
                           '暂无行业偏好',
-                          style: TextStyle(fontSize: 11, color: palette.muted),
+                          style: TextStyle(
+                            fontSize: AppTextStyles.microSize,
+                            color: palette.muted,
+                          ),
                         )
                       : Column(
                           children: [
@@ -451,14 +469,20 @@ class _IndustryPreferenceRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   preference.reportTag ?? '--',
-                  style: TextStyle(fontSize: 12, color: palette.text),
+                  style: TextStyle(
+                    fontSize: AppTextStyles.captionSize,
+                    color: palette.text,
+                  ),
                 ),
               ),
               Text(
                 preference.totalFundScale == null
                     ? '--'
                     : Fmt.amount(preference.totalFundScale),
-                style: TextStyle(fontSize: 11, color: palette.muted),
+                style: TextStyle(
+                  fontSize: AppTextStyles.microSize,
+                  color: palette.muted,
+                ),
               ),
             ],
           ),
@@ -486,7 +510,10 @@ class _IndustryPreferenceRow extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               percents.map((value) => Fmt.ratio(value * 100)).join(' · '),
-              style: TextStyle(fontSize: 11, color: palette.muted),
+              style: TextStyle(
+                fontSize: AppTextStyles.microSize,
+                color: palette.muted,
+              ),
             ),
           ],
         ],

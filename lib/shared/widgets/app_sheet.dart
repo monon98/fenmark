@@ -70,17 +70,13 @@ class AppSheetTitle extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    color: palette.text,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTextStyles.sheetTitle.copyWith(color: palette.text),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     subtitle!,
-                    style: TextStyle(color: palette.muted, fontSize: 12),
+                    style: AppTextStyles.caption.copyWith(color: palette.muted),
                   ),
                 ],
               ],

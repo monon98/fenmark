@@ -87,11 +87,10 @@ Future<T?> showOptionSheet<T>({
                             Flexible(
                               child: Text(
                                 item.label,
-                                style: TextStyle(
+                                style: AppTextStyles.body.copyWith(
                                   color: item.value == selected
                                       ? palette.brand
                                       : palette.text,
-                                  fontSize: 14,
                                   fontWeight: item.value == selected
                                       ? FontWeight.w600
                                       : FontWeight.w400,
@@ -104,9 +103,8 @@ Future<T?> showOptionSheet<T>({
                             ? null
                             : Text(
                                 item.hint!,
-                                style: TextStyle(
+                                style: AppTextStyles.caption.copyWith(
                                   color: palette.muted,
-                                  fontSize: 12,
                                 ),
                               ),
                         trailing: item.value == selected
@@ -154,7 +152,7 @@ class OptionField<T> extends StatelessWidget {
     final palette = AppPalette.of(context);
     final labelText = Text(
       label,
-      style: TextStyle(color: palette.textSecondary, fontSize: 13),
+      style: AppTextStyles.label.copyWith(color: palette.textSecondary),
     );
     final valueBox = Container(
       padding: const EdgeInsets.fromLTRB(
@@ -178,9 +176,8 @@ class OptionField<T> extends StatelessWidget {
               valueLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: AppTextStyles.body.copyWith(
                 color: enabled ? palette.text : palette.muted,
-                fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
             ),

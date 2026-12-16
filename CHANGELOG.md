@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- UI 字号 Token：新增 `AppTextStyles`（`lib/shared/tokens/app_text_styles.dart`）九级文字样式与字号尺寸常量；共享组件（`SectionCard` / `EmptyView` / `InfoBanner` / `InfoRow` / `OptionField` / `AppSheetTitle` / `AppDialog` 等）、市场页与设置页标题、基金详情与基金表格、财务三表及个股近期 K 线行改用 Token；新增 `test/shared/tokens/app_text_styles_test.dart` 3 例；同步 `docs/ui-design-spec.md` §2.6/§3/§9 与 `docs/todo.md`（UI-03 移出）。
+
 - 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字改用 `warningText`，`down`/`warning` 仅用于图形与背景）；`AppButton` 三档按钮主题统一 `tapTargetSize: padded` + `VisualDensity.standard`（桌面/移动点击区均 ≥48×48）；新增 `AppTabBar` 统一页面 TabBar（≤4 项等分铺满、5–6 项紧凑铺满、>6 项左对齐滚动，标签缩放不省略），替换全站 TabBar 并移除页面级 `labelPadding`/`padding`/`isScrollable` 覆盖，集合竞价标签收短为「竞价基准 / 竞价机会 / 竞价快照」；新增 `InfoBanner`（中性 / 告警）统一说明提示条，替换 `_HintCard` / `_Hint` / `_StaleHint` / `_TruncatedHint`；新增并更新 7 例回归测试。
 - 文档：同步 `docs/ui-design-spec.md` §2.1/§2.2/§3/§6.1/§7/§8/§9 与 `docs/todo.md`（UI-01/02/04/05 移出）。
 - 集合竞价自动刷新：基准与自选快照在交易时段每 10 秒刷新行情（仅当前 Tab；09:25 后快照切终态补刷一次，竞价机会 Tab 不刷新），盘前 / 盘后不刷新，仅页面可见且应用前台时运行，失败静默保留旧值；`auctionSnapshotProvider` / `auctionBenchmarkProvider` 改为控制器并按所选交易日 / 自选代码刷新；新增竞价刷新测试 4 例。

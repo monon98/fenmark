@@ -41,9 +41,8 @@ class ChangeBadge extends StatelessWidget {
       child: Text(
         text,
         style: tabular(
-          TextStyle(
+          (compact ? AppTextStyles.label : AppTextStyles.body).copyWith(
             color: color,
-            fontSize: compact ? 13 : 14,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -114,7 +113,7 @@ class QuoteRow extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     code,
-                    style: TextStyle(color: palette.muted, fontSize: 12),
+                    style: AppTextStyles.caption.copyWith(color: palette.muted),
                   ),
                 ],
               ),
@@ -136,7 +135,9 @@ class QuoteRow extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   displayNote,
-                  style: tabular(TextStyle(color: noteColor, fontSize: 12)),
+                  style: tabular(
+                    AppTextStyles.caption.copyWith(color: noteColor),
+                  ),
                 ),
               ],
             ),
@@ -182,7 +183,9 @@ class InfoRow extends StatelessWidget {
                 ),
                 child: Text(
                   label,
-                  style: TextStyle(color: palette.textSecondary, fontSize: 13),
+                  style: AppTextStyles.label.copyWith(
+                    color: palette.textSecondary,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -191,9 +194,8 @@ class InfoRow extends StatelessWidget {
                   value,
                   textAlign: TextAlign.end,
                   style: tabular(
-                    TextStyle(
+                    AppTextStyles.body.copyWith(
                       color: valueColor ?? palette.text,
-                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

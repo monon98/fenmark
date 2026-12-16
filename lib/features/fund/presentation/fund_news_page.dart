@@ -135,13 +135,19 @@ class _FundNewsTile extends StatelessWidget {
                 if ((item.source ?? '').isNotEmpty) ...[
                   Text(
                     item.source!,
-                    style: TextStyle(fontSize: 11, color: palette.muted),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.microSize,
+                      color: palette.muted,
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                 ],
                 Text(
                   Fmt.msDateTime(item.createdAtMs),
-                  style: TextStyle(fontSize: 11, color: palette.muted),
+                  style: TextStyle(
+                    fontSize: AppTextStyles.microSize,
+                    color: palette.muted,
+                  ),
                 ),
               ],
             ),

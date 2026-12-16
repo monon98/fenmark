@@ -7,6 +7,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
+import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/stock_detail_provider.dart';
 
@@ -139,8 +140,7 @@ class _StatementTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final headerStyle = textTheme.bodySmall?.copyWith(color: palette.muted);
+    final headerStyle = AppTextStyles.caption.copyWith(color: palette.muted);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
@@ -165,7 +165,7 @@ class _StatementTable extends StatelessWidget {
                   _StaticCell(
                     text: line.label,
                     height: _rowHeight,
-                    style: textTheme.bodySmall,
+                    style: AppTextStyles.caption.copyWith(color: palette.text),
                     borderBottom: true,
                     borderRight: true,
                   ),
@@ -199,10 +199,13 @@ class _StatementTable extends StatelessWidget {
                             height: _rowHeight,
                             width: _cellWidth,
                             alignRight: true,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: value == null
-                                  ? palette.muted
-                                  : palette.text,
+                            style: tabular(
+                              AppTextStyles.caption.copyWith(
+                                color: value == null
+                                    ? palette.muted
+                                    : palette.text,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                             borderBottom: true,
                           ),

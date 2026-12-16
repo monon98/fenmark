@@ -50,11 +50,7 @@ abstract final class AppTheme {
         foregroundColor: palette.text,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(
-          color: palette.text,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
+        titleTextStyle: AppTextStyles.sheetTitle.copyWith(color: palette.text),
       ),
       dividerTheme: DividerThemeData(
         color: palette.line,

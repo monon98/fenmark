@@ -113,10 +113,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 ),
                 child: Text(
                   'FP',
-                  style: TextStyle(
+                  style: AppTextStyles.display.copyWith(
                     color: palette.panel,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
                     letterSpacing: 1,
                   ),
                 ),
@@ -126,11 +124,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             Text(
               '欢迎使用 Fenmark',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: palette.text,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTextStyles.display.copyWith(color: palette.text),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(

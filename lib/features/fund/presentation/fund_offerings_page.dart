@@ -134,7 +134,10 @@ class _OfferingRow extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     _range(offering.startMs, offering.endMs),
-                    style: TextStyle(fontSize: 12, color: palette.muted),
+                    style: TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: palette.muted,
+                    ),
                   ),
                 ],
               ),
