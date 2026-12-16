@@ -81,7 +81,7 @@ void main() {
     expect(recorder.benchmarkRefreshTotal, 1);
     expect(recorder.snapshotRefreshTotal, 0);
 
-    await _switchTab(tester, 'A股集合竞价快照');
+    await _switchTab(tester, '竞价快照');
     await _tick(tester);
     expect(recorder.snapshotRefreshes['live'], 1);
     expect(recorder.benchmarkRefreshTotal, 1);
@@ -91,7 +91,7 @@ void main() {
     expect(recorder.snapshotRefreshTotal, 1);
     expect(recorder.benchmarkRefreshTotal, 1);
 
-    await _switchTab(tester, 'A股集合竞价快照');
+    await _switchTab(tester, '竞价快照');
     await _tick(tester);
     expect(recorder.snapshotRefreshTotal, 2);
   });
@@ -101,7 +101,7 @@ void main() {
     final recorder = AuctionRefreshRecorder();
     await tester.pumpWidget(_page(clock: () => now, recorder: recorder));
     await tester.pumpAndSettle();
-    await _switchTab(tester, 'A股集合竞价快照');
+    await _switchTab(tester, '竞价快照');
     await _tick(tester);
     await _tick(tester);
     expect(recorder.benchmarkRefreshTotal, 0);
@@ -124,7 +124,7 @@ void main() {
     await _tick(tester);
     expect(recorder.benchmarkRefreshTotal, 0);
 
-    await _switchTab(tester, 'A股集合竞价快照');
+    await _switchTab(tester, '竞价快照');
     await _tick(tester);
     expect(recorder.snapshotRefreshes['live'], 1);
   });
@@ -134,7 +134,7 @@ void main() {
     final recorder = AuctionRefreshRecorder();
     await tester.pumpWidget(_page(clock: () => now, recorder: recorder));
     await tester.pumpAndSettle();
-    await _switchTab(tester, 'A股集合竞价快照');
+    await _switchTab(tester, '竞价快照');
     expect(recorder.snapshotBuildStages.last, 'live');
 
     await _tick(tester);

@@ -20,6 +20,7 @@ import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/numeric.dart';
@@ -233,13 +234,7 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
               ],
             ),
           ),
-          const TabBar(
-            tabs: [
-              Tab(text: '行情'),
-              Tab(text: '资讯'),
-              Tab(text: '基本面'),
-            ],
-          ),
+          const AppTabBar(labels: ['行情', '资讯', '基本面']),
           Expanded(
             // 行情页内 K 线要吃掉水平拖动（平移图），与 TabBarView 的左右翻页
             // 手势冲突；这里关闭页面横滑，切 Tab 走点击。
@@ -280,7 +275,7 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     _SectorLinksCard(thscode: thscode),
                     if (instrument == null) ...[
                       const SizedBox(height: AppSpacing.md),
-                      _HintCard(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
+                      InfoBanner(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
                     ],
                   ],
                 ),
@@ -296,7 +291,7 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     const SizedBox(height: AppSpacing.md),
                     StockNoticesSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
-                    const _HintCard(message: '公告与新闻来自公开接口；解读仅供参考。'),
+                    const InfoBanner(message: '公告与新闻来自公开接口；解读仅供参考。'),
                   ],
                 ),
                 ListView(
@@ -312,13 +307,15 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     if (valuation != null && valuation.hasAnyMetric)
                       _ValuationCard(valuation: valuation)
                     else
-                      const _HintCard(message: '估值数据暂不可用，稍后下拉刷新重试。'),
+                      const InfoBanner(message: '估值数据暂不可用，稍后下拉刷新重试。'),
                     const SizedBox(height: AppSpacing.md),
                     _FinancialsSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     _AdjustmentEventsSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
-                    const _HintCard(message: '概览与财务数据来自公开接口；缺失项显示「--」，不代表为 0。'),
+                    const InfoBanner(
+                      message: '概览与财务数据来自公开接口；缺失项显示「--」，不代表为 0。',
+                    ),
                   ],
                 ),
               ],
@@ -1426,24 +1423,6 @@ class _KlineRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _HintCard extends StatelessWidget {
-  const _HintCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return SectionCard(
-      child: Text(
-        message,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: palette.textSecondary),
       ),
     );
   }

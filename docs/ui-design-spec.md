@@ -51,7 +51,7 @@
 
 ### 2.2 间距（`app_spacing.dart`）
 
-`xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32 / xxxl 40`；页面水平边距 `page = lg`；列表项最小触控 `tapTarget = 48`（⚠️ 实现现状：`AppButton` 高度 44/40/32，触控高度依赖父级 padding，见 §8）。
+`xs 4 / sm 8 / md 12 / lg 16 / xl 24 / xxl 32 / xxxl 40`；页面水平边距 `page = lg`；列表项最小触控 `tapTarget = 48`（`AppButton` 视觉高度 44/40/32，由主题 `tapTargetSize: padded` + `VisualDensity.standard` 补足 48×48 点击区，见 §8）。
 
 ### 2.3 圆角（`app_radius.dart`）
 
@@ -108,13 +108,14 @@
 | `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
 | `QuoteRow` / `ChangeBadge` | `quote_widgets.dart` | 行情行固定布局：名称/代码 + 价 + 涨跌胶囊 |
-| `AppButton` | `app_button.dart` | 三级：primary 每屏≤1、secondary 行内、text 卡头；`loading` 时禁用并显示 `AppSpinner` |
+| `AppButton` | `app_button.dart` | 三级：primary 每屏≤1、secondary 行内、text 卡头；`loading` 时禁用并显示 `AppSpinner`；主题统一 `tapTargetSize: padded` + `VisualDensity.standard`，视觉高度 44/40/32、点击区 ≥48×48 |
+| `AppTabBar` | `shared/widgets/app_tab_bar.dart` | 页面级 TabBar 唯一封装：≤4 项等分铺满；5–6 项铺满并收紧左右内边距（320 宽不溢出）；>6 项左对齐可滚动；标签 `FittedBox` 缩放不省略、不淡出 |
 | `AppFilterChip` | `app_filter_chip.dart` | 筛选/分段唯一胶囊实现（标签+选中态），禁止 `FilterChip/ActionChip`；标签文字保持居中（等宽铺满拉伸胶囊时仍居中） |
 | `MaxContentWidth` | `shared/widgets/max_content_width.dart` | 宽屏正文限宽（`AppLayout.maxContentWidth = 720`），包在滚动区外层 |
 | `AppSearchField` | `app_search_field.dart` | 搜索框唯一实现（防抖、清除、返回键） |
 | `EmptyIllustration` | `empty_illustration.dart` | 空态插图（CustomPainter，无网络依赖） |
 | `SkeletonBox` / `SkeletonDetail` | `skeleton.dart` | 首屏骨架；列表翻页用 `AppSpinner`，不重复骨架 |
-| `AppSpinner` / `LoadingView` / `ErrorView` / `EmptyView` | `state_views.dart:13/…/…/…` | 全站唯一定义；错误态带 `AppError` 文案映射 + 重试 |
+| `AppSpinner` / `LoadingView` / `ErrorView` / `EmptyView` / `InfoBanner` | `state_views.dart` | 全站唯一定义；错误态带 `AppError` 文案映射 + 重试；说明/告警统一 `InfoBanner`（中性 / warning，文字用 `textSecondary` / `warningText`） |
 | `AppDialog` / `NameInputDialog` | `app_dialog.dart` / `name_input_dialog.dart` | 确认/输入弹窗唯一实现；按钮宽度跟随文字，底部弹层内例外 |
 | `showAppSheet` / `AppSheetTitle` | `app_sheet.dart` | 底部弹层唯一入口；统一 drag handle、内边距、键盘避让；标题行一律用 `AppSheetTitle`（18/w600，可带 12 号副标题与右侧操作），禁止用 `ListTile` / `Text` 自绘弹层标题 |
 | `showAppNotice` | `top_toast.dart` | 轻提示唯一入口（顶部 toast）；`SnackBar` 仅 Undo/多行错误等 5 处例外 |
@@ -250,6 +251,7 @@
 
 - 选项字段：名称与内容分离；内容加描边框；宽度随内容但不省略（窄格换上下布局）。全屏左列上下布局，其余页面左右布局。
 - 信息行：标签左、值右，值按内容自适应并可换行；数字列右对齐。
+- 提示条：说明与弱告警统一 `InfoBanner`（`neutral` / `warning` 两档；`warning` 只用于背景与描边，文字用 `warningText`）；不再自绘 `_HintCard` / `_Hint` / `_StaleHint` / `_TruncatedHint`。
 
 ### 6.2 加载
 
@@ -286,7 +288,7 @@
 - 手机基准 390；**320 宽回归**是硬门槛（设置、详情、龙虎榜、自选、涨跌停、对比、持仓均有 320 盲测）。
 - 窄屏优先级：先换行（标题/指标胶囊），再缩放（`FittedBox` 只用于数值），最后省略（仅路径类文本）。
 - 表格类（财务报表）：冻结首列 + 横向滚动；表头两层（分组/指标）。
-- Tab 规则：≤6 项两端铺满或等分；>6 项左对齐可滚动；标签最多 6 字，超出换行或缩字号，不省略成「…」。
+- Tab 规则：所有页面 TabBar 统一用 `AppTabBar`（`lib/shared/widgets/app_tab_bar.dart`）：≤4 项等分铺满；5–6 项铺满并收紧左右内边距（`sm` 外距 / `xs` 标签距，320 宽不溢出）；>6 项 `isScrollable` + 左对齐滚动；标签最多 6 字，超出自动缩字号（`FittedBox.scaleDown`），不省略成「…」、不淡出；页面不再单独覆盖 `labelPadding` / `padding` / `isScrollable`。
 - 宽屏（桌面/平板）：内容按 `AppLayout.maxContentWidth`（720）居中封顶（`MaxContentWidth`，当前接入资讯页与资讯详情正文），图表高度可提升；不新增第五 Tab。
 - 字体缩放：关键行（报价、选项卡）用 `maxLines: 1 + FittedBox` 或固定行高 + 换行；禁止在 `OptionField`/`InfoRow` 内用省略号截断名称。
 
@@ -296,7 +298,7 @@
 
 - 颜色对比：见 §2.1；新增颜色必须过对比度测试。
 - 语义：所有 `IconButton`/图片按钮提供 `tooltip`；图表提供 `Semantics(label)` 摘要（如「K 线，近 60 个交易日」）。
-- 触控：目标 ≥48×48（`AppSpacing.tapTarget`）；⚠️ 例外：`AppButton` 三档高度 44/40/32，通过父级 `InkWell` 补足点击区。
+- 触控：目标 ≥48×48（`AppSpacing.tapTarget`）；`AppButton` 视觉高度 44/40/32，主题按钮统一 `tapTargetSize: MaterialTapTargetSize.padded` + `VisualDensity.standard`，桌面与移动端点击区均 ≥48×48（布局高度含点击区为 48）。
 - 不只靠颜色：涨跌同时给 +/− 号与「涨/跌」文案；状态标签带文字（「已加载」「失败」）。
 - 动态字体：1.3 倍不溢出（关键页面已纳入回归，其余按需补）。
 
@@ -319,6 +321,7 @@
 - [x] 场外基金最新净值超过 3 个自然月显示过时警示条，未超不显示（2026-12-16）
 - [x] 个股 / 指数详情行情头与场内基金详情行情头交易时段 10 秒自动刷新回归通过（2026-12-16）
 - [x] 集合竞价基准 / 自选快照交易时段 10 秒自动刷新（仅当前 Tab；09:25 后补刷一次）回归通过（2026-12-16）
+- [x] 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字 `warningText`、`down/warning` 仅图形/背景）、`AppButton` 48 点击区（含桌面平台）、`AppTabBar` 统一规则并替换全站页面 TabBar、`InfoBanner` 统一提示条并替换自绘提示组件（2026-12-16，新增 7 例回归）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全

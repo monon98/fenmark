@@ -8,6 +8,7 @@ import '../../../core/data/watchlist_repository.dart';
 import '../../../core/models/instrument.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_search_field.dart';
+import '../../../shared/widgets/state_views.dart';
 import '../../search/application/search_providers.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 
@@ -98,7 +99,14 @@ class _FundBacktestPickerPageState
           ),
           if (_keyword.isNotEmpty) ...[
             _SectionLabel(text: '搜索结果'),
-            if (funds.isEmpty) _Hint(text: '没有匹配的基金，试试代码或简称。'),
+            if (funds.isEmpty)
+              const InfoBanner(
+                message: '没有匹配的基金，试试代码或简称。',
+                margin: EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                  vertical: AppSpacing.sm,
+                ),
+              ),
             for (final item in funds)
               ListTile(
                 dense: true,
@@ -113,7 +121,14 @@ class _FundBacktestPickerPageState
               ),
           ],
           _SectionLabel(text: '自选基金（全部分组）'),
-          if (watchlistFunds.isEmpty) _Hint(text: '自选里暂无基金，可用上方搜索选择。'),
+          if (watchlistFunds.isEmpty)
+            const InfoBanner(
+              message: '自选里暂无基金，可用上方搜索选择。',
+              margin: EdgeInsets.symmetric(
+                horizontal: AppSpacing.page,
+                vertical: AppSpacing.sm,
+              ),
+            ),
           for (final entry in watchlistFunds)
             ListTile(
               dense: true,
@@ -155,24 +170,6 @@ class _SectionLabel extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-    );
-  }
-}
-
-class _Hint extends StatelessWidget {
-  const _Hint({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.page,
-        vertical: AppSpacing.sm,
-      ),
-      child: Text(text, style: TextStyle(color: palette.muted, fontSize: 12)),
     );
   }
 }

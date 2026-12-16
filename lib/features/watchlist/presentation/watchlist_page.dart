@@ -300,7 +300,10 @@ class _GroupsList extends ConsumerWidget {
                 AppSpacing.page,
                 AppSpacing.sm,
               ),
-              child: _StaleHint(),
+              child: InfoBanner(
+                message: '部分行情可能不是最新，下拉可刷新。',
+                tone: InfoBannerTone.warning,
+              ),
             ),
           ),
         if (anomalyCodes.isNotEmpty)
@@ -695,43 +698,6 @@ class _DeleteBackground extends StatelessWidget {
               color: palette.upText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 行情缺失时的简单时效提示（controller 不携带 QuoteResult，故不展示 StaleNotice）。
-class _StaleHint extends StatelessWidget {
-  const _StaleHint();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: palette.warning.withValues(alpha: 0.14),
-        borderRadius: AppRadius.mdAll,
-        border: Border.all(color: palette.warning.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 16,
-            color: palette.warningText,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              '部分行情可能不是最新，下拉可刷新。',
-              style: TextStyle(color: palette.warningText, fontSize: 12),
             ),
           ),
         ],

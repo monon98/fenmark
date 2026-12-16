@@ -72,6 +72,8 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 44),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -80,6 +82,8 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           foregroundColor: palette.text,
           side: BorderSide(color: palette.line),
@@ -91,6 +95,8 @@ abstract final class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: palette.brand,
           minimumSize: const Size(0, 32),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),

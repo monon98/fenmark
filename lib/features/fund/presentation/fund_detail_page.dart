@@ -12,6 +12,7 @@ import '../../../core/utils/a_share.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -117,15 +118,7 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
                 unitNav: profile.valueOrNull?.unitNav,
               ),
             ),
-            TabBar(
-              tabs: const [
-                Tab(text: '概览'),
-                Tab(text: '持仓'),
-                Tab(text: '评价'),
-                Tab(text: '财务'),
-                Tab(text: '资料'),
-              ],
-            ),
+            const AppTabBar(labels: ['概览', '持仓', '评价', '财务', '资料']),
             Expanded(
               child: TabBarView(
                 children: [

@@ -68,11 +68,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 默认展示第一个 Tab：短线风向标竞价基准（Tab 与卡标题各一处）。
-    expect(find.text('短线风向标竞价基准'), findsWidgets);
+    // 默认展示第一个 Tab：竞价基准（标签与卡标题各自一处）。
+    expect(find.text('竞价基准'), findsOneWidget);
+    expect(find.text('短线风向标竞价基准'), findsOneWidget);
     expect(find.text('中国平安'), findsOneWidget);
 
-    await tester.tap(find.text('A股集合竞价快照'));
+    await tester.tap(find.text('竞价快照'));
     await tester.pumpAndSettle();
     expect(find.text('贵州茅台'), findsOneWidget);
     expect(find.text('+0.35%'), findsOneWidget);
@@ -112,7 +113,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('A股集合竞价快照'));
+    await tester.tap(find.text('竞价快照'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('贵州茅台'));
     await tester.pumpAndSettle();
@@ -135,9 +136,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('短线风向标竞价基准'), findsWidgets);
+    expect(find.text('竞价基准'), findsOneWidget);
     expect(find.text('竞价机会'), findsOneWidget);
-    expect(find.text('A股集合竞价快照'), findsOneWidget);
+    expect(find.text('竞价快照'), findsOneWidget);
     expect(find.text('暂无竞价基准'), findsOneWidget);
   });
 

@@ -47,13 +47,15 @@ class WatchlistToggleButton extends ConsumerWidget {
     // 首次加载时才用进度占位；已有值时的重建不打断图标，避免刷新闪烁。
     final busy =
         pending || (containsAsync.isLoading && !containsAsync.hasValue);
-    final color = isAdded ? palette.warning : palette.textSecondary;
+    // 星标是图形色；文字必须用 warningText 才达到 AA 对比度。
+    final iconColor = isAdded ? palette.warning : palette.textSecondary;
+    final labelColor = isAdded ? palette.warningText : palette.textSecondary;
 
     final Widget icon = busy
-        ? AppSpinner(size: AppSpacing.lg, color: color)
+        ? AppSpinner(size: AppSpacing.lg, color: iconColor)
         : Icon(
             isAdded ? Icons.star_rounded : Icons.star_border_rounded,
-            color: color,
+            color: iconColor,
             size: AppSpacing.xl,
           );
 
@@ -71,12 +73,12 @@ class WatchlistToggleButton extends ConsumerWidget {
       label: Text(
         isAdded ? '已自选' : '加入自选',
         style: TextStyle(
-          color: color,
+          color: labelColor,
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
       ),
-      style: TextButton.styleFrom(foregroundColor: color),
+      style: TextButton.styleFrom(foregroundColor: labelColor),
     );
   }
 

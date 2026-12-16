@@ -7,6 +7,7 @@ import '../../../core/models/special_market.dart' hide AbnormalMonitorPage;
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/special_data_providers.dart';
 import 'special_data_pages.dart';
@@ -24,13 +25,7 @@ class AnomalyPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('异动'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '监控'),
-              Tab(text: '当日解读'),
-              Tab(text: '历史回顾'),
-            ],
-          ),
+          bottom: const AppTabBar(labels: ['监控', '当日解读', '历史回顾']),
         ),
         body: TabBarView(
           children: const [
@@ -261,7 +256,10 @@ class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
                           const SizedBox(height: AppSpacing.sm),
                       itemBuilder: (context, index) {
                         if (page.wasTruncated && index == 0) {
-                          return _TruncatedHint(text: '区间超过 30 天，仅返回前 30 天数据');
+                          return const InfoBanner(
+                            message: '区间超过 30 天，仅返回前 30 天数据',
+                            tone: InfoBannerTone.warning,
+                          );
                         }
                         final item =
                             page.items[index - (page.wasTruncated ? 1 : 0)];
@@ -505,44 +503,6 @@ Color _tagColor(String tagName, AppPalette palette) {
     return palette.upText;
   }
   return palette.brand;
-}
-
-class _TruncatedHint extends StatelessWidget {
-  const _TruncatedHint({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: palette.warning.withValues(alpha: 0.12),
-        borderRadius: AppRadius.smAll,
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 14,
-            color: palette.warningText,
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Expanded(
-            child: Text(
-              text,
-              style: textTheme.labelSmall?.copyWith(color: palette.warningText),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _InsightLoading extends StatelessWidget {

@@ -6,6 +6,7 @@ import '../../../core/models/financial_statement.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/stock_detail_provider.dart';
 
@@ -33,10 +34,8 @@ class _FinancialStatementsPageState
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('财务报表'),
-          bottom: TabBar(
-            tabs: [
-              for (final kind in StatementKind.values) Tab(text: kind.label),
-            ],
+          bottom: AppTabBar(
+            labels: [for (final kind in StatementKind.values) kind.label],
           ),
         ),
         body: Column(

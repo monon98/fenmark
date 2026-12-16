@@ -526,11 +526,7 @@ class _SectionEmpty extends StatelessWidget {
   Widget build(BuildContext context) {
     return SectionCard(
       title: title,
-      child: Text(
-        message,
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: AppPalette.of(context).muted),
-      ),
+      child: InfoBanner(message: message),
     );
   }
 }

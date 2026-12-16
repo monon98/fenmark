@@ -240,6 +240,69 @@ class StaleNotice extends StatelessWidget {
   }
 }
 
+/// 提示条语气：[InfoBannerTone.warning] 用于需要用户注意但不阻断的告警。
+enum InfoBannerTone { neutral, warning }
+
+/// 统一说明 / 告警提示条（不遮挡已有内容；空态 / 错误态仍用 [EmptyView] / [ErrorView]）。
+///
+/// 文案色取 `textSecondary` / `warningText`（AA 达标）；`warning` 只用于背景与描边。
+class InfoBanner extends StatelessWidget {
+  const InfoBanner({
+    super.key,
+    required this.message,
+    this.tone = InfoBannerTone.neutral,
+    this.icon,
+    this.margin = EdgeInsets.zero,
+  });
+
+  final String message;
+  final InfoBannerTone tone;
+  final IconData? icon;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final isWarning = tone == InfoBannerTone.warning;
+    final foreground = isWarning ? palette.warningText : palette.textSecondary;
+    return Container(
+      margin: margin,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: isWarning
+            ? palette.warning.withValues(alpha: 0.14)
+            : palette.panel2,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(
+          color: isWarning
+              ? palette.warning.withValues(alpha: 0.35)
+              : palette.line,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon ?? Icons.info_outline_rounded,
+            size: AppSpacing.lg,
+            color: foreground,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: foreground, fontSize: 12, height: 1.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 通用卡片容器（替代默认 Card，统一圆角 / 内边距 / 阴影）。
 class SectionCard extends StatelessWidget {
   const SectionCard({

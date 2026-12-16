@@ -8,6 +8,7 @@ import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
 import '../application/special_data_providers.dart';
@@ -90,18 +91,7 @@ class LimitUpTopicPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('涨跌停专题'),
-          bottom: const TabBar(
-            // 5 个固定 Tab 均分宽度、文字居中，不需要横向滚动。
-            labelPadding: EdgeInsets.symmetric(horizontal: 4),
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            tabs: [
-              Tab(text: '统计'),
-              Tab(text: '连板天梯'),
-              Tab(text: '涨停池'),
-              Tab(text: '跌停池'),
-              Tab(text: '炸板池'),
-            ],
-          ),
+          bottom: const AppTabBar(labels: ['统计', '连板天梯', '涨停池', '跌停池', '炸板池']),
         ),
         body: const TabBarView(
           children: [
@@ -493,13 +483,7 @@ class DragonTigerPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('龙虎榜'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '全部'),
-              Tab(text: '机构榜'),
-              Tab(text: '游资榜'),
-            ],
-          ),
+          bottom: const AppTabBar(labels: ['全部', '机构榜', '游资榜']),
         ),
         body: const TabBarView(
           children: [
@@ -1253,13 +1237,7 @@ class HotStockPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('同花顺热榜'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '飙升榜'),
-              Tab(text: '热股榜'),
-              Tab(text: '历史排行'),
-            ],
-          ),
+          bottom: const AppTabBar(labels: ['飙升榜', '热股榜', '历史排行']),
         ),
         body: const TabBarView(
           children: [
@@ -2447,17 +2425,7 @@ class AuctionPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('集合竞价'),
-          bottom: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: EdgeInsets.symmetric(horizontal: 8),
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            tabs: [
-              Tab(text: '短线风向标竞价基准'),
-              Tab(text: '竞价机会'),
-              Tab(text: 'A股集合竞价快照'),
-            ],
-          ),
+          bottom: const AppTabBar(labels: ['竞价基准', '竞价机会', '竞价快照']),
         ),
         body: TabBarView(
           children: [

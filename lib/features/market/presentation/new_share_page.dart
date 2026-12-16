@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../fund/presentation/fund_offerings_page.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import 'special_data_pages.dart';
 
 /// 新股与募资：A 股申购 / 港股新股 / 基金募集统一入口。
@@ -15,15 +16,7 @@ class NewSharePage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('新股与募资'),
-          bottom: const TabBar(
-            labelPadding: EdgeInsets.symmetric(horizontal: 4),
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            tabs: [
-              Tab(text: 'A 股申购'),
-              Tab(text: '港股新股'),
-              Tab(text: '基金募集'),
-            ],
-          ),
+          bottom: const AppTabBar(labels: ['A 股申购', '港股新股', '基金募集']),
         ),
         body: const TabBarView(
           children: [IpoCalendarView(), HkIpoView(), FundOfferingsView()],

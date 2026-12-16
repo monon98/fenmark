@@ -7,6 +7,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -43,10 +44,8 @@ class IndexOverviewPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('指数总览'),
-          bottom: TabBar(
-            tabs: [
-              for (final board in IndexBoard.values) Tab(text: board.label),
-            ],
+          bottom: AppTabBar(
+            labels: [for (final board in IndexBoard.values) board.label],
           ),
         ),
         body: TabBarView(

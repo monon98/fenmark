@@ -10,6 +10,7 @@ import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/top_toast.dart';
@@ -375,13 +376,9 @@ class _ComparePageState extends ConsumerState<ComparePage>
       appBar: AppBar(title: const Text('批量对比')),
       body: Column(
         children: [
-          TabBar(
+          AppTabBar(
             controller: _tabs,
-            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-            tabs: [
-              for (final market in CompareMarket.values)
-                Tab(text: market.label),
-            ],
+            labels: [for (final market in CompareMarket.values) market.label],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

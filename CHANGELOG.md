@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字改用 `warningText`，`down`/`warning` 仅用于图形与背景）；`AppButton` 三档按钮主题统一 `tapTargetSize: padded` + `VisualDensity.standard`（桌面/移动点击区均 ≥48×48）；新增 `AppTabBar` 统一页面 TabBar（≤4 项等分铺满、5–6 项紧凑铺满、>6 项左对齐滚动，标签缩放不省略），替换全站 TabBar 并移除页面级 `labelPadding`/`padding`/`isScrollable` 覆盖，集合竞价标签收短为「竞价基准 / 竞价机会 / 竞价快照」；新增 `InfoBanner`（中性 / 告警）统一说明提示条，替换 `_HintCard` / `_Hint` / `_StaleHint` / `_TruncatedHint`；新增并更新 7 例回归测试。
+- 文档：同步 `docs/ui-design-spec.md` §2.1/§2.2/§3/§6.1/§7/§8/§9 与 `docs/todo.md`（UI-01/02/04/05 移出）。
 - 集合竞价自动刷新：基准与自选快照在交易时段每 10 秒刷新行情（仅当前 Tab；09:25 后快照切终态补刷一次，竞价机会 Tab 不刷新），盘前 / 盘后不刷新，仅页面可见且应用前台时运行，失败静默保留旧值；`auctionSnapshotProvider` / `auctionBenchmarkProvider` 改为控制器并按所选交易日 / 自选代码刷新；新增竞价刷新测试 4 例。
 - 文档：同步 `docs/ui-design-spec.md` §4.9/§9、`docs/todo.md`、`docs/feature-catalog.md` 与 `README.md`/`AGENTS.md`/`docs/testing-plan.md` 测试基线（503 例 / 行覆盖率 77.6%）。
 - 详情页行情头自动刷新：个股 / 指数详情头与场内基金详情头在交易时段每 10 秒刷新（仅行情快照，估值 / K 线与财务不自动刷新）；场外基金（快照为 null）不发自动请求；失败静默保留旧值；`stockDetailProvider` / `fundSnapshotProvider` 改为控制器并提供 `refreshQuotes`，新增 3 例控制器测试。

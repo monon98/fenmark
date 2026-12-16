@@ -1,4 +1,6 @@
+import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/shared/widgets/app_button.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,5 +58,41 @@ void main() {
     await tester.pumpWidget(wrap(AppButton('禁用', onPressed: null)));
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
+  });
+
+  testWidgets('桌面平台三档按钮点击区仍 ≥48', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppButton('保存', onPressed: () {}),
+                AppButton(
+                  '导出',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  '更换',
+                  variant: AppButtonVariant.text,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final type in [FilledButton, OutlinedButton, TextButton]) {
+      final size = tester.getSize(find.byType(type));
+      expect(size.height, greaterThanOrEqualTo(48), reason: '$type 高度');
+      expect(size.width, greaterThanOrEqualTo(48), reason: '$type 宽度');
+    }
+    debugDefaultTargetPlatformOverride = null;
   });
 }

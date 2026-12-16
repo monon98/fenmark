@@ -6,6 +6,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/fund_quota.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/qdii_quota_providers.dart';
 
@@ -21,11 +22,8 @@ class QdiiQuotaPage extends StatelessWidget {
         appBar: AppBar(
           titleSpacing: 0,
           title: const Text('QDII 额度'),
-          bottom: TabBar(
-            isScrollable: true,
-            tabs: [
-              for (final tab in QdiiQuotaListTab.values) Tab(text: tab.label),
-            ],
+          bottom: AppTabBar(
+            labels: [for (final tab in QdiiQuotaListTab.values) tab.label],
           ),
         ),
         body: TabBarView(

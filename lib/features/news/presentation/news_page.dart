@@ -8,6 +8,7 @@ import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
+import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/max_content_width.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -101,13 +102,10 @@ class _ChannelTabBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return TabBar(
+    return AppTabBar(
       controller: controller,
       onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
-      tabs: const [
-        Tab(text: '快讯'),
-        Tab(text: '热门深度专题'),
-      ],
+      labels: const ['快讯', '热门深度专题'],
     );
   }
 }
