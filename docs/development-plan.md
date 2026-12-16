@@ -24,7 +24,7 @@
 | Riverpod 依赖注入 | `lib/core/di/providers.dart` | ✅ |
 | 路由 + 底部四 Tab 壳 | `lib/app/router.dart`、`lib/app/app_shell.dart` | ✅ 已联调跳转逻辑 |
 | 页面骨架 | `lib/features/*/presentation/` | ✅ 全部页面已落地（清单见 README 能力矩阵） |
-| 测试 | `test/`、`integration_test/` | ✅ 499 例（110 个文件）+ 2 个真机集成用例 |
+| 测试 | `test/`、`integration_test/` | ✅ 503 例（111 个文件）+ 2 个真机集成用例 |
 
 **自检命令**：
 
@@ -34,7 +34,7 @@ DART="D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe"
 TOOLS="D:/Software/flutter/bin/cache/flutter_tools.snapshot"
 $DART $TOOLS pub get
 $DART $TOOLS analyze              # 必须 0 issue
-$DART $TOOLS test                 # 当前 499 例
+$DART $TOOLS test                 # 当前 503 例
 $DART $TOOLS build apk --debug    # 需 Android SDK；CI 里跑 release APK
 $DART $TOOLS run -d windows
 ```
@@ -166,7 +166,7 @@ Wave 3  串行收口（1 人主导，其余 review）
   启动时在 `main()` 里异步执行一次（失败只记日志，不阻塞首帧）。
 - [x] 「仅 Wi-Fi 刷新」开关：`app_settings.wifi_only_refresh`，下拉刷新与市场页手动刷新在
   `NetworkProbe.isMetered()` 为真时跳过（下拉给 SnackBar）；交易时段自动刷新不受此开关限制。
-- [x] 市场页 / 自选页 / 指数总览 / 指数成分股 / 个股与指数详情行情头 / 场内基金详情行情头自动刷新：交易时段每 10 秒一次（统一 `AppConfig.quoteAutoRefreshInterval`），只在页面可见且应用前台时运行，盘后不发请求；场外基金、估值 / K 线 / 财务不自动刷新。
+- [x] 市场页 / 自选页 / 指数总览 / 指数成分股 / 个股与指数详情行情头 / 场内基金详情行情头 / 集合竞价基准与自选快照自动刷新：交易时段每 10 秒一次（统一 `AppConfig.quoteAutoRefreshInterval`），只在页面可见且应用前台时运行，盘后不发请求；场外基金、估值 / K 线 / 财务不自动刷新；集合竞价仅当前 Tab 且 09:25 后快照切终态补刷一次，竞价机会不刷新。
 - [ ] 脱敏日志开关（`Redact` 已就绪）。
 
 ### D-1 · 视觉与动效（约 2 天）
@@ -219,7 +219,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 本机 Windows + DSH：`dart` / `flutter` 垫片不可靠，统一用
   `D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe D:/Software/flutter/bin/cache/flutter_tools.snapshot <cmd>`；
   需要写 SDK cache 的权限（本会话为 danger-full-access，`format` / `analyze` / `test` / `build` 均可跑）。
-- 当前实测基线：`flutter analyze` 0 issue、`dart format` 无变更、499 例全绿、覆盖率 77.5%、`flutter build apk` 通过
+- 当前实测基线：`flutter analyze` 0 issue、`dart format` 无变更、503 例全绿、覆盖率 77.6%、`flutter build apk` 通过
   （基线见 `docs/testing-plan.md` §16）。
 - 仓库部分文件是 CRLF（如 `special_market.dart`、`router.dart`、`docs/api-contract.md`）；脚本改文件须按字节读写并保留原行尾，
   `dart format` 会保留各文件原行尾，避免整文件 diff。
@@ -261,7 +261,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 龙虎榜三榜与行详情：`916ace1` / `18c26c2` / `f4884c0` / `7f003b1`；热榜三块与排名走势：`916ace1` / `81e98d2` / `07646a7`。
 - 异动监控/解读：`6215761` / `07d8cc9`；集合竞价：`2a2f4d7` / `0fa56c1` / `3329589` / `333f817` / `11e43e7`。
 - A 股新股更名与港股新股：`13a4624`；导出到系统下载 + macOS 权限：`c582673` / `1a803c9`。
-- 质量基线：`flutter analyze` 0 issue、499 例单测全绿、行覆盖率 77.5%。
+- 质量基线：`flutter analyze` 0 issue、503 例单测全绿、行覆盖率 77.6%。
 
 ### 2026-12-09 – 12-14 追加
 
@@ -272,5 +272,5 @@ Wave 3  串行收口（1 人主导，其余 review）
   README 与 MIT LICENSE 刷新（`36d47cd`）；主分支统一 master（`74ecc06`）。
 - CI：固定 Flutter 3.47.6、失败注解与会话摘要、UTC+8 取日修复（`a679246` / `90b67b9` / `8c24e29` / `e11b0e4`）；
   无 Key 构建 release APK artifact（`d9178b0` / `5086cd3`）。
-- 文档口径：测试计划重写（499 例 / 77.5% / CI 两步）与待办收敛（已完成项迁入 `debug-records` /
+- 文档口径：测试计划重写（当时 499 例 / 77.5% / CI 两步；2026-12-16 已更新为 503 例 / 77.6%）与待办收敛（已完成项迁入 `debug-records` /
   `ui-design-spec` / `testing-plan`）。

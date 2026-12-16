@@ -5,6 +5,7 @@ import '../../../core/config/market_clock.dart';
 import '../../../core/di/keep_alive.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
+import '../../../core/network/hithink_client.dart';
 import 'special_trade_date_provider.dart';
 
 /// 特色数据（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 竞价）。
@@ -240,24 +241,77 @@ final ipoCalendarProvider = FutureProvider.autoDispose
 /// 集合竞价快照查询键：代码串 + 阶段（`live`/`final`）。
 typedef AuctionSnapshotQuery = ({String codes, String stage});
 
+/// 解析逗号分隔的股票代码串。
+List<String> _auctionCodes(String codes) => [
+  for (final code in codes.split(','))
+    if (code.trim().isNotEmpty) code.trim(),
+];
+
+/// 集合竞价快照：阶段 + 代码串。
+///
+/// 自动刷新走 [refresh]，强制重新请求且失败保留旧值（不整块闪错误态）；
+/// 下拉刷新仍由页面 `ref.invalidate` 驱动。
+class AuctionSnapshotController
+    extends
+        AutoDisposeFamilyAsyncNotifier<AuctionSnapshot, AuctionSnapshotQuery> {
+  @override
+  Future<AuctionSnapshot> build(AuctionSnapshotQuery query) {
+    keepAliveFor(ref);
+    return _fetch(ref.watch(hithinkClientProvider), query);
+  }
+
+  /// 自动刷新：强制重新请求；失败保留旧数据。
+  Future<void> refresh() async {
+    try {
+      final next = await _fetch(ref.read(hithinkClientProvider), arg);
+      state = AsyncValue.data(next);
+    } catch (_) {
+      // 静默保留旧值，等待下一轮或手动刷新。
+    }
+  }
+
+  Future<AuctionSnapshot> _fetch(
+    HithinkFinanceClient client,
+    AuctionSnapshotQuery query,
+  ) {
+    return client.fetchAuctionSnapshots(
+      _auctionCodes(query.codes),
+      stage: query.stage,
+    );
+  }
+}
+
 /// 集合竞价快照；key 是代码串与阶段，family 用记录类型保证结构相等。
-final auctionSnapshotProvider = FutureProvider.autoDispose
-    .family<AuctionSnapshot, AuctionSnapshotQuery>((ref, query) {
-      keepAliveFor(ref);
-      final list = [
-        for (final code in query.codes.split(','))
-          if (code.trim().isNotEmpty) code.trim(),
-      ];
-      return ref
-          .watch(hithinkClientProvider)
-          .fetchAuctionSnapshots(list, stage: query.stage);
-    });
+final auctionSnapshotProvider = AsyncNotifierProvider.autoDispose
+    .family<AuctionSnapshotController, AuctionSnapshot, AuctionSnapshotQuery>(
+      AuctionSnapshotController.new,
+    );
+
+/// 短线风向标竞价基准：key 为查询交易日。
+class AuctionBenchmarkController
+    extends AutoDisposeFamilyAsyncNotifier<AuctionBenchmark, DateTime> {
+  @override
+  Future<AuctionBenchmark> build(DateTime date) {
+    return ref.watch(hithinkClientProvider).fetchShortTermBenchmark(date: date);
+  }
+
+  /// 自动刷新：强制重新请求；失败保留旧数据。
+  Future<void> refresh() async {
+    try {
+      final next = await ref
+          .read(hithinkClientProvider)
+          .fetchShortTermBenchmark(date: arg);
+      state = AsyncValue.data(next);
+    } catch (_) {
+      // 静默保留旧值。
+    }
+  }
+}
 
 /// 短线风向标竞价基准；key 为查询交易日。
-final auctionBenchmarkProvider = FutureProvider.autoDispose
-    .family<AuctionBenchmark, DateTime>(
-      (ref, date) =>
-          ref.watch(hithinkClientProvider).fetchShortTermBenchmark(date: date),
+final auctionBenchmarkProvider = AsyncNotifierProvider.autoDispose
+    .family<AuctionBenchmarkController, AuctionBenchmark, DateTime>(
+      AuctionBenchmarkController.new,
     );
 
 /// 集合竞价页共用交易日；`null` 表示自动（基准取最近交易日、机会取最新可用日）。

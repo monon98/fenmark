@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/stub_adapter.dart';
+import '../../support/fake_auction_controllers.dart';
 
 HithinkFinanceClient _client(StubAdapter adapter) => HithinkFinanceClient(
   dio: Dio(BaseOptions(baseUrl: 'https://api.example.com'))
@@ -36,25 +37,29 @@ void main() {
             (ref) async => const ['600519.SH', '000001.SZ', '510300.SH'],
           ),
           auctionSnapshotProvider.overrideWith(
-            (ref, query) async => const AuctionSnapshot(
-              timestamp: 1791957420099,
-              phase: 'final',
-              dataStatus: 'final',
-              total: 1,
-              items: [quote],
+            () => StaticAuctionSnapshotController(
+              const AuctionSnapshot(
+                timestamp: 1791957420099,
+                phase: 'final',
+                dataStatus: 'final',
+                total: 1,
+                items: [quote],
+              ),
             ),
           ),
           auctionBenchmarkProvider.overrideWith(
-            (ref, date) async => const AuctionBenchmark(
-              date: '2026-12-05',
-              items: [
-                AuctionBenchmarkItem(
-                  thscode: '601318.SH',
-                  name: '中国平安',
-                  auctionPct: 1.2,
-                  tags: ['高开'],
-                ),
-              ],
+            () => StaticAuctionBenchmarkController(
+              const AuctionBenchmark(
+                date: '2026-12-05',
+                items: [
+                  AuctionBenchmarkItem(
+                    thscode: '601318.SH',
+                    name: '中国平安',
+                    auctionPct: 1.2,
+                    tags: ['高开'],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -94,11 +99,12 @@ void main() {
             (ref) async => const ['600519.SH'],
           ),
           auctionSnapshotProvider.overrideWith(
-            (ref, query) async =>
-                const AuctionSnapshot(items: [quote], dataStatus: 'ready'),
+            () => StaticAuctionSnapshotController(
+              const AuctionSnapshot(items: [quote], dataStatus: 'ready'),
+            ),
           ),
           auctionBenchmarkProvider.overrideWith(
-            (ref, date) async => const AuctionBenchmark(),
+            () => StaticAuctionBenchmarkController(const AuctionBenchmark()),
           ),
         ],
         child: MaterialApp(theme: AppTheme.light(), home: const AuctionPage()),
@@ -121,7 +127,7 @@ void main() {
         overrides: [
           watchlistCodesProvider.overrideWith((ref) async => const []),
           auctionBenchmarkProvider.overrideWith(
-            (ref, date) async => const AuctionBenchmark(),
+            () => StaticAuctionBenchmarkController(const AuctionBenchmark()),
           ),
         ],
         child: MaterialApp(theme: AppTheme.light(), home: const AuctionPage()),

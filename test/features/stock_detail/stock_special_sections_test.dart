@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_auction_controllers.dart';
+
 Widget _wrap(Widget child, List<Override> overrides) {
   return ProviderScope(
     overrides: overrides,
@@ -235,7 +237,9 @@ void main() {
     await tester.pumpWidget(
       _wrap(const StockAuctionSection(thscode: '600519.SH'), [
         auctionSnapshotProvider.overrideWith(
-          (ref, query) async => const AuctionSnapshot(items: [quote]),
+          () => StaticAuctionSnapshotController(
+            const AuctionSnapshot(items: [quote]),
+          ),
         ),
       ]),
     );
@@ -253,7 +257,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(const StockAuctionSection(thscode: '600519.SH'), [
         auctionSnapshotProvider.overrideWith(
-          (ref, query) async => const AuctionSnapshot(),
+          () => StaticAuctionSnapshotController(const AuctionSnapshot()),
         ),
       ]),
     );

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- 集合竞价自动刷新：基准与自选快照在交易时段每 10 秒刷新行情（仅当前 Tab；09:25 后快照切终态补刷一次，竞价机会 Tab 不刷新），盘前 / 盘后不刷新，仅页面可见且应用前台时运行，失败静默保留旧值；`auctionSnapshotProvider` / `auctionBenchmarkProvider` 改为控制器并按所选交易日 / 自选代码刷新；新增竞价刷新测试 4 例。
+- 文档：同步 `docs/ui-design-spec.md` §4.9/§9、`docs/todo.md`、`docs/feature-catalog.md` 与 `README.md`/`AGENTS.md`/`docs/testing-plan.md` 测试基线（503 例 / 行覆盖率 77.6%）。
 - 详情页行情头自动刷新：个股 / 指数详情头与场内基金详情头在交易时段每 10 秒刷新（仅行情快照，估值 / K 线与财务不自动刷新）；场外基金（快照为 null）不发自动请求；失败静默保留旧值；`stockDetailProvider` / `fundSnapshotProvider` 改为控制器并提供 `refreshQuotes`，新增 3 例控制器测试。
 - 指数总览与指数成分股行情自动刷新：交易时段每 10 秒刷新一次（指数总览仅刷新当前板块，成分股仅当前可见页面），可见且应用前台时运行，失败静默保留旧值；「仅 Wi-Fi 刷新」不限制自动刷新；新增 `IndexOverviewController.refreshQuotes` / `IndexConstituentQuotesController` 与对应 widget / 仓库缓存测试。
 - 基金详情：场外基金最新净值日期超过 3 个自然月时，头部显示警示条「最新净值已超过 3 个月，数据可能过时」（`MarketClock.isOlderThanMonths`，月末钳制）；新增基金详情与时钟单测。

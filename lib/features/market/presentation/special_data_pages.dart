@@ -14,6 +14,7 @@ import '../application/special_data_providers.dart';
 import 'auction_opportunities_page.dart';
 import 'limit_pool_page.dart';
 import 'trade_date_picker.dart';
+import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/app_sheet.dart';
 
@@ -2433,7 +2434,10 @@ class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
 /// 集合竞价：默认拉自选股，也可手动输入代码。
 /// 集合竞价：短线风向标基准 / 竞价机会 / A 股快照（默认带出自选）。
 class AuctionPage extends StatelessWidget {
-  const AuctionPage({super.key});
+  const AuctionPage({super.key, this.clock});
+
+  /// 时间源；测试可注入固定时间。
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context) {
@@ -2455,11 +2459,11 @@ class AuctionPage extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: [
-            _AuctionBenchmarkTab(),
-            AuctionOpportunitiesView(),
-            _AuctionSnapshotTab(),
+            _AuctionBenchmarkTab(clock: clock),
+            const AuctionOpportunitiesView(),
+            _AuctionSnapshotTab(clock: clock),
           ],
         ),
       ),
@@ -2468,18 +2472,46 @@ class AuctionPage extends StatelessWidget {
 }
 
 class _AuctionBenchmarkTab extends ConsumerStatefulWidget {
-  const _AuctionBenchmarkTab();
+  const _AuctionBenchmarkTab({this.clock});
+
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<_AuctionBenchmarkTab> createState() =>
       _AuctionBenchmarkTabState();
 }
 
-class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab> {
+class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab>
+    with AutoRefreshMixin<_AuctionBenchmarkTab> {
+  @override
+  DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
+
+  bool get _isCurrentTab => DefaultTabController.maybeOf(context)?.index == 0;
+
+  @override
+  bool get autoRefreshEnabled {
+    final now = autoRefreshNow;
+    if (!MarketClock.isAuctionLive(now) || !_isCurrentTab) {
+      return false;
+    }
+    final today = DateTime(now.year, now.month, now.day);
+    final selected = ref.read(auctionTradeDateProvider) ?? today;
+    return selected == today;
+  }
+
+  @override
+  Future<void> onAutoRefresh() async {
+    if (!mounted) return;
+    final now = autoRefreshNow;
+    final date =
+        ref.read(auctionTradeDateProvider) ?? MarketClock.tradeDate(now);
+    await ref.read(auctionBenchmarkProvider(date).notifier).refresh();
+  }
+
   Future<void> _pickDate() async {
     final current =
         ref.read(auctionTradeDateProvider) ?? MarketClock.tradeDate();
-    final now = DateTime.now();
+    final now = autoRefreshNow;
     final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
@@ -2499,7 +2531,9 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab> {
 
   @override
   Widget build(BuildContext context) {
-    final date = ref.watch(auctionTradeDateProvider) ?? MarketClock.tradeDate();
+    final date =
+        ref.watch(auctionTradeDateProvider) ??
+        MarketClock.tradeDate(autoRefreshNow);
     final async = ref.watch(auctionBenchmarkProvider(date));
     final palette = AppPalette.of(context);
     return async.when(
@@ -2572,7 +2606,9 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab> {
 }
 
 class _AuctionSnapshotTab extends ConsumerStatefulWidget {
-  const _AuctionSnapshotTab();
+  const _AuctionSnapshotTab({this.clock});
+
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<_AuctionSnapshotTab> createState() =>
@@ -2580,9 +2616,64 @@ class _AuctionSnapshotTab extends ConsumerStatefulWidget {
 }
 
 class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, AutoRefreshMixin<_AuctionSnapshotTab> {
+  static const int _auctionStartMinute = 9 * 60 + 15;
+  static const int _auctionEndMinute = 9 * 60 + 25;
+  static const int _settleEndMinute = 9 * 60 + 35;
+
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
+
+  bool get _isCurrentTab => DefaultTabController.maybeOf(context)?.index == 2;
+
+  /// 盘面实时竞价窗口：交易日 09:15–09:25（不含 09:25）。
+  bool _isLiveAuctionTime(DateTime now) {
+    if (!MarketClock.isTradingDay(now)) return false;
+    final minutes = now.hour * 60 + now.minute;
+    return minutes >= _auctionStartMinute && minutes < _auctionEndMinute;
+  }
+
+  /// 09:25 竞价结束后留 10 分钟收尾窗口，用于把 live 切回 final 并补刷一次。
+  bool _inSettleWindow(DateTime now) {
+    if (!MarketClock.isTradingDay(now)) return false;
+    final minutes = now.hour * 60 + now.minute;
+    return minutes >= _auctionEndMinute && minutes < _settleEndMinute;
+  }
+
+  @override
+  bool get autoRefreshEnabled {
+    final now = autoRefreshNow;
+    if (!_isCurrentTab) return false;
+    if (_isLiveAuctionTime(now)) return true;
+    return _inSettleWindow(now) && !_settleRefreshed;
+  }
+
+  @override
+  Future<void> onAutoRefresh() async {
+    if (!mounted || _codes.isEmpty) return;
+    final now = autoRefreshNow;
+    var target = _stage;
+    if (_isLiveAuctionTime(now)) {
+      if (!_manualStage) target = 'live';
+    } else {
+      // 竞价窗口结束后统一回到终态，避免停留在旧 live 快照。
+      target = 'final';
+    }
+    if (target != _stage) {
+      setState(() => _stage = target);
+    }
+    final settle = !_isLiveAuctionTime(now);
+    await ref
+        .read(auctionSnapshotProvider((codes: _codes, stage: target)).notifier)
+        .refresh();
+    if (settle) {
+      // 收盘收尾只自动补刷一次，之后等待用户手动刷新。
+      _settleRefreshed = true;
+    }
+  }
 
   /// 集合竞价只覆盖 A 股；自选里的指数/ETF/场外基金不参与快照。
   static final _aShareCodePattern = RegExp(r'^(\d{6})\.(SH|SZ|BJ)$');
@@ -2603,11 +2694,14 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
   String _codes = '';
   bool _loaded = false;
   String _stage = 'final';
+  bool _manualStage = false;
+  bool _settleRefreshed = false;
 
   @override
   void initState() {
     super.initState();
-    _stage = MarketClock.auctionStage();
+    final now = widget.clock?.call() ?? DateTime.now();
+    _stage = _isLiveAuctionTime(now) ? 'live' : 'final';
     _initFromWatchlist();
   }
 
@@ -2669,7 +2763,10 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
     if (stage == _stage) {
       return;
     }
-    setState(() => _stage = stage);
+    setState(() {
+      _stage = stage;
+      _manualStage = true;
+    });
   }
 
   @override
@@ -2726,7 +2823,7 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
               ),
               const Spacer(),
               Text(
-                MarketClock.isAuctionLive()
+                _isLiveAuctionTime(autoRefreshNow)
                     ? '竞价进行中 09:15–09:25'
                     : '非竞价时段，快照为开盘终态',
                 style: textTheme.labelSmall?.copyWith(color: palette.muted),
