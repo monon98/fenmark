@@ -12,4 +12,13 @@ abstract final class AppLayout {
 
   /// 页面顶部 `TabBar` 高度（资讯频道等），与紧凑顶栏同一节奏。
   static const double tabBarHeight = 44;
+
+  /// 宽屏断点（Material medium）：达到后主导航由底部 Tab 切换为左侧 Rail。
+  static const double railBreakpoint = 840;
+
+  /// 自选双栏断点：达到后自选列表与标的详情并排展示（左侧列表 + 右侧详情）。
+  static const double dualPaneBreakpoint = 1024;
+
+  /// 自选双栏布局下左侧列表宽度。
+  static const double watchlistPaneWidth = 360;
 }

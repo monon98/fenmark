@@ -132,6 +132,7 @@
 | 图表对比度与无障碍 | 全站图表 | 网格/零轴用 `AppPalette.chartGrid`（浅 `#C0C8D5` / 深 `#3A4457`，浅深均 ≥1.5:1 且弱于 `muted`）；K 线主图/对比走势图/周线概览/排名走势/基金指标走势提供整图 `Semantics` 摘要并排除内部绘制；`chart_contrast_test.dart` 守护 muted/网格/序列/涨跌色对比度 |
 | 列表项进入动效 | 资讯列表、搜索结果、市场入口 | `StaggeredEntry`：淡入 + 轻微上移，逐项 +40ms 错峰（最多累计 8 项），系统关闭动画时直接呈现；仅在首次挂载播放一次 |
 | 大字体回归 | 主要页面（320–360 宽） | 1.3× 字体缩放不溢出回归：市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价；`EmptyView` 空态可滚动兜底；`test/support/text_scale.dart` 提供 `useTextScale13` |
+| 宽屏 Rail 与自选双栏 | 壳层 / `/watchlist` | 宽度 ≥840（`AppLayout.railBreakpoint`）主导航由底部 `NavigationBar` 切换为左侧 `NavigationRail`（四项标签常显）；自选 ≥1024（`AppLayout.dualPaneBreakpoint`）为左列表 360 宽 + 右详情双栏，点击左侧标的右侧切换详情（基金进基金详情，其余进个股/指数详情；未选中显示引导；窄屏保持路由跳转） |
 
 ## 3. 建议的功能清单（按投入产出排序）
 

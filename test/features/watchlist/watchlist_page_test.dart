@@ -406,8 +406,10 @@ void main() {
     WidgetTester tester, {
     DateTime Function()? now,
     bool tickerEnabled = true,
+    Size size = const Size(390, 844),
+    WatchlistDetailBuilder? detailBuilder,
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -422,7 +424,7 @@ void main() {
           theme: AppTheme.dark(),
           home: TickerMode(
             enabled: tickerEnabled,
-            child: WatchlistPage(now: now),
+            child: WatchlistPage(now: now, detailBuilder: detailBuilder),
           ),
         ),
       ),
@@ -597,5 +599,44 @@ void main() {
     useTextScale13(tester);
     await pumpPage(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('宽屏双栏：左列表右详情，点选切换详情且列表仍可折叠', (tester) async {
+    await pumpPage(
+      tester,
+      size: const Size(1280, 800),
+      tickerEnabled: false,
+      detailBuilder: (context, entry) => Scaffold(
+        appBar: AppBar(title: Text('详情 ${entry.label}')),
+        body: Text('detail-${entry.category.name}-${entry.thscode}'),
+      ),
+    );
+
+    expect(find.text('选择标的查看详情'), findsOneWidget);
+    expect(find.text('共 3 只'), findsOneWidget);
+
+    await tester.tap(find.text('指数2'));
+    await tester.pump();
+    expect(find.text('详情 指数2'), findsOneWidget);
+    expect(find.text('detail-marketIndex-399001.SZ'), findsOneWidget);
+    expect(find.text('选择标的查看详情'), findsNothing);
+
+    await tester.tap(find.text('指数3'));
+    await tester.pump();
+    expect(find.text('详情 指数3'), findsOneWidget);
+    expect(find.text('detail-marketIndex-399006.SZ'), findsOneWidget);
+    expect(find.text('详情 指数2'), findsNothing);
+
+    // 双栏下左列表仍可折叠分组。
+    await tester.tap(find.text('指数'));
+    await tester.pumpAndSettle();
+    expect(find.text('指数1'), findsNothing);
+    expect(find.text('详情 指数3'), findsOneWidget);
+  });
+
+  testWidgets('宽度低于双栏断点时不显示详情引导', (tester) async {
+    await pumpPage(tester, size: const Size(900, 800));
+    expect(find.text('选择标的查看详情'), findsNothing);
+    expect(find.text('共 3 只'), findsOneWidget);
   });
 }

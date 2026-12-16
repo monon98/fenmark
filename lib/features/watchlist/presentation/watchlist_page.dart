@@ -16,7 +16,9 @@ import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/top_toast.dart';
+import '../../fund/presentation/fund_detail_page.dart';
 import '../../market/application/special_data_providers.dart';
+import '../../stock_detail/presentation/stock_detail_page.dart';
 import '../application/watchlist_providers.dart';
 import 'widgets/watchlist_anomaly_card.dart';
 import 'widgets/watchlist_switcher.dart';
@@ -32,14 +34,23 @@ final RegExp _aShareCodePattern = RegExp(
 ///
 /// - 组头可点击折叠 / 展开（状态持久化），长按可管理该分组；
 /// - 组内保留置顶置前、拖拽排序、侧滑 / 长按删除（带撤销）；
-/// - 右上角可进入「排序模式」拖动调整分组顺序，另有管理分组入口。
+/// - 右上角可进入「排序模式」拖动调整分组顺序，另有管理分组入口；
+/// - 宽屏（≥ [AppLayout.dualPaneBreakpoint]）时为「左列表 + 右详情」双栏。
 /// 行情与名称由 [WatchlistGroupsController] 批量补齐；缺失行情时回退展示「--」，
 /// 并在顶部提示「数据可能不是最新」。
+typedef WatchlistDetailBuilder = Widget Function(
+  BuildContext context,
+  WatchlistEntry entry,
+);
+
 class WatchlistPage extends ConsumerStatefulWidget {
-  const WatchlistPage({super.key, this.now});
+  const WatchlistPage({super.key, this.now, this.detailBuilder});
 
   /// 滚动刷新判定用的时间源；生产环境为 [DateTime.now]，测试可注入固定时刻。
   final DateTime Function()? now;
+
+  /// 双栏模式下右侧详情构建器；默认按标的类别打开个股 / 指数或基金详情。
+  final WatchlistDetailBuilder? detailBuilder;
 
   @override
   ConsumerState<WatchlistPage> createState() => _WatchlistPageState();
@@ -50,6 +61,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
   bool _sorting = false;
   bool _searchOpen = false;
   String _query = '';
+  WatchlistEntry? _selected;
   final TextEditingController _searchController = TextEditingController();
 
   DateTime _now() => widget.now?.call() ?? DateTime.now();
@@ -115,6 +127,8 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
     final sorting = _sorting && groups != null && groups.length >= 2;
     final hasEntries =
         groups != null && groups.any((group) => group.entries.isNotEmpty);
+    final wide =
+        MediaQuery.sizeOf(context).width >= AppLayout.dualPaneBreakpoint;
 
     final Widget content;
     if (groups == null) {
@@ -139,10 +153,14 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
         query: _query,
         onToggleGroup: (id) =>
             ref.read(watchlistCollapsedProvider.notifier).toggle(id),
+        onSelectEntry: wide
+            ? (entry) => setState(() => _selected = entry)
+            : null,
+        selectedCode: wide ? _selected?.thscode : null,
       );
     }
 
-    return Scaffold(
+    final listPane = Scaffold(
       appBar: TabAppBar(
         title: '自选',
         actions: [
@@ -196,6 +214,44 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
           ],
         ),
       ),
+    );
+    if (!wide) {
+      return listPane;
+    }
+    return Row(
+      children: [
+        SizedBox(width: AppLayout.watchlistPaneWidth, child: listPane),
+        VerticalDivider(width: 1, thickness: 1, color: palette.line),
+        Expanded(child: _buildDetailPane(context, palette)),
+      ],
+    );
+  }
+
+  /// 双栏右侧：未选中时给出引导，选中后按类别展示个股 / 指数或基金详情。
+  Widget _buildDetailPane(BuildContext context, AppPalette palette) {
+    final entry = _selected;
+    if (entry == null) {
+      return ColoredBox(
+        color: palette.bg,
+        child: const Center(
+          child: EmptyView(
+            title: '选择标的查看详情',
+            message: '点击左侧自选列表中的股票、指数或基金，详情会显示在这里。',
+            icon: Icons.touch_app_rounded,
+          ),
+        ),
+      );
+    }
+    final detail =
+        widget.detailBuilder?.call(context, entry) ??
+        (entry.category == AssetType.fund
+            ? FundDetailPage(thscode: entry.thscode, name: entry.label)
+            : StockDetailPage(thscode: entry.thscode));
+    return KeyedSubtree(
+      key: ValueKey<String>(
+        'watchlist-detail-${entry.category.name}-${entry.thscode}',
+      ),
+      child: detail,
     );
   }
 }
@@ -279,12 +335,18 @@ class _GroupsList extends ConsumerWidget {
     required this.collapsed,
     required this.query,
     required this.onToggleGroup,
+    this.onSelectEntry,
+    this.selectedCode,
   });
 
   final List<WatchlistGroup> groups;
   final Set<int> collapsed;
   final String query;
   final void Function(int listId) onToggleGroup;
+
+  /// 双栏模式下的点选回调；为空时点击条目走路由跳转。
+  final ValueChanged<WatchlistEntry>? onSelectEntry;
+  final String? selectedCode;
 
   void _onReorder(
     BuildContext context,
@@ -461,6 +523,10 @@ class _GroupsList extends ConsumerWidget {
                     index: index,
                     isLast: index == item.entries.length - 1,
                     showDragHandle: false,
+                    selected: selectedCode == item.entries[index].thscode,
+                    onSelect: onSelectEntry == null
+                        ? null
+                        : () => onSelectEntry!(item.entries[index]),
                   ),
                   childCount: item.entries.length,
                 ),
@@ -480,6 +546,10 @@ class _GroupsList extends ConsumerWidget {
                     entry: entry,
                     index: index,
                     isLast: index == item.entries.length - 1,
+                    selected: selectedCode == entry.thscode,
+                    onSelect: onSelectEntry == null
+                        ? null
+                        : () => onSelectEntry!(entry),
                   );
                 },
               ),
@@ -558,6 +628,8 @@ class _GroupEntryRow extends StatelessWidget {
     required this.index,
     required this.isLast,
     this.showDragHandle = true,
+    this.onSelect,
+    this.selected = false,
   });
 
   final int groupId;
@@ -565,6 +637,8 @@ class _GroupEntryRow extends StatelessWidget {
   final int index;
   final bool isLast;
   final bool showDragHandle;
+  final VoidCallback? onSelect;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -577,6 +651,8 @@ class _GroupEntryRow extends StatelessWidget {
           index: index,
           groupId: groupId,
           showDragHandle: showDragHandle,
+          onSelect: onSelect,
+          selected: selected,
         ),
         if (!isLast)
           Divider(
@@ -668,6 +744,8 @@ class _WatchlistEntryTile extends ConsumerWidget {
     required this.index,
     required this.groupId,
     this.showDragHandle = true,
+    this.onSelect,
+    this.selected = false,
   });
 
   final WatchlistEntry entry;
@@ -678,6 +756,10 @@ class _WatchlistEntryTile extends ConsumerWidget {
   /// 所属分组 id：删除 / 撤销 / 置顶 / 排序都只作用于该分组。
   final int groupId;
   final bool showDragHandle;
+
+  /// 双栏模式下点击选中当前条目；为空时点击跳详情路由。
+  final VoidCallback? onSelect;
+  final bool selected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -690,48 +772,55 @@ class _WatchlistEntryTile extends ConsumerWidget {
       onDismissed: (_) => _removeWithUndo(context, ref),
       child: GestureDetector(
         onLongPress: () => _confirmRemove(context, ref),
-        child: QuoteRow(
-          name: entry.label,
-          code: entry.thscode,
-          quote: entry.quote,
-          priceText: nav == null ? null : Fmt.price(nav, highPrecision: true),
-          noteText: nav == null ? null : '最新净值',
-          onTap: () => context.push(
-            entry.category == AssetType.fund
-                ? '/fund/${entry.thscode}'
-                : '/stock/${entry.thscode}',
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                onPressed: () => _togglePinned(context, ref),
-                icon: Icon(
-                  entry.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                  size: 20,
-                  color: entry.pinned ? palette.brand : palette.muted,
+        child: ColoredBox(
+          color: selected
+              ? palette.brand.withValues(alpha: 0.08)
+              : const Color(0x00000000),
+          child: QuoteRow(
+            name: entry.label,
+            code: entry.thscode,
+            quote: entry.quote,
+            priceText: nav == null ? null : Fmt.price(nav, highPrecision: true),
+            noteText: nav == null ? null : '最新净值',
+            onTap:
+                onSelect ??
+                () => context.push(
+                  entry.category == AssetType.fund
+                      ? '/fund/${entry.thscode}'
+                      : '/stock/${entry.thscode}',
                 ),
-                tooltip: entry.pinned ? '取消置顶' : '置顶',
-                visualDensity: VisualDensity.compact,
-              ),
-              if (showDragHandle)
-                ReorderableDragStartListener(
-                  index: index,
-                  child: GestureDetector(
-                    // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
-                    onTap: () {},
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xs),
-                      child: Icon(
-                        Icons.drag_handle_rounded,
-                        size: 20,
-                        color: palette.muted,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: () => _togglePinned(context, ref),
+                  icon: Icon(
+                    entry.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                    size: 20,
+                    color: entry.pinned ? palette.brand : palette.muted,
+                  ),
+                  tooltip: entry.pinned ? '取消置顶' : '置顶',
+                  visualDensity: VisualDensity.compact,
+                ),
+                if (showDragHandle)
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: GestureDetector(
+                      // 手柄只负责拖拽：吞掉自身点击，避免拖拽起点误触进详情。
+                      onTap: () {},
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        child: Icon(
+                          Icons.drag_handle_rounded,
+                          size: 20,
+                          color: palette.muted,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

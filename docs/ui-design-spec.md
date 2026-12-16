@@ -2,7 +2,7 @@
 
 > 定位：本文描述**当前代码已实现**的 UI 事实与约定。规划中的能力显式标注「🧭 规划」，实现中的例外标注「⚠️ 例外」。
 > 原则：本文与代码不一致时以代码为准，并立即修订本文；所有引用的组件类名都必须能在 `lib/` 中检索到。
-> 上一版（2026-12-04）为「目标态规格」，其废弃项见附录 A。本次按 2026-12-14 全量 UI 审计重写，2026-12-15 随设置页布局优化同步 §4.10 与 §2.1，晚些随资讯页优化同步 §2.8 与 §4.4；2026-12-16 晚全站页面正文接入 MaxContentWidth（UI-13）。
+> 上一版（2026-12-04）为「目标态规格」，其废弃项见附录 A。本次按 2026-12-14 全量 UI 审计重写，2026-12-15 随设置页布局优化同步 §4.10 与 §2.1，晚些随资讯页优化同步 §2.8 与 §4.4；2026-12-16 晚全站页面正文接入 MaxContentWidth（UI-13）；2026-12-17 凌晨补齐宽屏 Rail 导航与自选双栏（UI-17，§2.8/§4.3/§7/§9）。
 
 ## 0 阅读方式
 
@@ -96,6 +96,8 @@
 
 `AppLayout.maxContentWidth = 720`：宽屏（桌面/平板）下列表与详情正文用 `MaxContentWidth`（`Center` + `ConstrainedBox(maxWidth: 720)` + `SizedBox.expand`）居中封顶；窄屏不生效。当前接入：全站页面 `Scaffold.body`（资讯页两个子页、资讯详情正文与加载态、市场/详情/基金/自选/设置/搜索/新股/指数/竞价等），AppBar 保持满宽；例外：全屏 K 线 `kline_fullscreen_page.dart`、启动页 `splash_page.dart` 与壳层 `app_shell.dart`（子页各自限宽）。
 
+宽屏断点（`AppLayout`）：`railBreakpoint = 840`——壳层宽度 ≥840 时主导航由底部 `NavigationBar` 切换为左侧 `NavigationRail`（四项标签常显）；`dualPaneBreakpoint = 1024` 与 `watchlistPaneWidth = 360`——自选页宽度 ≥1024 时为左列表 + 右详情双栏（§4.3），窄屏保持路由跳转。
+
 ### 2.9 顶栏与页面标签高度（`app_layout.dart`）
 
 `AppLayout.appBarHeight = 44`、`AppLayout.tabBarHeight = 44`：全站 `AppBar`（`AppBarTheme.toolbarHeight`）与 `TabAppBar` 统一 44，页面顶部 `TabBar`（资讯频道等）44；比 Material 默认 56/48 紧凑，缩短标题与下方标签/首屏内容的视觉间距。页面首屏顶部内边距统一 `AppSpacing.sm`(8)（市场 / 设置 / 自选 / 资讯列表）。
@@ -163,6 +165,7 @@
 - 交互：点行进详情；滑动删除用 `Dismissible` + 顶部 toast「已移出自选 · 撤销」（`showAppNotice` 仅此处保留 Undo）；侧滑只从当前分组移除，撤销恢复原分组、类别、置顶状态与位置并同步分组计数；组内长按拖拽手柄或行拖拽排序。
 - 刷新：下拉刷新期间保留旧列表（顶部 2px 进度）；失败时顶部提示「刷新失败，显示上次数据」+「重试」，不整页切错误态；仅首次加载无数据时用 `LoadingView` / `ErrorView`。
 - 自动刷新：交易时段每 10 秒刷新一次各分组行情（只刷新 A 股 / 指数 / 场内基金 / 场外基金净值等有行情接口的类型，债券/期货/期权/外汇跳过），在页面可见且应用前台时运行；失败静默保留旧值；「仅 Wi-Fi 刷新」不限制自动刷新。
+- 宽屏双栏：视口宽度 ≥1024（`AppLayout.dualPaneBreakpoint`）时左列表固定 360（`AppLayout.watchlistPaneWidth`）、右侧直接显示所选标的详情（基金进 `FundDetailPage`，个股/指数进 `StockDetailPage`，页键 `watchlist-detail-<category>-<thscode>`）；未选中显示引导 `EmptyView('选择标的查看详情')`；点击左侧条目切换右侧详情，选中行加 `brand` 淡底；详情可用 `detailBuilder` 注入（测试）；窄屏仍按原路由跳转。
 - 「我的自选」空态：`EmptyIllustration` + 「去搜索添加」主按钮 + 三行引导。
 
 ### 4.4 资讯（`/news`）
@@ -310,6 +313,7 @@
 - 表格类（财务报表）：冻结首列 + 横向滚动；表头两层（分组/指标）。
 - Tab 规则：所有页面 TabBar 统一用 `AppTabBar`（`lib/shared/widgets/app_tab_bar.dart`）：≤4 项等分铺满；5–6 项铺满并收紧左右内边距（`sm` 外距 / `xs` 标签距，320 宽不溢出）；>6 项 `isScrollable` + 左对齐滚动；标签最多 6 字，超出自动缩字号（`FittedBox.scaleDown`），不省略成「…」、不淡出；页面不再单独覆盖 `labelPadding` / `padding` / `isScrollable`。
 - 宽屏（桌面/平板）：页面正文统一按 `AppLayout.maxContentWidth`（720）居中封顶（`MaxContentWidth` 包在各页面 `Scaffold.body`，AppBar 保持满宽；例外：`kline_fullscreen_page.dart`、`splash_page.dart`、`app_shell.dart`），图表高度可提升；不新增第五 Tab。
+- 宽屏壳层与双栏：宽度 ≥840（`AppLayout.railBreakpoint`）时主导航由底部 `NavigationBar` 切为左侧 `NavigationRail`（四项标签常显、品牌淡底选中指示）；自选页 ≥1024（`AppLayout.dualPaneBreakpoint`）为左列表 360 + 右详情双栏（§4.3）；其余页面仍按 `MaxContentWidth` 限宽。
 - 字体缩放：关键行（报价、选项卡）用 `maxLines: 1 + FittedBox` 或固定行高 + 换行；禁止在 `OptionField`/`InfoRow` 内用省略号截断名称。
 
 ---
@@ -354,7 +358,7 @@
 - [x] 图表无障碍 Semantics：K 线主图（含 MACD/成交量）、对比走势图、周线概览、排名走势、基金指标走势提供整图语义摘要并排除内部绘制；新增 4 处 widget 语义断言（2026-12-16）
 - [x] 列表项进入 40ms 错峰动效：新增 `StaggeredEntry`（淡入 + 轻微上移，最多累计 8 项，关闭动画直出），接入资讯热门/快讯、搜索结果、市场热门入口宫格与更多入口；新增 3 例 widget 断言（2026-12-16）
 - [x] 大字体（1.3×）全页面回归：主要页面 320–360 宽 1.3× 不溢出（市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价，2026-12-16；`test/support/text_scale.dart` 统一 `useTextScale13`）
-- [ ] 平板/桌面双栏布局
+- [x] 平板/桌面双栏布局：宽屏 ≥840 主导航切换为左侧 `NavigationRail`（窄屏仍为底部 `NavigationBar`）；自选 ≥1024 为左列表（360）+ 右详情双栏，点击左侧标的右侧切换详情（未选中显示引导，基金进基金详情，其余进个股/指数详情；窄屏保持路由跳转）（2026-12-17，新增 5 例回归：壳层 3 + 自选双栏 2）
 - [x] 图表 tooltip/区间统计的 widget 断言补全：抽出纯函数 `klineTooltipText` / `compareTooltipData` 供绘制与断言共用，补 K 线 tooltip（日期/涨跌/OHLC/量额与缺字段退化）、区间统计（精确文本/越界夹取/起止相同收窄/涨跌着色/少于 2 根隐藏）与对比图点按选中、tooltip 数据断言（2026-12-17）
 - [x] 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏「分享」弹层——复制摘要（行情 / 基金 / 资讯），个股 / 指数 / 基金可保存行情头截图到「下载」；无系统分享面板（U-19 登记）（2026-12-17）
 

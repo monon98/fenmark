@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 宽屏双栏与 Rail 导航（UI-17）：壳层在宽度 ≥840（`AppLayout.railBreakpoint`）时把主导航由底部 `NavigationBar` 切换为左侧 `NavigationRail`（四项标签常显、品牌淡底选中指示），窄屏不变；自选页宽度 ≥1024（`AppLayout.dualPaneBreakpoint`）时改为「左列表 360 宽 + 右详情」双栏，点击左侧标的在右侧切换详情（基金进基金详情，个股/指数进详情页；未选中显示引导；详情可用 `detailBuilder` 注入），窄屏保持路由跳转；新增 `test/app/app_shell_test.dart` 3 例与自选双栏 2 例回归；同步 `docs/ui-design-spec.md` §2.8/§4.3/§7/§9、`docs/todo.md`（UI-17 移出）、`docs/feature-catalog.md`、`docs/routing-and-state-management.md` 与 `README.md`。
 - 图表 tooltip / 区间统计断言补全：抽出 `klineTooltipText`（`kline_chart.dart`）与 `compareTooltipData`（`kline_compare_chart.dart`）纯函数供绘制与断言共用；新增 K 线 tooltip 精确文本（日期、涨跌幅、OHLC、量额及缺字段退化）、区间统计（精确文本、越界夹取、起止相同收窄、涨跌着色、少于 2 根隐藏）与对比图点按选中 / tooltip 数据断言；同步 `docs/ui-design-spec.md` §9、`docs/todo.md` 与 `docs/testing-plan.md`。
 - 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏新增「分享」按钮，弹层内可复制摘要（行情 / 基金 / 资讯）并提示，个股 / 指数 / 基金可把行情头（RepaintBoundary）截图保存到用户「下载」（PNG，文件名含代码 / 名称 / 时间戳）；新增 `lib/shared/share/{share_summary,capture_share,share_sheet}.dart` 与 4 组测试；无系统分享面板（U-19），同步 `docs/ui-design-spec.md` §3/§4.4/§4.6/§4.7/§9、`docs/todo.md`（UI-18 移出）、`docs/feature-catalog.md` 与 `README.md`。
 - 大字体（1.3×）全页回归：新增 `test/support/text_scale.dart`（`useTextScale13`），市场、自选、资讯、设置、搜索、基金详情、批量对比、指数总览、涨跌停专题、新股与集合竞价页面补充 320–360 宽 1.3× 字体缩放不溢出回归；`EmptyView` 空态改为可滚动并撑满可用高度（修复窄屏大字体溢出），集合竞价基准日期胶囊改为自动换行、快照状态文案自适应；同步 `docs/ui-design-spec.md` §8/§9、`docs/todo.md`（UI-15 移出）与 `docs/feature-catalog.md`。

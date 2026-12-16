@@ -12,7 +12,7 @@
 |---|---|---|
 | `/splash` | SplashPage | 启动过渡：安全存储读完 Key 前停留，读完自动进 `/market` 或 `/onboarding` |
 | `/onboarding` | OnboardingPage | 首次配置 Token |
-| `/` | ShellRoute | 底部四 Tab：市场 / 自选 / 资讯 / 设置 |
+| `/` | ShellRoute | 四 Tab：市场 / 自选 / 资讯 / 设置（窄屏底部 `NavigationBar`；宽屏 ≥840 左侧 `NavigationRail`，壳层断点 `AppLayout.railBreakpoint`） |
 | `/market` | MarketPage | 首页/市场（入口按「行情与资金 / 发行与募集 / 期货与衍生 / 工具」分组，工具组含批量对比 `/compare` 与基金回测 `/fund-backtest`） |
 | `/watchlist` | WatchlistPage | 自选（含当日异动卡、就地展开解读） |
 | `/news` | NewsPage | 资讯两频道（快讯 / 热门深度专题） |
@@ -48,9 +48,9 @@
 | `/fund/managers/:managerId` | FundManagerPage | 基金经理 |
 | `/settings/token` | TokenEditPage | Token 管理 |
 
-### 1.2 ShellRoute 底部导航
+### 1.2 ShellRoute 导航（底部 Tab / 宽屏 Rail）
 
-底部 Tab 四个：市场 / 自选 / 资讯 / 设置；旧路由通过 `redirect` 兼容（如 `/limit-pool`→`/limit-up`、`/abnormal`→`/anomaly`）。
+Tab 四个：市场 / 自选 / 资讯 / 设置。窄屏用底部 `NavigationBar`；宽度 ≥840（`AppLayout.railBreakpoint`）切换为左侧 `NavigationRail`（四项标签常显），分支索引与状态保持不变。旧路由通过 `redirect` 兼容（如 `/limit-pool`→`/limit-up`、`/abnormal`→`/anomaly`）。自选页宽度 ≥1024（`AppLayout.dualPaneBreakpoint`）为左列表 + 右详情双栏（详情切换不改变路由；窄屏仍 `context.push` 进 `/stock/:thscode` 或 `/fund/:thscode`）。
 
 ### 1.3 路由守卫
 

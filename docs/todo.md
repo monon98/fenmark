@@ -69,10 +69,9 @@
 > 2026-12-16 晚（批次 2 追加）：UI-14 列表项进入 40ms 错峰动效（`StaggeredEntry` 接入资讯热门/快讯、搜索结果、市场热门入口与更多入口）完成并移出；记 `ui-design-spec.md` §2.4/§3/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-16 晚（批次 2 追加）：UI-15 大字体（1.3×）全页回归完成并移出——市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价 320–360 宽不溢出；`EmptyView` 空态改可滚动兜底，集合竞价基准日胶囊改换行、快照状态条自适应；记 `ui-design-spec.md` §8/§9、`feature-catalog.md` 与 `CHANGELOG.md`。
 > 2026-12-17 凌晨：UI-18 分享替代完成并移出——个股/指数/基金/资讯详情顶栏「分享」弹层：复制摘要（行情/基金/资讯）与个股/指数/基金行情头截图保存到「下载」（`lib/shared/share/`，无系统分享面板 U-19）；记 `ui-design-spec.md` §3/§4.4/§4.6/§4.7/§9、`feature-catalog.md`、`README.md` 与 `CHANGELOG.md`。
+> 2026-12-17 凌晨：UI-17 平板/桌面双栏与 Rail 导航完成并移出——宽屏 ≥840（`AppLayout.railBreakpoint`）主导航为左侧 `NavigationRail`（窄屏保持底部 `NavigationBar`）；自选 ≥1024 为左列表 360 + 右详情双栏（点击左侧切换，未选中显示引导，`detailBuilder` 可注入）；记 `ui-design-spec.md` §2.8/§4.3/§7/§9、`feature-catalog.md`、`routing-and-state-management.md`、`README.md` 与 `CHANGELOG.md`。
 
-| 编号 | 事项 | 级别 | 状态 | 说明（对应规范章节） |
-| --- | --- | --- | --- | --- |
-| UI-17 | 平板/桌面双栏 | P2 | 📋 | 自选+详情双栏与 Rail 导航（附录 A 规划） |
+（当前无未完成的 UI 待办。）
 
 ## 6. 运维与一次性
 
