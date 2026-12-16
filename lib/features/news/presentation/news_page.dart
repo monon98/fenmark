@@ -11,6 +11,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../shared/widgets/staggered_entry.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
@@ -222,7 +223,10 @@ class _NewsListState extends ConsumerState<_NewsList> {
                             ref.read(newsFeedProvider.notifier).retryLoadMore(),
                       );
                     }
-                    return _NewsTile(article: visible[index]);
+                    return StaggeredEntry(
+                      index: index,
+                      child: _NewsTile(article: visible[index]),
+                    );
                   },
                 ),
               ),
@@ -601,7 +605,10 @@ class _FlashListState extends ConsumerState<_FlashList>
                             .retryLoadMore(),
                       );
                     }
-                    return _FlashTile(item: feed.items[index]);
+                    return StaggeredEntry(
+                      index: index,
+                      child: _FlashTile(item: feed.items[index]),
+                    );
                   },
                 ),
               ),

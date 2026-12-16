@@ -15,6 +15,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/section_label.dart';
 import '../../../shared/widgets/skeleton.dart';
+import '../../../shared/widgets/staggered_entry.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../settings/application/refresh_prefs.dart';
 import '../application/market_controller.dart';
@@ -599,12 +600,15 @@ class _SpecialDataEntryState extends State<_SpecialDataEntry> {
         if (_expanded) ...[
           for (final (group, entries) in _more) ...[
             SectionLabel(group),
-            for (final (icon, title, subtitle, route) in entries)
-              _MarketEntryRow(
-                icon: icon,
-                title: title,
-                subtitle: subtitle,
-                route: route,
+            for (final (i, entry) in entries.indexed)
+              StaggeredEntry(
+                index: i,
+                child: _MarketEntryRow(
+                  icon: entry.$1,
+                  title: entry.$2,
+                  subtitle: entry.$3,
+                  route: entry.$4,
+                ),
               ),
           ],
         ],
@@ -630,49 +634,52 @@ class _MarketEntryGrid extends StatelessWidget {
           spacing: gap,
           runSpacing: gap,
           children: [
-            for (final (icon, title, subtitle, route) in entries)
-              SizedBox(
-                width: width,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: AppRadius.mdAll,
-                    boxShadow: AppShadow.card(palette),
-                  ),
-                  child: Material(
-                    color: palette.panel,
-                    clipBehavior: Clip.antiAlias,
-                    shape: RoundedRectangleBorder(
+            for (final (i, entry) in entries.indexed)
+              StaggeredEntry(
+                index: i,
+                child: SizedBox(
+                  width: width,
+                  child: Container(
+                    decoration: BoxDecoration(
                       borderRadius: AppRadius.mdAll,
-                      side: BorderSide(color: palette.line),
+                      boxShadow: AppShadow.card(palette),
                     ),
-                    child: InkWell(
-                      onTap: () => context.push(route),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(icon, size: 20, color: palette.brand),
-                            const SizedBox(height: AppSpacing.sm),
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: palette.text,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: palette.muted),
-                            ),
-                          ],
+                    child: Material(
+                      color: palette.panel,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadius.mdAll,
+                        side: BorderSide(color: palette.line),
+                      ),
+                      child: InkWell(
+                        onTap: () => context.push(entry.$4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(entry.$1, size: 20, color: palette.brand),
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                entry.$2,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: palette.text,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                entry.$3,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: palette.muted),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -11,6 +11,7 @@ import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/staggered_entry.dart';
 import '../application/hot_search_instruments.dart';
 import '../application/search_providers.dart';
 import '../../../shared/widgets/max_content_width.dart';
@@ -185,11 +186,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           ),
                           itemBuilder: (context, index) {
                             final item = items[index];
-                            return _ResultTile(
-                              item: item,
-                              onTap: item.hasDetailPage
-                                  ? () => _openDetail(item)
-                                  : null,
+                            return StaggeredEntry(
+                              index: index,
+                              child: _ResultTile(
+                                item: item,
+                                onTap: item.hasDetailPage
+                                    ? () => _openDetail(item)
+                                    : null,
+                              ),
                             );
                           },
                         );

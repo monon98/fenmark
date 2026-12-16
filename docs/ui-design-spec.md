@@ -62,6 +62,8 @@
 
 `short 120ms / standard 200ms / mid 280ms / long 400ms / stagger 40ms`；只允许 ease-out 系曲线，禁止 bounce/elastic。页面切换、主题切换用 `standard`，底部弹层 `mid`，图表重绘 `long`。
 
+列表项进入统一用 `StaggeredEntry`（`shared/widgets/staggered_entry.dart`）：淡入 + 轻微上移，按 `index` 以 `stagger` 错峰，最多累计 8 项；系统关闭动画（`disableAnimations`）时直接呈现。当前接入：资讯热门/快讯列表、搜索结果、市场热门入口宫格与「更多市场数据」入口行。
+
 ### 2.5 阴影（`app_shadow.dart`）
 
 `AppShadow.card / floating / sheetTop`，颜色取 `palette.shadow*`；禁止业务代码手写 `BoxShadow` 常量。
@@ -109,6 +111,7 @@
 | `SectionLabel` | `lib/shared/widgets/section_label.dart` | 分组小标题：14/w600、`textSecondary`、上 `AppSpacing.lg` / 下 `AppSpacing.xs`；用于「更多市场数据」三组标题 |
 | `AppTextStyles` | `lib/shared/tokens/app_text_styles.dart` | 字号/字重/尺寸 Token 唯一来源（§2.6）；新代码禁止写 fontSize 字面量 |
 | `CollapsibleCard` | `lib/shared/widgets/state_views.dart` | `SectionCard` 的可折叠版：点击标题行收起/展开，收起时隐藏 trailing 与内容并显示 chevron；`onToggle == null` 时等同普通 `SectionCard`；点击区 ≥ `AppSpacing.tapTarget`（48） |
+| `StaggeredEntry` | `lib/shared/widgets/staggered_entry.dart` | 列表项进入动效：淡入 + 轻微上移，按 `index` 以 `AppMotion.stagger`（40ms）错峰、最多累计 8 项；`disableAnimations` 时直接呈现；用于资讯列表、搜索结果与市场入口 |
 | `AutoRefreshMixin` | `lib/shared/widgets/auto_refresh.dart` | 页面级定时刷新混入：交易时段按 `AppConfig.quoteAutoRefreshInterval`（10 秒）调用 `onAutoRefresh`，仅 `TickerMode` 可见且应用前台时运行，后台/不可见停表；可用 `autoRefreshNow` 注入时间源供测试 |
 | `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
@@ -345,6 +348,7 @@
 - [x] 宽屏正文限宽 720 居中：全站页面 `Scaffold.body` 统一接入 `MaxContentWidth`，AppBar 满宽；例外：全屏 K 线、启动页与壳层（2026-12-16，新增 `max_content_width_test.dart` 3 例与批量对比页宽屏回归）
 - [x] 暗色图表对比守护：新增 `AppPalette.chartGrid`（浅 `#C0C8D5` / 深 `#3A4457`，≥1.5 且弱于 `muted`），K 线网格/零轴、对比图与基金指标图改用 `chartGrid`；新增 `chart_contrast_test.dart` 3 例守护（2026-12-16）
 - [x] 图表无障碍 Semantics：K 线主图（含 MACD/成交量）、对比走势图、周线概览、排名走势、基金指标走势提供整图语义摘要并排除内部绘制；新增 4 处 widget 语义断言（2026-12-16）
+- [x] 列表项进入 40ms 错峰动效：新增 `StaggeredEntry`（淡入 + 轻微上移，最多累计 8 项，关闭动画直出），接入资讯热门/快讯、搜索结果、市场热门入口宫格与更多入口；新增 3 例 widget 断言（2026-12-16）
 - [ ] 大字体（1.3×）全页面回归
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全
