@@ -126,6 +126,7 @@
 | 全屏 K 线窄屏紧凑模式 | 个股详情「K 线图」全屏 | 左列 120 固定；视口宽/高 <360 时左列收顶部横条；日 K 且高度 ≥420 显示周线概览，点选/拖动某周聚焦主图并高亮，捏合清除；详情页与全屏共用 `KlineWeeklyOverview` |
 | 基金回测工具 | `/fund-backtest` | 市场数据 → 工具：选择基金后进入 `/fund/:thscode/backtest`，与详情页同一回测页 |
 | 导出到用户「下载」 | 设置 → 数据管理 | MediaStore / Downloads / 文件 App；无分享面板 |
+| 分享替代 | 个股 / 指数 / 基金 / 资讯详情顶栏「分享」 | 弹层复制摘要（`stockShareSummary` / `fundShareSummary` / `newsShareSummary`）与复制提示；个股 / 指数 / 基金可把行情头截图（RepaintBoundary → PNG）保存到用户「下载」并提示落点；无系统分享面板（U-19） |
 | 资讯热门卡已读/收藏 | `/news` | 点击进入正文 / 外链记录已读（标题淡化 +「已读」标签）；卡片收藏图标切换收藏；「只看收藏」过滤已加载列表，无收藏时「暂无收藏」提示；本地 `app_settings` 各最多 300 条 |
 | 宽屏正文限宽 | 全站页面 | 宽屏（桌面/平板）下页面正文用 `MaxContentWidth` 限宽 720 居中，AppBar 保持满宽；窄屏占满；例外：全屏 K 线、启动页与壳层 |
 | 图表对比度与无障碍 | 全站图表 | 网格/零轴用 `AppPalette.chartGrid`（浅 `#C0C8D5` / 深 `#3A4457`，浅深均 ≥1.5:1 且弱于 `muted`）；K 线主图/对比走势图/周线概览/排名走势/基金指标走势提供整图 `Semantics` 摘要并排除内部绘制；`chart_contrast_test.dart` 守护 muted/网格/序列/涨跌色对比度 |

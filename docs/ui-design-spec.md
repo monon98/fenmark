@@ -127,6 +127,7 @@
 | `AppDialog` / `NameInputDialog` | `app_dialog.dart` / `name_input_dialog.dart` | 确认/输入弹窗唯一实现；按钮宽度跟随文字，底部弹层内例外 |
 | `showAppSheet` / `AppSheetTitle` | `app_sheet.dart` | 底部弹层唯一入口；统一 drag handle、内边距、键盘避让；标题行一律用 `AppSheetTitle`（18/w600，可带 12 号副标题与右侧操作），禁止用 `ListTile` / `Text` 自绘弹层标题 |
 | `showAppNotice` | `top_toast.dart` | 轻提示唯一入口（顶部 toast）；`SnackBar` 仅 Undo/多行错误等 5 处例外 |
+| `showShareSheet` / `shareSummary` | `lib/shared/share/` | 分享唯一入口（无系统分享面板，U-19）：弹层复制摘要（`stockShareSummary` / `fundShareSummary` / `newsShareSummary`）与可选的行情头截图保存到「下载」（`saveWidgetScreenshot`，PNG） |
 | `ThrottledImage` | `throttled_image.dart` | 网络图（头像、新闻图）统一缓存与占位 |
 | `TradeDatePicker` | `features/market/presentation/trade_date_picker.dart` | 需要用户选交易日的区块共用（null=自动） |
 | `KlineRangeStatsBar` | `kline_chart.dart:1111` | K 线可见区间统计（单行横向滚动，不换行） |
@@ -171,6 +172,7 @@
 - 快讯：时间轴列表（时间 + 标签 + 标题 + 摘要 2 行 + 来源，卡片配图）；顶部六个栏目胶囊 **A 股 / 港股 / 美股 / 期货 / 异动 / 公告**（`AppFilterChip`）——屏宽与字体允许（每项 ≥ `AppSpacing.tapTarget` 且字体缩放 ≤1.1）时等宽铺满一整行，窄屏（如 280/320）或大字体时 `Wrap` 左对齐自动换行，不溢出、不滚动；点击切换栏目重置游标与分页状态、列表回到顶部并保留旧列表，顶部显示 2px 细进度条直到新数据返回。
 - 热门深度专题：单流卡片列表（封面/标题/摘要/来源·时间，保留置顶与自定义标签）；置顶标签优先显示 `pinLabel`，否则显示「置顶」；「仅重要」筛选胶囊左对齐，切换时保留旧列表、显示细进度条并回到顶部；点击仅可进入密文快讯（`/news/view`）或 http(s) 链接（`/news/web`，受网络节流限制），其余链接不可点击。
 - 已读/收藏（本地 `app_settings`，`news_read_ids` / `news_favorite_ids`，各最多保留最近 300 条）：点击可打开的热门卡片进入正文 / 外链时记录已读，标题淡化并显示「已读」标签；卡片右侧收藏图标切换收藏（不触发打开 / 已读）；「只看收藏」胶囊只展示已加载列表中的收藏条目，无收藏时 `EmptyView`「暂无收藏」并提示点收藏图标；本地写入失败不阻断会话内展示（`NewsMarksStore` / `NewsMarksController`）。
+- 分享：详情页顶栏「分享」按钮打开 `showShareSheet`，复制「标题｜链接｜来源」摘要（`newsShareSummary`）并给出「已复制资讯摘要」轻提示；不提供截图。
 - 分页与刷新：翻页失败保留现有条目并在列表底部显示「加载更多失败」+「重试」；加载中底部 `AppSpinner`；到底显示「没有更多了」。快讯 60 秒无感增量刷新仅在页面可见（`TickerMode`）且应用前台时运行，后台/不可见自动停表；刷新结果按 `seq/id` 去重前置到列表顶部。
 
 ### 4.5 搜索（`/search`）
@@ -190,6 +192,7 @@
 - K 线卡：默认日 K、不显示复权选择（列表页只做快速浏览）；右上「全屏」双击/按钮进入；支持周期/区间/副图/MA 开关的设置全部在全屏或弹层内完成（§5）。
 - 资讯 Tab：公司新闻 → 公告列表 → 免责提示。\n- 基本面 Tab：资料卡（公司/行业/股本等）→ 估值卡 → 财务指标（按「盈利 / 成长 / 偿债 / 运营」分组，分组标题带品牌色竖条；窄屏单列）。
 - 自动刷新：交易时段每 10 秒仅刷新行情头（`StockDetailController.refreshQuotes` 强制绕过快照 TTL）；估值、K 线、财务与龙虎榜 / 热榜不自动刷新；失败保留旧行情。
+- 分享：顶栏「分享」按钮（刷新 / 自选前）打开 `showShareSheet`：复制行情摘要（名称、代码、现价、涨跌、数据时间，指数标注指数，`stockShareSummary`）或保存行情头截图到「下载」（`RepaintBoundary` + `saveWidgetScreenshot`，文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`）；行情未加载时提示稍后重试。
 
 ### 4.7 基金详情与经理（`/fund/:thscode`、`/fund/:thscode/manager/:id`）
 
@@ -202,6 +205,7 @@
 - 场内基金（`.SH/.SZ`）有 K 线与行情；场外基金（`.OF`）以净值兜底、不请求场内价格（U-21）。
 - 场外基金最新净值日期超过 3 个自然月时，头部显示警示条「最新净值已超过 3 个月，数据可能过时」；场内基金有实时行情不显示该提示。
 - 自动刷新：场内基金（`.SH/.SZ`）行情头在交易时段每 10 秒刷新（`FundSnapshotController.refreshQuotes`）；场外基金（快照 `null`）不发自动请求；失败保留旧行情。
+- 分享：顶栏「分享」按钮（刷新前）打开 `showShareSheet`：复制基金摘要（名称、代码、场内价或最新单位净值、涨跌、净值日期；超过 3 个月标注过时，`fundShareSummary`）或保存净值头截图到「下载」（文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`）。
 
 ### 4.8 批量对比与基金回测
 
@@ -352,7 +356,7 @@
 - [x] 大字体（1.3×）全页面回归：主要页面 320–360 宽 1.3× 不溢出（市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价，2026-12-16；`test/support/text_scale.dart` 统一 `useTextScale13`）
 - [ ] 平板/桌面双栏布局
 - [ ] 图表 tooltip/区间统计的 widget 断言补全
-- [ ] 分享面板（暂无，U-19 登记）
+- [x] 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏「分享」弹层——复制摘要（行情 / 基金 / 资讯），个股 / 指数 / 基金可保存行情头截图到「下载」；无系统分享面板（U-19 登记）（2026-12-17）
 
 ---
 

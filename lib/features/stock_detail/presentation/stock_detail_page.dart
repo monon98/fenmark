@@ -41,6 +41,10 @@ import '../application/kline_indicator_prefs.dart';
 import '../application/kline_compare_prefs.dart';
 import 'kline_fullscreen_page.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../shared/share/capture_share.dart';
+import '../../../shared/share/share_sheet.dart';
+import '../../../shared/share/share_summary.dart';
+import '../../../shared/widgets/top_toast.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -92,6 +96,38 @@ class StockDetailPage extends ConsumerStatefulWidget {
 class _StockDetailPageState extends ConsumerState<StockDetailPage>
     with AutoRefreshMixin<StockDetailPage> {
   String get thscode => widget.thscode;
+  final GlobalKey _shareShotKey = GlobalKey();
+
+  Future<void> _openShare(StockDetail? detail) async {
+    final current =
+        detail ?? ref.read(stockDetailProvider(thscode)).valueOrNull;
+    if (current == null) {
+      showAppNotice(context, '行情加载中，请稍后重试', success: false);
+      return;
+    }
+    final instrument = current.instrument;
+    final isIndex =
+        instrument?.assetType == AssetType.marketIndex ||
+        isMarketIndexCode(thscode);
+    final summary = stockShareSummary(
+      name: current.displayName,
+      code: current.thscode,
+      quote: current.quote,
+      asOf: current.asOf,
+      isIndex: isIndex,
+    );
+    await showShareSheet(
+      context: context,
+      summary: summary,
+      label: '行情摘要',
+      onSaveScreenshot: () => saveWidgetScreenshot(
+        _shareShotKey,
+        fileBase:
+            'fenmark_${current.thscode}_${current.displayName}_'
+            '${DateTime.now().millisecondsSinceEpoch}',
+      ),
+    );
+  }
 
   @override
   DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
@@ -132,6 +168,11 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
         titleSpacing: 0,
         title: Text(state.valueOrNull?.displayName ?? thscode),
         actions: [
+          IconButton(
+            tooltip: '分享',
+            onPressed: () => _openShare(state.valueOrNull),
+            icon: const Icon(Icons.share_rounded, size: AppSpacing.xl),
+          ),
           IconButton(
             tooltip: '刷新',
             onPressed: _reload,
@@ -198,7 +239,10 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: StaleNotice(error: error, onRetry: _reload),
             ),
-          _HeaderCard(detail: detail, isIndex: isIndex),
+          RepaintBoundary(
+            key: _shareShotKey,
+            child: _HeaderCard(detail: detail, isIndex: isIndex),
+          ),
           const SizedBox(height: AppSpacing.md),
           _AreaCard(quote: detail.quote),
           const SizedBox(height: AppSpacing.md),
@@ -235,7 +279,10 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: StaleNotice(error: error, onRetry: _reload),
                   ),
-                _HeaderCard(detail: detail, isIndex: isIndex),
+                RepaintBoundary(
+                  key: _shareShotKey,
+                  child: _HeaderCard(detail: detail, isIndex: isIndex),
+                ),
               ],
             ),
           ),

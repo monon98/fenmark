@@ -22,6 +22,9 @@ import '../application/fund_providers.dart';
 import 'fund_extra_sections.dart';
 import '../../../shared/widgets/app_sheet.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../shared/share/capture_share.dart';
+import '../../../shared/share/share_sheet.dart';
+import '../../../shared/share/share_summary.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
 /// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
@@ -46,6 +49,7 @@ class FundDetailPage extends ConsumerStatefulWidget {
 class _FundDetailPageState extends ConsumerState<FundDetailPage>
     with AutoRefreshMixin<FundDetailPage> {
   String get thscode => widget.thscode;
+  final GlobalKey _shareShotKey = GlobalKey();
 
   @override
   DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
@@ -77,6 +81,34 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
     ref.invalidate(fundIndicatorHistoryProvider);
   }
 
+  Future<void> _openShare() async {
+    final quote = ref.read(fundSnapshotProvider(thscode)).valueOrNull;
+    final profile = ref.read(fundProfileProvider(thscode)).valueOrNull;
+    final displayName = profile?.name ?? widget.name ?? thscode;
+    final navDate = quote == null ? _navDateOf(ref, thscode) : null;
+    final navStale =
+        navDate != null && MarketClock.isOlderThanMonths(navDate, 3);
+    final summary = fundShareSummary(
+      name: displayName,
+      code: thscode,
+      quote: quote,
+      unitNav: profile?.unitNav,
+      navDate: navDate,
+      navStale: navStale,
+    );
+    await showShareSheet(
+      context: context,
+      summary: summary,
+      label: '基金摘要',
+      onSaveScreenshot: () => saveWidgetScreenshot(
+        _shareShotKey,
+        fileBase:
+            'fenmark_${thscode}_${displayName}_'
+            '${DateTime.now().millisecondsSinceEpoch}',
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final quote = ref.watch(fundSnapshotProvider(thscode));
@@ -90,6 +122,11 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
           titleSpacing: 0,
           title: Text(displayName),
           actions: [
+            IconButton(
+              tooltip: '分享',
+              onPressed: _openShare,
+              icon: const Icon(Icons.share_rounded),
+            ),
             IconButton(
               tooltip: '刷新',
               onPressed: () => _invalidateAll(ref),
@@ -113,11 +150,14 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
                   AppSpacing.lg,
                   AppSpacing.sm,
                 ),
-                child: _Header(
-                  name: displayName,
-                  thscode: thscode,
-                  quote: quote,
-                  unitNav: profile.valueOrNull?.unitNav,
+                child: RepaintBoundary(
+                  key: _shareShotKey,
+                  child: _Header(
+                    name: displayName,
+                    thscode: thscode,
+                    quote: quote,
+                    unitNav: profile.valueOrNull?.unitNav,
+                  ),
                 ),
               ),
               const AppTabBar(labels: ['概览', '持仓', '评价', '财务', '资料']),

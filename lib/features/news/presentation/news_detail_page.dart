@@ -14,6 +14,8 @@ import '../../../shared/widgets/throttle_guard.dart';
 import '../application/news_providers.dart';
 import 'web_page.dart';
 import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/share/share_sheet.dart';
+import '../../../shared/share/share_summary.dart';
 
 /// 资讯详情：用文章 URL 末段密文调 `article/detail`。
 ///
@@ -82,6 +84,11 @@ class _ReadableDetail extends StatelessWidget {
         titleSpacing: 0,
         title: const Text('资讯详情'),
         actions: [
+          IconButton(
+            tooltip: '分享',
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => _shareArticle(context, article),
+          ),
           IconButton(
             tooltip: '在浏览器打开',
             icon: const Icon(Icons.open_in_browser_rounded),
@@ -208,7 +215,17 @@ class _InfoDetail extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('资讯详情')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: const Text('资讯详情'),
+        actions: [
+          IconButton(
+            tooltip: '分享',
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => _shareArticle(context, article),
+          ),
+        ],
+      ),
       body: MaxContentWidth(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
@@ -302,6 +319,18 @@ Future<void> _openInBrowser(BuildContext context, String url) async {
 Future<void> _copyLink(BuildContext context, String url) async {
   await Clipboard.setData(ClipboardData(text: url));
   if (context.mounted) _toast(context, '原文链接已复制');
+}
+
+Future<void> _shareArticle(BuildContext context, NewsArticle article) {
+  return showShareSheet(
+    context: context,
+    summary: newsShareSummary(
+      title: article.title,
+      url: article.url,
+      source: article.source,
+    ),
+    label: '资讯摘要',
+  );
 }
 
 void _toast(BuildContext context, String message) {

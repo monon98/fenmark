@@ -768,6 +768,14 @@ void main() {
     await _pumpDetail(tester);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('顶栏分享：打开分享弹层（复制基金摘要/保存截图）', (tester) async {
+    await _pumpDetail(tester);
+    await tester.tap(find.byTooltip('分享'));
+    await tester.pumpAndSettle();
+    expect(find.text('分享'), findsOneWidget);
+    expect(find.text('复制基金摘要'), findsOneWidget);
+    expect(find.text('保存截图到「下载」'), findsOneWidget);
+  });
 }
 
 class _EmptyFundNewsController extends FundNewsController {
