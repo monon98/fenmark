@@ -1084,6 +1084,11 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
     final adjust = widget.isIndex ? AdjustType.none : _adjust;
     final query = (thscode: widget.thscode, interval: interval, adjust: adjust);
     final async = ref.watch(stockKlineBarsProvider(query));
+    // 除权除息事件与基本面「复权事件」同源；指数没有复权事件，跳过请求。
+    final adjustmentEvents = widget.isIndex
+        ? const <AdjustmentEvent>[]
+        : ref.watch(adjustmentEventsProvider(widget.thscode)).valueOrNull ??
+              const <AdjustmentEvent>[];
     final bars = async.valueOrNull;
     if (bars != null) {
       _lastBars = bars;
@@ -1253,6 +1258,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                             opacity: 0.45,
                             child: PannableKlineChart(
                               bars: _lastBars!,
+                              adjustmentEvents: adjustmentEvents,
                               visibleBars: previewVisible,
                               zoomToken: _zoomToken,
                               subchart: _subchart,
@@ -1289,6 +1295,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                               children: [
                                 PannableKlineChart(
                                   bars: allBars,
+                                  adjustmentEvents: adjustmentEvents,
                                   visibleBars: previewVisible,
                                   zoomToken: _zoomToken,
                                   focusStart: _focusWeekStart,

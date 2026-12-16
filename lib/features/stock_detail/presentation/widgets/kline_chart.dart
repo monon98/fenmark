@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/models/kline.dart';
 import '../../../../core/models/quote.dart';
+import '../../../../core/models/special_market.dart';
+import '../../../../core/config/market_clock.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/numeric.dart';
@@ -61,8 +63,57 @@ List<KlineRange> klinePresetsFor(KlineInterval interval) => switch (interval) {
   ],
 };
 
-/// 单根 K 线 tooltip 文本（日期、涨跌、OHLC、量额），供图表绘制与测试共用。
-String? klineTooltipText(List<Quote> bars, int index) {
+/// 除权除息事件的北京时间日期（`ex_date_ms` 按 UTC+8 取自然日）。
+DateTime? klineEventDate(AdjustmentEvent event) {
+  final ms = event.exDateMs;
+  if (ms == null) return null;
+  return MarketClock.dateOnlyFromMs(ms);
+}
+
+/// 某根 K 线当天（北京时间）发生的除权除息事件。
+List<AdjustmentEvent> klineEventsOnBar(
+  Quote bar,
+  List<AdjustmentEvent> events,
+) {
+  final asOf = bar.asOf;
+  if (asOf == null || events.isEmpty) {
+    return const <AdjustmentEvent>[];
+  }
+  final cst = asOf.toUtc().add(const Duration(hours: 8));
+  final matched = <AdjustmentEvent>[];
+  for (final event in events) {
+    final date = klineEventDate(event);
+    if (date == null) continue;
+    if (date.year == cst.year &&
+        date.month == cst.month &&
+        date.day == cst.day) {
+      matched.add(event);
+    }
+  }
+  return matched;
+}
+
+/// 除权除息事件的一行说明（派息 / 送转；字段全空时退化为「除权除息」）。
+String klineAdjustmentLabel(AdjustmentEvent event) {
+  final parts = <String>[];
+  final dividend = event.dividendPerShare;
+  if (dividend != null && dividend > 0) {
+    parts.add('每股派息 ${Fmt.price(dividend)} 元');
+  }
+  final bonus = event.perShareBonus;
+  if (bonus != null && bonus > 0) {
+    parts.add('每股送转 ${Fmt.price(bonus)} 股');
+  }
+  return parts.isEmpty ? '除权除息' : parts.join('，');
+}
+
+/// 单根 K 线 tooltip 文本（日期、涨跌、OHLC、量额、除权除息），
+/// 供图表绘制与测试共用。
+String? klineTooltipText(
+  List<Quote> bars,
+  int index, {
+  List<AdjustmentEvent> events = const <AdjustmentEvent>[],
+}) {
   if (index < 0 || index >= bars.length) {
     return null;
   }
@@ -88,10 +139,14 @@ String? klineTooltipText(List<Quote> bars, int index) {
   final amount = bar.turnover == null
       ? ''
       : '  额 ${Fmt.compact(bar.turnover!)}';
+  final matched = klineEventsOnBar(bar, events);
+  final eventText = matched.isEmpty
+      ? ''
+      : '\n除权除息：${matched.map(klineAdjustmentLabel).join('；')}';
   return '$header$changeText\n'
       '开 ${Fmt.price(openOf(bar))}  高 ${Fmt.price(highOf(bar))}\n'
       '低 ${Fmt.price(lowOf(bar))}  收 ${Fmt.price(closeOf(bar))}\n'
-      '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}';
+      '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}$eventText';
 }
 
 /// 轻量日 K 蜡烛图（`docs/ui-design-spec.md` §详情页「K 线」）。
@@ -119,6 +174,7 @@ class KlineChart extends StatelessWidget {
     this.maSeries,
     this.macdSeries,
     this.seriesOffset = 0,
+    this.adjustmentEvents = const <AdjustmentEvent>[],
   });
 
   /// 按时间升序排列的日 K。
@@ -155,6 +211,9 @@ class KlineChart extends StatelessWidget {
 
   /// [bars] 在整段历史中的起始下标（[maSeries]/[macdSeries] 的下标基准）。
   final int seriesOffset;
+
+  /// 除权除息事件（复用基本面「复权事件」同源数据）；仅日 K 日期能命中。
+  final List<AdjustmentEvent> adjustmentEvents;
 
   @override
   Widget build(BuildContext context) {
@@ -218,12 +277,19 @@ class KlineChart extends StatelessWidget {
           slow: macdSlow,
           signal: macdSignal,
         );
+    final eventIndexes = <int>[
+      for (var i = 0; i < bars.length; i++)
+        if (klineEventsOnBar(bars[i], adjustmentEvents).isNotEmpty) i,
+    ];
 
     // 自定义绘制对读屏不可见，这里给出整图的语义摘要，再把内部绘制排除掉，
     // 避免 TalkBack 逐字念坐标轴刻度。
-    final semanticsLabel = bars.isEmpty
+    final baseLabel = bars.isEmpty
         ? 'K 线图，暂无数据'
         : 'K 线图，共 ${bars.length} 根，最新收盘 ${Fmt.price(bars.last.lastPrice)}';
+    final semanticsLabel = eventIndexes.isEmpty
+        ? baseLabel
+        : '$baseLabel，含 ${eventIndexes.length} 个除权除息日';
 
     return Semantics(
       container: true,
@@ -357,7 +423,11 @@ class KlineChart extends StatelessWidget {
                       fitInsideHorizontally: true,
                       fitInsideVertically: true,
                       getTooltipItems: (painter, spot, index) {
-                        final text = klineTooltipText(bars, index);
+                        final text = klineTooltipText(
+                          bars,
+                          index,
+                          events: adjustmentEvents,
+                        );
                         if (text == null) {
                           return null;
                         }
@@ -373,8 +443,21 @@ class KlineChart extends StatelessWidget {
                   ),
                 ),
               );
+              final xStep = bars.isEmpty
+                  ? 0.0
+                  : (constraints.maxWidth - 48) / bars.length;
               final price = Stack(
                 children: [
+                  for (final index in eventIndexes)
+                    Positioned(
+                      left: 48 + (index + 0.5) * xStep - 8,
+                      bottom: 26,
+                      child: IgnorePointer(
+                        child: _KlineEventMarker(
+                          key: ValueKey<String>('kline-event-$index'),
+                        ),
+                      ),
+                    ),
                   if (showMovingAverages && spots.length >= 2)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -417,6 +500,34 @@ class KlineChart extends StatelessWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 除权除息日标记：贴在对应 K 线正下方的「除」字小胶囊。
+class _KlineEventMarker extends StatelessWidget {
+  const _KlineEventMarker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      width: 16,
+      height: 14,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: palette.warning.withValues(alpha: 0.14),
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Text(
+        '除',
+        style: TextStyle(
+          color: palette.warningText,
+          fontSize: 9,
+          height: 1,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -767,6 +878,7 @@ class PannableKlineChart extends StatefulWidget {
     this.focusStart,
     this.focusEnd,
     this.focusToken = 0,
+    this.adjustmentEvents = const <AdjustmentEvent>[],
   });
 
   final List<Quote> bars;
@@ -808,6 +920,9 @@ class PannableKlineChart extends StatefulWidget {
   final int? focusStart;
   final int? focusEnd;
   final int focusToken;
+
+  /// 除权除息事件：传给 [KlineChart] 做日 K 标记与 tooltip 提示。
+  final List<AdjustmentEvent> adjustmentEvents;
 
   /// 均线周期（来自全局指标设置），与图例颜色一一对应。
   final List<int> maPeriods;
@@ -1082,6 +1197,7 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
                   : _selectedIndex! - start,
               subchart: widget.subchart,
               showMovingAverages: widget.showMovingAverages,
+              adjustmentEvents: widget.adjustmentEvents,
               maPeriods: widget.maPeriods,
               macdFast: widget.macdFast,
               macdSlow: widget.macdSlow,

@@ -1,6 +1,7 @@
 import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/shared/tokens/app_palette.dart';
 import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/core/models/special_market.dart';
 import 'package:fenmark/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -157,6 +158,56 @@ void main() {
     final second = klineTooltipText(sparse, 1)!;
     expect(second, contains('涨跌 +0.07%'));
     expect(second, isNot(contains('量')));
+  });
+
+  test('除权除息事件按北京时间匹配日 K，并补充 tooltip 说明', () {
+    final data = bars(5, volume: 1000);
+    final dividend = AdjustmentEvent(
+      ticker: '600519.SH',
+      exDateMs: DateTime(2026, 9, 2).millisecondsSinceEpoch,
+      dividendPerShare: 0.5,
+      perShareBonus: 1.2,
+    );
+    final plain = AdjustmentEvent(
+      ticker: '600519.SH',
+      exDateMs: DateTime(2026, 9, 4).millisecondsSinceEpoch,
+    );
+    // 缺 exDateMs 的事件忽略。
+    const incomplete = AdjustmentEvent(ticker: '600519.SH');
+    expect(klineEventsOnBar(data[0], [dividend]), isEmpty);
+    expect(klineEventsOnBar(data[1], [dividend]), [dividend]);
+    expect(klineEventsOnBar(data[1], [incomplete]), isEmpty);
+    expect(klineAdjustmentLabel(dividend), '每股派息 0.50 元，每股送转 1.20 股');
+    expect(klineAdjustmentLabel(plain), '除权除息');
+    final tip = klineTooltipText(data, 1, events: [dividend, plain])!;
+    expect(tip, endsWith('\n除权除息：每股派息 0.50 元，每股送转 1.20 股'));
+    expect(
+      klineTooltipText(data, 0, events: [dividend]),
+      isNot(contains('除权除息')),
+    );
+    expect(
+      klineTooltipText(data, 3, events: [dividend, plain]),
+      endsWith('\n除权除息：除权除息'),
+    );
+  });
+
+  testWidgets('日 K 命中除权除息日时显示「除」标记并计入语义摘要', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final event = AdjustmentEvent(
+      ticker: '600519.SH',
+      exDateMs: DateTime(2026, 9, 2).millisecondsSinceEpoch,
+      dividendPerShare: 0.5,
+    );
+    await tester.pumpWidget(
+      wrap(KlineChart(bars: bars(5, volume: 1000), adjustmentEvents: [event])),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('kline-event-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kline-event-0')), findsNothing);
+    expect(find.text('除'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'共 5 根.*含 1 个除权除息日')), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('没有成交量数据时退化为纯蜡烛（不画副图）', (tester) async {

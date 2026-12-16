@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/market_indices.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
+import '../../../core/models/special_market.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
@@ -283,6 +284,10 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
         adjust: effectiveAdjust,
       )),
     );
+    final adjustmentEvents = widget.isIndex
+        ? const <AdjustmentEvent>[]
+        : ref.watch(adjustmentEventsProvider(widget.thscode)).valueOrNull ??
+              const <AdjustmentEvent>[];
     final bars = async.valueOrNull ?? widget.initialBars;
     final visibleMa = _visibleMa == null
         ? settings.maPeriods
@@ -350,6 +355,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                     ),
                     child: PannableKlineChart(
                       bars: list,
+                      adjustmentEvents: adjustmentEvents,
                       height: constraints.maxHeight,
                       visibleBars: _preset?.days,
                       zoomToken: _zoomToken,

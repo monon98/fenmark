@@ -193,6 +193,7 @@
 - 行情 Tab 顺序：板块卡（行业/地域/概念）→ 集合竞价（仅 A 股）→ K 线卡（含区间统计）→ 最近日 K → 热榜排名 → 龙虎榜机构 → 异动解读 → 所属板块入口（[stock_detail_page.dart:240](../lib/features/stock_detail/presentation/stock_detail_page.dart#L240)）。
 - 折叠：热榜排名 → 龙虎榜机构 → 异动解读三个次要区块默认收起（只显示标题行，点标题行展开/收起，chevron 指示，收起隐藏 trailing 与内容）；展开状态按 `thscode:key` 记在 `stockSectionExpandedProvider`，离开页面（autoDispose）恢复默认收起；顺序不变（[stock_special_sections.dart:17](../lib/features/stock_detail/presentation/stock_special_sections.dart#L17)）。
 - K 线卡：默认日 K、不显示复权选择（列表页只做快速浏览）；右上「全屏」双击/按钮进入；支持周期/区间/副图/MA 开关的设置全部在全屏或弹层内完成（§5）。
+- 除权除息标记：A 股日 K 命中复权事件（`ex_date_ms`，与基本面「复权事件」同源）时在对应蜡烛下方显示「除」胶囊；tooltip 追加「除权除息：每股派息 / 每股送转」说明，图表语义摘要补充事件数；指数不请求复权事件，周/月 K 等非日 K 不对齐。
 - 资讯 Tab：公司新闻 → 公告列表 → 免责提示。\n- 基本面 Tab：资料卡（公司/行业/股本等）→ 估值卡 → 财务指标（按「盈利 / 成长 / 偿债 / 运营」分组，分组标题带品牌色竖条；窄屏单列）。
 - 自动刷新：交易时段每 10 秒仅刷新行情头（`StockDetailController.refreshQuotes` 强制绕过快照 TTL）；估值、K 线、财务与龙虎榜 / 热榜不自动刷新；失败保留旧行情。
 - 分享：顶栏「分享」按钮（刷新 / 自选前）打开 `showShareSheet`：复制行情摘要（名称、代码、现价、涨跌、数据时间，指数标注指数，`stockShareSummary`）或保存行情头截图到「下载」（`RepaintBoundary` + `saveWidgetScreenshot`，文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`）；行情未加载时提示稍后重试。
@@ -361,6 +362,7 @@
 - [x] 平板/桌面双栏布局：宽屏 ≥840 主导航切换为左侧 `NavigationRail`（窄屏仍为底部 `NavigationBar`）；自选 ≥1024 为左列表（360）+ 右详情双栏，点击左侧标的右侧切换详情（未选中显示引导，基金进基金详情，其余进个股/指数详情；窄屏保持路由跳转）（2026-12-17，新增 5 例回归：壳层 3 + 自选双栏 2）
 - [x] 图表 tooltip/区间统计的 widget 断言补全：抽出纯函数 `klineTooltipText` / `compareTooltipData` 供绘制与断言共用，补 K 线 tooltip（日期/涨跌/OHLC/量额与缺字段退化）、区间统计（精确文本/越界夹取/起止相同收窄/涨跌着色/少于 2 根隐藏）与对比图点按选中、tooltip 数据断言（2026-12-17）
 - [x] 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏「分享」弹层——复制摘要（行情 / 基金 / 资讯），个股 / 指数 / 基金可保存行情头截图到「下载」；无系统分享面板（U-19 登记）（2026-12-17）
+- [x] K 线除权除息日标记：A 股日 K 命中复权事件显示「除」胶囊，tooltip / 语义摘要含派息送转说明（指数不显示、非日 K 不对齐）（2026-12-17，新增 3 例纯函数/渲染回归）
 
 ---
 

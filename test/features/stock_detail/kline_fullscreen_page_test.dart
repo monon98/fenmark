@@ -1,6 +1,7 @@
 import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/core/models/kline.dart';
 import 'package:fenmark/core/models/quote.dart';
+import 'package:fenmark/core/models/special_market.dart';
 import 'package:fenmark/features/stock_detail/application/kline_indicator_prefs.dart';
 import 'package:fenmark/features/stock_detail/application/stock_detail_provider.dart';
 import 'package:fenmark/features/stock_detail/presentation/kline_fullscreen_page.dart';
@@ -38,10 +39,12 @@ void main() {
     AdjustType? adjust,
     bool isIndex = false,
     KlineSubchart subchart = KlineSubchart.volume,
+    List<AdjustmentEvent> events = const <AdjustmentEvent>[],
   }) => ProviderScope(
     overrides: [
       stockKlineBarsProvider.overrideWith((ref, query) async => bars(20)),
       klineIndicatorSettingsProvider.overrideWith(_FakeIndicatorPrefs.new),
+      adjustmentEventsProvider.overrideWith((ref, thscode) async => events),
     ],
     child: MaterialApp(
       theme: AppTheme.dark(),
@@ -158,6 +161,9 @@ void main() {
         overrides: [
           stockKlineBarsProvider.overrideWith((ref, query) async => bars(20)),
           klineIndicatorSettingsProvider.overrideWith(_FakeIndicatorPrefs.new),
+          adjustmentEventsProvider.overrideWith(
+            (ref, thscode) async => const <AdjustmentEvent>[],
+          ),
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
@@ -261,5 +267,41 @@ void main() {
     expect(leftColumn, findsOneWidget);
     expect(find.byType(KlineRangeStatsBar), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('日 K 命中除权除息日时显示「除」标记', (tester) async {
+    tester.view.physicalSize = const Size(800, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      page(
+        events: [
+          AdjustmentEvent(
+            ticker: '600519.SH',
+            exDateMs: DateTime(2026, 9, 2).millisecondsSinceEpoch,
+            dividendPerShare: 0.5,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('kline-event-1')), findsOneWidget);
+    expect(find.text('除'), findsOneWidget);
+    // 指数不请求复权事件（isIndex 分支不显示标记）。
+    tester.view.physicalSize = const Size(800, 500);
+    await tester.pumpWidget(
+      page(
+        isIndex: true,
+        events: [
+          AdjustmentEvent(
+            ticker: '000300.SH',
+            exDateMs: DateTime(2026, 9, 2).millisecondsSinceEpoch,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('除'), findsNothing);
   });
 }
