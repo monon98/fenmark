@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../core/error/app_error.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/max_content_width.dart';
 
@@ -12,10 +13,12 @@ import '../../../shared/widgets/max_content_width.dart';
 /// 个股新闻旧版页面）。页面内非 http(s) 协议（tel/mailto/自定义 scheme）
 /// 交给系统处理，避免 WebView 白屏。
 class WebPage extends StatefulWidget {
-  const WebPage({super.key, required this.url, this.title = '原文'});
+  const WebPage({super.key, required this.url, this.title});
 
   final String url;
-  final String title;
+
+  /// 顶栏标题；为空时展示本地化的「原文」。
+  final String? title;
 
   @override
   State<WebPage> createState() => _WebPageState();
@@ -68,11 +71,15 @@ class _WebPageState extends State<WebPage> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          widget.title ?? L10n.current.newsOriginalPage,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             onPressed: _openInBrowser,
-            tooltip: '在浏览器打开',
+            tooltip: L10n.current.newsOpenInBrowser,
             icon: const Icon(Icons.open_in_browser_outlined),
           ),
         ],
@@ -86,7 +93,7 @@ class _WebPageState extends State<WebPage> {
       body: MaxContentWidth(
         child: _failed
             ? ErrorView(
-                error: const UnknownError(message: '页面加载失败，可能是网络或链接已失效'),
+                error: UnknownError(message: L10n.current.newsWebLoadFailed),
                 onRetry: () {
                   setState(() => _failed = false);
                   _controller.reload();

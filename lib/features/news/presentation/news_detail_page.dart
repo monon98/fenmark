@@ -8,6 +8,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/max_content_width.dart';
 import '../../../shared/widgets/throttle_guard.dart';
@@ -36,16 +37,21 @@ class NewsDetailPage extends ConsumerWidget {
       return _InfoDetail(
         article: article,
         reason: article.url.contains('/deep-topic/')
-            ? '这条资讯是专题页（DEEP_TOPIC），接口不提供正文。'
-            : '这条资讯是旧版页面（数字 id），正文接口不支持。',
+            ? L10n.current.newsDetailTopicUnavailable
+            : L10n.current.newsDetailLegacyUnavailable,
       );
     }
     return ref
         .watch(articleDetailProvider(encodedSeq))
         .when(
           loading: () => Scaffold(
-            appBar: AppBar(titleSpacing: 0, title: const Text('资讯详情')),
-            body: const MaxContentWidth(child: LoadingView(message: '正在加载正文…')),
+            appBar: AppBar(
+              titleSpacing: 0,
+              title: Text(L10n.current.newsDetailTitle),
+            ),
+            body: MaxContentWidth(
+              child: LoadingView(message: L10n.current.newsDetailLoading),
+            ),
           ),
           error: (error, _) => _InfoDetail(
             article: article,
@@ -60,11 +66,11 @@ class NewsDetailPage extends ConsumerWidget {
     if (error is AppException) {
       final cause = error.error;
       if (cause is BusinessError) {
-        return '正文接口返回失败：code=${cause.code}，${cause.message}';
+        return L10n.current.newsDetailApiFailed(cause.code, cause.message);
       }
-      return '正文加载失败：${cause.userMessage}';
+      return L10n.current.newsDetailLoadFailed(cause.userMessage);
     }
-    return '正文加载失败：$error';
+    return L10n.current.newsDetailLoadFailed('$error');
   }
 }
 
@@ -82,20 +88,20 @@ class _ReadableDetail extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: const Text('资讯详情'),
+        title: Text(L10n.current.newsDetailTitle),
         actions: [
           IconButton(
-            tooltip: '分享',
+            tooltip: L10n.current.newsShare,
             icon: const Icon(Icons.share_rounded),
             onPressed: () => _shareArticle(context, article),
           ),
           IconButton(
-            tooltip: '在浏览器打开',
+            tooltip: L10n.current.newsOpenInBrowser,
             icon: const Icon(Icons.open_in_browser_rounded),
             onPressed: () => _openInBrowser(context, article.url),
           ),
           IconButton(
-            tooltip: '复制原文链接',
+            tooltip: L10n.current.newsCopyOriginalLink,
             icon: const Icon(Icons.link_rounded),
             onPressed: () => _copyLink(context, article.url),
           ),
@@ -138,7 +144,7 @@ class _ReadableDetail extends StatelessWidget {
               ],
             const SizedBox(height: AppSpacing.xl),
             Text(
-              '正文为第三方内容，观点仅供参考，不构成投资建议。',
+              L10n.current.newsDetailDisclaimer,
               style: textTheme.bodySmall?.copyWith(
                 color: palette.muted,
                 height: 1.6,
@@ -175,7 +181,9 @@ class _EmptyBody extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         Text(
-          summary.isEmpty ? '接口返回的正文为空。' : '以上为摘要，完整正文请查看原文。',
+          summary.isEmpty
+              ? L10n.current.newsEmptyBody
+              : L10n.current.newsSummaryOnly,
           style: textTheme.bodyMedium?.copyWith(color: palette.muted),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -186,13 +194,13 @@ class _EmptyBody extends StatelessWidget {
               context.push('/news/web', extra: url);
             },
             icon: const Icon(Icons.article_outlined, size: 18),
-            label: const Text('在 App 内阅读原文'),
+            label: Text(L10n.current.newsReadOriginalInApp),
           ),
         if (isHttpUrl(url)) const SizedBox(height: AppSpacing.sm),
         OutlinedButton.icon(
           onPressed: () => _openInBrowser(context, url),
           icon: const Icon(Icons.open_in_browser_rounded, size: 18),
-          label: const Text('在浏览器打开原文'),
+          label: Text(L10n.current.newsOpenOriginalInBrowser),
         ),
       ],
     );
@@ -217,10 +225,10 @@ class _InfoDetail extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: const Text('资讯详情'),
+        title: Text(L10n.current.newsDetailTitle),
         actions: [
           IconButton(
-            tooltip: '分享',
+            tooltip: L10n.current.newsShare,
             icon: const Icon(Icons.share_rounded),
             onPressed: () => _shareArticle(context, article),
           ),
@@ -276,17 +284,20 @@ class _InfoDetail extends StatelessWidget {
             FilledButton.icon(
               onPressed: () => _openInBrowser(context, article.url),
               icon: const Icon(Icons.open_in_browser_rounded, size: 18),
-              label: const Text('在浏览器打开'),
+              label: Text(L10n.current.newsOpenInBrowser),
             ),
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               onPressed: () => _copyLink(context, article.url),
               icon: const Icon(Icons.link_rounded, size: 18),
-              label: const Text('复制链接'),
+              label: Text(L10n.current.newsCopyLink),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              TextButton(onPressed: onRetry, child: const Text('重新加载')),
+              TextButton(
+                onPressed: onRetry,
+                child: Text(L10n.current.newsReload),
+              ),
             ],
             const SizedBox(height: AppSpacing.lg),
             Text(
@@ -303,22 +314,22 @@ class _InfoDetail extends StatelessWidget {
 Future<void> _openInBrowser(BuildContext context, String url) async {
   final uri = Uri.tryParse(url);
   if (uri == null || !uri.hasScheme) {
-    _toast(context, '链接无效：$url');
+    _toast(context, L10n.current.newsInvalidLink(url));
     return;
   }
   try {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!context.mounted) return;
-    if (!ok) _toast(context, '系统未找到可打开浏览器的应用');
+    if (!ok) _toast(context, L10n.current.newsNoBrowser);
   } on Object catch (error) {
     if (!context.mounted) return;
-    _toast(context, '打开失败：$error');
+    _toast(context, L10n.current.newsOpenFailed('$error'));
   }
 }
 
 Future<void> _copyLink(BuildContext context, String url) async {
   await Clipboard.setData(ClipboardData(text: url));
-  if (context.mounted) _toast(context, '原文链接已复制');
+  if (context.mounted) _toast(context, L10n.current.newsLinkCopied);
 }
 
 Future<void> _shareArticle(BuildContext context, NewsArticle article) {
@@ -329,7 +340,7 @@ Future<void> _shareArticle(BuildContext context, NewsArticle article) {
       url: article.url,
       source: article.source,
     ),
-    label: '资讯摘要',
+    label: L10n.current.newsShareSummaryLabel,
   );
 }
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/market_clock.dart';
 import '../../../core/models/special_market.dart' hide AbnormalMonitorPage;
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -25,8 +26,14 @@ class AnomalyPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('异动'),
-          bottom: const AppTabBar(labels: ['监控', '当日解读', '历史回顾']),
+          title: Text(L10n.current.marketSpecialAnomalyTitle),
+          bottom: AppTabBar(
+            labels: [
+              L10n.current.marketSpecialAnomalyTabMonitor,
+              L10n.current.marketSpecialAnomalyTabDaily,
+              L10n.current.marketSpecialAnomalyTabHistory,
+            ],
+          ),
         ),
         body: MaxContentWidth(
           child: TabBarView(
@@ -42,14 +49,15 @@ class AnomalyPage extends StatelessWidget {
   }
 }
 
-const _dailyTags = <(String, String)>[
-  ('', '全部'),
-  ('LIMIT_UP', '涨停'),
-  ('LIMIT_DOWN', '跌停'),
-  ('SHARP_RISE', '大涨'),
-  ('SHARP_FALL', '大跌'),
-  ('RAPID_RALLY', '快速拉升'),
-  ('RAPID_DECLINE', '快速下挫'),
+/// 当日解读的筛选标签：(上游身份值, 展示名)。
+List<(String, String)> _dailyTags() => [
+  ('', L10n.current.commonAll),
+  ('LIMIT_UP', L10n.current.marketSpecialTagLimitUp),
+  ('LIMIT_DOWN', L10n.current.marketSpecialTagLimitDown),
+  ('SHARP_RISE', L10n.current.marketSpecialTagSharpRise),
+  ('SHARP_FALL', L10n.current.marketSpecialTagSharpFall),
+  ('RAPID_RALLY', L10n.current.marketSpecialTagRapidRally),
+  ('RAPID_DECLINE', L10n.current.marketSpecialTagRapidDecline),
 ];
 
 class DailyAnomalyTab extends ConsumerStatefulWidget {
@@ -65,6 +73,7 @@ class DailyAnomalyTabState extends ConsumerState<DailyAnomalyTab> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final tags = _dailyTags();
     final async = ref.watch(anomalyAnalysisListProvider(_tag));
 
     return Column(
@@ -80,8 +89,8 @@ class DailyAnomalyTabState extends ConsumerState<DailyAnomalyTab> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final (code, label) in _dailyTags) ...[
-                    if (label != _dailyTags.first.$2)
+                  for (final (code, label) in tags) ...[
+                    if (label != tags.first.$2)
                       const SizedBox(width: AppSpacing.xs),
                     AppFilterChip(
                       label: label,
@@ -111,9 +120,12 @@ class DailyAnomalyTabState extends ConsumerState<DailyAnomalyTab> {
               data: (data) => data.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 120),
-                        EmptyView(title: '暂无当日异动解读', message: '盘中与盘后持续更新'),
+                      children: [
+                        const SizedBox(height: 120),
+                        EmptyView(
+                          title: L10n.current.marketSpecialNoDailyAnomalies,
+                          message: L10n.current.marketSpecialIntradayUpdates,
+                        ),
                       ],
                     )
                   : ListView.separated(
@@ -169,11 +181,11 @@ class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
     final begin = isBegin ? picked : _begin;
     final end = isBegin ? _end : picked;
     if (end.isBefore(begin)) {
-      _showHint('结束日期不能早于开始日期');
+      _showHint(L10n.current.marketSpecialEndBeforeStart);
       return;
     }
     if (end.difference(begin).inDays > 29) {
-      _showHint('单次最多查询 30 天');
+      _showHint(L10n.current.marketSpecialMaxRange30Days);
       return;
     }
     setState(() {
@@ -212,7 +224,7 @@ class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                 child: Text(
-                  '至',
+                  L10n.current.marketSpecialDateRangeTo,
                   style: textTheme.labelSmall?.copyWith(color: palette.muted),
                 ),
               ),
@@ -240,9 +252,12 @@ class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
               data: (page) => page.items.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 120),
-                        EmptyView(title: '该区间暂无异动解读', message: '试试相邻交易日'),
+                      children: [
+                        const SizedBox(height: 120),
+                        EmptyView(
+                          title: L10n.current.marketSpecialNoRangeAnomalies,
+                          message: L10n.current.marketSpecialTryAdjacentDates,
+                        ),
                       ],
                     )
                   : ListView.separated(
@@ -259,8 +274,9 @@ class HistoryAnomalyTabState extends ConsumerState<HistoryAnomalyTab> {
                           const SizedBox(height: AppSpacing.sm),
                       itemBuilder: (context, index) {
                         if (page.wasTruncated && index == 0) {
-                          return const InfoBanner(
-                            message: '区间超过 30 天，仅返回前 30 天数据',
+                          return InfoBanner(
+                            message:
+                                L10n.current.marketSpecialRangeTruncatedWarning,
                             tone: InfoBannerTone.warning,
                           );
                         }
@@ -326,7 +342,9 @@ class _AnomalyReasonCardState extends State<_AnomalyReasonCard> {
                 ),
               ),
               _TagPill(
-                label: item.tagName.isEmpty ? '异动' : item.tagName,
+                label: item.tagName.isEmpty
+                    ? L10n.current.marketSpecialAnomalyFallbackTag
+                    : item.tagName,
                 color: _tagColor(item.tagName, palette),
               ),
             ],
@@ -357,7 +375,9 @@ class _AnomalyReasonCardState extends State<_AnomalyReasonCard> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Text(
-                    _expanded ? '收起' : '展开',
+                    _expanded
+                        ? L10n.current.marketSpecialCollapse
+                        : L10n.current.marketSpecialExpand,
                     style: textTheme.labelSmall?.copyWith(color: palette.brand),
                   ),
                 ),
@@ -444,7 +464,9 @@ class _AnomalyNewsCardState extends State<_AnomalyNewsCard> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Text(
-                    _expanded ? '收起' : '展开',
+                    _expanded
+                        ? L10n.current.marketSpecialCollapse
+                        : L10n.current.marketSpecialExpand,
                     style: textTheme.labelSmall?.copyWith(color: palette.brand),
                   ),
                 ),
@@ -538,17 +560,24 @@ class _InsightError extends StatelessWidget {
             Icon(Icons.sync_problem_rounded, size: 28, color: palette.muted),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              unavailable ? '数据源暂不可用' : '加载失败',
+              unavailable
+                  ? L10n.current.marketSpecialDataSourceUnavailable
+                  : L10n.current.commonLoadFailed,
               style: textTheme.bodyMedium?.copyWith(color: palette.text),
             ),
             const SizedBox(height: 4),
             Text(
-              unavailable ? '该区间暂无数据或服务降级，请换个日期或稍后重试' : text,
+              unavailable
+                  ? L10n.current.marketSpecialSourceUnavailableHint
+                  : text,
               textAlign: TextAlign.center,
               style: textTheme.labelSmall?.copyWith(color: palette.muted),
             ),
             const SizedBox(height: AppSpacing.md),
-            FilledButton.tonal(onPressed: onRetry, child: const Text('重试')),
+            FilledButton.tonal(
+              onPressed: onRetry,
+              child: Text(L10n.current.commonRetry),
+            ),
           ],
         ),
       ),

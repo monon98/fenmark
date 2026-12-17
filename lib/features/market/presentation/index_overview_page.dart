@@ -14,16 +14,19 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../application/index_overview_provider.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../l10n/l10n.dart';
 
 /// 指数总览的排序方式。
 enum IndexSort {
-  changeRatio('涨跌幅'),
-  turnover('成交额'),
-  name('名称');
+  changeRatio,
+  turnover,
+  name;
 
-  const IndexSort(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    IndexSort.changeRatio => L10n.current.marketSpecialSortChangePct,
+    IndexSort.turnover => L10n.current.marketSpecialSortTurnover,
+    IndexSort.name => L10n.current.marketSpecialSortName,
+  };
 }
 
 /// 指数总览：同花顺指数目录（行业/概念/地域三个板块）+ 批量快照。
@@ -44,7 +47,7 @@ class IndexOverviewPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('指数总览'),
+          title: Text(L10n.current.marketSpecialIndexOverviewTitle),
           bottom: AppTabBar(
             labels: [for (final board in IndexBoard.values) board.label],
           ),
@@ -117,7 +120,8 @@ class _BoardViewState extends ConsumerState<_BoardView>
     final async = ref.watch(indexOverviewProvider(widget.board));
     return async.when(
       skipLoadingOnReload: true,
-      loading: () => const LoadingView(message: '正在加载板块行情…'),
+      loading: () =>
+          LoadingView(message: L10n.current.marketSpecialLoadingBoardQuotes),
       error: (error, _) => ErrorView(
         error: error is AppException ? error.error : const NetworkError(),
         onRetry: () {
@@ -150,7 +154,9 @@ class _BoardViewState extends ConsumerState<_BoardView>
               ),
               child: AppSearchField(
                 controller: _controller,
-                hintText: '搜索${widget.board.label}名称或代码',
+                hintText: L10n.current.marketSpecialSearchBoardHint(
+                  widget.board.label,
+                ),
                 onChanged: (value) => setState(() => _keyword = value),
               ),
             ),
@@ -176,7 +182,7 @@ class _BoardViewState extends ConsumerState<_BoardView>
                     ),
                   const Spacer(),
                   Text(
-                    '${sorted.length} 只',
+                    L10n.current.marketSpecialIndexCount(sorted.length),
                     style: TextStyle(
                       color: palette.textSecondary,
                       fontSize: 12,
@@ -198,7 +204,7 @@ class _BoardViewState extends ConsumerState<_BoardView>
                     }
                     final message = error is AppException
                         ? error.error.userMessage
-                        : '刷新失败，请稍后重试';
+                        : L10n.current.marketSpecialRefreshFailed;
                     showAppNotice(context, message, success: false);
                   }
                 },
@@ -208,10 +214,10 @@ class _BoardViewState extends ConsumerState<_BoardView>
                         children: [
                           const SizedBox(height: 80),
                           EmptyView(
-                            title: '没有匹配的指数',
+                            title: L10n.current.marketSpecialNoMatchingIndices,
                             message: keyword.isEmpty
-                                ? '这个板块暂无指数，下拉可重试。'
-                                : '换个关键词试试，或清空搜索查看全部。',
+                                ? L10n.current.marketSpecialEmptyBoardHint
+                                : L10n.current.marketSpecialEmptySearchHint,
                           ),
                           const Padding(
                             padding: EdgeInsets.symmetric(
@@ -377,7 +383,7 @@ class _IndexRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '成交额',
+                    L10n.current.marketSpecialTurnover,
                     style: textTheme.labelSmall?.copyWith(
                       color: palette.textSecondary,
                     ),
@@ -404,15 +410,16 @@ class _GuideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SectionCard(
-      title: '指数使用说明',
+    final l = L10n.current;
+    return SectionCard(
+      title: l.marketSpecialIndexGuideTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _GuideLine('交易时段行情每 10 秒自动刷新；盘前与休市时不刷新，可能延迟 1 个交易日。'),
-          _GuideLine('指数 K 线只支持日线（接口限制），周/月 K 由日线聚合。'),
-          _GuideLine('成分股一次最多返回 300 条，列表行情按一次批量快照拉取。'),
-          _GuideLine('点按任意一行进入指数详情，可看盘口、K 线与指数成分股。'),
+          _GuideLine(l.marketSpecialIndexGuideRealtime),
+          _GuideLine(l.marketSpecialIndexGuideKline),
+          _GuideLine(l.marketSpecialIndexGuideConstituents),
+          _GuideLine(l.marketSpecialIndexGuideTap),
         ],
       ),
     );
@@ -463,15 +470,16 @@ class _AboutDataCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: AppSpacing.md),
+    final l = L10n.current;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
       child: SectionCard(
-        title: '关于数据',
+        title: l.marketSpecialAboutData,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _GuideLine('行情由同花顺金融数据 API 提供，可能存在延迟，仅供参考，不构成投资建议。'),
-            _GuideLine('指数目录由上游固定维护，新指数要等上游更新后才会出现。'),
+            _GuideLine(l.marketSpecialDataDisclaimer),
+            _GuideLine(l.marketSpecialIndexCatalogNote),
           ],
         ),
       ),

@@ -13,6 +13,7 @@ import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/special_market.dart';
+import '../../../l10n/l10n.dart';
 import '../../../core/models/valuation.dart';
 
 /// 个股详情页数据（名称解析 + 行情快照）。
@@ -290,13 +291,16 @@ final stockFinancialsProvider =
 
 /// 报表种类：利润表 / 资产负债表 / 现金流量表。
 enum StatementKind {
-  income('利润表'),
-  balance('资产负债表'),
-  cashFlow('现金流量表');
+  income,
+  balance,
+  cashFlow;
 
-  const StatementKind(this.label);
-
-  final String label;
+  /// 展示名按当前语言取，不缓存。
+  String get label => switch (this) {
+    StatementKind.income => L10n.current.stockStatementIncome,
+    StatementKind.balance => L10n.current.stockStatementBalance,
+    StatementKind.cashFlow => L10n.current.stockStatementCashFlow,
+  };
 }
 
 /// 财务报表：按 [StatementPeriod] 拉取最近 20 期，切换报表/口径时各请求一次。

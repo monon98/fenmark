@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/tokens/tokens.dart';
+import '../../../../l10n/l10n.dart';
 import '../../application/kline_indicator_prefs.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 
@@ -64,7 +65,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
     text: '${widget.initial.macdSignal}',
   );
 
-  String? _error;
+  String Function()? _error;
   bool _saving = false;
 
   @override
@@ -100,11 +101,11 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
       }
       final value = int.tryParse(raw);
       if (value == null) {
-        setState(() => _error = 'MA 周期必须是整数');
+        setState(() => _error = () => L10n.current.stockIndicatorMaInteger);
         return;
       }
       if (ma.contains(value)) {
-        setState(() => _error = 'MA 周期不能重复');
+        setState(() => _error = () => L10n.current.stockIndicatorMaDuplicate);
         return;
       }
       ma.add(value);
@@ -113,11 +114,11 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
     final slow = int.tryParse(_slow.text.trim());
     final signal = int.tryParse(_signal.text.trim());
     if (ma.isEmpty) {
-      setState(() => _error = '至少保留一条 MA 周期');
+      setState(() => _error = () => L10n.current.stockIndicatorMaRequired);
       return;
     }
     if (fast == null || slow == null || signal == null) {
-      setState(() => _error = 'MACD 参数必须是整数');
+      setState(() => _error = () => L10n.current.stockIndicatorMacdInteger);
       return;
     }
     final next = KlineIndicatorSettings(
@@ -127,9 +128,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
       macdSignal: signal,
     ).normalized();
     if (!next.isValid) {
-      setState(
-        () => _error = '范围：MA 2–250；MACD 快线 2–100、慢线需大于快线且 ≤200、信号 1–100',
-      );
+      setState(() => _error = () => L10n.current.stockIndicatorRangeInvalid);
       return;
     }
     setState(() {
@@ -148,7 +147,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
       }
       setState(() {
         _saving = false;
-        _error = '保存失败，请重试';
+        _error = () => L10n.current.stockSaveFailed;
       });
     }
   }
@@ -169,12 +168,12 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppSheetTitle(
-              title: '指标参数',
-              subtitle: '全局生效：保存后详情页与全屏 K 线共用；留空的 MA 槽位不显示。',
+            AppSheetTitle(
+              title: L10n.current.stockIndicatorSheetTitle,
+              subtitle: L10n.current.stockIndicatorSheetSubtitle,
             ),
             Text(
-              '均线周期（MA）',
+              L10n.current.stockIndicatorMaLabel,
               style: textTheme.labelMedium?.copyWith(color: palette.muted),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -199,7 +198,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'MACD 参数',
+              L10n.current.stockIndicatorMacdLabel,
               style: textTheme.labelMedium?.copyWith(color: palette.muted),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -209,7 +208,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
                   child: _MacdField(
                     fieldKey: const ValueKey('kline-macd-fast'),
                     controller: _fast,
-                    label: '快线',
+                    label: L10n.current.stockIndicatorMacdFast,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -217,7 +216,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
                   child: _MacdField(
                     fieldKey: const ValueKey('kline-macd-slow'),
                     controller: _slow,
-                    label: '慢线',
+                    label: L10n.current.stockIndicatorMacdSlow,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -225,7 +224,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
                   child: _MacdField(
                     fieldKey: const ValueKey('kline-macd-signal'),
                     controller: _signal,
-                    label: '信号',
+                    label: L10n.current.stockIndicatorMacdSignal,
                   ),
                 ),
               ],
@@ -233,7 +232,7 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
-                _error!,
+                _error!.call(),
                 style: textTheme.bodySmall?.copyWith(color: palette.downText),
               ),
             ],
@@ -242,19 +241,23 @@ class _KlineIndicatorSheetState extends State<KlineIndicatorSheet> {
               children: [
                 TextButton(
                   onPressed: _saving ? null : _resetDefaults,
-                  child: const Text('恢复默认'),
+                  child: Text(L10n.current.stockIndicatorRestoreDefaults),
                 ),
                 const Spacer(),
                 TextButton(
                   onPressed: _saving
                       ? null
                       : () => Navigator.of(context).maybePop(),
-                  child: const Text('取消'),
+                  child: Text(L10n.current.commonCancel),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? '保存中…' : '保存'),
+                  child: Text(
+                    _saving
+                        ? L10n.current.stockSaving
+                        : L10n.current.commonSave,
+                  ),
                 ),
               ],
             ),

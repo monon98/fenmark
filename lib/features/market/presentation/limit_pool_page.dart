@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/limit_pool_providers.dart';
@@ -151,7 +152,7 @@ class LimitPoolTabState extends ConsumerState<LimitPoolTab>
           ),
         );
       }
-      return const LoadingView(message: '正在加载涨跌停数据…');
+      return LoadingView(message: L10n.current.marketSpecialLoadingLimitPool);
     }
 
     if (firstValue.items.isEmpty && _page == 1) {
@@ -159,10 +160,13 @@ class LimitPoolTabState extends ConsumerState<LimitPoolTab>
         ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.page),
-          children: const [
-            TradeDatePicker(),
-            SizedBox(height: AppSpacing.lg),
-            EmptyView(title: '所选交易日暂无数据', message: '换一个交易日或稍后重试。'),
+          children: [
+            const TradeDatePicker(),
+            const SizedBox(height: AppSpacing.lg),
+            EmptyView(
+              title: L10n.current.marketSpecialNoDataForTradeDate,
+              message: L10n.current.marketSpecialChangeDateOrRetry,
+            ),
           ],
         ),
       );
@@ -181,7 +185,7 @@ class LimitPoolTabState extends ConsumerState<LimitPoolTab>
           const TradeDatePicker(),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '共 ${firstValue.total} 只',
+            L10n.current.marketSpecialTotalStocks(firstValue.total),
             style: Theme.of(context).textTheme.labelMedium
                 ?.copyWith(color: palette.muted),
           ),
@@ -225,13 +229,20 @@ class _LoadMoreFooter extends StatelessWidget {
         ?.copyWith(color: palette.muted);
     if (failed) {
       return Center(
-        child: TextButton(onPressed: onRetry, child: const Text('加载失败，点击重试')),
+        child: TextButton(
+          onPressed: onRetry,
+          child: Text(L10n.current.marketSpecialLoadMoreFailed),
+        ),
       );
     }
     if (!hasMore) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Text('没有更多了', textAlign: TextAlign.center, style: style),
+        child: Text(
+          L10n.current.marketSpecialNoMore,
+          textAlign: TextAlign.center,
+          style: style,
+        ),
       );
     }
     return SizedBox(
@@ -239,7 +250,7 @@ class _LoadMoreFooter extends StatelessWidget {
       child: Center(
         child: loading
             ? const AppSpinner(size: 18)
-            : Text('上滑加载更多', style: style),
+            : Text(L10n.current.marketSpecialSwipeToLoadMore, style: style),
       ),
     );
   }
@@ -295,7 +306,10 @@ class _UpRow extends StatelessWidget {
                       ],
                       if (item.isNew) ...[
                         const SizedBox(width: AppSpacing.xs),
-                        _Tag(text: '新股', color: palette.brand),
+                        _Tag(
+                          text: L10n.current.marketSpecialTagNew,
+                          color: palette.brand,
+                        ),
                       ],
                     ],
                   ),
@@ -303,7 +317,8 @@ class _UpRow extends StatelessWidget {
                   Text(
                     [
                       if (item.continueDayText.isNotEmpty) item.continueDayText,
-                      if (item.limitUpTime.isNotEmpty) '${item.limitUpTime} 封板',
+                      if (item.limitUpTime.isNotEmpty)
+                        L10n.current.marketSpecialSealedAt(item.limitUpTime),
                       if (item.limitUpReason != null) item.limitUpReason!,
                     ].join(' · '),
                     maxLines: 1,
@@ -331,7 +346,9 @@ class _UpRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '封单 ${Fmt.amount(item.sealMoney)}',
+                  L10n.current.marketSpecialSealOrderAmount(
+                    Fmt.amount(item.sealMoney),
+                  ),
                   style: textTheme.labelSmall?.copyWith(color: palette.muted),
                 ),
               ],
@@ -363,35 +380,49 @@ Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
             AppSheetTitle(
               title: item.name,
               subtitle:
-                  '${item.ticker}${item.isSt ? ' · ST' : ''}${item.isNew ? ' · 新股' : ''}',
+                  '${item.ticker}${item.isSt ? ' · ST' : ''}${item.isNew ? ' · ${L10n.current.marketSpecialTagNew}' : ''}',
             ),
-            _DetailRow(label: '现价', value: Fmt.price(item.lastPrice)),
             _DetailRow(
-              label: '涨跌幅',
+              label: L10n.current.marketSpecialCurrentPrice,
+              value: Fmt.price(item.lastPrice),
+            ),
+            _DetailRow(
+              label: L10n.current.marketSpecialChangePct,
               value: Fmt.percent(item.changePct),
               color: _pctColor(palette, item.changePct),
             ),
             _DetailRow(
-              label: '涨停时间',
+              label: L10n.current.marketSpecialLimitUpTime,
               value: item.limitUpTime.isEmpty ? '--' : item.limitUpTime,
             ),
             _DetailRow(
-              label: '开板次数',
-              value: item.openTimes == null ? '--' : '${item.openTimes} 次',
+              label: L10n.current.marketSpecialOpenBoardTimes,
+              value: item.openTimes == null
+                  ? '--'
+                  : L10n.current.marketSpecialTimesUnit(item.openTimes!),
             ),
             _DetailRow(
-              label: '连板',
+              label: L10n.current.marketSpecialConsecutiveBoards,
               value: item.continueDayText.isEmpty ? '--' : item.continueDayText,
             ),
             _DetailRow(
-              label: '连板计数',
+              label: L10n.current.marketSpecialConsecutiveBoardCount,
               value: item.continueDayCnt == null
                   ? '--'
-                  : '${item.continueDayCnt} 板',
+                  : L10n.current.marketSpecialBoardsUnit(item.continueDayCnt!),
             ),
-            _DetailRow(label: '封单额', value: Fmt.amount(item.sealMoney)),
-            _DetailRow(label: '峰值封单', value: Fmt.amount(item.maxSealMoney)),
-            _DetailRow(label: '涨停原因', value: item.limitUpReason ?? '--'),
+            _DetailRow(
+              label: L10n.current.marketSpecialSealOrderValueLabel,
+              value: Fmt.amount(item.sealMoney),
+            ),
+            _DetailRow(
+              label: L10n.current.marketSpecialPeakSealOrder,
+              value: Fmt.amount(item.maxSealMoney),
+            ),
+            _DetailRow(
+              label: L10n.current.marketSpecialLimitUpReason,
+              value: item.limitUpReason ?? '--',
+            ),
             const SizedBox(height: AppSpacing.lg),
             SizedBox(
               width: double.infinity,
@@ -400,7 +431,7 @@ Future<void> _showUpDetail(BuildContext context, LimitUpPoolItem item) {
                   Navigator.of(sheetContext).pop();
                   context.push('/stock/${item.thscode}');
                 },
-                child: const Text('进入个股详情'),
+                child: Text(L10n.current.marketSpecialOpenStockDetail),
               ),
             ),
           ],
@@ -472,11 +503,17 @@ class _DownRow extends StatelessWidget {
                   Text(
                     [
                       if (item.firstLimitTime.isNotEmpty)
-                        '首次 ${item.firstLimitTime}',
+                        L10n.current.marketSpecialFirstLimitAt(
+                          item.firstLimitTime,
+                        ),
                       if (item.lastLimitTime.isNotEmpty)
-                        '最后 ${item.lastLimitTime}',
+                        L10n.current.marketSpecialLastLimitAt(
+                          item.lastLimitTime,
+                        ),
                       if (item.turnoverRatioPct != null)
-                        '换手 ${Fmt.ratio(item.turnoverRatioPct)}',
+                        L10n.current.marketSpecialTurnoverRate(
+                          Fmt.ratio(item.turnoverRatioPct),
+                        ),
                     ].join(' · '),
                     style: textTheme.bodySmall?.copyWith(color: palette.muted),
                   ),
@@ -526,12 +563,22 @@ class _BreakRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      if (item.openTimes != null) '开板 ${item.openTimes} 次',
+                      if (item.openTimes != null)
+                        L10n.current.marketSpecialOpenBoardCount(
+                          item.openTimes!,
+                        ),
                       if (item.firstSealTime != null)
-                        '首封 ${item.firstSealTime}',
-                      if (item.lastSealTime != null) '最后 ${item.lastSealTime}',
+                        L10n.current.marketSpecialFirstSealedAt(
+                          item.firstSealTime!,
+                        ),
+                      if (item.lastSealTime != null)
+                        L10n.current.marketSpecialLastLimitAt(
+                          item.lastSealTime!,
+                        ),
                       if (item.turnoverRatioPct != null)
-                        '换手 ${Fmt.ratio(item.turnoverRatioPct)}',
+                        L10n.current.marketSpecialTurnoverRate(
+                          Fmt.ratio(item.turnoverRatioPct),
+                        ),
                     ].join(' · '),
                     style: textTheme.bodySmall?.copyWith(color: palette.muted),
                   ),
@@ -550,7 +597,9 @@ class _BreakRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '成交 ${Fmt.amount(item.turnover)}',
+                  L10n.current.marketSpecialTurnoverAmount(
+                    Fmt.amount(item.turnover),
+                  ),
                   style: textTheme.labelSmall?.copyWith(color: palette.muted),
                 ),
               ],

@@ -179,7 +179,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           final url = extra is String
               ? extra
               : state.uri.queryParameters['url'] ?? '';
-          final title = state.uri.queryParameters['title'] ?? '原文';
+          final title = state.uri.queryParameters['title'];
           return _detailPage(state, WebPage(url: url, title: title));
         },
       ),

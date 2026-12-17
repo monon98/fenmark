@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'empty_illustration.dart';
 
 import '../../core/error/app_error.dart';
+import '../../l10n/l10n.dart';
 import '../tokens/tokens.dart';
 
 /// 统一小尺寸加载圈：按钮、分区、上滑加载更多等「非整页」场景共用。
@@ -112,7 +113,7 @@ class ErrorView extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onOpenSettings,
                 icon: const Icon(Icons.vpn_key_rounded, size: 18),
-                label: const Text('检查 API Key'),
+                label: Text(L10n.current.sharedCheckApiKey),
               ),
             ],
             if (error.retryable && onRetry != null) ...[
@@ -120,7 +121,7 @@ class ErrorView extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('重试'),
+                label: Text(L10n.current.commonRetry),
               ),
             ],
           ],
@@ -235,7 +236,7 @@ class StaleNotice extends StatelessWidget {
                 minimumSize: const Size(0, 32),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text('刷新'),
+              child: Text(L10n.current.commonRefresh),
             ),
         ],
       ),

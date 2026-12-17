@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/settings/application/throttle_prefs.dart';
+import '../../l10n/l10n.dart';
 import '../tokens/tokens.dart';
 
 /// 列表封面/配图：受「网络节流」开关控制。
@@ -54,7 +55,7 @@ class _ThrottledImageState extends ConsumerState<ThrottledImage> {
               Icon(Icons.image_outlined, size: 18, color: palette.muted),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '点按加载',
+                L10n.current.sharedTapToLoad,
                 style: TextStyle(color: palette.muted, fontSize: 10),
               ),
             ],

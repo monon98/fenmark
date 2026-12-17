@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// QDII 额度汇总（`/api/fund/quota/summary` 的 `data[0]`）。
@@ -84,25 +85,31 @@ class QdiiQuotaGroup {
 
 /// 额度汇总分类的展示名（接口 `name` 枚举：nazhi100/meigukeji/biaopu/yatai/ouzhou）。
 String qdiiQuotaLabelOf(String name) => switch (name) {
-  'nazhi100' => '纳指100',
-  'meigukeji' => '美股科技',
-  'biaopu' => '标普',
-  'yatai' => '亚太',
-  'ouzhou' => '欧洲',
-  _ => name.isEmpty ? '未分类' : name,
+  'nazhi100' => L10n.current.coreQdiiQuotaNazhi100,
+  'meigukeji' => L10n.current.coreQdiiQuotaMeigukeji,
+  'biaopu' => L10n.current.coreQdiiQuotaBiaopu,
+  'yatai' => L10n.current.coreQdiiQuotaYatai,
+  'ouzhou' => L10n.current.coreQdiiQuotaOuzhou,
+  _ => name.isEmpty ? L10n.current.coreQdiiQuotaUncategorized : name,
 };
 
 /// 额度列表分类（`/api/fund/quota/list` 的 `tab` 枚举，与汇总分类不同）。
 enum QdiiQuotaListTab {
-  remen('remen', '热门'),
-  meiguo('meiguo', '美国'),
-  yatai('yatai', '亚太'),
-  ouzhou('ouzhou', '欧洲');
+  remen('remen'),
+  meiguo('meiguo'),
+  yatai('yatai'),
+  ouzhou('ouzhou');
 
-  const QdiiQuotaListTab(this.code, this.label);
+  const QdiiQuotaListTab(this.code);
 
   final String code;
-  final String label;
+
+  String get label => switch (this) {
+    QdiiQuotaListTab.remen => L10n.current.coreQdiiTabHot,
+    QdiiQuotaListTab.meiguo => L10n.current.coreQdiiTabUs,
+    QdiiQuotaListTab.yatai => L10n.current.coreQdiiQuotaYatai,
+    QdiiQuotaListTab.ouzhou => L10n.current.coreQdiiQuotaOuzhou,
+  };
 }
 
 /// 额度汇总的全部分类代码（用于一次取全部汇总）。

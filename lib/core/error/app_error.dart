@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/l10n.dart';
+
 /// 领域错误模型（`docs/architecture-spec.md` §6.3）。
 ///
 /// 约定：
@@ -30,7 +32,9 @@ final class NetworkError extends AppError {
   final bool isTimeout;
 
   @override
-  String get userMessage => isTimeout ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试';
+  String get userMessage => isTimeout
+      ? L10n.current.coreInfraErrorTimeout
+      : L10n.current.commonNetworkError;
 
   @override
   bool get retryable => true;
@@ -41,7 +45,7 @@ final class OfflineError extends AppError {
   const OfflineError({super.cause});
 
   @override
-  String get userMessage => '当前无网络连接，展示的是本地缓存数据';
+  String get userMessage => L10n.current.coreInfraErrorOffline;
 
   @override
   bool get retryable => true;
@@ -54,7 +58,7 @@ final class AuthError extends AppError {
   final int? code;
 
   @override
-  String get userMessage => 'API Key 无效或未配置，请到设置页重新填写';
+  String get userMessage => L10n.current.coreInfraErrorAuth;
 
   @override
   bool get retryable => false;
@@ -67,7 +71,7 @@ final class RateLimitError extends AppError {
   final Duration? retryAfter;
 
   @override
-  String get userMessage => '请求过于频繁，请稍后再试';
+  String get userMessage => L10n.current.coreInfraErrorRateLimit;
 
   @override
   bool get retryable => true;
@@ -88,7 +92,8 @@ final class BusinessError extends AppError {
   final bool retryableValue;
 
   @override
-  String get userMessage => message.isEmpty ? '服务返回异常（$code）' : message;
+  String get userMessage =>
+      message.isEmpty ? L10n.current.coreInfraErrorServer(code) : message;
 
   @override
   bool get retryable => retryableValue;
@@ -99,7 +104,7 @@ final class EmptyDataError extends AppError {
   const EmptyDataError({super.requestId});
 
   @override
-  String get userMessage => '暂无数据';
+  String get userMessage => L10n.current.commonNoData;
 
   @override
   bool get retryable => false;
@@ -112,7 +117,7 @@ final class StorageError extends AppError {
   final String message;
 
   @override
-  String get userMessage => '本地数据读写失败：$message';
+  String get userMessage => L10n.current.coreInfraErrorStorage(message);
 
   @override
   bool get retryable => false;
@@ -125,7 +130,7 @@ final class UnknownError extends AppError {
   final String? message;
 
   @override
-  String get userMessage => '发生未知错误，请稍后重试';
+  String get userMessage => L10n.current.coreInfraErrorUnknown;
 
   @override
   bool get retryable => false;

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/trading_calendar_provider.dart';
 import '../../../core/config/market_clock.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../application/special_trade_date_provider.dart';
 
@@ -39,11 +40,14 @@ class TradeDatePicker extends ConsumerWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  '交易日',
+                  L10n.current.marketTradeDateLabel,
                   style: textTheme.labelMedium?.copyWith(color: palette.muted),
                 ),
                 const SizedBox(width: 6),
-                Text(auto ? '最近交易日' : _ymd(day), style: textTheme.labelLarge),
+                Text(
+                  auto ? L10n.current.marketLatestTradeDate : _ymd(day),
+                  style: textTheme.labelLarge,
+                ),
                 Icon(Icons.arrow_drop_down, size: 18, color: palette.muted),
               ],
             ),
@@ -54,7 +58,7 @@ class TradeDatePicker extends ConsumerWidget {
           TextButton(
             onPressed: () =>
                 ref.read(specialTradeDateProvider.notifier).state = null,
-            child: const Text('重置'),
+            child: Text(L10n.current.marketReset),
           ),
         ],
       ],
@@ -77,7 +81,7 @@ class TradeDatePicker extends ConsumerWidget {
           : initial,
       firstDate: firstDate,
       lastDate: today,
-      helpText: '选择交易日',
+      helpText: L10n.current.marketPickTradeDate,
       selectableDayPredicate: (day) =>
           calendar?.isTradingDay(day) ?? (day.weekday <= 5),
     );

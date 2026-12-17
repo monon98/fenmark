@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../news/application/news_providers.dart';
@@ -52,20 +53,24 @@ class _FundNewsPageState extends ConsumerState<FundNewsListPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('基金资讯')),
+      appBar: AppBar(titleSpacing: 0, title: Text(l10n.fundNewsTitle)),
       body: MaxContentWidth(
         child: ref
             .watch(fundNewsProvider(widget.thscode))
             .when(
-              loading: () => const LoadingView(message: '正在加载基金资讯…'),
+              loading: () => LoadingView(message: l10n.fundNewsLoading),
               error: (error, _) => ErrorView(
                 error: error is AppError ? error : const NetworkError(),
                 onRetry: () => ref.invalidate(fundNewsProvider(widget.thscode)),
               ),
               data: (items) {
                 if (items.isEmpty) {
-                  return const EmptyView(title: '暂无基金资讯', message: '稍后再来看看');
+                  return EmptyView(
+                    title: l10n.fundNewsEmptyTitle,
+                    message: l10n.fundNewsEmptyMessage,
+                  );
                 }
                 return RefreshIndicator(
                   onRefresh: () async {
@@ -111,6 +116,7 @@ class _FundNewsTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final url = item.url ?? '';
     final markId = scopedNewsMarkId('fund_news', item.id ?? '', fallback: url);
     final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
@@ -167,7 +173,7 @@ class _FundNewsTile extends ConsumerWidget {
                       ),
                       if (isRead)
                         NewsMetaTag(
-                          text: '已读',
+                          text: l10n.fundNewsReadTag,
                           color: palette.muted,
                           background: palette.panel2,
                         ),

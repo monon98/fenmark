@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/security/api_key_input.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/top_toast.dart';
@@ -46,11 +47,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       );
     }
     if (key.isEmpty) {
-      setState(() => _error = '请粘贴从控制台复制的 API Key');
+      setState(() => _error = L10n.current.onboardingKeyEmptyError);
       return;
     }
     if (key.length < 8) {
-      setState(() => _error = 'API Key 不完整（至少 8 位），请回到控制台重新复制完整内容');
+      setState(() => _error = L10n.current.onboardingKeyIncompleteError);
       return;
     }
     setState(() {
@@ -86,7 +87,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     if (!mounted) {
       return;
     }
-    showAppNotice(context, '申请地址已复制');
+    showAppNotice(context, L10n.current.onboardingApplyUrlCopied);
   }
 
   @override
@@ -124,13 +125,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
-                '欢迎使用 Fenmark',
+                L10n.current.onboardingWelcomeTitle,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.display.copyWith(color: palette.text),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'A 股行情 · 自选股 · K 线，数据来自同花顺金融数据接口',
+                L10n.current.onboardingWelcomeSubtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: palette.muted,
@@ -141,27 +142,27 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               const SizedBox(height: AppSpacing.xxl),
               _StepItem(
                 index: 1,
-                title: '注册同花顺金融数据平台',
-                description: '打开 $_applyUrl，使用手机号注册并登录。',
+                title: L10n.current.onboardingStep1Title,
+                description: L10n.current.onboardingStep1Description(_applyUrl),
               ),
               const SizedBox(height: AppSpacing.md),
               _StepItem(
                 index: 2,
-                title: '创建应用并获取 API Key',
-                description: '在控制台创建应用，进入「API Key」页复制 X-api-key 的完整内容。',
+                title: L10n.current.onboardingStep2Title,
+                description: L10n.current.onboardingStep2Description,
               ),
               const SizedBox(height: AppSpacing.md),
               _StepItem(
                 index: 3,
-                title: '粘贴到下方并验证',
-                description: 'Key 只保存在本机加密存储，不会上传到任何第三方服务器。',
+                title: L10n.current.onboardingStep3Title,
+                description: L10n.current.onboardingStep3Description,
               ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: _copyApplyUrl,
                   icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('复制申请地址'),
+                  label: Text(L10n.current.onboardingCopyApplyUrl),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -179,7 +180,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 },
                 decoration: InputDecoration(
                   labelText: 'API Key',
-                  hintText: '粘贴 X-api-key 内容',
+                  hintText: L10n.current.onboardingKeyHint,
                   filled: true,
                   fillColor: palette.panel2,
                   border: const OutlineInputBorder(
@@ -208,14 +209,14 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               ],
               const SizedBox(height: AppSpacing.xl),
               AppButton(
-                '验证并进入',
+                L10n.current.onboardingVerifyButton,
                 expanded: true,
                 loading: _submitting,
                 onPressed: _submitting ? null : _submit,
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                '服务端状态码非 0 时会给出中文提示；Key 校验失败将自动清除，不会残留。',
+                L10n.current.onboardingFooterNote,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: palette.muted,

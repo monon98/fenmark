@@ -6,6 +6,7 @@ import '../../../core/config/market_indices.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/special_market.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
@@ -219,7 +220,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '当前选项高亮显示',
+                  L10n.current.stockKlineCurrentOptionHint,
                   style: TextStyle(color: palette.muted, fontSize: 10),
                 ),
               ),
@@ -227,7 +228,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
           ),
           actions: [
             AppButton(
-              '取消',
+              L10n.current.commonCancel,
               variant: AppButtonVariant.secondary,
               onPressed: () => Navigator.of(dialogContext).pop(),
             ),
@@ -240,7 +241,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
 
   Future<void> _pickInterval() async {
     final value = await _pickOption<KlineInterval>(
-      title: '周期',
+      title: L10n.current.stockKlineInterval,
       items: [for (final v in KlineInterval.values) (v, v.label)],
       current: _interval,
     );
@@ -252,7 +253,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       _isIndexMode ? KlineInterval.day : _interval,
     );
     final value = await _pickOption<KlineRange>(
-      title: '周期范围',
+      title: L10n.current.stockKlineRange,
       items: [for (final v in presets) (v, v.label)],
       current: _preset,
     );
@@ -261,7 +262,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
 
   Future<void> _pickAdjust() async {
     final value = await _pickOption<AdjustType>(
-      title: '复权',
+      title: L10n.current.stockKlineAdjust,
       items: [for (final v in AdjustType.values) (v, v.label)],
       current: _adjust,
     );
@@ -317,7 +318,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                   ),
                 ),
                 Text(
-                  '共 ${bars.length} 根',
+                  L10n.current.stockKlineBarCount(bars.length),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.muted,
                   ),
@@ -330,7 +331,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
               loading: () => const Center(child: AppSpinner(size: 20)),
               error: (error, _) => Center(
                 child: Text(
-                  'K 线加载失败',
+                  L10n.current.stockKlineLoadFailed,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: palette.muted,
                   ),
@@ -341,7 +342,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                 if (list.length < 2) {
                   return Center(
                     child: Text(
-                      '暂无 K 线数据',
+                      L10n.current.stockKlineNoData,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: palette.muted,
                       ),
@@ -437,16 +438,16 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
           children: [
             if (!_isIndexMode)
               _SettingButton(
-                label: '周期',
+                label: L10n.current.stockKlineInterval,
                 value: _interval.label,
                 onTap: _pickInterval,
               ),
             _SettingButton(
-              label: '范围',
-              value: _preset?.label ?? '自由缩放',
+              label: L10n.current.stockKlineRangeShort,
+              value: _preset?.label ?? L10n.current.stockKlineFreeZoom,
               onTap: _pickRange,
             ),
-            const _LeftLabel('副图'),
+            _LeftLabel(L10n.current.stockKlineSubchart),
             Align(
               alignment: Alignment.centerLeft,
               child: _ToggleButton(
@@ -464,7 +465,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                 onTap: () => _onSubchartTap(KlineSubchart.macd),
               ),
             ),
-            const _LeftLabel('均线'),
+            _LeftLabel(L10n.current.stockKlineMovingAverage),
             Wrap(
               spacing: AppSpacing.xs,
               runSpacing: AppSpacing.xs,
@@ -479,7 +480,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
             ),
             if (!_isIndexMode)
               _SettingButton(
-                label: '复权',
+                label: L10n.current.stockKlineAdjust,
                 value: _adjust.label,
                 onTap: _pickAdjust,
               ),
@@ -497,16 +498,16 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
           children: [
             if (!_isIndexMode)
               _SettingButton(
-                label: '周期',
+                label: L10n.current.stockKlineInterval,
                 value: _interval.label,
                 onTap: _pickInterval,
               ),
             _SettingButton(
-              label: '范围',
-              value: _preset?.label ?? '自由缩放',
+              label: L10n.current.stockKlineRangeShort,
+              value: _preset?.label ?? L10n.current.stockKlineFreeZoom,
               onTap: _pickRange,
             ),
-            const _TopLabel('副图'),
+            _TopLabel(L10n.current.stockKlineSubchart),
             _ToggleButton(
               label: KlineSubchart.volume.label,
               selected: _subchart == KlineSubchart.volume,
@@ -518,7 +519,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
               selected: _subchart == KlineSubchart.macd,
               onTap: () => _onSubchartTap(KlineSubchart.macd),
             ),
-            const _TopLabel('均线'),
+            _TopLabel(L10n.current.stockKlineMovingAverage),
             for (final period in settings.maPeriods) ...[
               _ToggleButton(
                 label: 'MA$period',
@@ -529,7 +530,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
             ],
             if (!_isIndexMode)
               _SettingButton(
-                label: '复权',
+                label: L10n.current.stockKlineAdjust,
                 value: _adjust.label,
                 onTap: _pickAdjust,
               ),
@@ -569,7 +570,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: '退出全屏',
+                            tooltip: L10n.current.stockExitFullscreen,
                             onPressed: _exit,
                             icon: Icon(Icons.close, color: palette.muted),
                           ),
@@ -593,7 +594,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: IconButton(
-                            tooltip: '退出全屏',
+                            tooltip: L10n.current.stockExitFullscreen,
                             onPressed: _exit,
                             icon: Icon(Icons.close, color: palette.muted),
                           ),

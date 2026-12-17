@@ -7,6 +7,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
@@ -46,21 +47,25 @@ class _ConditionDraft {
 }
 
 class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
-  static const _fallbackIndicators = [
-    FundBacktestIndicator(code: 'rsi_pct', name: '净值波动', operations: '>,<'),
+  List<FundBacktestIndicator> _fallbackIndicators(AppLocalizations l10n) => [
+    FundBacktestIndicator(
+      code: 'rsi_pct',
+      name: l10n.fundBacktestIndicatorRsiPct,
+      operations: '>,<',
+    ),
     FundBacktestIndicator(
       code: 'donchianChannel',
-      name: '趋势强弱',
+      name: l10n.fundBacktestIndicatorDonchianChannel,
       operations: '=',
     ),
     FundBacktestIndicator(
       code: 'positionGain',
-      name: '持仓收益率',
+      name: l10n.fundBacktestIndicatorPositionGain,
       operations: '>,<',
     ),
     FundBacktestIndicator(
       code: 'track_index_pettm_fyear_pct',
-      name: '跟踪指数估值百分位',
+      name: l10n.fundBacktestIndicatorTrackIndexValuation,
       operations: '>,<',
     ),
   ];
@@ -72,7 +77,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
 
   String _frequency = 'WEEKLY';
   BacktestQuery? _query;
-  String? _error;
+  bool _invalidInput = false;
 
   @override
   void dispose() {
@@ -105,11 +110,11 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
         times <= 0 ||
         amount == null ||
         amount <= 0) {
-      setState(() => _error = '请填写有效的阈值、买入次数与单次金额');
+      setState(() => _invalidInput = true);
       return;
     }
     setState(() {
-      _error = null;
+      _invalidInput = false;
       _query = (
         thscode: widget.thscode,
         buyConditions: jsonEncode(_encode(_buy)),
@@ -129,11 +134,12 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final indicators = ref.watch(backtestIndicatorsProvider(null));
     final items = (indicators.valueOrNull ?? const [])
         .where((item) => item.code.isNotEmpty)
         .toList();
-    final all = items.isEmpty ? _fallbackIndicators : items;
+    final all = items.isEmpty ? _fallbackIndicators(l10n) : items;
     final metaByCode = {for (final item in all) item.code: item};
     final options = [
       for (final item in all)
@@ -142,10 +148,10 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: const Text('基金回测'),
+        title: Text(l10n.fundBacktestTitle),
         actions: [
           IconButton(
-            tooltip: '指标说明',
+            tooltip: l10n.fundBacktestIndicatorsTooltip,
             icon: const Icon(Icons.info_outline),
             onPressed: () => _showIndicatorsSheet(context, all),
           ),
@@ -161,59 +167,74 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
           ),
           children: [
             SectionCard(
-              title: '回测条件',
+              title: l10n.fundBacktestConditionsTitle,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '买入与卖出条件都支持多条：单条按对象、多条按数组传给上游。'
-                    '频率支持 WEEKLY / MONTHLY。',
+                    l10n.fundBacktestConditionsDescription,
                     style: Theme.of(context).textTheme.labelSmall
                         ?.copyWith(color: palette.muted),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _conditionGroup(
-                    title: '买入条件',
+                    title: l10n.fundBacktestBuyConditions,
                     drafts: _buy,
                     metaByCode: metaByCode,
                     options: options,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _conditionGroup(
-                    title: '卖出条件',
+                    title: l10n.fundBacktestSellConditions,
                     drafts: _sell,
                     metaByCode: metaByCode,
                     options: options,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   OptionField<String>(
-                    label: '买入频率',
-                    valueLabel: _frequency == 'WEEKLY' ? '每周' : '每月',
+                    label: l10n.fundBacktestFrequency,
+                    valueLabel: _frequency == 'WEEKLY'
+                        ? l10n.fundBacktestFrequencyWeekly
+                        : l10n.fundBacktestFrequencyMonthly,
                     selected: _frequency,
-                    items: const [
-                      OptionItem(value: 'WEEKLY', label: '每周'),
-                      OptionItem(value: 'MONTHLY', label: '每月'),
+                    items: [
+                      OptionItem(
+                        value: 'WEEKLY',
+                        label: l10n.fundBacktestFrequencyWeekly,
+                      ),
+                      OptionItem(
+                        value: 'MONTHLY',
+                        label: l10n.fundBacktestFrequencyMonthly,
+                      ),
                     ],
                     onChanged: (value) => setState(() => _frequency = value),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Row(
                     children: [
-                      Expanded(child: _field('最大买入次数', _times)),
+                      Expanded(
+                        child: _field(l10n.fundBacktestMaxBuyCount, _times),
+                      ),
                       const SizedBox(width: AppSpacing.md),
-                      Expanded(child: _field('单次金额（元）', _amount)),
+                      Expanded(
+                        child: _field(l10n.fundBacktestPerBuyAmount, _amount),
+                      ),
                     ],
                   ),
-                  if (_error != null) ...[
+                  if (_invalidInput) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      _error!,
+                      l10n.fundBacktestInvalidInput,
                       style: Theme.of(context).textTheme.labelSmall
                           ?.copyWith(color: palette.downText),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.md),
-                  AppButton('运行回测', expanded: true, onPressed: _run),
+                  AppButton(
+                    l10n.fundBacktestRun,
+                    expanded: true,
+                    onPressed: _run,
+                  ),
                 ],
               ),
             ),
@@ -232,6 +253,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
     required List<OptionItem<String>> options,
   }) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -248,7 +270,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
             ),
             if (drafts.length > 1)
               AppButton(
-                '清空',
+                l10n.fundBacktestClear,
                 variant: AppButtonVariant.text,
                 onPressed: () {
                   setState(() {
@@ -265,14 +287,14 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
         for (var index = 0; index < drafts.length; index++)
           _conditionRow(drafts, index, metaByCode, options),
         AppButton(
-          '添加条件',
+          l10n.fundBacktestAddCondition,
           icon: Icons.add,
           variant: AppButtonVariant.text,
           onPressed: () => _addCondition(drafts),
         ),
         if (drafts.length > 1)
           Text(
-            '${drafts.length} 条条件将以 JSON 数组提交，需同时满足。',
+            l10n.fundBacktestArrayHint(drafts.length),
             style: Theme.of(context).textTheme.labelSmall
                 ?.copyWith(color: palette.muted),
           ),
@@ -287,6 +309,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
     List<OptionItem<String>> options,
   ) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final draft = drafts[index];
     final info = metaByCode[draft.code];
     final label = info?.name ?? draft.code;
@@ -300,7 +323,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
             children: [
               Expanded(
                 child: OptionField<String>(
-                  label: '指标',
+                  label: l10n.fundBacktestIndicatorFieldLabel,
                   valueLabel: label,
                   selected: draft.code,
                   items: options,
@@ -317,7 +340,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
               ),
               if (drafts.length > 1)
                 IconButton(
-                  tooltip: '删除该条件',
+                  tooltip: l10n.fundBacktestDeleteCondition,
                   onPressed: () => _removeCondition(drafts, index),
                   icon: const Icon(Icons.delete_outline, size: 20),
                 ),
@@ -348,9 +371,9 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                     decimal: true,
                     signed: true,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
-                    labelText: '阈值',
+                    labelText: l10n.fundBacktestThreshold,
                   ),
                 ),
               ),
@@ -359,13 +382,17 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
           if (info != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Text(
-              _metaLine(info),
+              _metaLine(l10n, info),
               style: Theme.of(context).textTheme.labelSmall
                   ?.copyWith(color: palette.muted),
             ),
             if (info.stateRules.isNotEmpty)
               Text(
-                '状态规则：${info.stateRules.map((rule) => rule.rangeLabel).join('；')}',
+                l10n.fundBacktestStateRules(
+                  info.stateRules
+                      .map((rule) => rule.rangeLabel)
+                      .join(l10n.fundBacktestStateRuleSeparator),
+                ),
                 style: Theme.of(context).textTheme.labelSmall
                     ?.copyWith(color: palette.muted),
               ),
@@ -376,13 +403,18 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
   }
 
   /// 指标元信息说明（description / unit / 操作符 / type / value_kind）。
-  String _metaLine(FundBacktestIndicator info) {
+  String _metaLine(AppLocalizations l10n, FundBacktestIndicator info) {
     final parts = <String>[
-      if (info.description.isNotEmpty) '说明：${info.description}',
-      '支持操作符：${info.operations.isEmpty ? '--' : info.operations}',
-      '单位：${info.unit ?? '--'}',
-      '类型：${info.type ?? '--'}（上游定义）',
-      info.isStateKind ? '值类型：状态型（按下方区间填阈值）' : '值类型：数值型',
+      if (info.description.isNotEmpty)
+        l10n.fundBacktestMetaDescription(info.description),
+      l10n.fundBacktestMetaOperations(
+        info.operations.isEmpty ? '--' : info.operations,
+      ),
+      l10n.fundBacktestMetaUnit(info.unit ?? '--'),
+      l10n.fundBacktestMetaType(info.type?.toString() ?? '--'),
+      info.isStateKind
+          ? l10n.fundBacktestValueKindState
+          : l10n.fundBacktestValueKindNumeric,
     ];
     return parts.join(' · ');
   }
@@ -392,6 +424,7 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
     List<FundBacktestIndicator> indicators,
   ) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     showAppSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -413,10 +446,9 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppSheetTitle(title: '可用指标说明'),
+                    AppSheetTitle(title: l10n.fundBacktestIndicatorsSheetTitle),
                     Text(
-                      'type / value_kind 为上游定义值；状态型指标按 state_rules 的区间填写阈值，'
-                      '如「走强」对应 0 < 值 < 10。',
+                      l10n.fundBacktestIndicatorsSheetDescription,
                       style: Theme.of(sheetContext).textTheme.labelSmall
                           ?.copyWith(color: palette.muted),
                     ),
@@ -444,7 +476,10 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${item.name}（${item.code}）',
+                            l10n.fundBacktestIndicatorLabel(
+                              item.name,
+                              item.code,
+                            ),
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -452,13 +487,17 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            _metaLine(item),
+                            _metaLine(l10n, item),
                             style: Theme.of(sheetContext).textTheme.labelSmall
                                 ?.copyWith(color: palette.muted),
                           ),
                           if (item.stateRules.isNotEmpty)
                             Text(
-                              '状态规则：${item.stateRules.map((rule) => rule.rangeLabel).join('；')}',
+                              l10n.fundBacktestStateRules(
+                                item.stateRules
+                                    .map((rule) => rule.rangeLabel)
+                                    .join(l10n.fundBacktestStateRuleSeparator),
+                              ),
                               style: Theme.of(sheetContext).textTheme.labelSmall
                                   ?.copyWith(color: palette.muted),
                             ),
@@ -501,17 +540,21 @@ class _ResultCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final l10n = L10n.current;
     if (query == null) {
-      return const SectionCard(
-        title: '回测结果',
-        child: EmptyView(title: '尚未运行回测', message: '设置条件后点「运行回测」，结果按上游口径展示。'),
+      return SectionCard(
+        title: l10n.fundBacktestResultTitle,
+        child: EmptyView(
+          title: l10n.fundBacktestNotRunTitle,
+          message: l10n.fundBacktestNotRunMessage,
+        ),
       );
     }
     final async = ref.watch(backtestResultProvider(query!));
     return async.when(
-      loading: () => const SectionCard(
-        title: '回测结果',
-        child: Center(
+      loading: () => SectionCard(
+        title: l10n.fundBacktestResultTitle,
+        child: const Center(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.xl),
             child: AppSpinner(size: 24),
@@ -519,7 +562,7 @@ class _ResultCard extends ConsumerWidget {
         ),
       ),
       error: (error, _) => SectionCard(
-        title: '回测结果',
+        title: l10n.fundBacktestResultTitle,
         child: ErrorView(
           error: error is AppException ? error.error : const UnknownError(),
           onRetry: () => ref.invalidate(backtestResultProvider(query!)),
@@ -540,32 +583,47 @@ class _ResultCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionCard(
-              title: '回测结果',
+              title: l10n.fundBacktestResultTitle,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${result.startDate} ~ ${result.endDate} · '
-                    '${result.tradeCount} 笔交易',
+                    l10n.fundBacktestSummary(
+                      result.startDate,
+                      result.endDate,
+                      result.tradeCount,
+                    ),
                     style: textTheme.labelSmall?.copyWith(color: palette.muted),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  _metric('策略收益', result.metrics.strategyReturn),
-                  _metric('基金收益', result.metrics.fundReturn),
-                  _metric('超额收益', result.metrics.excessReturn),
-                  _metric('最大回撤', result.metrics.maxDrawdown),
-                  _metric('胜率', result.metrics.winRate),
+                  _metric(
+                    l10n.fundBacktestMetricStrategyReturn,
+                    result.metrics.strategyReturn,
+                  ),
+                  _metric(
+                    l10n.fundBacktestMetricFundReturn,
+                    result.metrics.fundReturn,
+                  ),
+                  _metric(
+                    l10n.fundBacktestMetricExcessReturn,
+                    result.metrics.excessReturn,
+                  ),
+                  _metric(l10n.fundMaxDrawdown, result.metrics.maxDrawdown),
+                  _metric(
+                    l10n.fundBacktestMetricWinRate,
+                    result.metrics.winRate,
+                  ),
                 ],
               ),
             ),
             if (quotes.length > 1) ...[
               const SizedBox(height: AppSpacing.lg),
               SectionCard(
-                title: '收益曲线（相对起始日）',
+                title: l10n.fundBacktestCurveTitle,
                 child: KlineCompareChart(
                   lines: [
                     CompareLine(
-                      label: '策略收益',
+                      label: l10n.fundBacktestMetricStrategyReturn,
                       bars: quotes,
                       color: palette.brand,
                     ),
@@ -577,7 +635,7 @@ class _ResultCard extends ConsumerWidget {
             if (result.trades.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
               SectionCard(
-                title: '交易明细（前 20 笔）',
+                title: l10n.fundBacktestTradesTitle,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -588,7 +646,7 @@ class _ResultCard extends ConsumerWidget {
                           SizedBox(
                             width: 82,
                             child: Text(
-                              '日期',
+                              l10n.fundBacktestTradeDate,
                               style: textTheme.labelSmall?.copyWith(
                                 color: palette.muted,
                               ),
@@ -597,7 +655,7 @@ class _ResultCard extends ConsumerWidget {
                           SizedBox(
                             width: 36,
                             child: Text(
-                              '类型',
+                              l10n.fundBacktestTradeType,
                               style: textTheme.labelSmall?.copyWith(
                                 color: palette.muted,
                               ),
@@ -605,14 +663,14 @@ class _ResultCard extends ConsumerWidget {
                           ),
                           Expanded(
                             child: Text(
-                              '价格 / 份额 / 金额',
+                              l10n.fundBacktestTradePriceSharesAmount,
                               style: textTheme.labelSmall?.copyWith(
                                 color: palette.muted,
                               ),
                             ),
                           ),
                           Text(
-                            '交易收益',
+                            l10n.fundBacktestTradeProfit,
                             style: textTheme.labelSmall?.copyWith(
                               color: palette.muted,
                             ),
@@ -637,7 +695,9 @@ class _ResultCard extends ConsumerWidget {
                             SizedBox(
                               width: 36,
                               child: Text(
-                                trade.type == 'BUY' ? '买入' : '卖出',
+                                trade.type == 'BUY'
+                                    ? l10n.fundBacktestTradeBuy
+                                    : l10n.fundBacktestTradeSell,
                                 style: textTheme.labelSmall?.copyWith(
                                   color: trade.type == 'BUY'
                                       ? palette.upText

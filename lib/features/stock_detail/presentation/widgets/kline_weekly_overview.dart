@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/models/quote.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 
 /// 日 K 下方的「周线概览」条：把日线按自然周聚合，点选某一周后主图聚焦该周。
@@ -77,7 +78,7 @@ class KlineWeeklyOverview extends StatelessWidget {
         final slot = constraints.maxWidth / shown.length;
         return Semantics(
           container: true,
-          label: '周线概览，共 ${shown.length} 周，点选或拖动定位主图窗口',
+          label: L10n.current.stockWeeklyOverviewSemantics(shown.length),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapDown: (details) {

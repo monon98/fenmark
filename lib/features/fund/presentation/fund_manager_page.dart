@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/fund_extra.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/quote_widgets.dart';
@@ -20,21 +21,22 @@ class FundManagerPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(fundManagerProfileProvider(managerId));
+    final l10n = L10n.current;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: Text(profile.valueOrNull?.name ?? '基金经理'),
+        title: Text(profile.valueOrNull?.name ?? l10n.fundManagerTitle),
       ),
       body: MaxContentWidth(
         child: profile.when(
-          loading: () => const LoadingView(message: '正在加载经理数据…'),
+          loading: () => LoadingView(message: l10n.fundManagerLoading),
           error: (error, _) => ErrorView(
             error: error is AppException ? error.error : const NetworkError(),
             onRetry: () =>
                 ref.invalidate(fundManagerProfileProvider(managerId)),
           ),
           data: (data) => data == null
-              ? const EmptyView(title: '暂无经理资料')
+              ? EmptyView(title: l10n.fundManagerEmptyTitle)
               : RefreshIndicator(
                   onRefresh: () async {
                     ref.invalidate(fundManagerProfileProvider(managerId));
@@ -86,6 +88,7 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final radarRows = [
       for (final entry in profile.radarComparison)
         if (entry.values.any((value) => value != null))
@@ -95,7 +98,7 @@ class _ProfileCard extends StatelessWidget {
               .join(' / '),
     ];
     return SectionCard(
-      title: '基金经理',
+      title: l10n.fundManagerTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -117,17 +120,23 @@ class _ProfileCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
-          InfoRow(label: '姓名', value: profile.name ?? '--'),
-          InfoRow(label: '性别', value: _sexLabel(profile.sex)),
-          InfoRow(label: '学历', value: profile.degree ?? '--'),
-          InfoRow(label: '所属公司', value: profile.companyName ?? '--'),
+          InfoRow(label: l10n.fundManagerName, value: profile.name ?? '--'),
           InfoRow(
-            label: '年化收益率',
+            label: l10n.fundManagerSex,
+            value: _sexLabel(l10n, profile.sex),
+          ),
+          InfoRow(label: l10n.fundManagerDegree, value: profile.degree ?? '--'),
+          InfoRow(
+            label: l10n.fundManagerCompany,
+            value: profile.companyName ?? '--',
+          ),
+          InfoRow(
+            label: l10n.fundManagerAnnualizedReturn,
             value: Fmt.percent(profile.annualReturnPct),
             valueColor: _signColor(palette, profile.annualReturnPct),
           ),
           InfoRow(
-            label: '最大收益率',
+            label: l10n.fundManagerMaxReturn,
             value: Fmt.percent(profile.maxReturnPct),
             valueColor: _signColor(palette, profile.maxReturnPct),
           ),
@@ -144,7 +153,7 @@ class _ProfileCard extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '雷达图对比',
+            l10n.fundManagerRadarComparison,
             style: TextStyle(
               fontSize: AppTextStyles.captionSize,
               fontWeight: FontWeight.w600,
@@ -166,7 +175,7 @@ class _ProfileCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                '暂无雷达对比数据',
+                l10n.fundManagerRadarEmpty,
                 style: TextStyle(
                   fontSize: AppTextStyles.microSize,
                   color: palette.muted,
@@ -178,9 +187,9 @@ class _ProfileCard extends StatelessWidget {
     );
   }
 
-  String _sexLabel(String? value) => switch (value) {
-    'm' => '男',
-    'f' => '女',
+  String _sexLabel(AppLocalizations l10n, String? value) => switch (value) {
+    'm' => l10n.fundManagerSexMale,
+    'f' => l10n.fundManagerSexFemale,
     null || '' => '--',
     _ => value,
   };
@@ -194,6 +203,7 @@ class _ExperienceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final data = experience.valueOrNull;
     final holdings = data?.holdings ?? const <FundManagerHolding>[];
     final careers = data?.careers ?? const <FundManagerCareer>[];
@@ -201,14 +211,17 @@ class _ExperienceCard extends StatelessWidget {
     final hasAny =
         holdings.isNotEmpty || careers.isNotEmpty || awards.isNotEmpty;
     return SectionCard(
-      title: '代表持仓',
+      title: l10n.fundManagerExperienceTitle,
       child: !hasAny
-          ? Text('暂无从业经历', style: TextStyle(color: palette.muted))
+          ? Text(
+              l10n.fundManagerExperienceEmpty,
+              style: TextStyle(color: palette.muted),
+            )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (holdings.isNotEmpty) ...[
-                  const _ManagerSubtitle('重仓资产'),
+                  _ManagerSubtitle(l10n.fundManagerTopHoldings),
                   for (final holding in holdings)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -238,7 +251,7 @@ class _ExperienceCard extends StatelessWidget {
                     ),
                 ],
                 if (careers.isNotEmpty) ...[
-                  const _ManagerSubtitle('从业经历'),
+                  _ManagerSubtitle(l10n.fundManagerCareerHistory),
                   for (final career in careers)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -271,7 +284,7 @@ class _ExperienceCard extends StatelessWidget {
                     ),
                 ],
                 if (awards.isNotEmpty) ...[
-                  const _ManagerSubtitle('获奖经历'),
+                  _ManagerSubtitle(l10n.fundManagerAwards),
                   for (final award in awards)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -378,16 +391,17 @@ class _StyleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final data = style.valueOrNull;
     return SectionCard(
-      title: '投资风格',
+      title: l10n.fundManagerStyleTitle,
       child: data == null
-          ? Text('暂无数据', style: TextStyle(color: palette.muted))
+          ? Text(l10n.commonNoData, style: TextStyle(color: palette.muted))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _StyleRow(
-                  label: '代表基金',
+                  label: l10n.fundManagerRepresentativeFund,
                   child: Text(
                     data.representativeFundName ?? '--',
                     style: TextStyle(
@@ -397,7 +411,7 @@ class _StyleCard extends StatelessWidget {
                   ),
                 ),
                 _StyleRow(
-                  label: '管理基金总规模',
+                  label: l10n.fundManagerTotalScale,
                   child: Text(
                     data.totalFundScale == null
                         ? '--'
@@ -410,10 +424,10 @@ class _StyleCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _StyleRow(
-                  label: '投资理念',
+                  label: l10n.fundManagerInvestmentPhilosophy,
                   child: Text(
                     (data.investmentIdea ?? '').isEmpty
-                        ? '暂无投资理念'
+                        ? l10n.fundManagerNoPhilosophy
                         : data.investmentIdea!,
                     style: TextStyle(
                       fontSize: AppTextStyles.captionSize,
@@ -426,10 +440,10 @@ class _StyleCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 _StyleRow(
-                  label: '行业偏好',
+                  label: l10n.fundManagerIndustryPreference,
                   child: data.industryPreferences.isEmpty
                       ? Text(
-                          '暂无行业偏好',
+                          l10n.fundManagerNoIndustryPreference,
                           style: TextStyle(
                             fontSize: AppTextStyles.microSize,
                             color: palette.muted,
@@ -539,19 +553,14 @@ class _PerformanceCard extends ConsumerStatefulWidget {
 }
 
 class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
-  static const _ranges = <(String, String)>[
-    ('month', '近1月'),
-    ('tmonth', '近3月'),
-    ('year', '近1年'),
-    ('nowyear', '今年以来'),
-    ('now', '成立以来'),
-  ];
+  static const _ranges = <String>['month', 'tmonth', 'year', 'nowyear', 'now'];
 
   String _range = 'year';
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final performance = ref.watch(
       fundManagerPerformanceProvider((
         managerId: widget.managerId,
@@ -567,7 +576,7 @@ class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
       }
     }
     return SectionCard(
-      title: '业绩走势',
+      title: l10n.fundManagerPerformanceTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -575,9 +584,15 @@ class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
-              for (final (value, label) in _ranges)
+              for (final value in _ranges)
                 AppFilterChip(
-                  label: label,
+                  label: switch (value) {
+                    'month' => l10n.fundRange1Month,
+                    'tmonth' => l10n.fundRange3Months,
+                    'year' => l10n.fundRange1Year,
+                    'nowyear' => l10n.fundRangeYtd,
+                    _ => l10n.fundRangeSinceInception,
+                  },
                   selected: _range == value,
                   onTap: () => setState(() => _range = value),
                 ),
@@ -585,11 +600,23 @@ class _PerformanceCardState extends ConsumerState<_PerformanceCard> {
           ),
           const SizedBox(height: AppSpacing.sm),
           if (latest == null)
-            Text('暂无业绩数据', style: TextStyle(color: palette.muted))
+            Text(
+              l10n.fundManagerPerformanceNoData,
+              style: TextStyle(color: palette.muted),
+            )
           else ...[
-            InfoRow(label: '基金经理收益率', value: Fmt.percent(latest.managerPct)),
-            InfoRow(label: '同类收益率', value: Fmt.percent(latest.peerPct)),
-            InfoRow(label: '基准收益率', value: Fmt.percent(latest.benchmarkPct)),
+            InfoRow(
+              label: l10n.fundManagerReturnManager,
+              value: Fmt.percent(latest.managerPct),
+            ),
+            InfoRow(
+              label: l10n.fundManagerReturnPeer,
+              value: Fmt.percent(latest.peerPct),
+            ),
+            InfoRow(
+              label: l10n.fundManagerReturnBenchmark,
+              value: Fmt.percent(latest.benchmarkPct),
+            ),
           ],
         ],
       ),

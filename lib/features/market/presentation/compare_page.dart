@@ -8,6 +8,7 @@ import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -41,29 +42,10 @@ class ComparePage extends ConsumerStatefulWidget {
 
 class _ComparePageState extends ConsumerState<ComparePage>
     with SingleTickerProviderStateMixin {
-  static const Map<CompareMarket, List<(String, int)>> _presets = {
-    CompareMarket.stock: [
-      ('1 月', 30),
-      ('3 月', 90),
-      ('1 年', 365),
-      ('3 年', 1095),
-      ('5 年', 1825),
-      ('10 年', 3650),
-    ],
-    CompareMarket.marketIndex: [
-      ('1 月', 30),
-      ('3 月', 90),
-      ('1 年', 365),
-      ('3 年', 1095),
-      ('5 年', 1825),
-    ],
-    CompareMarket.fund: [
-      ('1 月', 30),
-      ('3 月', 90),
-      ('1 年', 365),
-      ('3 年', 1095),
-      ('5 年', 1825),
-    ],
+  static const Map<CompareMarket, List<int>> _presets = {
+    CompareMarket.stock: [30, 90, 365, 1095, 1825, 3650],
+    CompareMarket.marketIndex: [30, 90, 365, 1095, 1825],
+    CompareMarket.fund: [30, 90, 365, 1095, 1825],
   };
 
   /// 三类批量历史接口的上限都是 10 个代码。
@@ -113,7 +95,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
     if (custom != null) {
       return custom;
     }
-    final days = _presetDays[market] ?? _presets[market]!.last.$2;
+    final days = _presetDays[market] ?? _presets[market]!.last;
     return DateTimeRange(
       start: _anchor.subtract(Duration(days: days)),
       end: _anchor,
@@ -162,8 +144,11 @@ class _ComparePageState extends ConsumerState<ComparePage>
         start: current.start.isBefore(first) ? first : current.start,
         end: current.end.isAfter(now) ? now : current.end,
       ),
-      helpText: '选择${market.label}对比区间（≤${market.maxYears} 年）',
-      saveText: '确定',
+      helpText: L10n.current.marketCompareRangeHelp(
+        market.label,
+        market.maxYears,
+      ),
+      saveText: L10n.current.commonConfirm,
     );
     if (picked == null || !mounted) {
       return;
@@ -198,9 +183,9 @@ class _ComparePageState extends ConsumerState<ComparePage>
         runSpacing: AppSpacing.xs,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final (label, days) in _presets[market]!)
+          for (final days in _presets[market]!)
             AppFilterChip(
-              label: label,
+              label: _presetLabel(days),
               fontSize: 13,
               selected: _presetDays[market] == days,
               onTap: () => setState(() {
@@ -209,7 +194,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
               }),
             ),
           AppFilterChip(
-            label: '自定义',
+            label: L10n.current.marketRangeCustom,
             fontSize: 13,
             selected: custom,
             onTap: () => _pickCustomRange(market),
@@ -242,7 +227,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
           children: [
             for (final interval in KlineInterval.values)
               AppFilterChip(
-                label: interval.label.replaceFirst('K', '线'),
+                label: _klineLabel(interval),
                 fontSize: 13,
                 selected: _intervals[market] == interval,
                 onTap: () => setState(() => _intervals[market] = interval),
@@ -276,7 +261,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
               Expanded(
                 child: picks.isEmpty
                     ? Text(
-                        '尚未选择${market.label} thscode',
+                        L10n.current.marketCompareNoSelection(market.label),
                         style: TextStyle(color: palette.muted, fontSize: 12),
                       )
                     : Wrap(
@@ -331,8 +316,10 @@ class _ComparePageState extends ConsumerState<ComparePage>
                                 ),
                                 child: Text(
                                   collapsedLegend
-                                      ? '展开全部（${picks.length}）'
-                                      : '收起',
+                                      ? L10n.current.marketCompareExpandAll(
+                                          picks.length,
+                                        )
+                                      : L10n.current.marketCompareCollapse,
                                   style: TextStyle(
                                     color: palette.brand,
                                     fontSize: 12,
@@ -350,7 +337,11 @@ class _ComparePageState extends ConsumerState<ComparePage>
                     ? null
                     : () => _addPicks(market),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(picks.length >= _maxPicks ? '已满 $_maxPicks' : '添加'),
+                label: Text(
+                  picks.length >= _maxPicks
+                      ? L10n.current.marketCompareFull(_maxPicks)
+                      : L10n.current.commonAdd,
+                ),
               ),
             ],
           ),
@@ -361,11 +352,15 @@ class _ComparePageState extends ConsumerState<ComparePage>
   }
 
   Widget _marketContent(CompareMarket market, List<ComparePick> picks) {
-    final addLabel = Text('添加${market.label} thscode');
+    final addLabel = Text(L10n.current.marketCompareAddThscode(market.label));
     if (picks.isEmpty) {
       return EmptyView(
-        title: '尚未选择${market.label} thscode',
-        message: '通过搜索或从自选池添加 2~$_maxPicks 只${market.label} thscode，即可对比区间走势。',
+        title: L10n.current.marketCompareNoSelection(market.label),
+        message: L10n.current.marketCompareEmptyHint(
+          2,
+          _maxPicks,
+          market.label,
+        ),
         action: FilledButton.tonal(
           onPressed: () => _addPicks(market),
           child: addLabel,
@@ -374,11 +369,14 @@ class _ComparePageState extends ConsumerState<ComparePage>
     }
     if (picks.length < 2) {
       return EmptyView(
-        title: '至少选择 2 个 thscode',
-        message: '再添加 ${2 - picks.length} 只${market.label} thscode即可开始对比。',
+        title: L10n.current.marketCompareAtLeastTwo,
+        message: L10n.current.marketCompareAddMore(
+          2 - picks.length,
+          market.label,
+        ),
         action: FilledButton.tonal(
           onPressed: () => _addPicks(market),
-          child: const Text('添加 thscode'),
+          child: Text(L10n.current.marketCompareAddThscodeShort),
         ),
       );
     }
@@ -410,7 +408,7 @@ class _ComparePageState extends ConsumerState<ComparePage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('批量对比')),
+      appBar: AppBar(title: Text(L10n.current.marketCompareTitle)),
       body: MaxContentWidth(
         child: Column(
           children: [
@@ -507,13 +505,11 @@ class _CompareChartList extends StatelessWidget {
     }
     if (lines.length < 2) {
       return EmptyView(
-        title: '对比数据不足',
-        message:
-            '所选区间内至少需要两条有效${interval.label}线；'
-            '可切换区间、周期或更换 thscode 再试。',
+        title: L10n.current.marketCompareInsufficientTitle,
+        message: L10n.current.marketCompareInsufficientMessage(interval.label),
         action: FilledButton.tonal(
           onPressed: () => Navigator.pop(context),
-          child: const Text('返回'),
+          child: Text(L10n.current.commonBack),
         ),
       );
     }
@@ -529,7 +525,9 @@ class _CompareChartList extends StatelessWidget {
               0,
             ),
             child: Text(
-              '以下 thscode 在所选区间内无行情：${missing.join('、')}',
+              L10n.current.marketCompareMissing(
+                missing.join(L10n.current.marketListSeparator),
+              ),
               style: TextStyle(color: palette.muted, fontSize: 12),
             ),
           ),
@@ -543,8 +541,7 @@ class _CompareChartList extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(AppSpacing.page),
           child: Text(
-            '按各${market.label}窗口首个交易日归一化展示区间涨跌幅；'
-            '${interval.label}口径，拖动/捏合可缩放，点按查看当日对比。',
+            L10n.current.marketCompareFootnote(market.label, interval.label),
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
           ),
         ),
@@ -632,7 +629,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
     if (_picked.length >= widget.maxPicks) {
       showTopToast(
         context,
-        '最多对比 ${widget.maxPicks} 个 thscode',
+        L10n.current.marketCompareMaxToast(widget.maxPicks),
         success: false,
       );
       return;
@@ -694,7 +691,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
         if (_matches(item)) item,
     ];
     final marketHint = widget.market == CompareMarket.fund
-        ? '场内基金历史日线仅支持 ETF（LOF/REITs 无行情）；仅展示 .SH / .SZ 场内基金。'
+        ? L10n.current.marketCompareFundHint
         : null;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -716,7 +713,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: AppSheetTitle(
-                    title: '添加${widget.market.label} thscode',
+                    title: L10n.current.marketCompareAddThscode(
+                      widget.market.label,
+                    ),
                   ),
                 ),
               ),
@@ -725,7 +724,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                   horizontal: AppSpacing.page,
                 ),
                 child: AppSearchField(
-                  hintText: '搜索代码或名称，如 600519 / 沪深300',
+                  hintText: L10n.current.marketCompareSearchHint,
                   onChanged: _onKeywordChanged,
                 ),
               ),
@@ -751,7 +750,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                   padding: const EdgeInsets.only(top: AppSpacing.sm),
                   children: [
                     if (_keyword.isNotEmpty) ...[
-                      _SectionLabel(text: '搜索结果'),
+                      _SectionLabel(
+                        text: L10n.current.marketCompareSearchResults,
+                      ),
                       if (filtered.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -759,7 +760,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                             vertical: AppSpacing.sm,
                           ),
                           child: Text(
-                            '没有匹配的${widget.market.label} thscode',
+                            L10n.current.marketCompareNoMatch(
+                              widget.market.label,
+                            ),
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12,
@@ -773,7 +776,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                           subtitle: item.thscode,
                         ),
                     ],
-                    _SectionLabel(text: '自选池（全部分组）'),
+                    _SectionLabel(
+                      text: L10n.current.marketCompareWatchlistPool,
+                    ),
                     if (watchlist.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(
@@ -781,7 +786,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                           vertical: AppSpacing.sm,
                         ),
                         child: Text(
-                          '自选里暂无${widget.market.label} thscode，可用上方搜索添加。',
+                          L10n.current.marketCompareWatchlistEmpty(
+                            widget.market.label,
+                          ),
                           style: TextStyle(color: palette.muted, fontSize: 12),
                         ),
                       ),
@@ -800,7 +807,12 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _picked.isEmpty ? null : _submit,
-                    child: Text('确定（${_picked.length}/${widget.maxPicks}）'),
+                    child: Text(
+                      L10n.current.marketCompareConfirmCount(
+                        _picked.length,
+                        widget.maxPicks,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -838,3 +850,20 @@ class _SectionLabel extends StatelessWidget {
     );
   }
 }
+
+/// 预设区间天数 → 展示标签。
+String _presetLabel(int days) => switch (days) {
+  30 => L10n.current.marketRange1Month,
+  90 => L10n.current.marketRange3Months,
+  365 => L10n.current.marketRange1Year,
+  1095 => L10n.current.marketRange3Years,
+  1825 => L10n.current.marketRange5Years,
+  _ => L10n.current.marketRange10Years,
+};
+
+/// K 线周期 → 周期选择标签（日线 / 周线 / 月线）。
+String _klineLabel(KlineInterval interval) => switch (interval) {
+  KlineInterval.day => L10n.current.marketIntervalDay,
+  KlineInterval.week => L10n.current.marketIntervalWeek,
+  KlineInterval.month => L10n.current.marketIntervalMonth,
+};

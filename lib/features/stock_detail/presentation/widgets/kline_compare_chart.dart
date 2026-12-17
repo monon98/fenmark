@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/models/quote.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import 'kline_chart.dart';
 
@@ -313,8 +314,10 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
                   ),
                   child: Text(
                     collapsed
-                        ? '+${widget.lines.length - legendCount} 条'
-                        : '收起',
+                        ? L10n.current.stockCompareMoreCount(
+                            widget.lines.length - legendCount,
+                          )
+                        : L10n.current.stockCollapse,
                     style: TextStyle(
                       color: palette.brand,
                       fontSize: 12,
@@ -349,7 +352,10 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
                 : (_selected! - start).clamp(0, visible - 1);
             return Semantics(
               container: true,
-              label: '对比走势图，${widget.lines.length} 条序列，可见 $visible 根 K 线',
+              label: L10n.current.stockCompareSemantics(
+                widget.lines.length,
+                visible,
+              ),
               child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
                 gestures: <Type, GestureRecognizerFactory>{

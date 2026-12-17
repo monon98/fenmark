@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_search_field.dart';
@@ -99,7 +100,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final results = ref.watch(searchResultsProvider(searchQuery));
 
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('搜索')),
+      appBar: AppBar(titleSpacing: 0, title: Text(L10n.current.commonSearch)),
       body: MaxContentWidth(
         child: Column(
           children: [
@@ -113,7 +114,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               child: AppSearchField(
                 controller: _controller,
                 autofocus: true,
-                hintText: '代码 / 名称，如 600519、茅台',
+                hintText: L10n.current.searchHint,
                 onChanged: _onChanged,
               ),
             ),
@@ -130,7 +131,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               child: query.isEmpty
                   ? _RecentSearchesView(onPick: _applyKeyword)
                   : results.when(
-                      loading: () => const LoadingView(message: '正在搜索…'),
+                      loading: () =>
+                          LoadingView(message: L10n.current.searchLoading),
                       error: (error, _) => ErrorView(
                         error: error is AppException
                             ? error.error
@@ -149,15 +151,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             ),
                             children: [
                               EmptyView(
-                                title: '没有匹配「$query」的 thscode',
+                                title: L10n.current.searchNoResultTitle(query),
                                 message: hasFilters
-                                    ? '当前交易所 / 类型筛选下无结果，可清空筛选或换个关键词。'
-                                    : '换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。',
+                                    ? L10n.current.searchNoResultFiltered
+                                    : L10n.current.searchNoResultHint,
                                 icon: Icons.search_off_rounded,
                                 action: hasFilters
                                     ? TextButton(
                                         onPressed: _clearFilters,
-                                        child: const Text('清空筛选'),
+                                        child: Text(
+                                          L10n.current.searchClearFilters,
+                                        ),
                                       )
                                     : null,
                               ),
@@ -166,7 +170,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                   horizontal: AppSpacing.page,
                                 ),
                                 child: _HotSearchSection(
-                                  title: '试试这些热门 thscode',
+                                  title: L10n.current.searchTryHot,
                                   onPick: _applyKeyword,
                                 ),
                               ),
@@ -222,7 +226,7 @@ class _RecentSearchesView extends ConsumerWidget {
         .toList(growable: false);
 
     if (recent.isLoading) {
-      return const LoadingView(message: '正在搜索…');
+      return LoadingView(message: L10n.current.searchLoading);
     }
 
     return ListView(
@@ -234,16 +238,16 @@ class _RecentSearchesView extends ConsumerWidget {
       ),
       children: [
         if (items.isEmpty)
-          const EmptyView(
-            title: '输入代码或名称开始搜索',
-            message: '支持 A 股、指数、基金、期货等品种，例如 600519.SH、沪深300。',
+          EmptyView(
+            title: L10n.current.searchStartTitle,
+            message: L10n.current.searchStartMessage,
             icon: Icons.search_rounded,
           )
         else ...[
           Row(
             children: [
               Text(
-                '最近搜索',
+                L10n.current.searchRecent,
                 style: TextStyle(
                   color: palette.text,
                   fontSize: 15,
@@ -263,7 +267,7 @@ class _RecentSearchesView extends ConsumerWidget {
                   minimumSize: const Size(0, 32),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('清空'),
+                child: Text(L10n.current.searchClear),
               ),
             ],
           ),
@@ -286,10 +290,12 @@ class _RecentSearchesView extends ConsumerWidget {
 
 /// 热门标的区块：标题 + 胶囊，点击后直接以代码检索。
 class _HotSearchSection extends StatelessWidget {
-  const _HotSearchSection({required this.onPick, this.title = '热门 thscode'});
+  const _HotSearchSection({required this.onPick, this.title});
 
   final ValueChanged<String> onPick;
-  final String title;
+
+  /// 区块标题；为空时使用本地化的「热门 thscode」。
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +304,7 @@ class _HotSearchSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          title,
+          title ?? L10n.current.searchHotTitle,
           style: TextStyle(
             color: palette.text,
             fontSize: 15,
@@ -352,7 +358,7 @@ class _HotChip extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.xs),
               Text(
-                hot.typeLabel,
+                _hotTypeDisplayLabel(hot.typeLabel),
                 style: TextStyle(color: palette.muted, fontSize: 11),
               ),
             ],
@@ -397,6 +403,13 @@ class _RecentChip extends StatelessWidget {
   }
 }
 
+/// 热门搜索种子里的类型标签（A股 / 指数）展示时按当前语言映射。
+String _hotTypeDisplayLabel(String value) => switch (value) {
+  'A股' => L10n.current.watchAssetStock,
+  '指数' => L10n.current.watchCategoryIndex,
+  _ => value,
+};
+
 /// 搜索过滤条：交易所 + 标的类型，两排横向滚动 chip。
 class _SearchFilterBar extends StatelessWidget {
   const _SearchFilterBar({
@@ -407,24 +420,41 @@ class _SearchFilterBar extends StatelessWidget {
     required this.onAssetTypeChanged,
   });
 
-  static const List<(String, String)> _exchanges = [
-    ('SH', '上交所'),
-    ('SZ', '深交所'),
-    ('BJ', '北交所'),
+  static const List<String> _exchangeValues = ['SH', 'SZ', 'BJ'];
+
+  static const List<String> _assetTypeValues = [
+    'a-share',
+    'a-share-index',
+    'fund-etf',
+    'fund-lof',
+    'fund-otc',
+    'fund-reits',
+    'futures',
+    'futures-commodity-index',
+    'options',
+    'forex',
   ];
 
-  static const List<(String, String)> _assetTypes = [
-    ('a-share', 'A 股'),
-    ('a-share-index', '指数'),
-    ('fund-etf', 'ETF'),
-    ('fund-lof', 'LOF'),
-    ('fund-otc', '场外基金'),
-    ('fund-reits', 'REITs'),
-    ('futures', '期货'),
-    ('futures-commodity-index', '商品指数'),
-    ('options', '期权'),
-    ('forex', '外汇'),
-  ];
+  static String _exchangeLabel(String value, AppLocalizations l10n) =>
+      switch (value) {
+        'SH' => l10n.searchExchangeSh,
+        'SZ' => l10n.searchExchangeSz,
+        _ => l10n.searchExchangeBj,
+      };
+
+  static String _assetTypeLabel(String value, AppLocalizations l10n) =>
+      switch (value) {
+        'a-share' => l10n.searchTypeAShare,
+        'a-share-index' => l10n.searchTypeIndex,
+        'fund-etf' => l10n.searchTypeEtf,
+        'fund-lof' => l10n.searchTypeLof,
+        'fund-otc' => l10n.searchTypeOtcFund,
+        'fund-reits' => l10n.searchTypeReits,
+        'futures' => l10n.searchTypeFutures,
+        'futures-commodity-index' => l10n.searchTypeCommodityIndex,
+        'options' => l10n.searchTypeOptions,
+        _ => l10n.searchTypeForex,
+      };
 
   final AppPalette palette;
   final String? exchange;
@@ -434,20 +464,28 @@ class _SearchFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
+    final exchanges = <(String, String)>[
+      for (final value in _exchangeValues) (value, _exchangeLabel(value, l10n)),
+    ];
+    final assetTypes = <(String, String)>[
+      for (final value in _assetTypeValues)
+        (value, _assetTypeLabel(value, l10n)),
+    ];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Column(
         children: [
           _row(
-            '交易所',
-            _exchanges,
+            l10n.searchFilterExchange,
+            exchanges,
             selected: exchange,
             onChanged: onExchangeChanged,
           ),
           const SizedBox(height: AppSpacing.xs),
           _row(
-            '类型',
-            _assetTypes,
+            l10n.searchFilterType,
+            assetTypes,
             selected: assetType,
             onChanged: onAssetTypeChanged,
           ),
@@ -480,7 +518,7 @@ class _SearchFilterBar extends StatelessWidget {
               padding: const EdgeInsets.only(right: AppSpacing.page),
               children: [
                 AppFilterChip(
-                  label: '全部',
+                  label: L10n.current.commonAll,
                   selected: selected == null,
                   fontSize: 11,
                   onTap: () => onChanged(null),
@@ -533,7 +571,7 @@ class _ResultTile extends StatelessWidget {
           [
             if (item.displayCode.isNotEmpty) item.displayCode,
             if ((item.exchange ?? '').isNotEmpty) Fmt.exchange(item.exchange),
-            if (!enabled) '暂无详情页',
+            if (!enabled) L10n.current.searchNoDetailPage,
           ].join(' · '),
           style: TextStyle(
             color: enabled

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/name_input_dialog.dart';
 import '../../../../shared/widgets/state_views.dart';
@@ -61,7 +62,9 @@ class WatchlistToggleButton extends ConsumerWidget {
 
     if (compact) {
       return IconButton(
-        tooltip: isAdded ? '移出自选' : '加入自选',
+        tooltip: isAdded
+            ? L10n.current.watchRemoveTitle
+            : L10n.current.watchAdd,
         onPressed: busy ? null : () => _toggle(context, ref, isAdded),
         icon: icon,
       );
@@ -71,7 +74,7 @@ class WatchlistToggleButton extends ConsumerWidget {
       onPressed: busy ? null : () => _toggle(context, ref, isAdded),
       icon: icon,
       label: Text(
-        isAdded ? '已自选' : '加入自选',
+        isAdded ? L10n.current.watchAdded : L10n.current.watchAdd,
         style: TextStyle(
           color: labelColor,
           fontSize: 13,
@@ -86,6 +89,8 @@ class WatchlistToggleButton extends ConsumerWidget {
   ///
   /// 返回是否真正加入（用户取消分组选择时为 `false`，不提示「已加入」）。
   Future<bool> _pickGroupAndAdd(BuildContext context, WidgetRef ref) async {
+    final l10n = L10n.current;
+    final category = _assetLabel(assetType, l10n);
     final lists =
         ref.read(watchlistListsProvider).valueOrNull?.lists ??
         const <WatchlistSummary>[];
@@ -109,17 +114,17 @@ class WatchlistToggleButton extends ConsumerWidget {
                   0,
                 ),
                 child: AppSheetTitle(
-                  title: '加入自选',
-                  subtitle: '还没有「${assetType.label}」分组，将自动创建并加入。',
+                  title: l10n.watchAdd,
+                  subtitle: l10n.watchNoGroupAutoCreate(category),
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.create_new_folder_rounded),
-                title: Text('创建「${assetType.label}」分组并加入'),
+                title: Text(l10n.watchCreateCategoryGroup(category)),
                 onTap: () => Navigator.of(sheetContext).pop(true),
               ),
               ListTile(
-                title: const Text('取消'),
+                title: Text(l10n.commonCancel),
                 onTap: () => Navigator.of(sheetContext).pop(false),
               ),
             ],
@@ -143,18 +148,20 @@ class WatchlistToggleButton extends ConsumerWidget {
                   AppSpacing.page,
                   0,
                 ),
-                child: AppSheetTitle(title: '加入「${assetType.label}」分组'),
+                child: AppSheetTitle(
+                  title: l10n.watchAddToCategoryGroup(category),
+                ),
               ),
               for (final group in groups)
                 ListTile(
                   leading: const Icon(Icons.folder_outlined),
-                  title: Text(group.name),
-                  trailing: Text('${group.count} 只'),
+                  title: Text(group.displayName),
+                  trailing: Text(l10n.watchItemCount(group.count)),
                   onTap: () => Navigator.of(sheetContext).pop(group.id),
                 ),
               ListTile(
                 leading: const Icon(Icons.create_new_folder_outlined),
-                title: const Text('新建分组…'),
+                title: Text(l10n.watchNewGroupEllipsis),
                 onTap: () => Navigator.of(sheetContext).pop('new'),
               ),
             ],
@@ -172,8 +179,8 @@ class WatchlistToggleButton extends ConsumerWidget {
         }
         final created = await showNameInputDialog(
           context,
-          title: '新建分组',
-          hint: '分组名称',
+          title: l10n.watchNewGroup,
+          hint: l10n.watchGroupNameHint,
         );
         if (created == null || created.isEmpty) {
           return false;
@@ -210,13 +217,18 @@ class WatchlistToggleButton extends ConsumerWidget {
       // 分组计数来自 watchlistListsProvider，加入后必须失效，回到自选页才是新数量。
       ref.invalidate(watchlistListsProvider);
       if (context.mounted) {
-        showTopToast(context, isAdded ? '已移出自选' : '已加入自选');
+        showTopToast(
+          context,
+          isAdded
+              ? L10n.current.watchRemovedToast
+              : L10n.current.watchAddedToast,
+        );
       }
     } catch (_) {
       if (context.mounted) {
         showTopToast(
           context,
-          '操作失败，请稍后重试',
+          L10n.current.watchOperationFailed,
           icon: Icons.error_outline_rounded,
           success: false,
         );
@@ -230,3 +242,15 @@ class WatchlistToggleButton extends ConsumerWidget {
     }
   }
 }
+
+/// 自选分组类别在提示文案中的展示名（不改变 [AssetType.label] / 存储值）。
+String _assetLabel(AssetType type, AppLocalizations l10n) => switch (type) {
+  AssetType.stock => l10n.watchAssetStock,
+  AssetType.marketIndex => l10n.watchCategoryIndex,
+  AssetType.fund => l10n.watchCategoryFund,
+  AssetType.bond => l10n.watchAssetBond,
+  AssetType.futures => l10n.watchAssetFutures,
+  AssetType.option => l10n.watchAssetOption,
+  AssetType.forex => l10n.watchAssetForex,
+  AssetType.unknown => l10n.watchAssetUnknown,
+};

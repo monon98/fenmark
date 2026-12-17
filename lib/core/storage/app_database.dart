@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../config/app_config.dart';
+import '../../l10n/l10n.dart';
 
 /// 数据库备份导入校验失败：message 可直接展示给用户。
 class DatabaseImportException implements Exception {
@@ -123,7 +124,9 @@ class AppDatabase {
       if (hadTarget && await backupFile.exists()) {
         await backupFile.rename(targetPath);
       }
-      throw DatabaseImportException('导入的数据库无法打开：$error');
+      throw DatabaseImportException(
+        L10n.current.coreInfraDbImportOpenFailed('$error'),
+      );
     }
     if (await backupFile.exists()) {
       await backupFile.delete();
@@ -134,14 +137,14 @@ class AppDatabase {
   Future<void> _validateImportSource(String sourcePath) async {
     final file = File(sourcePath);
     if (!await file.exists()) {
-      throw const DatabaseImportException('找不到要导入的数据库文件');
+      throw DatabaseImportException(L10n.current.coreInfraDbImportFileNotFound);
     }
     final reader = await file.open();
     try {
       final header = await reader.read(16);
       if (header.length < 16 ||
           String.fromCharCodes(header) != 'SQLite format 3\u0000') {
-        throw const DatabaseImportException('所选文件不是有效的 SQLite 数据库');
+        throw DatabaseImportException(L10n.current.coreInfraDbImportNotSqlite);
       }
     } finally {
       await reader.close();
@@ -154,19 +157,23 @@ class AppDatabase {
       );
       final integrity = await probe.rawQuery('PRAGMA integrity_check');
       if (integrity.isEmpty || integrity.first.values.first != 'ok') {
-        throw const DatabaseImportException('数据库备份校验失败（文件可能已损坏）');
+        throw DatabaseImportException(L10n.current.coreInfraDbImportCorrupt);
       }
       final foreignKeys = await probe.rawQuery('PRAGMA foreign_key_check');
       if (foreignKeys.isNotEmpty) {
-        throw const DatabaseImportException('数据库备份存在无效的关联数据');
+        throw DatabaseImportException(
+          L10n.current.coreInfraDbImportInvalidRelations,
+        );
       }
       final versionRows = await probe.rawQuery('PRAGMA user_version');
       final version = (versionRows.first.values.first as int?) ?? 0;
       if (version < 1) {
-        throw const DatabaseImportException('所选文件不是 Fenmark 的数据库备份');
+        throw DatabaseImportException(L10n.current.coreInfraDbImportNotFenmark);
       }
       if (version > AppConfig.dbVersion) {
-        throw const DatabaseImportException('备份来自更新版本的应用，无法导入');
+        throw DatabaseImportException(
+          L10n.current.coreInfraDbImportVersionTooNew,
+        );
       }
       final tableRows = await probe.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table'",
@@ -185,15 +192,19 @@ class AppDatabase {
         DbTables.appSettings,
       };
       if (!required.every(names.contains)) {
-        throw const DatabaseImportException('所选文件不是 Fenmark 的数据库备份');
+        throw DatabaseImportException(L10n.current.coreInfraDbImportNotFenmark);
       }
       if (version >= 4 && !names.contains(DbTables.indexConstituents)) {
-        throw const DatabaseImportException('数据库备份缺少必要的数据表');
+        throw DatabaseImportException(
+          L10n.current.coreInfraDbImportMissingTables,
+        );
       }
     } on DatabaseImportException {
       rethrow;
     } catch (error) {
-      throw DatabaseImportException('无法读取数据库备份：$error');
+      throw DatabaseImportException(
+        L10n.current.coreInfraDbImportReadFailed('$error'),
+      );
     } finally {
       await probe?.close();
     }

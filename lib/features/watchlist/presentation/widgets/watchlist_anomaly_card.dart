@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/models/special_market.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../market/application/special_data_providers.dart';
@@ -49,9 +50,9 @@ class _AnomalyList extends StatelessWidget {
         AppSpacing.sm,
       ),
       child: SectionCard(
-        title: '异动解读',
+        title: L10n.current.watchAnomalyTitle,
         trailing: Text(
-          '${items.length} 只',
+          L10n.current.watchItemCount(items.length),
           style: textTheme.labelSmall?.copyWith(color: palette.muted),
         ),
         child: Column(
@@ -230,7 +231,7 @@ void _showInterpretation(BuildContext context, AnomalyItem item) {
                   Navigator.of(sheetContext).pop();
                   context.push('/stock/${item.thscode}');
                 },
-                child: const Text('进入个股详情'),
+                child: Text(L10n.current.watchEnterStockDetail),
               ),
             ],
           ],

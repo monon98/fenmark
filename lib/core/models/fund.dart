@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'fund_extra.dart';
 import 'json_utils.dart';
 
@@ -263,14 +264,32 @@ class FundHoldings {
 /// 区间指标（收益 / 回撤共用）。
 class FundPeriodMetric {
   const FundPeriodMetric({
-    required this.label,
+    this.periodKey,
+    String? label,
     this.value,
     this.peerAverage,
     this.rank,
     this.rankTotal,
-  });
+  }) : _rawLabel = label;
 
-  final String label;
+  /// 区间稳定标识（week / month / …），用于跨接口匹配与本地化。
+  final String? periodKey;
+  final String? _rawLabel;
+
+  /// 展示用区间名，随当前语言变化。
+  String get label => switch (periodKey) {
+    'week' => L10n.current.coreFundPeriod1Week,
+    'month' => L10n.current.coreFundPeriod1Month,
+    'tmonth' => L10n.current.coreFundPeriod3Months,
+    'hyear' => L10n.current.coreFundPeriod6Months,
+    'year' => L10n.current.coreFundPeriod1Year,
+    'twoyear' => L10n.current.coreFundPeriod2Years,
+    'tyear' => L10n.current.coreFundPeriod3Years,
+    'fyear' => L10n.current.coreFundPeriod5Years,
+    'nowyear' => L10n.current.coreFundPeriodYtd,
+    'now' => L10n.current.coreFundPeriodSinceInception,
+    _ => _rawLabel ?? '--',
+  };
 
   /// 收益或回撤（%，接口原值，已是百分数）。
   final double? value;
@@ -296,69 +315,69 @@ class FundReturns {
         asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
     const specs = <(String, String, String, String, String)>[
       (
-        '近1周',
+        'week',
         'return_week',
         'peer_average_week',
         'rank_week',
         'rank_total_week',
       ),
       (
-        '近1月',
+        'month',
         'return_month',
         'peer_average_month',
         'rank_month',
         'rank_total_month',
       ),
       (
-        '近3月',
+        'tmonth',
         'return_tmonth',
         'peer_average_tmonth',
         'rank_tmonth',
         'rank_total_tmonth',
       ),
       (
-        '近半年',
+        'hyear',
         'return_hyear',
         'peer_average_hyear',
         'rank_hyear',
         'rank_total_hyear',
       ),
       (
-        '近1年',
+        'year',
         'return_year',
         'peer_average_year',
         'rank_year',
         'rank_total_year',
       ),
       (
-        '近2年',
+        'twoyear',
         'return_twoyear',
         'peer_average_twoyear',
         'rank_twoyear',
         'rank_total_twoyear',
       ),
       (
-        '近3年',
+        'tyear',
         'return_tyear',
         'peer_average_tyear',
         'rank_tyear',
         'rank_total_tyear',
       ),
       (
-        '近5年',
+        'fyear',
         'return_fyear',
         'peer_average_fyear',
         'rank_fyear',
         'rank_total_fyear',
       ),
-      ('今年以来', 'return_nowyear', '', '', ''),
-      ('成立以来', 'return_now', '', '', ''),
+      ('nowyear', 'return_nowyear', '', '', ''),
+      ('now', 'return_now', '', '', ''),
     ];
     return FundReturns(
       periods: [
-        for (final (label, valueKey, peerKey, rankKey, totalKey) in specs)
+        for (final (periodKey, valueKey, peerKey, rankKey, totalKey) in specs)
           FundPeriodMetric(
-            label: label,
+            periodKey: periodKey,
             value: asDouble(item[valueKey]),
             peerAverage: asDouble(item[peerKey]),
             rank: asInt(item[rankKey]),
@@ -380,20 +399,20 @@ class FundDrawdowns {
   factory FundDrawdowns.fromJson(Map<String, Object?> json) {
     final item =
         asMapList(json['item']).firstOrNull ?? const <String, Object?>{};
-    const specs = <(String, String)>[
-      ('week', '近1周'),
-      ('month', '近1月'),
-      ('tmonth', '近3月'),
-      ('hyear', '近半年'),
-      ('year', '近1年'),
-      ('twoyear', '近2年'),
-      ('tyear', '近3年'),
-      ('fyear', '近5年'),
+    const specs = <String>[
+      'week',
+      'month',
+      'tmonth',
+      'hyear',
+      'year',
+      'twoyear',
+      'tyear',
+      'fyear',
     ];
     return FundDrawdowns(
       periods: [
-        for (final (key, label) in specs)
-          FundPeriodMetric(label: label, value: asDouble(item[key])),
+        for (final key in specs)
+          FundPeriodMetric(periodKey: key, value: asDouble(item[key])),
       ],
     );
   }
@@ -570,13 +589,13 @@ class FundDiagnosticOutlook {
   final double? profits;
 
   String get label => switch (timeType) {
-    'oMonth' => '近1月',
-    'tMonth' => '近3月',
-    'hYear' => '近半年',
-    'oYear' => '近1年',
-    'twoYear' => '近2年',
-    'tYear' => '近3年',
-    'fYear' => '近5年',
+    'oMonth' => L10n.current.coreFundPeriod1Month,
+    'tMonth' => L10n.current.coreFundPeriod3Months,
+    'hYear' => L10n.current.coreFundPeriod6Months,
+    'oYear' => L10n.current.coreFundPeriod1Year,
+    'twoYear' => L10n.current.coreFundPeriod2Years,
+    'tYear' => L10n.current.coreFundPeriod3Years,
+    'fYear' => L10n.current.coreFundPeriod5Years,
     _ => timeType ?? '--',
   };
 }

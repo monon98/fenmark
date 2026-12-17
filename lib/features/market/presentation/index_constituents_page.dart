@@ -12,6 +12,7 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/index_constituents_provider.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../l10n/l10n.dart';
 
 /// 指数成分股：可搜索过滤，点一行进入个股详情。
 class IndexConstituentsPage extends ConsumerStatefulWidget {
@@ -61,7 +62,12 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage>
     );
     final quotes = quotesAsync.valueOrNull;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: Text('${widget.thscode} 成分股')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(
+          L10n.current.marketSpecialIndexConstituentsTitle(widget.thscode),
+        ),
+      ),
       body: MaxContentWidth(
         child: async.when(
           loading: () => const LoadingView(),
@@ -93,7 +99,8 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage>
                   ),
                   child: AppSearchField(
                     controller: _controller,
-                    hintText: '搜索名称或代码（共 ${items.length} 只）',
+                    hintText: L10n.current
+                        .marketSpecialIndexConstituentsSearchHint(items.length),
                     onChanged: (value) => setState(() => _keyword = value),
                   ),
                 ),
@@ -101,8 +108,9 @@ class _IndexConstituentsPageState extends ConsumerState<IndexConstituentsPage>
                   const LinearProgressIndicator(minHeight: 2),
                 Expanded(
                   child: filtered.isEmpty
-                      ? const EmptyView(
-                          title: '没有匹配的成分股',
+                      ? EmptyView(
+                          title:
+                              L10n.current.marketSpecialNoMatchingConstituents,
                           icon: Icons.search_off_rounded,
                         )
                       : ListView.separated(

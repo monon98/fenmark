@@ -1,5 +1,6 @@
 import '../../core/models/quote.dart';
 import '../../core/utils/formatters.dart';
+import '../../l10n/l10n.dart';
 
 /// 行情/内容摘要文案：无系统分享面板（U-19），客户端提供复制摘要与截图保存。
 
@@ -12,22 +13,32 @@ String stockShareSummary({
   bool isIndex = false,
 }) {
   final buffer = StringBuffer()
-    ..writeln('${isIndex ? '指数' : '股票'}｜$name（$code）');
+    ..writeln(
+      isIndex
+          ? L10n.current.sharedShareIndexHeader(name, code)
+          : L10n.current.sharedShareStockHeader(name, code),
+    );
   final price = quote?.lastPrice;
   if (price == null) {
-    buffer.writeln('最新 --');
+    buffer.writeln(L10n.current.sharedShareLatestUnavailable);
   } else {
     buffer.writeln(
-      '最新 ${Fmt.price(price)}  '
-      '${Fmt.change(quote?.priceChange)}  '
-      '${Fmt.percent(quote?.priceChangeRatioPct)}',
+      L10n.current.sharedShareLatestQuote(
+        Fmt.price(price),
+        Fmt.change(quote?.priceChange),
+        Fmt.percent(quote?.priceChangeRatioPct),
+      ),
     );
   }
   final time = quote?.asOf ?? asOf;
   if (time != null) {
-    buffer.writeln('数据时间 ${Fmt.msDateTime(time.millisecondsSinceEpoch)}');
+    buffer.writeln(
+      L10n.current.sharedShareDataTime(
+        Fmt.msDateTime(time.millisecondsSinceEpoch),
+      ),
+    );
   }
-  buffer.write('来源：Fenmark');
+  buffer.write(L10n.current.sharedShareSourceFenmark);
   return buffer.toString();
 }
 
@@ -40,29 +51,37 @@ String fundShareSummary({
   DateTime? navDate,
   bool navStale = false,
 }) {
-  final buffer = StringBuffer()..writeln('基金｜$name（$code）');
+  final buffer = StringBuffer()
+    ..writeln(L10n.current.sharedShareFundHeader(name, code));
   if (quote?.lastPrice != null) {
     buffer.writeln(
-      '最新 ${Fmt.price(quote?.lastPrice)}  '
-      '${Fmt.change(quote?.priceChange)}  '
-      '${Fmt.percent(quote?.priceChangeRatioPct)}',
+      L10n.current.sharedShareLatestQuote(
+        Fmt.price(quote?.lastPrice),
+        Fmt.change(quote?.priceChange),
+        Fmt.percent(quote?.priceChangeRatioPct),
+      ),
     );
     if (quote?.timestamp != null) {
-      buffer.writeln('数据时间 ${Fmt.msDateTime(quote?.timestamp)}');
+      buffer.writeln(
+        L10n.current.sharedShareDataTime(Fmt.msDateTime(quote?.timestamp)),
+      );
     }
   } else if (unitNav != null) {
-    buffer.writeln('单位净值 ${Fmt.price(unitNav)}');
+    buffer.writeln(L10n.current.sharedShareUnitNav(Fmt.price(unitNav)));
     if (navDate != null) {
+      final date = Fmt.date(navDate);
       buffer.writeln(
-        '净值日期 ${Fmt.date(navDate)}${navStale ? '（超过 3 个月，仅参考）' : ''}',
+        navStale
+            ? L10n.current.sharedShareNavDateStale(date)
+            : L10n.current.sharedShareNavDate(date),
       );
     } else {
-      buffer.writeln('场外基金无实时行情');
+      buffer.writeln(L10n.current.sharedShareOtcNoRealtime);
     }
   } else {
-    buffer.writeln('数据暂不可用');
+    buffer.writeln(L10n.current.sharedShareDataUnavailable);
   }
-  buffer.write('来源：Fenmark');
+  buffer.write(L10n.current.sharedShareSourceFenmark);
   return buffer.toString();
 }
 
@@ -79,6 +98,6 @@ String newsShareSummary({
     buffer.writeln(title);
   }
   buffer.writeln(url);
-  buffer.write('来源：Fenmark');
+  buffer.write(L10n.current.sharedShareSourceFenmark);
   return buffer.toString();
 }

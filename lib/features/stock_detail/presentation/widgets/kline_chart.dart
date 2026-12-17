@@ -10,6 +10,7 @@ import '../../../../core/models/quote.dart';
 import '../../../../core/models/special_market.dart';
 import '../../../../core/config/market_clock.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/numeric.dart';
 import '../../application/kline_indicators.dart';
@@ -25,12 +26,14 @@ const int kKlineVolumeFlex = 1;
 
 /// K 线副图形态。
 enum KlineSubchart {
-  volume('成交量'),
-  macd('MACD');
+  volume,
+  macd;
 
-  const KlineSubchart(this.label);
-
-  final String label;
+  /// 展示名按当前语言取，不缓存。
+  String get label => switch (this) {
+    KlineSubchart.volume => L10n.current.stockVolume,
+    KlineSubchart.macd => L10n.current.stockKlineMacd,
+  };
 }
 
 /// 切周期时的默认缩放：日 K 看近 1 月、周 K 看近半年、月 K 看近 1 年。
@@ -98,13 +101,15 @@ String klineAdjustmentLabel(AdjustmentEvent event) {
   final parts = <String>[];
   final dividend = event.dividendPerShare;
   if (dividend != null && dividend > 0) {
-    parts.add('每股派息 ${Fmt.price(dividend)} 元');
+    parts.add(L10n.current.stockAdjustDividendPerShare(Fmt.price(dividend)));
   }
   final bonus = event.perShareBonus;
   if (bonus != null && bonus > 0) {
-    parts.add('每股送转 ${Fmt.price(bonus)} 股');
+    parts.add(L10n.current.stockAdjustBonusPerShare(Fmt.price(bonus)));
   }
-  return parts.isEmpty ? '除权除息' : parts.join('，');
+  return parts.isEmpty
+      ? L10n.current.stockAdjustEventLabel
+      : parts.join(L10n.current.stockListSeparator);
 }
 
 /// 单根 K 线 tooltip 文本（日期、涨跌、OHLC、量额、除权除息），
@@ -134,18 +139,30 @@ String? klineTooltipText(
   final change = prevClose == null || prevClose == 0
       ? null
       : (closeOf(bar) / prevClose - 1) * 100;
-  final changeText = change == null ? '' : '  涨跌 ${Fmt.percent(change)}';
-  final volume = bar.volume == null ? '' : '  量 ${Fmt.compact(bar.volume!)}';
+  final changeText = change == null
+      ? ''
+      : L10n.current.stockTooltipChange(Fmt.percent(change));
+  final volume = bar.volume == null
+      ? ''
+      : L10n.current.stockTooltipVolume(Fmt.compact(bar.volume!));
   final amount = bar.turnover == null
       ? ''
-      : '  额 ${Fmt.compact(bar.turnover!)}';
+      : L10n.current.stockTooltipAmount(Fmt.compact(bar.turnover!));
   final matched = klineEventsOnBar(bar, events);
   final eventText = matched.isEmpty
       ? ''
-      : '\n除权除息：${matched.map(klineAdjustmentLabel).join('；')}';
-  return '$header$changeText\n'
-      '开 ${Fmt.price(openOf(bar))}  高 ${Fmt.price(highOf(bar))}\n'
-      '低 ${Fmt.price(lowOf(bar))}  收 ${Fmt.price(closeOf(bar))}\n'
+      : L10n.current.stockTooltipAdjustEvents(
+          matched
+              .map(klineAdjustmentLabel)
+              .join(L10n.current.stockSemicolonSeparator),
+        );
+  final ohlc = L10n.current.stockTooltipOhlc(
+    Fmt.price(openOf(bar)),
+    Fmt.price(highOf(bar)),
+    Fmt.price(lowOf(bar)),
+    Fmt.price(closeOf(bar)),
+  );
+  return '$header$changeText\n$ohlc'
       '${volume.isEmpty && amount.isEmpty ? '' : volume + amount}$eventText';
 }
 
@@ -285,11 +302,17 @@ class KlineChart extends StatelessWidget {
     // 自定义绘制对读屏不可见，这里给出整图的语义摘要，再把内部绘制排除掉，
     // 避免 TalkBack 逐字念坐标轴刻度。
     final baseLabel = bars.isEmpty
-        ? 'K 线图，暂无数据'
-        : 'K 线图，共 ${bars.length} 根，最新收盘 ${Fmt.price(bars.last.lastPrice)}';
+        ? L10n.current.stockKlineSemanticsEmpty
+        : L10n.current.stockKlineSemantics(
+            bars.length,
+            Fmt.price(bars.last.lastPrice),
+          );
     final semanticsLabel = eventIndexes.isEmpty
         ? baseLabel
-        : '$baseLabel，含 ${eventIndexes.length} 个除权除息日';
+        : L10n.current.stockKlineSemanticsEvents(
+            baseLabel,
+            eventIndexes.length,
+          );
 
     return Semantics(
       container: true,
@@ -522,7 +545,7 @@ class _KlineEventMarker extends StatelessWidget {
         borderRadius: AppRadius.smAll,
       ),
       child: Text(
-        '除',
+        L10n.current.stockKlineExMarker,
         style: TextStyle(
           color: palette.warningText,
           fontSize: 9,
@@ -1322,16 +1345,21 @@ class KlineRangeStatsBar extends StatelessWidget {
     // 单行展示：全屏横屏高度宝贵，换行会挤压主图/副图比例；
     // 内容超宽时横向滚动，而不是折行。
     final parts = <Widget>[
-      piece('区间涨跌', Fmt.percent(change), color: changeColor, emphasize: true),
-      piece('最高', Fmt.price(high)),
-      piece('最低', Fmt.price(low)),
       piece(
-        '振幅',
+        L10n.current.stockStatRangeChange,
+        Fmt.percent(change),
+        color: changeColor,
+        emphasize: true,
+      ),
+      piece(L10n.current.stockHigh, Fmt.price(high)),
+      piece(L10n.current.stockLow, Fmt.price(low)),
+      piece(
+        L10n.current.stockStatAmplitude,
         amplitude == null ? '--' : '${amplitude.toStringAsFixed(2)}%',
       ),
-      piece('成交量', Fmt.compact(volume)),
-      piece('成交额', Fmt.amount(turnover)),
-      piece('根数', '${last - first + 1}'),
+      piece(L10n.current.stockVolume, Fmt.compact(volume)),
+      piece(L10n.current.stockTurnover, Fmt.amount(turnover)),
+      piece(L10n.current.stockStatBarCount, '${last - first + 1}'),
     ];
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xs),

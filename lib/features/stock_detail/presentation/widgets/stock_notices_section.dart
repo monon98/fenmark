@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/app_error.dart';
 import '../../../../core/models/stock_notice.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/state_views.dart';
@@ -28,9 +29,9 @@ class StockNoticesSection extends ConsumerWidget {
     final query = (thscode: thscode, classify: 'all');
     final async = ref.watch(stockNoticesProvider(query));
     return SectionCard(
-      title: '公告',
+      title: L10n.current.stockNoticesTitle,
       trailing: SectionActionButton(
-        label: '查看全部',
+        label: L10n.current.commonViewAll,
         onPressed: () => context.push('/stock/$thscode/notices'),
       ),
       child: async.when(
@@ -42,19 +43,21 @@ class StockNoticesSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              error is AppError ? error.userMessage : '公告加载失败，稍后重试。',
+              error is AppError
+                  ? error.userMessage
+                  : L10n.current.stockNoticesLoadFailed,
               style: textTheme.bodySmall?.copyWith(color: palette.muted),
             ),
             TextButton(
               onPressed: () => ref.invalidate(stockNoticesProvider(query)),
-              child: const Text('重新加载'),
+              child: Text(L10n.current.stockNoticesReload),
             ),
           ],
         ),
         data: (feed) {
           if (feed.items.isEmpty) {
             return Text(
-              '暂无公告',
+              L10n.current.stockNoticesEmpty,
               style: textTheme.bodySmall?.copyWith(color: palette.muted),
             );
           }
@@ -122,7 +125,7 @@ class _NoticeRow extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xs),
                     child: NewsMetaTag(
-                      text: '已读',
+                      text: L10n.current.stockNoticesRead,
                       color: palette.muted,
                       background: palette.panel2,
                     ),
@@ -182,10 +185,10 @@ class _StockNoticesPageState extends ConsumerState<StockNoticesPage> {
     final query = (thscode: widget.thscode, classify: _classify);
     final async = ref.watch(stockNoticesProvider(query));
     return Scaffold(
-      appBar: AppBar(title: const Text('公告')),
+      appBar: AppBar(title: Text(L10n.current.stockNoticesTitle)),
       body: MaxContentWidth(
         child: async.when(
-          loading: () => const LoadingView(message: '正在加载公告…'),
+          loading: () => LoadingView(message: L10n.current.stockNoticesLoading),
           error: (error, _) => ErrorView(
             error: error is AppError ? error : const UnknownError(),
             onRetry: () => ref.invalidate(stockNoticesProvider(query)),
@@ -221,7 +224,10 @@ class _StockNoticesPageState extends ConsumerState<StockNoticesPage> {
                   ),
                 Expanded(
                   child: feed.items.isEmpty
-                      ? const EmptyView(title: '暂无公告', message: '换个分类试试')
+                      ? EmptyView(
+                          title: L10n.current.stockNoticesEmpty,
+                          message: L10n.current.stockNoticesEmptyFilterHint,
+                        )
                       : ListView.separated(
                           controller: _controller,
                           padding: const EdgeInsets.symmetric(

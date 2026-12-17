@@ -1,15 +1,21 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// K 线周期（`docs/api-contract.md` §1.4：单标的仅 `1d`，批量支持 `1d/1w/1mo`）。
 enum KlineInterval {
-  day('1d', '日K'),
-  week('1w', '周K'),
-  month('1mo', '月K');
+  day('1d'),
+  week('1w'),
+  month('1mo');
 
-  const KlineInterval(this.wire, this.label);
+  const KlineInterval(this.wire);
 
   final String wire;
-  final String label;
+
+  String get label => switch (this) {
+    KlineInterval.day => L10n.current.coreKlineIntervalDay,
+    KlineInterval.week => L10n.current.coreKlineIntervalWeek,
+    KlineInterval.month => L10n.current.coreKlineIntervalMonth,
+  };
 
   static KlineInterval fromWire(String? value) => KlineInterval.values
       .firstWhere((e) => e.wire == value, orElse: () => KlineInterval.day);
@@ -20,32 +26,45 @@ enum KlineInterval {
 /// 服务端 `/api/a-share/prices/historical` 用 `start_date/end_date` 取窗口，
 /// 因此「近 1 月 / 近 1 年」本质上还是同一接口，只是窗口不同。
 enum KlineRange {
-  oneMonth(31, '近1月'),
-  threeMonths(93, '近3月'),
-  sixMonths(186, '近半年'),
-  oneYear(366, '近1年'),
-  threeYears(1096, '近3年'),
-  fiveYears(1826, '近5年'),
-  tenYears(3650, '近10年');
+  oneMonth(31),
+  threeMonths(93),
+  sixMonths(186),
+  oneYear(366),
+  threeYears(1096),
+  fiveYears(1826),
+  tenYears(3650);
 
-  const KlineRange(this.days, this.label);
+  const KlineRange(this.days);
 
   /// 以自然日表示的回看窗口（不按交易日折算，节假日的空档无影响）。
   final int days;
 
-  final String label;
+  String get label => switch (this) {
+    KlineRange.oneMonth => L10n.current.coreKlineRange1Month,
+    KlineRange.threeMonths => L10n.current.coreKlineRange3Months,
+    KlineRange.sixMonths => L10n.current.coreKlineRange6Months,
+    KlineRange.oneYear => L10n.current.coreKlineRange1Year,
+    KlineRange.threeYears => L10n.current.coreKlineRange3Years,
+    KlineRange.fiveYears => L10n.current.coreKlineRange5Years,
+    KlineRange.tenYears => L10n.current.coreKlineRange10Years,
+  };
 }
 
 /// 复权方式，A 股历史默认前复权。
 enum AdjustType {
-  none('none', '不复权'),
-  forward('forward', '前复权'),
-  backward('backward', '后复权');
+  none('none'),
+  forward('forward'),
+  backward('backward');
 
-  const AdjustType(this.wire, this.label);
+  const AdjustType(this.wire);
 
   final String wire;
-  final String label;
+
+  String get label => switch (this) {
+    AdjustType.none => L10n.current.coreAdjustNone,
+    AdjustType.forward => L10n.current.coreAdjustForward,
+    AdjustType.backward => L10n.current.coreAdjustBackward,
+  };
 
   static AdjustType fromWire(String? value) => AdjustType.values.firstWhere(
     (e) => e.wire == value,

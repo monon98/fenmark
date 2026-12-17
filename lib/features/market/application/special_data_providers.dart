@@ -6,6 +6,7 @@ import '../../../core/di/keep_alive.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/network/hithink_client.dart';
+import '../../../l10n/l10n.dart';
 import 'special_trade_date_provider.dart';
 
 /// 特色数据（涨跌停专题 / 龙虎榜 / 热股 / 异动 / 新股 / 竞价）。
@@ -121,13 +122,18 @@ final hotStockHistoryProvider = FutureProvider.autoDispose
 
 /// 个股排名走势的时间窗口（接口窗口上限一年）。
 enum HotRankWindow {
-  month(30, '30 天'),
-  year(365, '1 年');
+  month(30),
+  year(365);
 
-  const HotRankWindow(this.days, this.label);
+  const HotRankWindow(this.days);
 
   final int days;
-  final String label;
+
+  /// 展示标签（随语言切换）。
+  String get label => switch (this) {
+    HotRankWindow.month => L10n.current.marketRange30Days,
+    HotRankWindow.year => L10n.current.marketRange1Year,
+  };
 }
 
 typedef HotRankTrendQuery = ({String thscode, HotRankWindow window});

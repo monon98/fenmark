@@ -7,6 +7,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -142,7 +143,10 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: Text(widget.title ?? '近期数据')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(widget.title ?? L10n.current.stockRecentDataTitle),
+      ),
       body: MaxContentWidth(
         child: RefreshIndicator(
           color: palette.brand,
@@ -174,10 +178,12 @@ class _DailyKlinesPageState extends ConsumerState<DailyKlinesPage> {
                         : _error != null
                         ? TextButton(
                             onPressed: _loadMore,
-                            child: const Text('加载失败，点此重试'),
+                            child: Text(L10n.current.stockDailyLoadFailedRetry),
                           )
                         : Text(
-                            _reachedFloor ? '已经到最早一根日 K 了' : '继续下拉加载更早',
+                            _reachedFloor
+                                ? L10n.current.stockDailyReachedEarliest
+                                : L10n.current.stockDailyPullForEarlier,
                             style: textTheme.bodySmall?.copyWith(
                               color: palette.muted,
                             ),
@@ -210,18 +216,30 @@ class _HeaderRow extends StatelessWidget {
         ?.copyWith(color: palette.muted);
     return Row(
       children: [
-        Expanded(flex: 3, child: Text('日期', style: style)),
+        Expanded(flex: 3, child: Text(L10n.current.stockColDate, style: style)),
         Expanded(
           flex: 3,
-          child: Text('收盘', style: style, textAlign: TextAlign.right),
+          child: Text(
+            L10n.current.stockColClose,
+            style: style,
+            textAlign: TextAlign.right,
+          ),
         ),
         Expanded(
           flex: 4,
-          child: Text('涨跌', style: style, textAlign: TextAlign.right),
+          child: Text(
+            L10n.current.stockColChange,
+            style: style,
+            textAlign: TextAlign.right,
+          ),
         ),
         Expanded(
           flex: 3,
-          child: Text('成交量', style: style, textAlign: TextAlign.right),
+          child: Text(
+            L10n.current.stockVolume,
+            style: style,
+            textAlign: TextAlign.right,
+          ),
         ),
       ],
     );

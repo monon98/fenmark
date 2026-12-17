@@ -5,6 +5,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/kline.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/numeric.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -112,9 +113,10 @@ class _FundDailyKlinesPageState extends ConsumerState<FundDailyKlinesPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final error = _error;
     return Scaffold(
-      appBar: AppBar(title: const Text('历史日线行情')),
+      appBar: AppBar(title: Text(l10n.fundDailyKlinesTitle)),
       body: MaxContentWidth(
         child: RefreshIndicator(
           onRefresh: _reload,
@@ -127,16 +129,16 @@ class _FundDailyKlinesPageState extends ConsumerState<FundDailyKlinesPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: EmptyView(
-                    title: '加载失败',
+                    title: l10n.commonLoadFailed,
                     message: error is AppException
                         ? error.error.userMessage
-                        : '仅 ETF 支持场内日线行情',
+                        : l10n.fundDailyKlinesErrorOnlyEtf,
                   ),
                 ),
               if (_bars.isEmpty && !_loading)
-                const EmptyView(
-                  title: '暂无历史日线',
-                  message: '该基金暂无场内日线行情（仅 ETF 支持）',
+                EmptyView(
+                  title: l10n.fundDailyKlinesEmptyTitle,
+                  message: l10n.fundDailyKlinesEmptyMessage,
                 )
               else ...[
                 const _FundKlineHeaderRow(),
@@ -155,7 +157,7 @@ class _FundDailyKlinesPageState extends ConsumerState<FundDailyKlinesPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                   child: Text(
-                    '已到最早可查日期（近 $_maxYears 年）',
+                    l10n.fundDailyKlinesReachedFloor(_maxYears),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: palette.muted),
@@ -175,20 +177,29 @@ class _FundKlineHeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final style = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: palette.muted);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         children: [
-          Expanded(flex: 3, child: Text('日期', style: style)),
+          Expanded(flex: 3, child: Text(l10n.fundKlineDate, style: style)),
           Expanded(
             flex: 3,
-            child: Text('收盘', style: style, textAlign: TextAlign.right),
+            child: Text(
+              l10n.fundKlineClose,
+              style: style,
+              textAlign: TextAlign.right,
+            ),
           ),
           Expanded(
             flex: 4,
-            child: Text('涨跌', style: style, textAlign: TextAlign.right),
+            child: Text(
+              l10n.fundKlineChange,
+              style: style,
+              textAlign: TextAlign.right,
+            ),
           ),
         ],
       ),

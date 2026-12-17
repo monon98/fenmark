@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/data/watchlist_repository.dart';
 import '../../../core/models/instrument.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_search_field.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -51,6 +52,7 @@ class _FundBacktestPickerPageState
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final entries =
         ref.watch(watchlistAllEntriesProvider).valueOrNull ??
         const <WatchlistEntry>[];
@@ -75,7 +77,7 @@ class _FundBacktestPickerPageState
         if (item.assetType == AssetType.fund) item,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('基金回测')),
+      appBar: AppBar(title: Text(l10n.fundBacktestTitle)),
       body: MaxContentWidth(
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
@@ -88,7 +90,7 @@ class _FundBacktestPickerPageState
                 AppSpacing.sm,
               ),
               child: Text(
-                '选择一只基金后进入在线回测；回测条件与结果口径与基金详情页一致。',
+                l10n.fundBacktestPickerDescription,
                 style: TextStyle(
                   color: palette.muted,
                   fontSize: 12,
@@ -99,15 +101,15 @@ class _FundBacktestPickerPageState
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               child: AppSearchField(
-                hintText: '搜索基金代码或名称，如 510300 / 沪深300ETF',
+                hintText: l10n.fundBacktestPickerSearchHint,
                 onChanged: _onKeywordChanged,
               ),
             ),
             if (_keyword.isNotEmpty) ...[
-              _SectionLabel(text: '搜索结果'),
+              _SectionLabel(text: l10n.fundBacktestPickerSearchResults),
               if (funds.isEmpty)
-                const InfoBanner(
-                  message: '没有匹配的基金，试试代码或简称。',
+                InfoBanner(
+                  message: l10n.fundBacktestPickerNoMatch,
                   margin: EdgeInsets.symmetric(
                     horizontal: AppSpacing.page,
                     vertical: AppSpacing.sm,
@@ -126,10 +128,10 @@ class _FundBacktestPickerPageState
                   onTap: () => _open(item.thscode),
                 ),
             ],
-            _SectionLabel(text: '自选基金（全部分组）'),
+            _SectionLabel(text: l10n.fundBacktestPickerWatchlist),
             if (watchlistFunds.isEmpty)
-              const InfoBanner(
-                message: '自选里暂无基金，可用上方搜索选择。',
+              InfoBanner(
+                message: l10n.fundBacktestPickerWatchlistEmpty,
                 margin: EdgeInsets.symmetric(
                   horizontal: AppSpacing.page,
                   vertical: AppSpacing.sm,

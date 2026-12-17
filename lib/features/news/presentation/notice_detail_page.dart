@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
@@ -20,7 +21,10 @@ class NoticeDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(noticeDetailProvider(seq));
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('公告解读')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(L10n.current.newsNoticeTitle),
+      ),
       body: MaxContentWidth(
         child: detail.when(
           loading: () => const LoadingView(),
@@ -48,7 +52,7 @@ class _NoticeBody extends StatelessWidget {
     final meta = [
       if ((detail.reportPeriod ?? '').isNotEmpty) detail.reportPeriod!,
       if (detail.noticeType.isNotEmpty) detail.noticeType,
-      '序号 $seq',
+      L10n.current.newsNoticeSeq(seq),
     ].join(' · ');
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -70,7 +74,11 @@ class _NoticeBody extends StatelessWidget {
         Text(meta, style: textTheme.bodySmall?.copyWith(color: palette.muted)),
         const SizedBox(height: AppSpacing.lg),
         if (detail.items.isNotEmpty) ...[
-          _SectionTitle(text: '要点', palette: palette, textTheme: textTheme),
+          _SectionTitle(
+            text: L10n.current.newsNoticeKeyPoints,
+            palette: palette,
+            textTheme: textTheme,
+          ),
           for (final item in detail.items)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -103,7 +111,11 @@ class _NoticeBody extends StatelessWidget {
           Divider(height: AppSpacing.xl, color: palette.line),
         ],
         if (detail.findings.isNotEmpty) ...[
-          _SectionTitle(text: '解读发现', palette: palette, textTheme: textTheme),
+          _SectionTitle(
+            text: L10n.current.newsNoticeFindings,
+            palette: palette,
+            textTheme: textTheme,
+          ),
           for (final finding in detail.findings) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -149,7 +161,11 @@ class _NoticeBody extends StatelessWidget {
         ],
         if (detail.summaryParagraphs.isNotEmpty) ...[
           Divider(height: AppSpacing.xl, color: palette.line),
-          _SectionTitle(text: '小结', palette: palette, textTheme: textTheme),
+          _SectionTitle(
+            text: L10n.current.newsNoticeSummary,
+            palette: palette,
+            textTheme: textTheme,
+          ),
           for (final paragraph in detail.summaryParagraphs)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -166,7 +182,7 @@ class _NoticeBody extends StatelessWidget {
             detail.findings.isEmpty &&
             detail.summaryParagraphs.isEmpty)
           Text(
-            '该公告暂无可展示的解读内容。',
+            L10n.current.newsNoticeEmpty,
             style: textTheme.bodyMedium?.copyWith(color: palette.muted),
           ),
       ],

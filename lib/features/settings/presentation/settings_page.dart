@@ -24,6 +24,7 @@ import '../../news/application/news_providers.dart';
 import '../../stock_detail/application/kline_compare_prefs.dart';
 import '../../stock_detail/application/kline_indicator_prefs.dart';
 import '../application/cache_stats_provider.dart';
+import '../application/app_language_controller.dart';
 import '../application/color_prefs.dart';
 import '../application/refresh_prefs.dart';
 import '../application/settings_providers.dart';
@@ -38,6 +39,8 @@ import '../data/watchlist_csv.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../l10n/app_language.dart';
+import '../../../l10n/l10n.dart';
 
 /// 设置页：API Key、连接状态、数据管理、数据源、缓存、关于
 /// （`docs/settings-page-api-token.md`）。
@@ -78,17 +81,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final tokenAsync = ref.watch(apiTokenControllerProvider);
     final token = tokenAsync.valueOrNull;
     final tokenLoading = tokenAsync.isLoading && !tokenAsync.hasValue;
     final masked = tokenLoading
-        ? '读取中…'
+        ? l10n.settingsReading
         : token == null
-        ? '未配置'
+        ? l10n.settingsNotConfigured
         : Redact.apiKey(token);
 
     return Scaffold(
-      appBar: const TabAppBar(title: '设置', showSearch: false),
+      appBar: TabAppBar(title: L10n.current.settingsTitle, showSearch: false),
       body: MaxContentWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -99,9 +103,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           children: [
             _sectionHeader(
-              '账户与连接',
+              l10n.settingsAccountSection,
               trailing: AppButton(
-                token == null ? '去配置' : '更换',
+                token == null ? l10n.settingsGoConfigure : l10n.settingsReplace,
                 variant: AppButtonVariant.text,
                 onPressed: tokenLoading
                     ? null
@@ -110,25 +114,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
             _buildAccountCard(context, palette, token, masked, tokenLoading),
             const SizedBox(height: AppSpacing.lg),
-            _sectionHeader('显示与外观'),
+            _sectionHeader(l10n.settingsAppearanceSection),
             _buildAppearanceCard(palette),
             const SizedBox(height: AppSpacing.lg),
-            _sectionHeader('网络与刷新'),
+            _sectionHeader(l10n.settingsNetworkSection),
             _buildNetworkCard(palette),
             const SizedBox(height: AppSpacing.lg),
-            _sectionHeader('本地缓存'),
+            _sectionHeader(l10n.settingsCacheSection),
             SectionCard(child: _buildCacheBody(context, ref, palette)),
             const SizedBox(height: AppSpacing.md),
-            _sectionHeader('本地全量 thscode 索引'),
+            _sectionHeader(l10n.settingsIndexSection),
             _buildLocalIndexCard(palette),
             const SizedBox(height: AppSpacing.lg),
-            _sectionHeader('数据管理'),
+            _sectionHeader(l10n.settingsDataSection),
             _buildDataManagementCard(palette),
             const SizedBox(height: AppSpacing.lg),
-            _sectionHeader('清空与重置'),
+            _sectionHeader(l10n.settingsResetSection),
             _buildResetCard(palette),
             const SizedBox(height: AppSpacing.lg),
-            _sectionHeader('关于'),
+            _sectionHeader(l10n.settingsAboutSection),
             _buildAboutCard(palette),
           ],
         ),
@@ -163,6 +167,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     String masked,
     bool tokenLoading,
   ) {
+    final l10n = L10n.current;
     final probe = _probe;
     final resultColor = probe == null
         ? palette.muted
@@ -175,11 +180,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           InfoRow(label: 'API Key', value: masked),
           InfoRow(
-            label: '最近测试时间',
+            label: l10n.settingsLastTested,
             value: !_lastCheckLoaded
-                ? '读取中…'
+                ? l10n.settingsReading
                 : _lastCheckAt == null
-                ? '暂无记录'
+                ? l10n.settingsNoRecord
                 : Fmt.fullDateTime(_lastCheckAt),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -189,7 +194,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               AppButton(
-                _testing ? '正在测试…' : '测试连接',
+                _testing ? l10n.settingsTesting : l10n.settingsTestConnection,
                 variant: AppButtonVariant.secondary,
                 icon: Icons.network_check_rounded,
                 loading: _testing,
@@ -197,14 +202,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
               if (probe != null)
                 Text(
-                  probe.ok ? '接口正常 · ${probe.elapsedMs} ms' : probe.message,
+                  probe.ok
+                      ? l10n.settingsProbeOk(probe.elapsedMs!)
+                      : probe.message,
                   style: TextStyle(color: resultColor, fontSize: 12),
                 ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '仅存本机加密存储，请求时通过 X-api-key 头透传，不写日志、不上传。',
+            l10n.settingsKeyStorageHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
           ),
         ],
@@ -214,6 +221,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// 关于：首屏保留数据源、版本与免责；开发者信息与缓存口径折叠。
   Widget _buildAboutCard(AppPalette palette) {
+    final l10n = L10n.current;
     final linkStyle = TextStyle(
       color: palette.brand,
       fontSize: 13,
@@ -223,10 +231,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoRow(label: '提供方', value: '同花顺金融数据接口'),
-          const InfoRow(label: '应用', value: 'Fenmark · Market Data Terminal'),
-          const InfoRow(label: '版本', value: '${AppConfig.appVersion} (MVP)'),
-          const InfoRow(label: '数据免责', value: '仅供参考，不构成投资建议；Fenmark 为独立产品，非官方'),
+          InfoRow(
+            label: l10n.settingsProvider,
+            value: l10n.settingsProviderValue,
+          ),
+          const InfoRow(label: 'App', value: 'Fenmark · Market Data Terminal'),
+          InfoRow(
+            label: l10n.settingsVersion,
+            value: '${AppConfig.appVersion} (MVP)',
+          ),
+          InfoRow(
+            label: l10n.settingsDataDisclaimer,
+            value: l10n.settingsDataDisclaimerValue,
+          ),
           const SizedBox(height: AppSpacing.sm),
           InkWell(
             onTap: () => setState(() => _aboutExpanded = !_aboutExpanded),
@@ -235,7 +252,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
               child: Row(
                 children: [
-                  Expanded(child: Text('开发者信息与缓存口径', style: linkStyle)),
+                  Expanded(
+                    child: Text(l10n.settingsDeveloperInfo, style: linkStyle),
+                  ),
                   Icon(
                     _aboutExpanded
                         ? Icons.expand_less_rounded
@@ -249,11 +268,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           if (_aboutExpanded) ...[
             const SizedBox(height: AppSpacing.xs),
-            const InfoRow(label: '接口地址', value: AppConfig.apiBaseUrl),
-            const InfoRow(label: '行情缓存', value: '盘中 30s / 盘后 5min'),
-            const InfoRow(label: 'K 线缓存', value: '1 天'),
-            const InfoRow(label: '技术栈', value: 'Flutter · Riverpod · fl_chart'),
-            const InfoRow(label: '隐私', value: 'API Key 仅存本机，不采集个人数据'),
+            InfoRow(
+              label: l10n.settingsApiBaseUrl,
+              value: AppConfig.apiBaseUrl,
+            ),
+            InfoRow(
+              label: l10n.settingsQuoteCache,
+              value: l10n.settingsQuoteCacheValue,
+            ),
+            InfoRow(
+              label: l10n.settingsKlineCache,
+              value: l10n.settingsKlineCacheValue,
+            ),
+            const InfoRow(
+              label: 'Tech stack',
+              value: 'Flutter · Riverpod · fl_chart',
+            ),
+            InfoRow(
+              label: l10n.settingsPrivacy,
+              value: l10n.settingsPrivacyValue,
+            ),
           ],
         ],
       ),
@@ -265,38 +299,72 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 选项型设置统一用弹窗（[OptionField]）：设置页不再出现按钮组，
   /// 也避免与 K 线页的筛选控件形态不一致。
   Widget _buildAppearanceCard(AppPalette palette) {
+    final l10n = L10n.current;
     final modeAsync = ref.watch(themeModeProvider);
     final mode = modeAsync.valueOrNull ?? ThemeMode.system;
     final accentAsync = ref.watch(themeAccentProvider);
     final accent = accentAsync.valueOrNull ?? AppAccent.blue;
+    final languageAsync = ref.watch(appLanguageProvider);
+    final language = languageAsync.valueOrNull ?? AppLanguage.system;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          OptionField<AppLanguage>(
+            label: l10n.settingsLanguage,
+            valueLabel: switch (language) {
+              AppLanguage.system => l10n.settingsLanguageSystem,
+              AppLanguage.zh => l10n.settingsLanguageZh,
+              AppLanguage.en => l10n.settingsLanguageEn,
+            },
+            selected: language,
+            enabled: !languageAsync.isLoading,
+            items: [
+              OptionItem(
+                value: AppLanguage.system,
+                label: l10n.settingsLanguageSystem,
+              ),
+              OptionItem(value: AppLanguage.zh, label: l10n.settingsLanguageZh),
+              OptionItem(value: AppLanguage.en, label: l10n.settingsLanguageEn),
+            ],
+            onChanged: _setLanguage,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.settingsLanguageHint,
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
+          ),
+          const SizedBox(height: AppSpacing.md),
           OptionField<ThemeMode>(
-            label: '主题模式',
+            label: l10n.settingsThemeMode,
             valueLabel: switch (mode) {
-              ThemeMode.system => '跟随系统',
-              ThemeMode.light => '浅色',
-              ThemeMode.dark => '深色',
+              ThemeMode.system => l10n.settingsThemeSystem,
+              ThemeMode.light => l10n.settingsThemeLight,
+              ThemeMode.dark => l10n.settingsThemeDark,
             },
             selected: mode,
             enabled: !modeAsync.isLoading,
-            items: const [
-              OptionItem(value: ThemeMode.system, label: '跟随系统'),
-              OptionItem(value: ThemeMode.light, label: '浅色'),
-              OptionItem(value: ThemeMode.dark, label: '深色'),
+            items: [
+              OptionItem(
+                value: ThemeMode.system,
+                label: l10n.settingsThemeSystem,
+              ),
+              OptionItem(
+                value: ThemeMode.light,
+                label: l10n.settingsThemeLight,
+              ),
+              OptionItem(value: ThemeMode.dark, label: l10n.settingsThemeDark),
             ],
             onChanged: _setTheme,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '跟随系统会随系统深色模式切换；浅色 / 深色只影响本应用。',
+            l10n.settingsThemeHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            '主题色',
+            l10n.settingsAccentTitle,
             style: TextStyle(color: palette.textSecondary, fontSize: 13),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -315,13 +383,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '只替换品牌色（按钮 / 选中态 / 链接），涨跌色与图表色不随主题色变化。',
+            l10n.settingsAccentHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
           _SettingSwitch(
-            title: '国际配色（绿涨红跌）',
-            subtitle: '默认 A 股惯例「红涨绿跌」；打开后上涨为绿色、下跌为红色，只影响本机显示。',
+            title: l10n.settingsRiseFallTitle,
+            subtitle: l10n.settingsRiseFallHint,
             value: ref.watch(riseFallInvertedProvider).valueOrNull ?? false,
             onChanged: _toggleRiseFall,
           ),
@@ -337,7 +405,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '配色保存失败，请重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsColorSaveFailed,
+        success: false,
+      );
+    }
+  }
+
+  Future<void> _setLanguage(AppLanguage language) async {
+    try {
+      await ref.read(appLanguageProvider.notifier).setLanguage(language);
+    } on Object {
+      if (!mounted) {
+        return;
+      }
+      showAppNotice(
+        context,
+        L10n.current.settingsLanguageSaveFailed,
+        success: false,
+      );
     }
   }
 
@@ -348,7 +435,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '主题色保存失败，请重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsAccentSaveFailed,
+        success: false,
+      );
     }
   }
 
@@ -359,7 +450,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '主题保存失败，请重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsThemeSaveFailed,
+        success: false,
+      );
     }
   }
 
@@ -368,6 +463,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 节流默认关闭；开启后列表图片不自动加载、网页入口直接拦截
   /// （WebView 无法按资源节流，整页不打开最可控）。
   Widget _buildNetworkCard(AppPalette palette) {
+    final l10n = L10n.current;
     final wifiOnly = ref.watch(wifiOnlyRefreshProvider).valueOrNull ?? false;
     final throttle = ref.watch(throttleModeProvider).valueOrNull ?? false;
     return SectionCard(
@@ -375,27 +471,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _SettingSwitch(
-            title: '仅 Wi-Fi 刷新',
-            subtitle:
-                '打开后，下拉刷新与市场页手动刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）；'
-                '交易时段自动刷新不受此开关限制。',
+            title: l10n.settingsWifiOnlyTitle,
+            subtitle: l10n.settingsWifiOnlyHint,
             value: wifiOnly,
             onChanged: _toggleWifiOnly,
           ),
           const SizedBox(height: AppSpacing.sm),
           _SettingSwitch(
-            title: '节流模式（默认关闭）',
-            subtitle:
-                '开启后：资讯/自选列表封面与配图不自动下载（点按单张才加载），'
-                '网页文章不再在 App 内打开。行情与 K 线不受影响。',
+            title: l10n.settingsThrottleTitle,
+            subtitle: l10n.settingsThrottleHint,
             value: throttle,
             onChanged: _toggleThrottle,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '自动刷新：市场页、指数总览、指数成分股与自选页在交易时段每 10 秒刷新一次行情'
-            '（指数总览仅刷新当前板块；自选仅刷新有行情接口的类型）；'
-            '盘后不发请求。',
+            l10n.settingsAutoRefreshHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
         ],
@@ -410,7 +500,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '保存失败，请稍后重试', success: false);
+      showAppNotice(context, L10n.current.settingsSaveFailed, success: false);
     }
   }
 
@@ -421,7 +511,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '保存失败，请稍后重试', success: false);
+      showAppNotice(context, L10n.current.settingsSaveFailed, success: false);
     }
   }
 
@@ -430,6 +520,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 全量约 79072 条、8 页拉取；构建完成后搜索优先本地模糊匹配，构建中
   /// 或未开启时搜索继续走接口（见 `searchResultsProvider`）。
   Widget _buildLocalIndexCard(AppPalette palette) {
+    final l10n = L10n.current;
     final async = ref.watch(instrumentIndexProvider);
     final state = async.valueOrNull;
     final building = state?.building ?? false;
@@ -439,15 +530,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     final String status;
     if (async.isLoading) {
-      status = '读取状态…';
+      status = l10n.settingsIndexReading;
     } else if (building) {
-      status = '构建中 $progress% · ${state?.count ?? 0} 条';
+      status = l10n.settingsIndexBuilding(progress, state?.count ?? 0);
     } else if (builtAt != null) {
-      status =
-          '已建立 ${state?.count ?? 0} 条 · '
-          '${Fmt.date(DateTime.fromMillisecondsSinceEpoch(builtAt))}';
+      status = l10n.settingsIndexBuilt(
+        state?.count ?? 0,
+        Fmt.date(DateTime.fromMillisecondsSinceEpoch(builtAt)),
+      );
     } else {
-      status = '未建立（搜索仍走接口）';
+      status = l10n.settingsIndexNotBuilt;
     }
     final error = state?.error;
 
@@ -456,14 +548,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '把全部 ~79072 个 thscode（股票/指数/基金…）缓存到本机，搜索时优先本地'
-            '模糊匹配：离线可用、不受接口限流影响。构建约需 1–2 分钟，期间搜索仍走'
-            '接口，完成后自动生效。',
+            l10n.settingsIndexHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.sm),
           _SettingSwitch(
-            title: '闲时自动构建（7 天刷新一次）',
+            title: l10n.settingsIndexAutoTitle,
             subtitle: status,
             value: enabled,
             onChanged: building
@@ -496,10 +586,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             alignment: Alignment.centerLeft,
             child: AppButton(
               building
-                  ? '构建中…'
+                  ? l10n.settingsIndexBuildingLabel
                   : builtAt == null
-                  ? '立即构建'
-                  : '重新构建',
+                  ? l10n.settingsIndexBuild
+                  : l10n.settingsIndexRebuild,
               variant: AppButtonVariant.secondary,
               icon: Icons.download_for_offline_outlined,
               loading: building,
@@ -516,6 +606,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// 数据管理：自选 CSV 与整库的导出/导入。
   Widget _buildDataManagementCard(AppPalette palette) {
+    final l10n = L10n.current;
     final count =
         ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
     final busy = _exporting || _exportingDb || _importingCsv || _importingDb;
@@ -524,10 +615,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；'
-            '导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；'
-            '导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），'
-            '导入数据库会覆盖本机全部数据。',
+            l10n.settingsDataHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -536,35 +624,37 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             runSpacing: AppSpacing.sm,
             children: [
               AppButton(
-                _exporting ? '导出中…' : '导出 CSV',
+                _exporting ? l10n.settingsExporting : l10n.settingsExportCsv,
                 variant: AppButtonVariant.secondary,
                 icon: Icons.file_download_outlined,
                 loading: _exporting,
-                tooltip: count == 0 ? '自选为空，暂无导出的数据' : '导出自选股行情',
+                tooltip: count == 0
+                    ? l10n.settingsExportCsvEmptyTooltip
+                    : l10n.settingsExportCsvTooltip,
                 onPressed: busy || count == 0 ? null : _exportWatchlist,
               ),
               AppButton(
-                _importingCsv ? '导入中…' : '导入 CSV',
+                _importingCsv ? l10n.settingsImporting : l10n.settingsImportCsv,
                 variant: AppButtonVariant.secondary,
                 icon: Icons.file_upload_outlined,
                 loading: _importingCsv,
-                tooltip: '从 CSV 导入自选代码到当前分组',
+                tooltip: l10n.settingsImportCsvTooltip,
                 onPressed: busy ? null : _importWatchlistCsv,
               ),
               AppButton(
-                _exportingDb ? '导出中…' : '导出数据库',
+                _exportingDb ? l10n.settingsExporting : l10n.settingsExportDb,
                 variant: AppButtonVariant.secondary,
                 icon: Icons.storage_rounded,
                 loading: _exportingDb,
-                tooltip: '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出',
+                tooltip: l10n.settingsExportDbTooltip,
                 onPressed: busy ? null : _exportDatabase,
               ),
               AppButton(
-                _importingDb ? '导入中…' : '导入数据库',
+                _importingDb ? l10n.settingsImporting : l10n.settingsImportDb,
                 variant: AppButtonVariant.secondary,
                 icon: Icons.settings_backup_restore_rounded,
                 loading: _importingDb,
-                tooltip: '用本应用导出的数据库备份覆盖本机数据',
+                tooltip: l10n.settingsImportDbTooltip,
                 onPressed: busy ? null : _importDatabase,
               ),
             ],
@@ -576,6 +666,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// 清空与重置：破坏性操作单独一区，避免与导出按钮挨在一起误触。
   Widget _buildResetCard(AppPalette palette) {
+    final l10n = L10n.current;
     final count =
         ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
     return SectionCard(
@@ -583,17 +674,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '清空自选会删除本机全部自选记录（不影响行情缓存与设置），需二次确认。',
+            l10n.settingsResetHint,
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
           Align(
             alignment: Alignment.centerLeft,
             child: AppButton(
-              '清空自选',
+              l10n.settingsClearWatchlist,
               variant: AppButtonVariant.secondary,
               icon: Icons.playlist_remove_rounded,
-              tooltip: count == 0 ? '暂无自选股' : '删除全部自选',
+              tooltip: count == 0
+                  ? l10n.settingsNoWatchlist
+                  : l10n.settingsDeleteAllWatchlist,
               onPressed: _clearWatchlist,
             ),
           ),
@@ -618,14 +711,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('数据库已导出到${saved.location}\n${saved.path ?? ''}'),
+            content: Text(
+              L10n.current.settingsDbExported(saved.location, saved.path ?? ''),
+            ),
             duration: const Duration(seconds: 6),
           ),
         );
     } catch (e) {
       debugPrint('[settings] export database failed: $e');
       if (!mounted) return;
-      showAppNotice(context, '导出数据库失败，请稍后重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsDbExportFailed,
+        success: false,
+      );
     } finally {
       if (mounted) {
         setState(() => _exportingDb = false);
@@ -640,7 +739,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       final entries = await ref.read(watchlistRepositoryProvider).loadEntries();
       if (entries.isEmpty) {
         if (mounted) {
-          showAppNotice(context, '自选列表已为空，没有需要导出的内容');
+          showAppNotice(context, L10n.current.settingsWatchlistEmptyExport);
         }
         return;
       }
@@ -650,7 +749,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ..showSnackBar(
           SnackBar(
             content: Text(
-              '已导出 ${entries.length} 只自选股到${saved.location}\n${saved.path ?? ''}',
+              L10n.current.settingsCsvExported(
+                entries.length,
+                saved.location,
+                saved.path ?? '',
+              ),
             ),
             duration: const Duration(seconds: 6),
           ),
@@ -658,7 +761,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     } catch (e) {
       debugPrint('[settings] export csv failed: $e');
       if (!mounted) return;
-      showAppNotice(context, '导出失败，请稍后重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsCsvExportFailed,
+        success: false,
+      );
     } finally {
       if (mounted) {
         setState(() => _exporting = false);
@@ -680,10 +787,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       final parsed = parseWatchlistCsv(utf8.decode(bytes));
       if (parsed.rows.isEmpty) {
         if (!mounted) return;
-        final detail = parsed.invalidRows > 0
-            ? '（${parsed.invalidRows} 行代码格式无效）'
-            : '';
-        showAppNotice(context, 'CSV 中没有可导入的自选代码$detail', success: false);
+        final l10n = L10n.current;
+        final message = parsed.invalidRows > 0
+            ? l10n.settingsCsvNoRowsInvalid(parsed.invalidRows)
+            : l10n.settingsCsvNoRows;
+        showAppNotice(context, message, success: false);
         return;
       }
       final repository = ref.read(watchlistRepositoryProvider);
@@ -702,19 +810,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ref.invalidate(watchlistAllEntriesProvider);
       }
       if (!mounted) return;
-      final parts = <String>['已导入 $added 只自选'];
-      if (skipped > 0) parts.add('跳过已存在 $skipped 只');
+      final l10n = L10n.current;
+      final parts = <String>[l10n.settingsCsvAdded(added)];
+      if (skipped > 0) parts.add(l10n.settingsCsvSkipped(skipped));
       if (parsed.duplicateRows > 0) {
-        parts.add('文件内重复 ${parsed.duplicateRows} 行');
+        parts.add(l10n.settingsCsvDuplicates(parsed.duplicateRows));
       }
-      if (parsed.invalidRows > 0) parts.add('无效 ${parsed.invalidRows} 行');
-      showAppNotice(context, parts.join('，'), success: added > 0);
+      if (parsed.invalidRows > 0) {
+        parts.add(l10n.settingsCsvInvalid(parsed.invalidRows));
+      }
+      showAppNotice(
+        context,
+        parts.join(l10n.settingsCsvSeparator),
+        success: added > 0,
+      );
     } catch (error) {
       debugPrint('[settings] import csv failed: $error');
       if (!mounted) return;
       final message = error is FormatException
           ? error.message
-          : '导入 CSV 失败，请确认文件格式';
+          : L10n.current.settingsCsvImportFailed;
       showAppNotice(context, message, success: false);
     } finally {
       if (mounted) {
@@ -733,11 +848,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
     final confirmed = await showAppConfirmDialog(
       context: context,
-      title: '导入数据库',
-      message:
-          '将用「${picked.name}」覆盖本机全部数据（自选、行情缓存与设置，'
-          '不含 API Key），无法撤销。导入前建议先导出当前数据库。',
-      confirmLabel: '覆盖导入',
+      title: L10n.current.settingsImportDbTitle,
+      message: L10n.current.settingsImportDbConfirm(picked.name),
+      confirmLabel: L10n.current.settingsOverwriteImport,
       danger: true,
     );
     if (!confirmed || !mounted) {
@@ -748,14 +861,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       await ref.read(appDatabaseProvider).importFrom(picked.path);
       await _reloadAfterDbImport();
       if (!mounted) return;
-      showAppNotice(context, '数据库导入成功');
+      showAppNotice(context, L10n.current.settingsDbImported);
     } on DatabaseImportException catch (error) {
       if (!mounted) return;
       showAppNotice(context, error.message, success: false);
     } catch (error) {
       debugPrint('[settings] import database failed: $error');
       if (!mounted) return;
-      showAppNotice(context, '导入数据库失败，请确认文件是本应用的数据库备份', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsDbImportFailed,
+        success: false,
+      );
     } finally {
       if (mounted) {
         setState(() => _importingDb = false);
@@ -768,6 +885,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     ref.invalidate(settingsStoreProvider);
     ref.invalidate(themeModeProvider);
     ref.invalidate(themeAccentProvider);
+    ref.invalidate(appLanguageProvider);
     ref.invalidate(riseFallInvertedProvider);
     ref.invalidate(wifiOnlyRefreshProvider);
     ref.invalidate(throttleModeProvider);
@@ -789,21 +907,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final token = ref.read(apiTokenControllerProvider).valueOrNull;
     if (token == null) {
       setState(
-        () => _probe = const _ProbeResult.failure('未配置 API Key，请先保存后再测试'),
+        () => _probe = _ProbeResult.failure(L10n.current.settingsApiKeyMissing),
       );
       return;
     }
 
     setState(() => _testing = true);
     final stopwatch = Stopwatch()..start();
-    var result = const _ProbeResult.failure('测试失败，请稍后重试');
+    var result = _ProbeResult.failure(L10n.current.settingsTestFailed);
     try {
       await ref.read(hithinkClientProvider).searchTickers('600519', limit: 1);
       result = _ProbeResult.success(stopwatch.elapsedMilliseconds);
     } on AppException catch (e) {
       result = _ProbeResult.failure(e.error.userMessage);
     } catch (_) {
-      result = const _ProbeResult.failure('测试失败，请稍后重试');
+      result = _ProbeResult.failure(L10n.current.settingsTestFailed);
     } finally {
       stopwatch.stop();
     }
@@ -857,6 +975,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     WidgetRef ref,
     AppPalette palette,
   ) {
+    final l10n = L10n.current;
     final stats = ref.watch(cacheStatsProvider);
     final data = stats.valueOrNull;
     final hasQuotes = (data?.quoteCount ?? 0) > 0;
@@ -870,25 +989,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '行情快照、K 线等缓存保留 ${AppConfig.cacheRetentionDays} 天；'
-          '清除后再次打开会重新请求接口。',
+          l10n.settingsCacheHint(AppConfig.cacheRetentionDays),
           style: hintStyle,
         ),
         const SizedBox(height: AppSpacing.sm),
         if (data != null) ...[
-          InfoRow(label: '行情快照', value: '${data.quoteCount} 条'),
-          InfoRow(label: 'K 线', value: '${data.barCount} 根'),
-          InfoRow(label: '数据库占用', value: _formatBytes(data.dbBytes)),
           InfoRow(
-            label: '最近写入',
+            label: l10n.settingsQuoteSnapshot,
+            value: l10n.settingsQuoteCount(data.quoteCount),
+          ),
+          InfoRow(
+            label: l10n.settingsKline,
+            value: l10n.settingsBarCount(data.barCount),
+          ),
+          InfoRow(
+            label: l10n.settingsDbSize,
+            value: _formatBytes(data.dbBytes),
+          ),
+          InfoRow(
+            label: l10n.settingsLastWrite,
             value: data.updatedAt == null
                 ? '—'
                 : Fmt.fullDateTime(data.updatedAt),
           ),
         ] else if (stats.hasError)
-          Text('缓存统计失败', style: hintStyle)
+          Text(l10n.settingsCacheStatsFailed, style: hintStyle)
         else
-          Text('正在统计…', style: hintStyle),
+          Text(l10n.settingsCacheStatsLoading, style: hintStyle),
         const SizedBox(height: AppSpacing.md),
         Wrap(
           spacing: AppSpacing.sm,
@@ -896,23 +1023,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             AppButton(
-              '清除缓存',
+              l10n.settingsClearCache,
               variant: AppButtonVariant.secondary,
               icon: Icons.delete_outline_rounded,
               onPressed: () => _clearCache(context, ref),
             ),
             AppButton(
-              '仅清行情',
+              l10n.settingsClearQuotesOnly,
               variant: AppButtonVariant.text,
-              tooltip: hasQuotes ? null : '暂无行情快照',
+              tooltip: hasQuotes ? null : l10n.settingsNoQuoteSnapshot,
               onPressed: hasQuotes
                   ? () => _clearCachePart(context, ref, true)
                   : null,
             ),
             AppButton(
-              '仅清 K 线',
+              l10n.settingsClearBarsOnly,
               variant: AppButtonVariant.text,
-              tooltip: hasBars ? null : '暂无 K 线缓存',
+              tooltip: hasBars ? null : l10n.settingsNoBarCache,
               onPressed: hasBars
                   ? () => _clearCachePart(context, ref, false)
                   : null,
@@ -928,10 +1055,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       await ref.read(quoteRepositoryProvider).clearCache();
       ref.invalidate(cacheStatsProvider);
       if (!context.mounted) return;
-      showAppNotice(context, '缓存已清除');
+      showAppNotice(context, L10n.current.settingsCacheCleared);
     } catch (_) {
       if (!context.mounted) return;
-      showAppNotice(context, '清除失败，请重试', success: false);
+      showAppNotice(context, L10n.current.settingsClearFailed, success: false);
     }
   }
 
@@ -950,10 +1077,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       }
       ref.invalidate(cacheStatsProvider);
       if (!context.mounted) return;
-      showAppNotice(context, quotes ? '行情快照已清除' : 'K 线缓存已清除');
+      showAppNotice(
+        context,
+        quotes
+            ? L10n.current.settingsQuotesCleared
+            : L10n.current.settingsBarsCleared,
+      );
     } catch (_) {
       if (!context.mounted) return;
-      showAppNotice(context, '清除失败，请重试', success: false);
+      showAppNotice(context, L10n.current.settingsClearFailed, success: false);
     }
   }
 
@@ -965,15 +1097,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final count =
         ref.read(watchlistControllerProvider).valueOrNull?.length ?? 0;
     if (count == 0) {
-      showAppNotice(context, '自选列表已为空');
+      showAppNotice(context, L10n.current.settingsWatchlistAlreadyEmpty);
       return;
     }
 
     final confirmed = await showAppConfirmDialog(
       context: context,
-      title: '清空自选',
-      message: '将删除全部 $count 只自选股，不可撤销。',
-      confirmLabel: '清空',
+      title: L10n.current.settingsClearWatchlist,
+      message: L10n.current.settingsClearWatchlistMessage(count),
+      confirmLabel: L10n.current.settingsClearConfirm,
     );
     if (!confirmed || !mounted) {
       return;
@@ -985,12 +1117,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '已清空自选');
+      showAppNotice(context, L10n.current.settingsWatchlistCleared);
     } catch (_) {
       if (!mounted) {
         return;
       }
-      showAppNotice(context, '清空失败，请重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.settingsClearWatchlistFailed,
+        success: false,
+      );
     }
   }
 }
@@ -1078,7 +1214,7 @@ class _AccentOption extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '主题色 ${accent.label}',
+      label: L10n.current.settingsAccentSemantics(accent.label),
       child: InkWell(
         onTap: enabled ? onTap : null,
         borderRadius: AppRadius.pillAll,

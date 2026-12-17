@@ -7,6 +7,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/security/api_key_input.dart';
 import '../../../core/security/redact.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/max_content_width.dart';
@@ -44,14 +45,14 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
     if (key.isEmpty) {
       setState(() {
         _isError = true;
-        _message = '请粘贴 API Key';
+        _message = L10n.current.settingsTokenPasteFirst;
       });
       return;
     }
     if (key.length < 8) {
       setState(() {
         _isError = true;
-        _message = 'API Key 至少 8 位，请粘贴完整内容';
+        _message = L10n.current.settingsTokenTooShort;
       });
       return;
     }
@@ -60,7 +61,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
     if (previous != null && previous == key) {
       setState(() {
         _isError = false;
-        _message = '未发生变化';
+        _message = L10n.current.settingsTokenUnchanged;
       });
       return;
     }
@@ -109,7 +110,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
     if (key.isEmpty) {
       setState(() {
         _isError = false;
-        _message = '剪贴板中没有可用文本';
+        _message = L10n.current.settingsTokenClipboardEmpty;
       });
       return;
     }
@@ -136,24 +137,27 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final current = ref.watch(apiTokenControllerProvider).valueOrNull;
 
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('更换 API Key')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(l10n.settingsTokenReplaceTitle),
+      ),
       body: MaxContentWidth(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
           children: [
             Text(
-              'Key 更新后立即生效；验证失败会回滚到原 Key（未配置时保持未配置），'
-              '不会残留无效 Key。',
+              l10n.settingsTokenReplaceHint,
               style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
               current == null
-                  ? '当前未配置 Key'
-                  : '当前 Key：${Redact.apiKey(current)}',
+                  ? l10n.settingsTokenNotConfigured
+                  : l10n.settingsTokenCurrent(Redact.apiKey(current)),
               style: TextStyle(color: palette.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -170,7 +174,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
                 }
               },
               decoration: InputDecoration(
-                labelText: '新的 API Key',
+                labelText: l10n.settingsTokenNewLabel,
                 filled: true,
                 fillColor: palette.panel2,
                 border: const OutlineInputBorder(
@@ -194,7 +198,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
               child: TextButton.icon(
                 onPressed: _submitting ? null : _paste,
                 icon: const Icon(Icons.content_paste_rounded, size: 18),
-                label: const Text('粘贴'),
+                label: Text(l10n.settingsTokenPaste),
               ),
             ),
             if (_message != null) ...[
@@ -209,7 +213,7 @@ class _TokenEditPageState extends ConsumerState<TokenEditPage> {
             ],
             const SizedBox(height: AppSpacing.xl),
             AppButton(
-              '验证并保存',
+              l10n.settingsTokenValidateSave,
               expanded: true,
               loading: _submitting,
               onPressed: _submitting ? null : _save,

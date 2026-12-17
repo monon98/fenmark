@@ -9,6 +9,7 @@ import '../../../core/data/watchlist_repository.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/app_search_field.dart';
@@ -162,11 +163,13 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
 
     final listPane = Scaffold(
       appBar: TabAppBar(
-        title: '自选',
+        title: L10n.current.watchTitle,
         actions: [
           if (hasEntries && !sorting)
             IconButton(
-              tooltip: _searchOpen ? '关闭搜索' : '搜索自选',
+              tooltip: _searchOpen
+                  ? L10n.current.watchCloseSearch
+                  : L10n.current.watchSearch,
               onPressed: _toggleSearch,
               icon: Icon(
                 _searchOpen ? Icons.search_off_rounded : Icons.search_rounded,
@@ -175,7 +178,9 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
             ),
           if (groups != null && groups.length >= 2)
             IconButton(
-              tooltip: sorting ? '完成排序' : '调整分组顺序',
+              tooltip: sorting
+                  ? L10n.current.watchDoneSorting
+                  : L10n.current.watchReorderGroups,
               onPressed: _toggleSorting,
               icon: Icon(
                 sorting ? Icons.check_rounded : Icons.swap_vert_rounded,
@@ -199,7 +204,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
                 child: AppSearchField(
                   controller: _searchController,
                   autofocus: true,
-                  hintText: '搜索名称或代码',
+                  hintText: L10n.current.watchSearchHint,
                   onChanged: (value) => setState(() => _query = value),
                 ),
               ),
@@ -233,10 +238,10 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
     if (entry == null) {
       return ColoredBox(
         color: palette.bg,
-        child: const Center(
+        child: Center(
           child: EmptyView(
-            title: '选择 thscode 查看详情',
-            message: '点击左侧自选列表中的股票、指数或基金，详情会显示在这里。',
+            title: L10n.current.watchSelectTitle,
+            message: L10n.current.watchSelectMessage,
             icon: Icons.touch_app_rounded,
           ),
         ),
@@ -288,7 +293,7 @@ class _RefreshFailedHint extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              '刷新失败，显示上次数据',
+              L10n.current.watchRefreshFailed,
               style: TextStyle(color: palette.warningText, fontSize: 12),
             ),
           ),
@@ -300,7 +305,10 @@ class _RefreshFailedHint extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('重试', style: TextStyle(fontSize: 12)),
+            child: Text(
+              L10n.current.commonRetry,
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -316,12 +324,12 @@ class _EmptyWatchlist extends StatelessWidget {
   Widget build(BuildContext context) {
     return _ScrollableCenter(
       child: EmptyView(
-        title: '还没有自选股',
-        message: '搜索 thscode 后点击「加入自选」，就能在这里跟踪行情。',
+        title: L10n.current.watchEmptyTitle,
+        message: L10n.current.watchEmptyMessage,
         icon: Icons.star_border_rounded,
         action: FilledButton.tonal(
           onPressed: () => context.push('/search'),
-          child: const Text('去搜索 thscode'),
+          child: Text(L10n.current.watchGoSearch),
         ),
       ),
     );
@@ -363,7 +371,7 @@ class _GroupsList extends ConsumerWidget {
     final firstUnpinned = reordered.indexWhere((entry) => !entry.pinned);
     if (firstUnpinned >= 0 &&
         reordered.skip(firstUnpinned).any((entry) => entry.pinned)) {
-      showAppNotice(context, '置顶项固定在最前，不能拖入未置顶区域', success: false);
+      showAppNotice(context, L10n.current.watchPinFixed, success: false);
       return;
     }
     unawaited(
@@ -374,7 +382,11 @@ class _GroupsList extends ConsumerWidget {
           ])
           .catchError((Object _) {
             if (context.mounted) {
-              showAppNotice(context, '排序保存失败，请重试', success: false);
+              showAppNotice(
+                context,
+                L10n.current.watchOrderSaveFailed,
+                success: false,
+              );
             }
           }),
     );
@@ -403,10 +415,10 @@ class _GroupsList extends ConsumerWidget {
       visible.add((group: group, entries: entries));
     }
     if (filtering && visible.isEmpty) {
-      return const _ScrollableCenter(
+      return _ScrollableCenter(
         child: EmptyView(
-          title: '没有匹配的自选',
-          message: '换个名称或代码关键词试试。',
+          title: L10n.current.watchNoMatchTitle,
+          message: L10n.current.watchNoMatchMessage,
           icon: Icons.search_off_rounded,
         ),
       );
@@ -446,23 +458,23 @@ class _GroupsList extends ConsumerWidget {
             ),
             child: Text(
               filtering
-                  ? '匹配 $matchedCount / 共 $totalCount 只'
-                  : '共 $totalCount 只',
+                  ? L10n.current.watchMatchCount(matchedCount, totalCount)
+                  : L10n.current.watchTotalCount(totalCount),
               style: TextStyle(color: palette.textSecondary, fontSize: 13),
             ),
           ),
         ),
         if (needsFreshnessHint)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
+              padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
                 0,
                 AppSpacing.page,
                 AppSpacing.sm,
               ),
               child: InfoBanner(
-                message: '部分行情可能不是最新，下拉可刷新。',
+                message: L10n.current.watchStaleQuotes,
                 tone: InfoBannerTone.warning,
               ),
             ),
@@ -506,7 +518,7 @@ class _GroupsList extends ConsumerWidget {
                     AppSpacing.md,
                   ),
                   child: Text(
-                    '该分组暂无自选',
+                    L10n.current.watchGroupEmpty,
                     style: TextStyle(color: palette.muted, fontSize: 12),
                   ),
                 ),
@@ -599,7 +611,7 @@ class _GroupHeader extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  group.name,
+                  group.displayName,
                   style: TextStyle(
                     color: palette.text,
                     fontSize: 14,
@@ -608,7 +620,7 @@ class _GroupHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                '${count ?? group.count} 只',
+                L10n.current.watchItemCount(count ?? group.count),
                 style: TextStyle(color: palette.muted, fontSize: 12),
               ),
             ],
@@ -687,7 +699,7 @@ class _GroupSortList extends ConsumerWidget {
           AppSpacing.sm,
         ),
         child: Text(
-          '拖动右侧手柄调整分组顺序，完成后点右上角「完成」',
+          L10n.current.watchGroupSortHint,
           style: TextStyle(color: palette.muted, fontSize: 12),
         ),
       ),
@@ -702,7 +714,11 @@ class _GroupSortList extends ConsumerWidget {
               .reorderGroups(<int>[for (final group in reordered) group.id])
               .catchError((Object _) {
                 if (context.mounted) {
-                  showAppNotice(context, '分组排序保存失败，请重试', success: false);
+                  showAppNotice(
+                    context,
+                    L10n.current.watchGroupOrderSaveFailed,
+                    success: false,
+                  );
                 }
               }),
         );
@@ -716,7 +732,7 @@ class _GroupSortList extends ConsumerWidget {
           ),
           leading: Icon(Icons.folder_outlined, color: palette.textSecondary),
           title: Text(
-            group.name,
+            group.displayName,
             style: TextStyle(
               color: palette.text,
               fontSize: 14,
@@ -724,7 +740,7 @@ class _GroupSortList extends ConsumerWidget {
             ),
           ),
           subtitle: Text(
-            '${group.count} 只自选',
+            L10n.current.watchGroupItemCount(group.count),
             style: TextStyle(color: palette.muted, fontSize: 12),
           ),
           trailing: ReorderableDragStartListener(
@@ -781,7 +797,7 @@ class _WatchlistEntryTile extends ConsumerWidget {
             code: entry.thscode,
             quote: entry.quote,
             priceText: nav == null ? null : Fmt.price(nav, highPrecision: true),
-            noteText: nav == null ? null : '最新净值',
+            noteText: nav == null ? null : L10n.current.watchLatestNav,
             onTap:
                 onSelect ??
                 () => context.push(
@@ -799,7 +815,9 @@ class _WatchlistEntryTile extends ConsumerWidget {
                     size: 20,
                     color: entry.pinned ? palette.brand : palette.muted,
                   ),
-                  tooltip: entry.pinned ? '取消置顶' : '置顶',
+                  tooltip: entry.pinned
+                      ? L10n.current.watchUnpin
+                      : L10n.current.watchPin,
                   visualDensity: VisualDensity.compact,
                 ),
                 if (showDragHandle)
@@ -835,7 +853,11 @@ class _WatchlistEntryTile extends ConsumerWidget {
           .togglePinnedInGroup(groupId, entry.thscode)
           .catchError((Object _) {
             if (context.mounted) {
-              showAppNotice(context, '置顶保存失败，请重试', success: false);
+              showAppNotice(
+                context,
+                L10n.current.watchPinSaveFailed,
+                success: false,
+              );
             }
           }),
     );
@@ -845,9 +867,9 @@ class _WatchlistEntryTile extends ConsumerWidget {
   Future<void> _confirmRemove(BuildContext context, WidgetRef ref) async {
     final confirmed = await showAppConfirmDialog(
       context: context,
-      title: '移出自选',
-      message: '确定把「${entry.label}」移出当前分组吗？',
-      confirmLabel: '移出',
+      title: L10n.current.watchRemoveTitle,
+      message: L10n.current.watchRemoveConfirm(entry.label),
+      confirmLabel: L10n.current.watchRemove,
     );
     if (!confirmed || !context.mounted) {
       return;
@@ -868,16 +890,18 @@ class _WatchlistEntryTile extends ConsumerWidget {
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
-                  content: Text('已移出自选：${entry.label}'),
+                  content: Text(L10n.current.watchRemoved(entry.label)),
                   action: SnackBarAction(
-                    label: '撤销',
+                    label: L10n.current.watchUndo,
                     onPressed: () {
                       unawaited(
                         controller
                             .restoreToGroup(removedEntry, groupId)
                             .catchError((Object _) {
                               messenger.showSnackBar(
-                                const SnackBar(content: Text('撤销失败，请稍后重试')),
+                                SnackBar(
+                                  content: Text(L10n.current.watchUndoFailed),
+                                ),
                               );
                             }),
                       );
@@ -888,7 +912,11 @@ class _WatchlistEntryTile extends ConsumerWidget {
           })
           .catchError((Object _) {
             if (context.mounted) {
-              showAppNotice(context, '删除失败，请稍后重试', success: false);
+              showAppNotice(
+                context,
+                L10n.current.watchDeleteFailed,
+                success: false,
+              );
             }
           }),
     );
@@ -912,7 +940,7 @@ class _DeleteBackground extends StatelessWidget {
           Icon(Icons.delete_outline_rounded, color: palette.upText, size: 20),
           const SizedBox(width: AppSpacing.xs),
           Text(
-            '移出自选',
+            L10n.current.watchRemoveTitle,
             style: TextStyle(
               color: palette.upText,
               fontSize: 13,

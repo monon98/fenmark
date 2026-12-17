@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
@@ -31,9 +32,9 @@ class StockNewsSection extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
     return SectionCard(
-      title: '个股新闻',
+      title: L10n.current.newsStockNews,
       trailing: SectionActionButton(
-        label: '查看全部',
+        label: L10n.current.commonViewAll,
         onPressed: () => context.push('/stock/$thscode/news'),
       ),
       child: Column(
@@ -89,7 +90,7 @@ class StockNewsSection extends ConsumerWidget {
                                   top: AppSpacing.xs,
                                 ),
                                 child: NewsMetaTag(
-                                  text: '已读',
+                                  text: L10n.current.newsRead,
                                   color: palette.muted,
                                   background: palette.panel2,
                                 ),
@@ -150,12 +151,16 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
         ref.watch(stockDisplayNameProvider(widget.thscode)).valueOrNull ??
         widget.thscode;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: Text('$displayName 个股新闻')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(L10n.current.newsStockPageTitle(displayName)),
+      ),
       body: MaxContentWidth(
         child: ref
             .watch(stockNewsProvider(widget.thscode))
             .when(
-              loading: () => const LoadingView(message: '正在加载个股新闻…'),
+              loading: () =>
+                  LoadingView(message: L10n.current.newsStockLoading),
               error: (error, _) => ErrorView(
                 error: error is AppError ? error : const NetworkError(),
                 onRetry: () =>
@@ -163,7 +168,10 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
               ),
               data: (items) {
                 if (items.isEmpty) {
-                  return const EmptyView(title: '暂时没有新闻', message: '稍后再来看看');
+                  return EmptyView(
+                    title: L10n.current.newsStockEmptyTitle,
+                    message: L10n.current.newsStockEmptyMessage,
+                  );
                 }
                 return ListView.separated(
                   controller: _controller,
@@ -271,7 +279,7 @@ class _StockNewsTileState extends ConsumerState<_StockNewsTile> {
                       ),
                       if (isRead)
                         NewsMetaTag(
-                          text: '已读',
+                          text: L10n.current.newsRead,
                           color: palette.muted,
                           background: palette.panel2,
                         ),
@@ -281,12 +289,14 @@ class _StockNewsTileState extends ConsumerState<_StockNewsTile> {
                 const SizedBox(width: AppSpacing.sm),
                 if (NewsDetailPage.encodedSeqOf(item.url) != null)
                   Text(
-                    '阅读正文 ›',
+                    L10n.current.newsReadFullText,
                     style: textTheme.bodySmall?.copyWith(color: palette.brand),
                   )
                 else if (item.summary.isNotEmpty)
                   Text(
-                    _expanded ? '收起' : '展开',
+                    _expanded
+                        ? L10n.current.newsCollapse
+                        : L10n.current.newsExpand,
                     style: textTheme.bodySmall?.copyWith(color: palette.muted),
                   ),
               ],

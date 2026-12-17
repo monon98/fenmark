@@ -1,14 +1,17 @@
 import '../calendar/trading_calendar.dart';
+import '../../l10n/l10n.dart';
 
 /// 交易状态三态，用于界面文案（`交易中 / 已收盘 / 休市`）。
 enum MarketStatus {
-  trading('交易中'),
-  closed('已收盘'),
-  holiday('休市');
+  trading,
+  closed,
+  holiday;
 
-  const MarketStatus(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    MarketStatus.trading => L10n.current.coreInfraMarketStatusTrading,
+    MarketStatus.closed => L10n.current.coreInfraMarketStatusClosed,
+    MarketStatus.holiday => L10n.current.coreInfraMarketStatusHoliday,
+  };
 }
 
 /// A 股交易时段判定。

@@ -3,27 +3,40 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../../l10n/l10n.dart';
 import '../../market/data/market_index_prefs.dart';
 import '../../settings/data/settings_store.dart';
 
 /// 趋势图可选的对比基准（代码 → 名称），指数批量接口按日线拉取。
 class KlineCompareBenchmark {
-  const KlineCompareBenchmark(this.thscode, this.label);
+  const KlineCompareBenchmark(this.thscode);
 
   final String thscode;
-  final String label;
+
+  /// 展示名按当前语言取，不缓存。
+  String get label => switch (thscode) {
+    '000300.SH' => L10n.current.stockBenchmarkCsi300,
+    '000001.SH' => L10n.current.stockBenchmarkSseComposite,
+    '399001.SZ' => L10n.current.stockBenchmarkSzseComponent,
+    '399006.SZ' => L10n.current.stockBenchmarkChiNext,
+    '000688.SH' => L10n.current.stockBenchmarkStar50,
+    '000905.SH' => L10n.current.stockBenchmarkCsi500,
+    '000852.SH' => L10n.current.stockBenchmarkCsi1000,
+    '000016.SH' => L10n.current.stockBenchmarkSse50,
+    _ => thscode,
+  };
 }
 
 /// 基准候选：覆盖常见宽基与成长指数。
 const List<KlineCompareBenchmark> kCompareBenchmarkCatalog = [
-  KlineCompareBenchmark('000300.SH', '沪深300'),
-  KlineCompareBenchmark('000001.SH', '上证指数'),
-  KlineCompareBenchmark('399001.SZ', '深证成指'),
-  KlineCompareBenchmark('399006.SZ', '创业板指'),
-  KlineCompareBenchmark('000688.SH', '科创50'),
-  KlineCompareBenchmark('000905.SH', '中证500'),
-  KlineCompareBenchmark('000852.SH', '中证1000'),
-  KlineCompareBenchmark('000016.SH', '上证50'),
+  KlineCompareBenchmark('000300.SH'),
+  KlineCompareBenchmark('000001.SH'),
+  KlineCompareBenchmark('399001.SZ'),
+  KlineCompareBenchmark('399006.SZ'),
+  KlineCompareBenchmark('000688.SH'),
+  KlineCompareBenchmark('000905.SH'),
+  KlineCompareBenchmark('000852.SH'),
+  KlineCompareBenchmark('000016.SH'),
 ];
 
 const List<String> _kDefaultBenchmarks = [

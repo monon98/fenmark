@@ -9,8 +9,19 @@ import '../models/instrument.dart';
 import '../models/quote.dart';
 import '../network/hithink_client.dart';
 import '../storage/app_database.dart';
+import '../../l10n/l10n.dart';
 import 'instrument_repository.dart';
 import 'quote_repository.dart';
+
+/// 分组名的展示文案：内置默认名不随语言写死在数据库里，
+/// 只在展示时按当前语言映射；用户自定义名称原样返回。
+String watchlistGroupDisplayName(String name) => switch (name) {
+  '自选' => L10n.current.watchTitle,
+  '指数' => L10n.current.watchCategoryIndex,
+  '基金' => L10n.current.watchCategoryFund,
+  'A 股' => L10n.current.watchCategoryStock,
+  _ => name,
+};
 
 /// 一条自选股视图数据：本地排序 + 行情 + 名称。
 ///
@@ -76,6 +87,8 @@ class WatchlistSummary {
 
   /// 分组类别（A 股 / 指数 / 基金），决定可加入的标的类型。
   final AssetType category;
+
+  String get displayName => watchlistGroupDisplayName(name);
 }
 
 /// 一个自选分组的完整视图：分组信息 + 组内条目（已按置顶 / 排序排好）。
@@ -93,6 +106,8 @@ class WatchlistGroup {
   final List<WatchlistEntry> entries;
 
   int get count => entries.length;
+
+  String get displayName => watchlistGroupDisplayName(name);
 
   WatchlistGroup copyWith({List<WatchlistEntry>? entries}) => WatchlistGroup(
     id: id,

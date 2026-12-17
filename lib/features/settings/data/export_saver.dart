@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../l10n/l10n.dart';
+
 /// 导出文件的最终落点：给用户看的位置描述 + 实际路径。
 ///
 /// Android 通过 MediaStore 写入系统「下载」，返回的是 `content://` URI；
@@ -35,7 +37,7 @@ Future<SavedExport> saveExportToUserFolder({
   String mimeType = 'application/octet-stream',
 }) async {
   if (kIsWeb) {
-    throw UnsupportedError('当前平台不支持导出文件');
+    throw UnsupportedError(L10n.current.settingsExportUnsupported);
   }
   if (Platform.isAndroid) {
     try {
@@ -45,7 +47,10 @@ Future<SavedExport> saveExportToUserFolder({
         'mimeType': mimeType,
       });
       if (saved != null) {
-        return SavedExport(location: '系统「下载」目录', path: saved);
+        return SavedExport(
+          location: L10n.current.settingsExportDownloadsDir,
+          path: saved,
+        );
       }
     } on PlatformException catch (error) {
       debugPrint('[export] MediaStore 保存失败，退回应用下载目录: $error');
@@ -57,7 +62,9 @@ Future<SavedExport> saveExportToUserFolder({
   final target = await _uniqueTarget(directory, fileName);
   await File(sourcePath).copy(target.path);
   return SavedExport(
-    location: Platform.isIOS ? '应用「文件」目录' : '系统「下载」目录',
+    location: Platform.isIOS
+        ? L10n.current.settingsExportFilesDir
+        : L10n.current.settingsExportDownloadsDir,
     path: target.path,
   );
 }

@@ -2,16 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/kline.dart';
+import '../../../l10n/l10n.dart';
 
 /// 批量对比的标的类别。
 enum CompareMarket {
-  stock('A 股'),
-  marketIndex('指数'),
-  fund('场内基金');
+  stock,
+  marketIndex,
+  fund;
 
-  const CompareMarket(this.label);
-
-  final String label;
+  /// 展示标签（随语言切换）。
+  String get label => switch (this) {
+    CompareMarket.stock => L10n.current.marketCompareCategoryStock,
+    CompareMarket.marketIndex => L10n.current.marketCompareCategoryIndex,
+    CompareMarket.fund => L10n.current.marketCompareCategoryFund,
+  };
 
   /// 该类标的批量接口支持的最大回推年数（A 股 10 年，指数/场内基金 5 年）。
   int get maxYears => this == CompareMarket.stock ? 10 : 5;

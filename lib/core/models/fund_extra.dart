@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// 基金净值点（`/api/fund/performance/nav`）。
@@ -185,9 +186,9 @@ class FundHolderEntry {
   final double? staffHoldRatePct;
 
   String get scopeLabel => switch (mergeScope) {
-    'merged' => '合并份额',
-    'separate' => '独立份额',
-    _ => '披露口径',
+    'merged' => L10n.current.coreHolderScopeMerged,
+    'separate' => L10n.current.coreHolderScopeSeparate,
+    _ => L10n.current.coreHolderScopeDisclosure,
   };
 }
 
@@ -528,13 +529,17 @@ class FundManagerPerformance {
 
 /// 基金募集状态（`offerings/list` 的 `subscribe` 参数）。
 enum FundOfferingStatus {
-  active('active', '当前募集'),
-  upcoming('upcoming', '即将募集');
+  active('active'),
+  upcoming('upcoming');
 
-  const FundOfferingStatus(this.wire, this.label);
+  const FundOfferingStatus(this.wire);
 
   final String wire;
-  final String label;
+
+  String get label => switch (this) {
+    FundOfferingStatus.active => L10n.current.coreFundOfferingActive,
+    FundOfferingStatus.upcoming => L10n.current.coreFundOfferingUpcoming,
+  };
 }
 
 /// 基金募集（`/api/fund/offerings/list`）。
@@ -647,12 +652,55 @@ class FundFinancials {
   bool get hasData => periods.isNotEmpty;
 }
 
-/// 三表的一行（固定字段中文名 + 数值）。
+/// 三表的一行（固定字段名 + 数值）。
 class FundStatementRow {
-  const FundStatementRow({required this.label, this.value});
+  const FundStatementRow({this.labelKey, String? label, this.value})
+    : _rawLabel = label;
 
-  final String label;
+  /// 词条键后缀（省略 `core` 前缀）；为 null 时回退到 [label] 原文。
+  final String? labelKey;
+  final String? _rawLabel;
   final double? value;
+
+  /// 展示用指标名，随当前语言变化。
+  String get label => switch (labelKey) {
+    'fundIncome' => L10n.current.coreFundIncome,
+    'fundIncomeTotal' => L10n.current.coreFundIncomeTotal,
+    'fundIncomeInvestment' => L10n.current.coreFundIncomeInvestment,
+    'fundIncomeStockInvestment' => L10n.current.coreFundIncomeStockInvestment,
+    'fundIncomeBondInvestment' => L10n.current.coreFundIncomeBondInvestment,
+    'fundIncomeFundInvestment' => L10n.current.coreFundIncomeFundInvestment,
+    'fundIncomeDividend' => L10n.current.coreFundIncomeDividend,
+    'fundIncomeInterest' => L10n.current.coreFundIncomeInterest,
+    'fundIncomeFairValue' => L10n.current.coreFundIncomeFairValue,
+    'fundIncomeExchange' => L10n.current.coreFundIncomeExchange,
+    'fundIncomeOther' => L10n.current.coreFundIncomeOther,
+    'fundIncomeFee' => L10n.current.coreFundIncomeFee,
+    'fundIncomeTotalFee' => L10n.current.coreFundIncomeTotalFee,
+    'fundIncomeManagerReward' => L10n.current.coreFundIncomeManagerReward,
+    'fundIncomeCustodianFee' => L10n.current.coreFundIncomeCustodianFee,
+    'fundIncomeTransactionCost' => L10n.current.coreFundIncomeTransactionCost,
+    'fundIncomeTaxSurcharge' => L10n.current.coreFundIncomeTaxSurcharge,
+    'fundIncomeProfitTotal' => L10n.current.coreFundIncomeProfitTotal,
+    'fundIncomeNetProfit' => L10n.current.coreFundIncomeNetProfit,
+    'fundBalanceTotalAssets' => L10n.current.coreFundBalanceTotalAssets,
+    'fundBalanceBankDeposit' => L10n.current.coreFundBalanceBankDeposit,
+    'fundBalanceFundInvestment' => L10n.current.coreFundBalanceFundInvestment,
+    'fundBalanceStockInvestment' => L10n.current.coreFundBalanceStockInvestment,
+    'fundBalanceBondInvestment' => L10n.current.coreFundBalanceBondInvestment,
+    'fundBalanceTransactionalFinancialAssets' =>
+      L10n.current.coreFundBalanceTransactionalFinancialAssets,
+    'fundBalanceOtherAssets' => L10n.current.coreFundBalanceOtherAssets,
+    'fundBalanceTotalLiability' => L10n.current.coreFundBalanceTotalLiability,
+    'fundBalanceOtherLiability' => L10n.current.coreFundBalanceOtherLiability,
+    'fundBalanceOwnerTotalEquity' =>
+      L10n.current.coreFundBalanceOwnerTotalEquity,
+    'fundBalanceUndistributedProfit' =>
+      L10n.current.coreFundBalanceUndistributedProfit,
+    'fundBalanceLiabilityAndOwnerEquity' =>
+      L10n.current.coreFundBalanceLiabilityAndOwnerEquity,
+    _ => _rawLabel ?? labelKey ?? '--',
+  };
 }
 
 /// 基金三表的一期（报告期 + 固定字段行）。
@@ -688,8 +736,11 @@ class FundStatementSeries {
             endDateMs: asInt(item['end_date_ms']),
             publishDateMs: asInt(item['publish_date_ms']),
             rows: [
-              for (final (key, label) in fields)
-                FundStatementRow(label: label, value: asDouble(item[key])),
+              for (final (key, labelKey) in fields)
+                FundStatementRow(
+                  labelKey: labelKey,
+                  value: asDouble(item[key]),
+                ),
             ],
           ),
     ]..sort((a, b) => (b.endDateMs ?? 0).compareTo(a.endDateMs ?? 0));
@@ -864,52 +915,52 @@ class FundResilience {
   final double? peerSharpe;
 
   String get label => switch (timeType) {
-    'hYear' => '近半年',
-    'oYear' => '近1年',
-    'twoYear' => '近2年',
-    'tYear' => '近3年',
-    'fYear' => '近5年',
+    'hYear' => L10n.current.coreFundPeriod6Months,
+    'oYear' => L10n.current.coreFundPeriod1Year,
+    'twoYear' => L10n.current.coreFundPeriod2Years,
+    'tYear' => L10n.current.coreFundPeriod3Years,
+    'fYear' => L10n.current.coreFundPeriod5Years,
     _ => timeType ?? '--',
   };
 }
 
-/// 利润表关键行（接口字段 → 中文名）。
+/// 利润表关键行（接口字段 → 词条键后缀）。
 const List<(String, String)> fundIncomeFields = [
-  ('income', '收入'),
-  ('total_income', '收入合计'),
-  ('investment_income', '投资收益'),
-  ('stock_investment_income', '股票投资收益'),
-  ('bond_investment_income', '债券投资收益'),
-  ('fund_investment_income', '基金投资收益'),
-  ('dividend_income', '股利收入'),
-  ('interest_income', '利息收入'),
-  ('fair_value_income', '公允价值变动收益'),
-  ('exchange_income', '汇兑收益'),
-  ('other_income', '其他收入'),
-  ('fee', '费用'),
-  ('total_fee', '费用合计'),
-  ('manager_reward', '管理人报酬'),
-  ('custodian_fee', '托管费'),
-  ('transaction_cost', '交易成本'),
-  ('tax_surcharge', '税费'),
-  ('total_profit', '利润总额'),
-  ('net_profit', '净利润'),
+  ('income', 'fundIncome'),
+  ('total_income', 'fundIncomeTotal'),
+  ('investment_income', 'fundIncomeInvestment'),
+  ('stock_investment_income', 'fundIncomeStockInvestment'),
+  ('bond_investment_income', 'fundIncomeBondInvestment'),
+  ('fund_investment_income', 'fundIncomeFundInvestment'),
+  ('dividend_income', 'fundIncomeDividend'),
+  ('interest_income', 'fundIncomeInterest'),
+  ('fair_value_income', 'fundIncomeFairValue'),
+  ('exchange_income', 'fundIncomeExchange'),
+  ('other_income', 'fundIncomeOther'),
+  ('fee', 'fundIncomeFee'),
+  ('total_fee', 'fundIncomeTotalFee'),
+  ('manager_reward', 'fundIncomeManagerReward'),
+  ('custodian_fee', 'fundIncomeCustodianFee'),
+  ('transaction_cost', 'fundIncomeTransactionCost'),
+  ('tax_surcharge', 'fundIncomeTaxSurcharge'),
+  ('total_profit', 'fundIncomeProfitTotal'),
+  ('net_profit', 'fundIncomeNetProfit'),
 ];
 
 /// 资产负债表全部行。
 const List<(String, String)> fundBalanceFields = [
-  ('total_assets', '资产总计'),
-  ('bank_deposit', '银行存款'),
-  ('fund_investment', '基金投资'),
-  ('stock_investment', '股票投资'),
-  ('bond_investment', '债券投资'),
-  ('transactional_financial_assets', '交易性金融资产'),
-  ('other_assets', '其他资产'),
-  ('total_liability', '负债合计'),
-  ('other_liability', '其他负债'),
-  ('owner_total_equity', '所有者权益合计'),
-  ('undistributed_profit', '未分配利润'),
-  ('liability_and_owner_equity', '负债和所有者权益总计'),
+  ('total_assets', 'fundBalanceTotalAssets'),
+  ('bank_deposit', 'fundBalanceBankDeposit'),
+  ('fund_investment', 'fundBalanceFundInvestment'),
+  ('stock_investment', 'fundBalanceStockInvestment'),
+  ('bond_investment', 'fundBalanceBondInvestment'),
+  ('transactional_financial_assets', 'fundBalanceTransactionalFinancialAssets'),
+  ('other_assets', 'fundBalanceOtherAssets'),
+  ('total_liability', 'fundBalanceTotalLiability'),
+  ('other_liability', 'fundBalanceOtherLiability'),
+  ('owner_total_equity', 'fundBalanceOwnerTotalEquity'),
+  ('undistributed_profit', 'fundBalanceUndistributedProfit'),
+  ('liability_and_owner_equity', 'fundBalanceLiabilityAndOwnerEquity'),
 ];
 
 /// 基金资讯条目（`GET /api/fund/news/article-list`）。

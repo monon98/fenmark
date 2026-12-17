@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// 涨停统计（`GET /api/a-share/special-data/limit-up-statistics`）。
@@ -69,11 +70,17 @@ class BoardLevelStat {
   final double? promotionRate;
 
   String get label => switch (boardLevel) {
-    'one' || '1' || 'one_board' || 'first_board' => '首板',
-    'two' || '2' || 'two_board' => '二板',
-    'three' || '3' || 'three_board' => '三板',
-    'four' || '4' || 'four_board' => '四板',
-    'five_plus' || '5' || 'five' || 'five_board' => '五板+',
+    'one' ||
+    '1' ||
+    'one_board' ||
+    'first_board' => L10n.current.coreBoardLevelFirst,
+    'two' || '2' || 'two_board' => L10n.current.coreBoardLevelTwo,
+    'three' || '3' || 'three_board' => L10n.current.coreBoardLevelThree,
+    'four' || '4' || 'four_board' => L10n.current.coreBoardLevelFour,
+    'five_plus' ||
+    '5' ||
+    'five' ||
+    'five_board' => L10n.current.coreBoardLevelFivePlus,
     _ => boardLevel,
   };
 }
@@ -362,13 +369,17 @@ class HotStock {
 
 /// 热榜周期：日榜 / 小时榜。
 enum HotListPeriod {
-  day('day', '日榜'),
-  hour('hour', '小时榜');
+  day('day'),
+  hour('hour');
 
-  const HotListPeriod(this.wire, this.label);
+  const HotListPeriod(this.wire);
 
   final String wire;
-  final String label;
+
+  String get label => switch (this) {
+    HotListPeriod.day => L10n.current.coreHotListPeriodDay,
+    HotListPeriod.hour => L10n.current.coreHotListPeriodHour,
+  };
 }
 
 /// 历史热股排行（`GET /api/a-share/special-data/hot-stock-list-history`）。
@@ -458,13 +469,17 @@ class AbnormalMonitor {
 
 /// 异动监控查询范围（`abnormal-monitor-list` 的 `state`）。
 enum AbnMonitorState {
-  current('current', '当前'),
-  history('history', '历史');
+  current('current'),
+  history('history');
 
-  const AbnMonitorState(this.wire, this.label);
+  const AbnMonitorState(this.wire);
 
   final String wire;
-  final String label;
+
+  String get label => switch (this) {
+    AbnMonitorState.current => L10n.current.coreAbnMonitorCurrent,
+    AbnMonitorState.history => L10n.current.coreAbnMonitorHistory,
+  };
 }
 
 /// 异动监控分页（`pagination{page,size,total,has_next}`）。
@@ -1339,15 +1354,29 @@ class FundBacktestStateRule {
     if (min != null && max != null) {
       final lo = minInclusive ? '≤' : '<';
       final hi = maxInclusive ? '≤' : '<';
-      return '$name：${num(min!)} $lo 值 $hi ${num(max!)}';
+      return L10n.current.coreBacktestRuleRange(
+        name,
+        num(min!),
+        lo,
+        hi,
+        num(max!),
+      );
     }
     if (min != null) {
-      return '$name：值 ${minInclusive ? '≥' : '>'} ${num(min!)}';
+      return L10n.current.coreBacktestRuleMin(
+        name,
+        minInclusive ? '≥' : '>',
+        num(min!),
+      );
     }
     if (max != null) {
-      return '$name：值 ${maxInclusive ? '≤' : '<'} ${num(max!)}';
+      return L10n.current.coreBacktestRuleMax(
+        name,
+        maxInclusive ? '≤' : '<',
+        num(max!),
+      );
     }
-    return '$name：任意值';
+    return L10n.current.coreBacktestRuleAny(name);
   }
 }
 

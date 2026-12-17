@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+
 /// 语义调色板（设计 Token）。
 ///
 /// 规则（见 `docs/ui-design-spec.md` §2.1）：
@@ -9,19 +11,28 @@ import 'package:flutter/material.dart';
 /// - 深浅色通过 `AppPalette.of(context)` 读取，随 `ThemeMode` 自动切换。
 /// 可选主题色（品牌色）预设：只换品牌色与其浅色底，涨跌 / 图表语义色不动。
 enum AppAccent {
-  blue('blue', '金融蓝', Color(0xFF1F5EFF)),
-  teal('teal', '深海青', Color(0xFF0E7490)),
-  violet('violet', '稳健紫', Color(0xFF6D28D9)),
-  amber('amber', '暖金', Color(0xFFB45309)),
-  slate('slate', '石墨', Color(0xFF334155)),
-  rose('rose', '玫红', Color(0xFFBE185D));
+  blue('blue', Color(0xFF1F5EFF)),
+  teal('teal', Color(0xFF0E7490)),
+  violet('violet', Color(0xFF6D28D9)),
+  amber('amber', Color(0xFFB45309)),
+  slate('slate', Color(0xFF334155)),
+  rose('rose', Color(0xFFBE185D));
 
-  const AppAccent(this.wire, this.label, this.seed);
+  const AppAccent(this.wire, this.seed);
 
   /// 持久化值（`app_settings.theme_accent`）。
   final String wire;
-  final String label;
   final Color seed;
+
+  /// 展示名称（随应用语言切换）。
+  String get label => switch (this) {
+    AppAccent.blue => L10n.current.sharedAccentBlue,
+    AppAccent.teal => L10n.current.sharedAccentTeal,
+    AppAccent.violet => L10n.current.sharedAccentViolet,
+    AppAccent.amber => L10n.current.sharedAccentAmber,
+    AppAccent.slate => L10n.current.sharedAccentSlate,
+    AppAccent.rose => L10n.current.sharedAccentRose,
+  };
 
   static AppAccent fromWire(String? raw) {
     for (final value in values) {

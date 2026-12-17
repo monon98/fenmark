@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'probe_result.dart';
 import 'probe_targets.dart';
 
@@ -39,8 +40,9 @@ class ProbeReport {
   };
 
   String toMarkdown() {
+    final l10n = L10n.current;
     final buffer = StringBuffer()
-      ..writeln('| 探针 | 结果 | 样本 | 耗时 | 风险 |')
+      ..writeln(l10n.coreInfraProbeReportHeader)
       ..writeln('| --- | --- | ---: | ---: | --- |');
     for (final result in results) {
       buffer.writeln(
@@ -49,7 +51,9 @@ class ProbeReport {
       );
     }
     buffer.writeln();
-    buffer.writeln('通过 $passed / $total，异常 ${warnings.length} 项。');
+    buffer.writeln(
+      l10n.coreInfraProbeReportSummary(passed, total, warnings.length),
+    );
     return buffer.toString();
   }
 }

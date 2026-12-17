@@ -9,6 +9,7 @@ import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/futures_receipts_provider.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../l10n/l10n.dart';
 
 /// 期货历史仓单：按合约 + 日期区间查询。
 class FuturesReceiptsPage extends ConsumerStatefulWidget {
@@ -24,7 +25,7 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
   String _contractValue = 'CU2612.SHF';
   int _days = 30;
   ReceiptQuery? _query;
-  String? _error;
+  bool _contractError = false;
 
   @override
   void initState() {
@@ -51,11 +52,11 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
   void _submit() {
     final contract = _contract.text.trim().toUpperCase();
     if (contract.isEmpty) {
-      setState(() => _error = '请输入期货合约代码，例如 CU2612.SHF');
+      setState(() => _contractError = true);
       return;
     }
     setState(() {
-      _error = null;
+      _contractError = false;
       _contractValue = contract;
       _query = _buildQuery(contract, _days);
     });
@@ -67,7 +68,10 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
     final textTheme = Theme.of(context).textTheme;
     final query = _query;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('期货仓单')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(L10n.current.marketSpecialFuturesReceiptsTitle),
+      ),
       body: MaxContentWidth(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -78,15 +82,15 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
           ),
           children: [
             SectionCard(
-              title: '查询条件',
+              title: L10n.current.marketSpecialQueryCriteria,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TextField(
                     controller: _contract,
                     textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(
-                      labelText: '合约代码',
+                    decoration: InputDecoration(
+                      labelText: L10n.current.marketSpecialContractCode,
                       hintText: 'CU2612.SHF',
                       isDense: true,
                     ),
@@ -98,8 +102,9 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
                     children: [
                       for (final days in const [30, 90, 180])
                         AppFilterChip(
-                          label:
-                              '近 ${days == 30 ? '1' : (days == 90 ? '3' : '6')} 月',
+                          label: L10n.current.marketSpecialRecentMonths(
+                            days ~/ 30,
+                          ),
                           selected: _days == days,
                           onTap: () {
                             setState(() => _days = days);
@@ -108,20 +113,24 @@ class _FuturesReceiptsPageState extends ConsumerState<FuturesReceiptsPage> {
                         ),
                     ],
                   ),
-                  if (_error != null) ...[
+                  if (_contractError) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(
-                      _error!,
+                      L10n.current.marketSpecialFuturesContractRequired,
                       style: textTheme.labelSmall?.copyWith(
                         color: palette.downText,
                       ),
                     ),
                   ],
                   const SizedBox(height: AppSpacing.md),
-                  AppButton('查询', expanded: true, onPressed: _submit),
+                  AppButton(
+                    L10n.current.marketSpecialQuery,
+                    expanded: true,
+                    onPressed: _submit,
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    '合约必须是上游在库合约；不在库的代码会返回 3001。',
+                    L10n.current.marketSpecialFuturesContractNote,
                     style: textTheme.labelSmall?.copyWith(color: palette.muted),
                   ),
                 ],
@@ -147,17 +156,17 @@ class _ReceiptsCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final async = ref.watch(warehouseReceiptsProvider(query));
     return async.when(
-      loading: () => const SectionCard(
-        title: '仓单数据',
+      loading: () => SectionCard(
+        title: L10n.current.marketSpecialReceiptData,
         child: Center(
           child: Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
-            child: AppSpinner(size: 24),
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: const AppSpinner(size: 24),
           ),
         ),
       ),
       error: (error, _) => SectionCard(
-        title: '仓单数据',
+        title: L10n.current.marketSpecialReceiptData,
         child: ErrorView(
           error: error is AppException ? error.error : const UnknownError(),
           onRetry: () => ref.invalidate(warehouseReceiptsProvider(query)),
@@ -166,9 +175,9 @@ class _ReceiptsCard extends ConsumerWidget {
       data: (points) {
         if (points.isEmpty) {
           return SectionCard(
-            title: '仓单数据',
+            title: L10n.current.marketSpecialReceiptData,
             child: EmptyView(
-              title: '该区间暂无仓单数据',
+              title: L10n.current.marketSpecialNoReceipts,
               message:
                   '${query.thscode} · ${query.startDate} ~ ${query.endDate}',
             ),
@@ -176,15 +185,35 @@ class _ReceiptsCard extends ConsumerWidget {
         }
         final sorted = [...points]..sort((a, b) => a.date.compareTo(b.date));
         return SectionCard(
-          title: '仓单数据（${sorted.length} 个交易日）',
+          title: L10n.current.marketSpecialReceiptDataCount(sorted.length),
           child: Column(
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('日期', style: textTheme.labelSmall)),
-                  Expanded(child: Text('仓单量', style: textTheme.labelSmall)),
-                  Expanded(child: Text('增减', style: textTheme.labelSmall)),
-                  Expanded(child: Text('折合手数', style: textTheme.labelSmall)),
+                  Expanded(
+                    child: Text(
+                      L10n.current.marketSpecialDate,
+                      style: textTheme.labelSmall,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      L10n.current.marketSpecialReceiptVolume,
+                      style: textTheme.labelSmall,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      L10n.current.marketSpecialChange,
+                      style: textTheme.labelSmall,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      L10n.current.marketSpecialEquivalentLots,
+                      style: textTheme.labelSmall,
+                    ),
+                  ),
                 ],
               ),
               for (final point in sorted) ...[

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
 import '../../../core/models/instrument.dart';
+import '../../../l10n/l10n.dart';
 import 'settings_providers.dart';
 
 /// 本地全量标的索引的当前状态。
@@ -164,7 +165,12 @@ class InstrumentIndexController extends AsyncNotifier<InstrumentIndexState> {
       );
     } catch (error) {
       final live = state.valueOrNull ?? const InstrumentIndexState();
-      state = AsyncData(live.copyWith(building: false, error: '构建失败：$error'));
+      state = AsyncData(
+        live.copyWith(
+          building: false,
+          error: L10n.current.settingsIndexBuildFailed('$error'),
+        ),
+      );
     }
   }
 }

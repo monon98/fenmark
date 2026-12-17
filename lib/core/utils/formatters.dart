@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
+
 /// 金融数值格式化（展示层唯一入口，禁止业务代码各写一套）。
 abstract final class Fmt {
   static final NumberFormat _price = NumberFormat('#,##0.00');
@@ -49,11 +51,12 @@ abstract final class Fmt {
       return '--';
     }
     final abs = value.abs();
+    final l10n = L10n.current;
     if (abs >= 100000000) {
-      return '${(value / 100000000).toStringAsFixed(2)}亿';
+      return '${(value / 100000000).toStringAsFixed(2)}${l10n.coreInfraUnitYi}';
     }
     if (abs >= 10000) {
-      return '${(value / 10000).toStringAsFixed(2)}万';
+      return '${(value / 10000).toStringAsFixed(2)}${l10n.coreInfraUnitWan}';
     }
     return _int.format(value);
   }
@@ -82,9 +85,9 @@ abstract final class Fmt {
   static String exchange(String? code) {
     final value = code?.trim().toUpperCase() ?? '';
     return switch (value) {
-      'SH' => '上交所',
-      'SZ' => '深交所',
-      'BJ' => '北交所',
+      'SH' => L10n.current.coreInfraExchangeSh,
+      'SZ' => L10n.current.coreInfraExchangeSz,
+      'BJ' => L10n.current.coreInfraExchangeBj,
       '' => '--',
       _ => value,
     };
@@ -93,18 +96,18 @@ abstract final class Fmt {
   /// 数据时效提示（离线 / 过期）。
   static String freshness(DateTime? asOf) {
     if (asOf == null) {
-      return '数据时间未知';
+      return L10n.current.coreInfraFreshnessUnknown;
     }
     final diff = DateTime.now().difference(asOf);
     if (diff.inMinutes < 1) {
-      return '刚刚更新';
+      return L10n.current.coreInfraFreshnessJustNow;
     }
     if (diff.inHours < 1) {
-      return '${diff.inMinutes} 分钟前更新';
+      return L10n.current.coreInfraFreshnessMinutesAgo(diff.inMinutes);
     }
     if (diff.inDays < 1) {
-      return '${diff.inHours} 小时前更新';
+      return L10n.current.coreInfraFreshnessHoursAgo(diff.inHours);
     }
-    return '${diff.inDays} 天前更新';
+    return L10n.current.coreInfraFreshnessDaysAgo(diff.inDays);
   }
 }

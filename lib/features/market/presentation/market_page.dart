@@ -9,6 +9,7 @@ import '../../../core/config/market_indices.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/network/network_probe.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/auto_refresh.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
@@ -69,7 +70,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
       if (showMeteredHint && mounted) {
         showAppNotice(
           context,
-          '已开启「仅 Wi-Fi 刷新」，当前为移动网络，已跳过本次刷新',
+          L10n.current.marketWifiOnlyRefreshSkipped,
           success: false,
         );
       }
@@ -98,7 +99,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
     ref.watch(tradingCalendarProvider);
 
     return Scaffold(
-      appBar: const TabAppBar(title: '市场'),
+      appBar: TabAppBar(title: L10n.current.navMarket),
       body: MaxContentWidth(
         child: Stack(
           children: [
@@ -155,7 +156,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                     ),
                     children: [
                       _SectionHeader(
-                        title: '大盘指数',
+                        title: L10n.current.marketIndexSectionTitle,
                         subtitle: _statusLine(view.asOf),
                         onEdit: () => _editIndices(context, ref),
                       ),
@@ -197,7 +198,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             _TextLink(
-                              label: '全部大盘指数',
+                              label: L10n.current.marketAllIndices,
                               onTap: () => context.push('/indices/broad'),
                             ),
                             Padding(
@@ -210,7 +211,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                               ),
                             ),
                             _TextLink(
-                              label: '指数总览',
+                              label: L10n.current.marketIndexOverview,
                               onTap: () => context.push('/indices'),
                             ),
                           ],
@@ -250,7 +251,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) {
           return AppDialog(
-            title: '展示设置',
+            title: L10n.current.marketDisplaySettings,
             content: SizedBox(
               width: 340,
               height: 460,
@@ -264,7 +265,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                     child: Row(
                       children: [
                         Text(
-                          '每行展示',
+                          L10n.current.marketPerRowLabel,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppPalette.of(context).muted),
                         ),
@@ -275,7 +276,7 @@ class _MarketPageState extends ConsumerState<MarketPage>
                               right: AppSpacing.xs,
                             ),
                             child: AppFilterChip(
-                              label: '$value 个',
+                              label: L10n.current.marketPerRowCount(value),
                               selected: chosenColumns == value,
                               onTap: () =>
                                   setState(() => chosenColumns = value),
@@ -320,15 +321,15 @@ class _MarketPageState extends ConsumerState<MarketPage>
                     ..clear()
                     ..addAll(kDefaultMarketIndexCodes);
                 }),
-                child: const Text('恢复默认'),
+                child: Text(L10n.current.marketRestoreDefaults),
               ),
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('取消'),
+                child: Text(L10n.current.commonCancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('确定'),
+                child: Text(L10n.current.commonConfirm),
               ),
             ],
           );
@@ -395,7 +396,7 @@ class _SectionHeader extends StatelessWidget {
         ? null
         : IconButton(
             onPressed: onEdit,
-            tooltip: '编辑展示的指数',
+            tooltip: L10n.current.marketEditIndicesTooltip,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 28, height: 28),
             icon: Icon(Icons.tune, size: 18, color: palette.muted),
@@ -542,38 +543,83 @@ typedef _MarketEntry = (
 );
 
 class _SpecialDataEntryState extends State<_SpecialDataEntry> {
-  static const _hot = <_MarketEntry>[
-    (Icons.local_fire_department_rounded, '涨跌停专题', '涨停统计 · 连板天梯', '/limit-up'),
-    (Icons.trending_up_rounded, '同花顺热榜', '飙升榜 · 热股榜', '/hot-stocks'),
-    (Icons.leaderboard_rounded, '龙虎榜', '机构榜 · 游资榜', '/dragon-tiger'),
-    (Icons.gavel_rounded, '集合竞价', '基准 · 机会 · 快照', '/auction'),
+  List<_MarketEntry> get _hot => [
+    (
+      Icons.local_fire_department_rounded,
+      L10n.current.marketEntryLimitUpTitle,
+      L10n.current.marketEntryLimitUpSubtitle,
+      '/limit-up',
+    ),
+    (
+      Icons.trending_up_rounded,
+      L10n.current.marketEntryHotStocksTitle,
+      L10n.current.marketEntryHotStocksSubtitle,
+      '/hot-stocks',
+    ),
+    (
+      Icons.leaderboard_rounded,
+      L10n.current.marketEntryDragonTigerTitle,
+      L10n.current.marketEntryDragonTigerSubtitle,
+      '/dragon-tiger',
+    ),
+    (
+      Icons.gavel_rounded,
+      L10n.current.marketEntryAuctionTitle,
+      L10n.current.marketEntryAuctionSubtitle,
+      '/auction',
+    ),
   ];
 
-  static const _more = <(String, List<_MarketEntry>)>[
+  List<(String, List<_MarketEntry>)> get _more => [
     (
-      '资金与席位',
+      L10n.current.marketGroupCapitalAndSeats,
       [
-        (Icons.bolt_rounded, '异动', '监控 · 当日解读', '/anomaly'),
-        (Icons.inventory_2_rounded, '期货仓单', '按合约查仓单', '/futures/receipts'),
+        (
+          Icons.bolt_rounded,
+          L10n.current.marketEntryAnomalyTitle,
+          L10n.current.marketEntryAnomalySubtitle,
+          '/anomaly',
+        ),
+        (
+          Icons.inventory_2_rounded,
+          L10n.current.marketEntryFuturesReceiptsTitle,
+          L10n.current.marketEntryFuturesReceiptsSubtitle,
+          '/futures/receipts',
+        ),
       ],
     ),
     (
-      '发行与基金',
+      L10n.current.marketGroupIssuanceAndFunds,
       [
         (
           Icons.event_available_rounded,
-          '新股与募资',
-          'A 股 · 港股 · 基金',
+          L10n.current.marketEntryNewSharesTitle,
+          L10n.current.marketEntryNewSharesSubtitle,
           '/new-shares',
         ),
-        (Icons.public_rounded, 'QDII 额度', '分类额度与限额', '/fund/qdii-quota'),
+        (
+          Icons.public_rounded,
+          L10n.current.marketEntryQdiiTitle,
+          L10n.current.marketEntryQdiiSubtitle,
+          '/fund/qdii-quota',
+        ),
       ],
     ),
     (
-      '工具',
+      L10n.current.marketGroupTools,
       [
-        (Icons.compare_arrows_rounded, '批量对比', '区间走势对比', '/compare'),
-        (Icons.query_stats_rounded, '基金回测', '在线运行回测', '/fund-backtest'),
+        (
+          Icons.compare_arrows_rounded,
+          L10n.current.marketCompareTitle,
+          L10n.current.marketCompareEntrySubtitle,
+          '/compare',
+        ),
+        (
+          Icons.query_stats_rounded,
+          L10n.current.marketEntryBacktestTitle,
+          L10n.current.marketEntryBacktestSubtitle,
+          '/fund-backtest',
+        ),
       ],
     ),
   ];
@@ -588,7 +634,10 @@ class _SpecialDataEntryState extends State<_SpecialDataEntry> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('市场数据', style: AppTextStyles.title.copyWith(color: palette.text)),
+        Text(
+          L10n.current.marketDataTitle,
+          style: AppTextStyles.title.copyWith(color: palette.text),
+        ),
         const SizedBox(height: AppSpacing.md),
         _MarketEntryGrid(entries: _hot),
         const SizedBox(height: AppSpacing.md),
@@ -719,7 +768,7 @@ class _MoreToggle extends StatelessWidget {
             Icon(Icons.grid_view_rounded, size: 16, color: palette.muted),
             const SizedBox(width: AppSpacing.sm),
             Text(
-              '更多市场数据',
+              L10n.current.marketMoreData,
               style: textTheme.bodyMedium?.copyWith(
                 color: palette.text,
                 fontWeight: FontWeight.w600,
@@ -820,7 +869,7 @@ class _AboutDataCardState extends State<_AboutDataCard> {
       onTap: () => setState(() => _expanded = !_expanded),
       borderRadius: AppRadius.lgAll,
       child: SectionCard(
-        title: '关于数据',
+        title: L10n.current.marketAboutData,
         trailing: AnimatedRotation(
           turns: _expanded ? 0.5 : 0,
           duration: AppMotion.short,
@@ -832,14 +881,13 @@ class _AboutDataCardState extends State<_AboutDataCard> {
         ),
         child: _expanded
             ? Text(
-                '点击指数卡片查看详情。行情快照来自同花顺金融数据接口，'
-                '盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。',
+                L10n.current.marketAboutDataBody,
                 style: textTheme.bodySmall?.copyWith(
                   color: palette.textSecondary,
                 ),
               )
             : Text(
-                '数据来源与缓存说明',
+                L10n.current.marketAboutDataSummary,
                 style: textTheme.bodySmall?.copyWith(color: palette.muted),
               ),
       ),

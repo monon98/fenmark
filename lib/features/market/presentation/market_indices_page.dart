@@ -12,6 +12,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../application/market_controller.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../l10n/l10n.dart';
 
 /// 「全部大盘指数」：首页网格只展示勾选的一部分，这里永远展示全量。
 class MarketIndicesPage extends ConsumerWidget {
@@ -33,7 +34,10 @@ class MarketIndicesPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('全部大盘指数')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(L10n.current.marketSpecialAllMarketIndices),
+      ),
       body: MaxContentWidth(
         child: RefreshIndicator(
           color: palette.brand,
@@ -79,8 +83,9 @@ class MarketIndicesPage extends ConsumerWidget {
                     return Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.lg),
                       child: Text(
-                        '行情快照来自同花顺金融数据接口，盘中缓存 30 秒、盘后 5 分钟。'
-                        '共 ${items.length} 个大盘指数；首页展示哪些可在市场页「编辑」里勾选。',
+                        L10n.current.marketSpecialMarketIndicesFootnote(
+                          items.length,
+                        ),
                         style: textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                         ),

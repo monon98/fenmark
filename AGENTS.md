@@ -15,6 +15,7 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 | --- | --- |
 | `lib/app/` | `router.dart`（全部路由）、`app_shell.dart`（底部四 Tab） |
 | `lib/core/` | `models/`、`network/`、`data/`、`calendar/`、`config/`、`di/`、`security/`、`utils/` |
+| `lib/l10n/` | `app_zh.arb` / `app_en.arb` 文案、`app_language.dart`、生成的 `generated/`（勿手改） |
 | `lib/features/<模块>/` | `application/`（providers）、`data/`、`presentation/`（页面 / 组件） |
 | `test/` | 单测与 widget 测试（镜像 `lib/` 结构） |
 | `integration_test/` | 真机集成测试（导出落点等） |
@@ -31,8 +32,8 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 flutter pub get
 flutter analyze                      # 必须 0 issue
 dart format --set-exit-if-changed lib test
-flutter test                         # 必须全绿（当前 595 例）
-flutter test --coverage              # 行覆盖率基线 76.3%（coverage/lcov.info）
+flutter test                         # 必须全绿（当前 603 例）
+flutter test --coverage              # 行覆盖率基线 75.8%（不含生成的 lib/l10n/generated）
 flutter run -d windows|chrome|<android-device>
 ```
 
@@ -48,6 +49,10 @@ flutter run -d windows|chrome|<android-device>
 ## 4. 代码约定
 
 - 中文注释 / 文案；颜色、间距、圆角一律用 `AppPalette` / `AppSpacing` / `AppRadius` 等 Token，禁止魔法值。
+- 界面文案统一走 `lib/l10n` 的 ARB：`L10n.current`（无 context 的模型/工具，默认 zh）或 `AppLocalizations.of(context)`；
+  新增/修改文案必须同时更新 `app_zh.arb` 与 `app_en.arb` 后运行 `flutter gen-l10n`（生成目录勿手改）。
+  默认跟随系统，系统语言为 en 用英文、其余回退 zh；上游数据（名称、公告原文、CSV 表头等）保持原文。
+  应用语言持久化在 `app_settings.app_language`（`system` / `zh` / `en`）。
 - 网络只能经 `HithinkFinanceClient`（`lib/core/network/hithink_client.dart`），端点常量集中在 `ApiEndpoints`；
   统一信封解析（`_getObject` / `_getList`），`code != 0` 抛 `ApiException`。
 - 页面状态用 Riverpod provider（多数 `autoDispose`）；下拉刷新用 `ref.invalidate`。
@@ -84,6 +89,7 @@ flutter run -d windows|chrome|<android-device>
 - 场外基金（`.OF`）无行情快照/历史日线：基金行情端点 `3004`、A 股端点 `1002`，详情页以净值兜底、不请求场内价格（U-21）。
 - 导出落点：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；
   macOS 需 `com.apple.security.files.downloads.read-write` entitlement（已声明）；暂无系统分享面板。
+- 国际化目前仅简体中文 / English 两套界面文案；行情、公司/基金名称、公告原文、CSV 表头等上游或交换数据保持原文。
 
 ## 7. 提交约定
 

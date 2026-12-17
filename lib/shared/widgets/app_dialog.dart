@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../tokens/tokens.dart';
 
 import 'app_button.dart';
@@ -139,10 +140,12 @@ Future<bool> showAppConfirmDialog({
   required BuildContext context,
   required String title,
   String? message,
-  String confirmLabel = '确定',
-  String cancelLabel = '取消',
+  String? confirmLabel,
+  String? cancelLabel,
   bool danger = false,
 }) async {
+  final resolvedConfirmLabel = confirmLabel ?? L10n.current.commonConfirm;
+  final resolvedCancelLabel = cancelLabel ?? L10n.current.commonCancel;
   final confirmed = await showAppDialog<bool>(
     context: context,
     title: title,
@@ -159,12 +162,12 @@ Future<bool> showAppConfirmDialog({
           ),
     actions: [
       AppButton(
-        cancelLabel,
+        resolvedCancelLabel,
         variant: AppButtonVariant.secondary,
         onPressed: () => Navigator.of(context, rootNavigator: true).pop(false),
       ),
       AppButton(
-        confirmLabel,
+        resolvedConfirmLabel,
         onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
       ),
     ],

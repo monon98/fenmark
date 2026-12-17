@@ -1,23 +1,33 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// 资产类型（`docs/data-model-and-storage.md` §2.1 `instrument.asset_type`）。
 enum AssetType {
-  stock('stock', 'A股'),
-  marketIndex('index', '指数'),
-  fund('fund', '基金'),
-  bond('bond', '债券'),
-  futures('futures', '期货'),
-  option('option', '期权'),
-  forex('forex', '外汇'),
-  unknown('unknown', '其他');
+  stock('stock'),
+  marketIndex('index'),
+  fund('fund'),
+  bond('bond'),
+  futures('futures'),
+  option('option'),
+  forex('forex'),
+  unknown('unknown');
 
-  const AssetType(this.wire, this.label);
+  const AssetType(this.wire);
 
   /// 内部存储值。
   final String wire;
 
-  /// 展示标签。
-  final String label;
+  /// 展示标签（随当前语言变化）。
+  String get label => switch (this) {
+    AssetType.stock => L10n.current.coreAssetTypeAStock,
+    AssetType.marketIndex => L10n.current.coreAssetTypeIndex,
+    AssetType.fund => L10n.current.coreAssetTypeFund,
+    AssetType.bond => L10n.current.coreAssetTypeBond,
+    AssetType.futures => L10n.current.coreAssetTypeFutures,
+    AssetType.option => L10n.current.coreAssetTypeOption,
+    AssetType.forex => L10n.current.coreAssetTypeForex,
+    AssetType.unknown => L10n.current.coreAssetTypeOther,
+  };
 
   /// 服务端 `asset_type` 取值（`docs/api-contract.md` §3.4）→ 内部枚举。
   static AssetType fromWire(Object? value) => switch (value?.toString()) {
@@ -84,17 +94,17 @@ class Instrument {
   /// 展示用类型：服务端原始类型优先（ETF/LOF/场外基金/指数…），
   /// 否则退回 [AssetType.label]。
   String get typeLabel => switch (sourceAssetType) {
-    'a-share' => 'A股',
-    'a-share-index' => '指数',
+    'a-share' => L10n.current.coreAssetTypeAStock,
+    'a-share-index' => L10n.current.coreAssetTypeIndex,
     'fund-etf' => 'ETF',
     'fund-lof' => 'LOF',
-    'fund-otc' => '场外基金',
+    'fund-otc' => L10n.current.coreAssetTypeOtcFund,
     'fund-reits' => 'REITs',
-    'options' => '期权',
-    'futures' => '期货',
-    'futures-commodity-index' => '商品指数',
-    'bond' => '债券',
-    'forex' => '外汇',
+    'options' => L10n.current.coreAssetTypeOption,
+    'futures' => L10n.current.coreAssetTypeFutures,
+    'futures-commodity-index' => L10n.current.coreAssetTypeCommodityIndex,
+    'bond' => L10n.current.coreAssetTypeBond,
+    'forex' => L10n.current.coreAssetTypeForex,
     _ => assetType.label,
   };
 

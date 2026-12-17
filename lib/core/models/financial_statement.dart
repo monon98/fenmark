@@ -1,25 +1,37 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// 财报口径：年报 / 季报（接口 `period=annual|quarterly`）。
 enum StatementPeriod {
-  annual('annual', '年报'),
-  quarterly('quarterly', '季报');
+  annual('annual'),
+  quarterly('quarterly');
 
-  const StatementPeriod(this.wire, this.label);
+  const StatementPeriod(this.wire);
 
   final String wire;
-  final String label;
+
+  String get label => switch (this) {
+    StatementPeriod.annual => L10n.current.coreReportAnnual,
+    StatementPeriod.quarterly => L10n.current.coreReportQuarterly,
+  };
 }
 
 /// 报表里的一行：一个指标在若干报告期上的取值。
 class StatementLine {
   const StatementLine({
-    required this.label,
+    required this.fieldKey,
     required this.values,
     this.percent = false,
   });
 
-  final String label;
+  /// 接口字段名；稳定的逻辑标识，不随语言变化。
+  final String fieldKey;
+
+  /// 展示用指标名，随当前语言变化。
+  String get label => statementFieldLabel(fieldKey);
+
+  /// 基本每股收益按「元/股」展示，不做亿/万缩写。
+  bool get isBasicEps => fieldKey == 'basic_eps';
 
   /// 与 [FinancialStatement.periods] 一一对齐；缺失为 null。
   final List<double?> values;
@@ -58,7 +70,7 @@ class FinancialStatement {
       lines: [
         for (final field in fields)
           StatementLine(
-            label: field.label,
+            fieldKey: field.key,
             percent: field.percent,
             values: [for (final item in items) asDouble(item[field.key])],
           ),
@@ -77,12 +89,45 @@ class FinancialStatement {
 
 /// 一个报表字段：展示名 + 接口字段名。
 class StatementField {
-  const StatementField(this.label, this.key, {this.percent = false});
+  const StatementField(this.key, {this.percent = false});
 
-  final String label;
   final String key;
   final bool percent;
+
+  String get label => statementFieldLabel(key);
 }
+
+/// 利润表 / 资产负债表 / 现金流量表字段名的展示文案。
+String statementFieldLabel(String fieldKey) => switch (fieldKey) {
+  'operating_income' => L10n.current.coreStatementOperatingIncome,
+  'operating_costs' => L10n.current.coreStatementOperatingCosts,
+  'operating_expenses' => L10n.current.coreStatementOperatingExpenses,
+  'sales_fee' => L10n.current.coreStatementSellingExpenses,
+  'manage_fee' => L10n.current.coreStatementAdminExpenses,
+  'research_and_development_expenses' => L10n.current.coreStatementRndExpenses,
+  'operating_profit' => L10n.current.coreStatementOperatingProfit,
+  'interest_expenses' => L10n.current.coreStatementInterestExpense,
+  'profit_total' => L10n.current.coreStatementProfitTotal,
+  'income_tax_expense' => L10n.current.coreStatementIncomeTaxExpense,
+  'net_profit' => L10n.current.coreStatementNetProfit,
+  'parent_holder_net_profit' => L10n.current.coreStatementParentNetProfit,
+  'basic_eps' => L10n.current.coreStatementBasicEps,
+  'assets_total' => L10n.current.coreStatementTotalAssets,
+  'total_current_assets' => L10n.current.coreStatementTotalCurrentAssets,
+  'non_current_nets_total' => L10n.current.coreStatementTotalNonCurrentAssets,
+  'cash' => L10n.current.coreStatementCash,
+  'accounts_receivable' => L10n.current.coreStatementAccountsReceivable,
+  'total_debt' => L10n.current.coreStatementTotalDebt,
+  'holder_equity_total' => L10n.current.coreStatementTotalEquity,
+  'act_cash_flow_net' => L10n.current.coreStatementOperatingCashFlow,
+  'invest_cash_flow_net' => L10n.current.coreStatementInvestingCashFlow,
+  'financing_cash_flow_net' => L10n.current.coreStatementFinancingCashFlow,
+  'pay_fixed_assets_etc_cash' => L10n.current.coreStatementPayFixedAssets,
+  'pay_dividends_profits_interest_cash' =>
+    L10n.current.coreStatementPayDividends,
+  'cash_equivalents_net_addition' => L10n.current.coreStatementCashNetIncrease,
+  _ => fieldKey,
+};
 
 /// 报告期展示：「2025 + Q3」→「2025 Q3」，「2025 + FY」→「2025 年报」。
 String statementPeriodLabel(int? year, String? fiscalPeriod) {
@@ -91,45 +136,45 @@ String statementPeriodLabel(int? year, String? fiscalPeriod) {
   }
   final suffix = fiscalPeriod ?? '';
   if (suffix.isEmpty || suffix == 'FY') {
-    return '$year 年报';
+    return '$year ${L10n.current.coreReportAnnual}';
   }
   return '$year $suffix';
 }
 
 /// 利润表字段（金额单位为元）。
 const List<StatementField> incomeStatementFields = [
-  StatementField('营业总收入', 'operating_income'),
-  StatementField('营业成本', 'operating_costs'),
-  StatementField('营业费用', 'operating_expenses'),
-  StatementField('销售费用', 'sales_fee'),
-  StatementField('管理费用', 'manage_fee'),
-  StatementField('研发费用', 'research_and_development_expenses'),
-  StatementField('营业利润', 'operating_profit'),
-  StatementField('利息费用', 'interest_expenses'),
-  StatementField('利润总额', 'profit_total'),
-  StatementField('所得税费用', 'income_tax_expense'),
-  StatementField('净利润', 'net_profit'),
-  StatementField('归母净利润', 'parent_holder_net_profit'),
-  StatementField('基本每股收益', 'basic_eps'),
+  StatementField('operating_income'),
+  StatementField('operating_costs'),
+  StatementField('operating_expenses'),
+  StatementField('sales_fee'),
+  StatementField('manage_fee'),
+  StatementField('research_and_development_expenses'),
+  StatementField('operating_profit'),
+  StatementField('interest_expenses'),
+  StatementField('profit_total'),
+  StatementField('income_tax_expense'),
+  StatementField('net_profit'),
+  StatementField('parent_holder_net_profit'),
+  StatementField('basic_eps'),
 ];
 
 /// 资产负债表字段（金额单位为元）。
 const List<StatementField> balanceSheetFields = [
-  StatementField('资产总计', 'assets_total'),
-  StatementField('流动资产合计', 'total_current_assets'),
-  StatementField('非流动资产合计', 'non_current_nets_total'),
-  StatementField('货币资金', 'cash'),
-  StatementField('应收账款', 'accounts_receivable'),
-  StatementField('负债合计', 'total_debt'),
-  StatementField('股东权益合计', 'holder_equity_total'),
+  StatementField('assets_total'),
+  StatementField('total_current_assets'),
+  StatementField('non_current_nets_total'),
+  StatementField('cash'),
+  StatementField('accounts_receivable'),
+  StatementField('total_debt'),
+  StatementField('holder_equity_total'),
 ];
 
 /// 现金流量表字段（金额单位为元）。
 const List<StatementField> cashFlowStatementFields = [
-  StatementField('经营活动现金流净额', 'act_cash_flow_net'),
-  StatementField('投资活动现金流净额', 'invest_cash_flow_net'),
-  StatementField('筹资活动现金流净额', 'financing_cash_flow_net'),
-  StatementField('购建资产等支付', 'pay_fixed_assets_etc_cash'),
-  StatementField('分配股利等支付', 'pay_dividends_profits_interest_cash'),
-  StatementField('现金及等价物净增加', 'cash_equivalents_net_addition'),
+  StatementField('act_cash_flow_net'),
+  StatementField('invest_cash_flow_net'),
+  StatementField('financing_cash_flow_net'),
+  StatementField('pay_fixed_assets_etc_cash'),
+  StatementField('pay_dividends_profits_interest_cash'),
+  StatementField('cash_equivalents_net_addition'),
 ];

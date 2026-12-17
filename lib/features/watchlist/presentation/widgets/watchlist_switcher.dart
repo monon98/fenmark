@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/watchlist_repository.dart';
 import '../../../../core/models/instrument.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 import '../../../../shared/widgets/app_sheet.dart';
@@ -24,7 +25,7 @@ class WatchlistGroupManageButton extends ConsumerWidget {
     return IconButton(
       onPressed: () => _showManageSheet(context, ref, lists, activeId),
       icon: const Icon(Icons.tune_rounded, size: 20),
-      tooltip: '管理分组',
+      tooltip: L10n.current.watchManageGroups,
     );
   }
 }
@@ -58,28 +59,28 @@ Future<void> _showManageSheet(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppSheetTitle(title: '管理分组'),
+            AppSheetTitle(title: L10n.current.watchManageGroups),
             ListTile(
               leading: const Icon(Icons.add_rounded),
-              title: const Text('新建分组'),
+              title: Text(L10n.current.watchNewGroup),
               onTap: () => Navigator.of(sheetContext).pop('create'),
             ),
             ListTile(
               leading: const Icon(Icons.swap_vert_rounded),
-              title: const Text('排序分组'),
+              title: Text(L10n.current.watchSortGroups),
               enabled: lists.length >= 2,
               onTap: () => Navigator.of(sheetContext).pop('reorder'),
             ),
             if (current != null)
               ListTile(
                 leading: const Icon(Icons.edit_rounded),
-                title: Text('重命名「${current.name}」'),
+                title: Text(L10n.current.watchRenameNamed(current.displayName)),
                 onTap: () => Navigator.of(sheetContext).pop('rename'),
               ),
             if (current != null)
               ListTile(
                 leading: const Icon(Icons.delete_outline_rounded),
-                title: Text('删除「${current.name}」'),
+                title: Text(L10n.current.watchDeleteNamed(current.displayName)),
                 onTap: () => Navigator.of(sheetContext).pop('delete'),
               ),
           ],
@@ -120,20 +121,23 @@ Future<void> showWatchlistGroupActions(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppSheetTitle(title: list.name, subtitle: '${list.count} 只自选'),
+            AppSheetTitle(
+              title: list.displayName,
+              subtitle: L10n.current.watchGroupItemCount(list.count),
+            ),
             ListTile(
               leading: const Icon(Icons.swap_vert_rounded),
-              title: const Text('排序分组'),
+              title: Text(L10n.current.watchSortGroups),
               onTap: () => Navigator.of(sheetContext).pop('reorder'),
             ),
             ListTile(
               leading: const Icon(Icons.edit_rounded),
-              title: const Text('重命名'),
+              title: Text(L10n.current.watchRename),
               onTap: () => Navigator.of(sheetContext).pop('rename'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded),
-              title: const Text('删除分组'),
+              title: Text(L10n.current.watchDeleteGroup),
               onTap: () => Navigator.of(sheetContext).pop('delete'),
             ),
           ],
@@ -156,7 +160,7 @@ Future<void> showWatchlistGroupActions(
     if (!context.mounted) {
       return;
     }
-    showAppNotice(context, '操作失败，请重试', success: false);
+    showAppNotice(context, L10n.current.watchActionFailed, success: false);
   }
 }
 
@@ -166,7 +170,7 @@ Future<void> _reorder(BuildContext context, WidgetRef ref) async {
     ...?ref.read(watchlistListsProvider).valueOrNull?.lists,
   ];
   if (lists.length < 2) {
-    showAppNotice(context, '至少两个分组才能排序');
+    showAppNotice(context, L10n.current.watchNeedTwoGroups);
     return;
   }
   final ordered = await showDialog<List<int>>(
@@ -182,7 +186,7 @@ Future<void> _reorder(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) {
       return;
     }
-    showAppNotice(context, '排序保存失败，请重试', success: false);
+    showAppNotice(context, L10n.current.watchOrderSaveFailed, success: false);
   }
 }
 
@@ -193,11 +197,11 @@ Future<void> _create(BuildContext context, WidgetRef ref) async {
   }
   final name = await _promptName(
     context,
-    title: '新建${_categoryLabel(category)}分组',
+    title: L10n.current.watchNewNamedGroup(_categoryLabel(category)),
     hint: switch (category) {
-      AssetType.marketIndex => '例如：宽基、行业指数',
-      AssetType.fund => '例如：ETF、主动基金',
-      _ => '例如：科技、红利、观察仓',
+      AssetType.marketIndex => L10n.current.watchNameHintIndex,
+      AssetType.fund => L10n.current.watchNameHintFund,
+      _ => L10n.current.watchNameHintStock,
     },
   );
   if (name == null) {
@@ -211,20 +215,20 @@ Future<void> _create(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) {
       return;
     }
-    showAppNotice(context, '新建分组失败，请重试', success: false);
+    showAppNotice(context, L10n.current.watchCreateGroupFailed, success: false);
   }
 }
 
 String _categoryLabel(AssetType category) => switch (category) {
-  AssetType.marketIndex => '指数',
-  AssetType.fund => '基金',
-  _ => 'A 股',
+  AssetType.marketIndex => L10n.current.watchCategoryIndex,
+  AssetType.fund => L10n.current.watchCategoryFund,
+  _ => L10n.current.watchCategoryStock,
 };
 
 Future<AssetType?> _pickCategory(BuildContext context) {
   return showAppDialog<AssetType>(
     context: context,
-    title: '选择分组类别',
+    title: L10n.current.watchPickCategory,
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -243,10 +247,10 @@ Future<AssetType?> _pickCategory(BuildContext context) {
             title: Text(_categoryLabel(category)),
             subtitle: Text(
               category == AssetType.stock
-                  ? 'A 股个股'
+                  ? L10n.current.watchCategoryStockDesc
                   : category == AssetType.marketIndex
-                  ? '大盘 / 行业指数'
-                  : '场内 / 场外基金',
+                  ? L10n.current.watchCategoryIndexDesc
+                  : L10n.current.watchCategoryFundDesc,
             ),
             onTap: () =>
                 Navigator.of(context, rootNavigator: true).pop(category),
@@ -261,7 +265,12 @@ Future<void> _renameList(
   WidgetRef ref,
   WatchlistSummary list,
 ) async {
-  final name = await _promptName(context, title: '重命名分组', initial: list.name);
+  final name = await _promptName(
+    context,
+    title: L10n.current.watchRenameGroup,
+    initial: list.displayName,
+    hint: L10n.current.watchGroupNameHint,
+  );
   if (name == null || !context.mounted) {
     return;
   }
@@ -269,7 +278,7 @@ Future<void> _renameList(
     await ref.read(watchlistListsProvider.notifier).rename(list.id, name);
   } on Object {
     if (context.mounted) {
-      showAppNotice(context, '重命名失败，请重试', success: false);
+      showAppNotice(context, L10n.current.watchRenameFailed, success: false);
     }
   }
 }
@@ -281,11 +290,11 @@ Future<void> _deleteList(
 ) async {
   final confirmed = await showAppConfirmDialog(
     context: context,
-    title: '删除「${list.name}」？',
+    title: L10n.current.watchDeleteConfirmTitle(list.displayName),
     message: list.count == 0
-        ? '该分组下没有自选股。'
-        : '分组内的 ${list.count} 只自选会一并删除，行情缓存不受影响。',
-    confirmLabel: '删除',
+        ? L10n.current.watchDeleteEmptyGroup
+        : L10n.current.watchDeleteGroupMessage(list.count),
+    confirmLabel: L10n.current.commonDelete,
   );
   if (!confirmed || !context.mounted) {
     return;
@@ -294,7 +303,11 @@ Future<void> _deleteList(
     await ref.read(watchlistListsProvider.notifier).delete(list.id);
   } on Object {
     if (context.mounted) {
-      showAppNotice(context, '删除失败，请重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.watchDeleteGroupFailed,
+        success: false,
+      );
     }
   }
 }
@@ -333,7 +346,7 @@ class _ReorderListsDialogState extends State<_ReorderListsDialog> {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return AppDialog(
-      title: '排序分组',
+      title: L10n.current.watchSortGroups,
       content: SizedBox(
         width: double.maxFinite,
         height: 320,
@@ -351,8 +364,8 @@ class _ReorderListsDialogState extends State<_ReorderListsDialog> {
             return ListTile(
               key: ValueKey<int>(list.id),
               dense: true,
-              title: Text(list.name),
-              subtitle: Text('${list.count} 只自选'),
+              title: Text(list.displayName),
+              subtitle: Text(L10n.current.watchGroupItemCount(list.count)),
               trailing: ReorderableDragStartListener(
                 index: index,
                 child: Icon(Icons.drag_handle_rounded, color: palette.muted),
@@ -364,13 +377,13 @@ class _ReorderListsDialogState extends State<_ReorderListsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(L10n.current.commonCancel),
         ),
         FilledButton(
           onPressed: () =>
               Navigator.of(context)
                   .pop(<int>[for (final list in _lists) list.id]),
-          child: const Text('确定'),
+          child: Text(L10n.current.commonConfirm),
         ),
       ],
     );

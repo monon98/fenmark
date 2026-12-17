@@ -1,3 +1,5 @@
+import '../../l10n/l10n.dart';
+
 /// 一条探针的结果（离线分析，不联网）。
 class ProbeResult {
   const ProbeResult({
@@ -38,10 +40,21 @@ class ProbeResult {
   bool get ok => error == null && code == 0 && markerFound;
 
   String get summary {
-    if (error != null) return '失败：$error';
-    if (code != 0) return '业务错误：code=$code ${message ?? ''}'.trim();
-    if (emptyDataset) return '空数据：${emptyReason ?? '无样本'}';
-    return markerFound ? '正常（样本 $sampleCount 条）' : '无数据';
+    if (error != null) return L10n.current.coreInfraProbeFailed('$error');
+    if (code != 0) {
+      final codeText = code == null ? 'null' : '$code';
+      return L10n.current
+          .coreInfraProbeBusinessError(codeText, message ?? '')
+          .trim();
+    }
+    if (emptyDataset) {
+      return L10n.current.coreInfraProbeEmptyData(
+        emptyReason ?? L10n.current.coreInfraProbeNoSample,
+      );
+    }
+    return markerFound
+        ? L10n.current.coreInfraProbeOk(sampleCount)
+        : L10n.current.coreInfraProbeNoData;
   }
 
   Map<String, Object?> toJson() => {
@@ -91,10 +104,12 @@ ProbeResult analyzeProbe({
     risks.add(error);
   }
   if (statusCode != null) {
-    if (statusCode == 400) risks.add('HTTP 400（URL 过长或参数非法）');
-    if (statusCode == 403) risks.add('HTTP 403（鉴权失败：X-api-key 无效或未授权）');
-    if (statusCode == 429) risks.add('HTTP 429（限流）');
-    if (statusCode >= 500) risks.add('HTTP $statusCode（服务端异常）');
+    if (statusCode == 400) risks.add(L10n.current.coreInfraRiskHttp400);
+    if (statusCode == 403) risks.add(L10n.current.coreInfraRiskHttp403);
+    if (statusCode == 429) risks.add(L10n.current.coreInfraRiskHttp429);
+    if (statusCode >= 500) {
+      risks.add(L10n.current.coreInfraRiskHttp5xx(statusCode));
+    }
   }
   if (code != null && code != 0) {
     risks.add(_classifyBusinessCode(code, message));
@@ -110,7 +125,9 @@ ProbeResult analyzeProbe({
     at: now,
     markerFound: markerFound,
     emptyDataset: emptyDataset,
-    emptyReason: emptyDataset ? '返回 code=0，但样本里没有非空的 `$markerKey`' : null,
+    emptyReason: emptyDataset
+        ? L10n.current.coreInfraProbeEmptyReason(markerKey)
+        : null,
     statusCode: statusCode,
     code: code,
     message: message,
@@ -124,13 +141,15 @@ ProbeResult analyzeProbe({
 String _classifyBusinessCode(int code, String? message) {
   switch (code) {
     case 1001 || 1002:
-      return '业务码 $code（参数错误：代码/字段/分页参数可能非法）';
+      return L10n.current.coreInfraRiskCodeParam(code);
     case 1003 || 429:
-      return '业务码 $code（限流，批量过大或频率过高）';
+      return L10n.current.coreInfraRiskCodeRateLimit(code);
     case 2004:
-      return '业务码 2004（端内专用接口，服务端不可调用）';
+      return L10n.current.coreInfraRiskCodeInternal2004;
     default:
-      return '业务码 $code${message == null ? '' : '（$message）'}';
+      return message == null
+          ? L10n.current.coreInfraRiskCode(code)
+          : L10n.current.coreInfraRiskCodeWithMessage(code, message);
   }
 }
 

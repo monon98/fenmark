@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../error/app_error.dart';
+import '../../l10n/l10n.dart';
 
 /// 已知业务错误码（`docs/api-contract.md` §1.2）。
 abstract final class ApiErrorCodes {
@@ -94,7 +95,7 @@ class ApiEnvelope<T> {
       throw AppException(
         BusinessError(
           code: code,
-          message: '数据解析失败',
+          message: L10n.current.coreInfraDataParseFailed,
           requestId: requestId,
           cause: e,
         ),

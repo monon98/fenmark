@@ -10,6 +10,7 @@ import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
 import '../../../core/utils/a_share.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -99,7 +100,7 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
     await showShareSheet(
       context: context,
       summary: summary,
-      label: '基金摘要',
+      label: L10n.current.fundShareLabel,
       onSaveScreenshot: () => saveWidgetScreenshot(
         _shareShotKey,
         fileBase:
@@ -113,6 +114,7 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
   Widget build(BuildContext context) {
     final quote = ref.watch(fundSnapshotProvider(thscode));
     final profile = ref.watch(fundProfileProvider(thscode));
+    final l10n = L10n.current;
     final displayName = profile.valueOrNull?.name ?? widget.name ?? thscode;
 
     return DefaultTabController(
@@ -123,12 +125,12 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
           title: Text(displayName),
           actions: [
             IconButton(
-              tooltip: '分享',
+              tooltip: l10n.fundShareTooltip,
               onPressed: _openShare,
               icon: const Icon(Icons.share_rounded),
             ),
             IconButton(
-              tooltip: '刷新',
+              tooltip: l10n.commonRefresh,
               onPressed: () => _invalidateAll(ref),
               icon: const Icon(Icons.refresh_rounded),
             ),
@@ -160,7 +162,15 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
                   ),
                 ),
               ),
-              const AppTabBar(labels: ['概览', '持仓', '评价', '财务', '资料']),
+              AppTabBar(
+                labels: [
+                  l10n.fundTabOverview,
+                  l10n.fundTabHoldings,
+                  l10n.fundTabRating,
+                  l10n.fundTabFinance,
+                  l10n.fundTabInfo,
+                ],
+              ),
               Expanded(
                 child: TabBarView(
                   children: [
@@ -330,6 +340,7 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final snapshot = quote.valueOrNull;
     final price = snapshot?.lastPrice ?? unitNav;
     final changePct = snapshot?.priceChangeRatioPct;
@@ -339,16 +350,16 @@ class _Header extends ConsumerWidget {
     final String note;
     if (snapshot != null) {
       note = snapshot.timestamp == null
-          ? '数据时间 --'
-          : '数据时间 ${Fmt.msDateTime(snapshot.timestamp!)}';
+          ? l10n.fundDataTimeNone
+          : l10n.fundDataTime(Fmt.msDateTime(snapshot.timestamp!));
     } else if (quote.hasError) {
-      note = '实时行情暂不可用，展示最新单位净值';
+      note = l10n.fundRealtimeUnavailableNavFallback;
     } else if (unitNav != null) {
       note = navDate == null
-          ? '数据时间 -- · 场外基金无实时行情'
-          : '净值日期 ${Fmt.date(navDate)} · 场外基金无实时行情';
+          ? l10n.fundDataTimeOffExchangeNoQuote
+          : l10n.fundNavDateOffExchangeNoQuote(Fmt.date(navDate));
     } else {
-      note = '数据时间 --';
+      note = l10n.fundDataTimeNone;
     }
     return Container(
       width: double.infinity,
@@ -445,7 +456,7 @@ class _Header extends ConsumerWidget {
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
-                      '最新净值已超过 3 个月，数据可能过时',
+                      l10n.fundNavStaleWarning,
                       style: AppTextStyles.caption.copyWith(
                         fontWeight: FontWeight.w600,
                         color: palette.warningText,
@@ -484,28 +495,36 @@ class _ReturnsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final data = returns.valueOrNull;
     final drawdownData = drawdowns.valueOrNull;
     final loading = returns.isLoading || drawdowns.isLoading;
     final periods = data?.periods ?? const <FundPeriodMetric>[];
-    final drawdownByLabel = <String, double?>{
+    final drawdownByPeriod = <String, double?>{
       for (final metric in drawdownData?.periods ?? const <FundPeriodMetric>[])
-        metric.label: metric.value,
+        (metric.periodKey ?? metric.label): metric.value,
     };
     return SectionCard(
-      title: '区间收益',
+      title: l10n.fundReturnsTitle,
       child: loading
-          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          ? Text(l10n.commonLoading, style: TextStyle(color: palette.muted))
           : periods.every((metric) => !metric.hasValue)
-          ? Text('暂无数据', style: TextStyle(color: palette.muted))
+          ? Text(l10n.commonNoData, style: TextStyle(color: palette.muted))
           : _FrozenColumnTable(
-              header: const ['周期', '收益率', '最大回撤', '同类均值', '排名', '同类总数'],
+              header: [
+                l10n.fundPeriodColumn,
+                l10n.fundTableReturn,
+                l10n.fundMaxDrawdown,
+                l10n.fundTablePeerAverage,
+                l10n.fundTableRank,
+                l10n.fundTablePeerTotal,
+              ],
               rows: [
                 for (final metric in periods)
                   [
                     metric.label,
                     _pct(metric.value),
-                    _pct(drawdownByLabel[metric.label]),
+                    _pct(drawdownByPeriod[metric.periodKey ?? metric.label]),
                     _pct(metric.peerAverage),
                     metric.rank == null ? '--' : '${metric.rank}',
                     metric.rankTotal == null ? '--' : '${metric.rankTotal}',
@@ -652,18 +671,22 @@ class _DiagnosticsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final data = diagnostics.valueOrNull;
     return SectionCard(
-      title: '基金诊断',
+      title: l10n.fundDiagnosticsTitle,
       child: diagnostics.isLoading
-          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          ? Text(l10n.commonLoading, style: TextStyle(color: palette.muted))
           : !(data?.hasData ?? false)
-          ? Text('暂无诊断数据', style: TextStyle(color: palette.muted))
+          ? Text(
+              l10n.fundDiagnosticsEmpty,
+              style: TextStyle(color: palette.muted),
+            )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _DiagnosticGroup(
-                  label: '基金诊断维度数据',
+                  label: l10n.fundDiagnosticsDimensions,
                   palette: palette,
                   child: data!.years.isEmpty
                       ? null
@@ -671,7 +694,7 @@ class _DiagnosticsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _DiagnosticGroup(
-                  label: '同类基金诊断维度数据',
+                  label: l10n.fundDiagnosticsPeerDimensions,
                   palette: palette,
                   child: data.peerYears.isEmpty
                       ? null
@@ -679,7 +702,7 @@ class _DiagnosticsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _DiagnosticGroup(
-                  label: '上涨概率',
+                  label: l10n.fundDiagnosticsUpsideProbability,
                   palette: palette,
                   child: data.probabilities.isEmpty
                       ? null
@@ -690,7 +713,7 @@ class _DiagnosticsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _DiagnosticGroup(
-                  label: '盈利区间',
+                  label: l10n.fundDiagnosticsProfitRange,
                   palette: palette,
                   child: data.ranges.isEmpty
                       ? null
@@ -698,7 +721,7 @@ class _DiagnosticsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _DiagnosticGroup(
-                  label: '韧性指标',
+                  label: l10n.fundDiagnosticsResilience,
                   palette: palette,
                   child: data.resiliences.isEmpty
                       ? null
@@ -727,6 +750,7 @@ class _DiagnosticGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -734,7 +758,7 @@ class _DiagnosticGroup extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         child ??
             Text(
-              '暂无数据',
+              l10n.commonNoData,
               style: TextStyle(
                 fontSize: AppTextStyles.captionSize,
                 color: palette.muted,
@@ -751,10 +775,17 @@ class _ScoreTable extends StatelessWidget {
   final List<FundDiagnosticYear> years;
   final AppPalette palette;
 
-  static const _labels = ['收益', '抗风险', '基本面', '公司', '经理', '综合'];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
+    final labels = [
+      l10n.fundScoreReturn,
+      l10n.fundScoreAntiRisk,
+      l10n.fundScoreFundamentals,
+      l10n.fundScoreCompany,
+      l10n.fundScoreManager,
+      l10n.fundScoreComposite,
+    ];
     final caption = TextStyle(
       fontSize: AppTextStyles.microSize,
       color: palette.muted,
@@ -763,8 +794,11 @@ class _ScoreTable extends StatelessWidget {
       children: [
         Row(
           children: [
-            SizedBox(width: 36, child: Text('周期', style: caption)),
-            for (final label in _labels)
+            SizedBox(
+              width: 36,
+              child: Text(l10n.fundPeriodColumn, style: caption),
+            ),
+            for (final label in labels)
               Expanded(
                 child: Text(label, textAlign: TextAlign.center, style: caption),
               ),
@@ -779,7 +813,7 @@ class _ScoreTable extends StatelessWidget {
                 SizedBox(
                   width: 36,
                   child: Text(
-                    '${year.year}年',
+                    l10n.fundScoreYear(year.year),
                     style: TextStyle(
                       fontSize: AppTextStyles.captionSize,
                       color: palette.text,
@@ -823,6 +857,7 @@ class _OutlookTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
     final caption = TextStyle(
       fontSize: AppTextStyles.microSize,
       color: palette.muted,
@@ -831,8 +866,8 @@ class _OutlookTable extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text('区间', style: caption)),
-            Text('数值', style: caption),
+            Expanded(child: Text(l10n.fundOutlookRange, style: caption)),
+            Text(l10n.fundOutlookValue, style: caption),
           ],
         ),
         for (final item in items)
@@ -873,6 +908,7 @@ class _ResilienceTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
     final caption = TextStyle(
       fontSize: AppTextStyles.microSize,
       color: palette.muted,
@@ -885,8 +921,16 @@ class _ResilienceTable extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(flex: 3, child: Text('区间', style: caption)),
-            for (final label in const ['最大回撤', '同类回撤', '夏普', '同类夏普'])
+            Expanded(
+              flex: 3,
+              child: Text(l10n.fundOutlookRange, style: caption),
+            ),
+            for (final label in [
+              l10n.fundMaxDrawdown,
+              l10n.fundPeerMaxDrawdown,
+              l10n.fundSharpe,
+              l10n.fundPeerSharpe,
+            ])
               Expanded(
                 flex: 4,
                 child: Text(label, textAlign: TextAlign.end, style: caption),
@@ -946,6 +990,7 @@ class _AssetAllocationCardState extends ConsumerState<_AssetAllocationCard> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final allocation = ref.watch(fundAssetAllocationProvider(widget.thscode));
     final data = allocation.valueOrNull;
     final rows = data?.rows ?? const <FundAssetAllocationRow>[];
@@ -956,26 +1001,31 @@ class _AssetAllocationCardState extends ConsumerState<_AssetAllocationCard> {
             orElse: () => rows.first,
           );
     final items = <(String, double?, Color)>[
-      ('股票', selected?.stockPct, palette.brand),
-      ('债券', selected?.bondPct, palette.chartSeries[0]),
-      ('现金', selected?.depositPct, palette.warning),
-      ('其他', selected?.otherPct, palette.muted),
+      (l10n.fundAssetClassStock, selected?.stockPct, palette.brand),
+      (l10n.fundAssetClassBond, selected?.bondPct, palette.chartSeries[0]),
+      (l10n.fundAssetClassCash, selected?.depositPct, palette.warning),
+      (l10n.fundAssetClassOther, selected?.otherPct, palette.muted),
     ];
     return SectionCard(
-      title: '资产配置',
+      title: l10n.fundAssetAllocationTitle,
       trailing: selected?.reportDateMs == null
           ? null
           : Text(
-              '报告期 ${_reportDateLabel(selected!.reportDateMs)}',
+              l10n.fundReportPeriodValue(
+                _reportDateLabel(selected!.reportDateMs),
+              ),
               style: TextStyle(
                 fontSize: AppTextStyles.microSize,
                 color: palette.muted,
               ),
             ),
       child: allocation.isLoading
-          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          ? Text(l10n.commonLoading, style: TextStyle(color: palette.muted))
           : !(selected?.hasData ?? false)
-          ? Text('暂无资产配置数据', style: TextStyle(color: palette.muted))
+          ? Text(
+              l10n.fundAssetAllocationEmpty,
+              style: TextStyle(color: palette.muted),
+            )
           : Column(
               children: [
                 if (rows.length > 1) ...[
@@ -1066,6 +1116,7 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final industry = ref.watch(fundIndustryAllocationProvider(widget.thscode));
     final data = industry.valueOrNull;
     final periods = data?.periods ?? const <FundIndustryPeriod>[];
@@ -1076,20 +1127,23 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
             orElse: () => periods.first,
           );
     return SectionCard(
-      title: '行业配置',
+      title: l10n.fundIndustryAllocationTitle,
       trailing: selected == null
           ? null
           : Text(
-              '报告期 ${selected.reportPeriod}',
+              l10n.fundReportPeriodValue(selected.reportPeriod),
               style: TextStyle(
                 fontSize: AppTextStyles.microSize,
                 color: palette.muted,
               ),
             ),
       child: industry.isLoading
-          ? Text('加载中…', style: TextStyle(color: palette.muted))
+          ? Text(l10n.commonLoading, style: TextStyle(color: palette.muted))
           : !(selected?.items.isNotEmpty ?? false)
-          ? Text('暂无行业配置数据', style: TextStyle(color: palette.muted))
+          ? Text(
+              l10n.fundIndustryAllocationEmpty,
+              style: TextStyle(color: palette.muted),
+            )
           : Column(
               children: [
                 if (periods.length > 1) ...[
@@ -1186,6 +1240,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final data = widget.profile.valueOrNull;
     final companyId = data?.companyId;
     final managers = data?.managers ?? const <FundManagerEntry>[];
@@ -1193,7 +1248,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
     final rates = data?.rateInfos ?? const <FundRateInfo>[];
     final selectedManager = _resolveManager(managers);
     return SectionCard(
-      title: '基金基本资料',
+      title: l10n.fundProfileTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1203,19 +1258,22 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
               onTap: () => _showCompanySheet(context, ref, companyId),
             )
           else
-            InfoRow(label: '基金公司', value: data?.management ?? '--'),
+            InfoRow(
+              label: l10n.fundCompanyTitle,
+              value: data?.management ?? '--',
+            ),
           InfoRow(
-            label: '基金规模',
+            label: l10n.fundProfileScale,
             value: data?.scale == null ? '--' : Fmt.amount(data!.scale),
           ),
           InfoRow(
-            label: '成立日期',
+            label: l10n.fundEstablishedDate,
             value: data?.estabDateMs == null
                 ? '--'
                 : Fmt.date(MarketClock.dateOnlyFromMs(data!.estabDateMs!)),
           ),
           InfoRow(
-            label: '单位净值',
+            label: l10n.fundProfileUnitNav,
             value: data?.unitNav == null ? '--' : Fmt.price(data!.unitNav),
           ),
           if (selectedManager != null) ...[
@@ -1233,7 +1291,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
             ),
           ],
           if (rules.isNotEmpty) ...[
-            const FundSectionSubtitle('交易规则'),
+            FundSectionSubtitle(l10n.fundTradeRulesTitle),
             for (final rule in rules)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -1261,7 +1319,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
               ),
           ],
           if (rates.isNotEmpty) ...[
-            const FundSectionSubtitle('费率'),
+            FundSectionSubtitle(l10n.fundFeeRatesTitle),
             for (final rate in rates)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
@@ -1270,8 +1328,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     Expanded(
                       child: Text(
                         [
-                          _rateTypeLabel(rate.rateType),
-                          _chargeModeLabel(rate.chargeMode),
+                          _rateTypeLabel(l10n, rate.rateType),
+                          _chargeModeLabel(l10n, rate.chargeMode),
                         ].where((item) => item.isNotEmpty).join(' · '),
                         style: TextStyle(
                           fontSize: AppTextStyles.labelSize,
@@ -1281,7 +1339,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      _ratePairLabel(rate),
+                      _ratePairLabel(l10n, rate),
                       textAlign: TextAlign.end,
                       style: TextStyle(
                         fontSize: AppTextStyles.captionSize,
@@ -1330,6 +1388,7 @@ class _ManagerReferenceBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1343,7 +1402,7 @@ class _ManagerReferenceBlock extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '基金经理',
+                    l10n.fundManagerTitle,
                     style: TextStyle(
                       fontSize: AppTextStyles.labelSize,
                       color: palette.textSecondary,
@@ -1360,7 +1419,7 @@ class _ManagerReferenceBlock extends StatelessWidget {
                 if (managers.length > 1) ...[
                   const SizedBox(width: AppSpacing.xs),
                   Text(
-                    '等 ${managers.length} 人',
+                    l10n.fundManagerOthersCount(managers.length),
                     style: TextStyle(
                       fontSize: AppTextStyles.captionSize,
                       color: palette.muted,
@@ -1372,25 +1431,28 @@ class _ManagerReferenceBlock extends StatelessWidget {
           ),
         ),
         InfoRow(
-          label: '任职回报',
+          label: l10n.fundManagerTenureReturn,
           value: selected.tenureReturnPct == null
               ? '--'
               : Fmt.percent(selected.tenureReturnPct!),
           valueColor: _signColor(palette, selected.tenureReturnPct),
         ),
         InfoRow(
-          label: '任职天数',
+          label: l10n.fundManagerTenureDays,
           value: selected.tenureDays == null
               ? '--'
-              : '${selected.tenureDays} 天',
+              : l10n.fundManagerTenureDaysValue(selected.tenureDays!),
         ),
-        InfoRow(label: '任职起止', value: _tenureRange(selected)),
+        InfoRow(
+          label: l10n.fundManagerTenurePeriod,
+          value: _tenureRange(l10n, selected),
+        ),
         if (managers.length > 1)
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: onShowPicker,
-              child: const Text('查看更多经理'),
+              child: Text(l10n.fundManagerViewMore),
             ),
           ),
       ],
@@ -1398,12 +1460,12 @@ class _ManagerReferenceBlock extends StatelessWidget {
   }
 }
 
-String _tenureRange(FundManagerEntry manager) {
+String _tenureRange(AppLocalizations l10n, FundManagerEntry manager) {
   final start = manager.startDateMs == null
       ? '--'
       : Fmt.date(MarketClock.dateOnlyFromMs(manager.startDateMs!));
   final end = manager.endDateMs == null
-      ? '至今'
+      ? l10n.fundManagerTenurePresent
       : Fmt.date(MarketClock.dateOnlyFromMs(manager.endDateMs!));
   return '$start ~ $end';
 }
@@ -1418,6 +1480,7 @@ class _CompanyLinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadius.smAll,
@@ -1426,7 +1489,7 @@ class _CompanyLinkRow extends StatelessWidget {
         child: Row(
           children: [
             Text(
-              '基金公司',
+              l10n.fundCompanyTitle,
               style: TextStyle(
                 color: palette.textSecondary,
                 fontSize: AppTextStyles.labelSize,
@@ -1462,12 +1525,13 @@ Future<void> _showManagerPicker(
     context: context,
     builder: (sheetContext) {
       final palette = AppPalette.of(sheetContext);
+      final l10n = L10n.current;
       return SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
-            const AppSheetTitle(title: '选择基金经理'),
+            AppSheetTitle(title: l10n.fundManagerPickerTitle),
             for (final manager in managers)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1480,8 +1544,18 @@ Future<void> _showManagerPicker(
                 ),
                 subtitle: Text(
                   [
-                    '任职回报 ${manager.tenureReturnPct == null ? '--' : Fmt.percent(manager.tenureReturnPct!)}',
-                    '任职 ${manager.tenureDays == null ? '--' : '${manager.tenureDays} 天'}',
+                    l10n.fundManagerTenureReturnValue(
+                      manager.tenureReturnPct == null
+                          ? '--'
+                          : Fmt.percent(manager.tenureReturnPct!),
+                    ),
+                    l10n.fundManagerTenureLabelValue(
+                      manager.tenureDays == null
+                          ? '--'
+                          : l10n.fundManagerTenureDaysValue(
+                              manager.tenureDays!,
+                            ),
+                    ),
                   ].join(' · '),
                   style: TextStyle(
                     fontSize: AppTextStyles.captionSize,
@@ -1506,37 +1580,44 @@ Future<void> _showManagerPicker(
 }
 
 /// 费率类型文案。
-String _rateTypeLabel(String? value) => switch (value) {
-  'purchase' => '申购费',
-  'redemption' => '赎回费',
-  'recurring_investment' => '定投费',
-  'management' => '管理费',
-  'custody' => '托管费',
-  'sales_service' => '销售服务费',
+String _rateTypeLabel(AppLocalizations l10n, String? value) => switch (value) {
+  'purchase' => l10n.fundFeePurchase,
+  'redemption' => l10n.fundFeeRedemption,
+  'recurring_investment' => l10n.fundFeeRecurringInvestment,
+  'management' => l10n.fundFeeManagement,
+  'custody' => l10n.fundFeeCustody,
+  'sales_service' => l10n.fundFeeSalesService,
   null || '' => '',
   _ => value,
 };
 
 /// 收费模式：只保留「买入时收取 / 后端收费」，其余不展示。
-String _chargeModeLabel(String? value) => switch (value) {
-  'front' => '买入时收取',
-  'back' => '后端收费',
-  _ => '',
-};
+String _chargeModeLabel(AppLocalizations l10n, String? value) =>
+    switch (value) {
+      'front' => l10n.fundChargeFront,
+      'back' => l10n.fundChargeBack,
+      _ => '',
+    };
 
-String _ratePairLabel(FundRateInfo rate) {
+String _ratePairLabel(AppLocalizations l10n, FundRateInfo rate) {
   final standard = rate.standardRate ?? '--';
   final annual =
       rate.rateType == 'management' ||
       rate.rateType == 'custody' ||
       rate.rateType == 'sales_service';
-  final base = annual && !standard.endsWith('/年') ? '$standard/年' : standard;
+  final suffix = l10n.fundRateAnnualSuffix;
+  String withAnnualSuffix(String value) {
+    if (!annual) return value;
+    if (value.endsWith('/年')) {
+      return '${value.substring(0, value.length - '/年'.length)}$suffix';
+    }
+    return value.endsWith(suffix) ? value : '$value$suffix';
+  }
+
+  final base = withAnnualSuffix(standard);
   final discounted = rate.discountedRate;
   if (discounted == null || discounted == standard) return base;
-  final discountedLabel = annual && !discounted.endsWith('/年')
-      ? '$discounted/年'
-      : discounted;
-  return '$base → $discountedLabel';
+  return '$base → ${withAnnualSuffix(discounted)}';
 }
 
 Future<void> _showCompanySheet(
@@ -1558,6 +1639,7 @@ class _CompanySheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = L10n.current;
     final company = ref.watch(fundCompanyProvider(companyId));
     return SafeArea(
       child: Padding(
@@ -1568,25 +1650,31 @@ class _CompanySheet extends ConsumerWidget {
           AppSpacing.lg,
         ),
         child: company.when(
-          loading: () => const SizedBox(
+          loading: () => SizedBox(
             height: 140,
-            child: LoadingView(message: '正在加载基金公司…'),
+            child: LoadingView(message: l10n.fundCompanyLoading),
           ),
           error: (error, _) => ErrorView(
             error: error is AppException ? error.error : const NetworkError(),
             onRetry: () => ref.invalidate(fundCompanyProvider(companyId)),
           ),
           data: (data) => data == null
-              ? const EmptyView(title: '暂无公司资料')
+              ? EmptyView(title: l10n.fundCompanyEmptyTitle)
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppSheetTitle(title: '基金公司'),
-                    InfoRow(label: '公司名称', value: data.name ?? '--'),
-                    InfoRow(label: '公司类型', value: data.type ?? '--'),
+                    AppSheetTitle(title: l10n.fundCompanyTitle),
                     InfoRow(
-                      label: '成立日期',
+                      label: l10n.fundCompanyName,
+                      value: data.name ?? '--',
+                    ),
+                    InfoRow(
+                      label: l10n.fundCompanyType,
+                      value: data.type ?? '--',
+                    ),
+                    InfoRow(
+                      label: l10n.fundEstablishedDate,
                       value: data.establishedDateMs == null
                           ? '--'
                           : Fmt.date(
@@ -1596,13 +1684,13 @@ class _CompanySheet extends ConsumerWidget {
                             ),
                     ),
                     InfoRow(
-                      label: '基金数量',
+                      label: l10n.fundCompanyFundCount,
                       value: data.fundCount == null
                           ? '--'
-                          : '${data.fundCount} 只',
+                          : l10n.fundCompanyFundCountValue(data.fundCount!),
                     ),
                     InfoRow(
-                      label: '管理规模',
+                      label: l10n.fundCompanyScale,
                       value: data.scale == null ? '--' : Fmt.amount(data.scale),
                     ),
                   ],
@@ -1621,13 +1709,14 @@ class _HoldingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final data = holdings.valueOrNull;
     final stockRatio = data?.totalStockRatioPct ?? data?.stockRatioPct;
     return SectionCard(
-      title: '重仓持仓',
+      title: l10n.fundHoldingsTitle,
       child: data == null || !data.hasData
           ? Text(
-              holdings.isLoading ? '加载中…' : '暂无持仓数据',
+              holdings.isLoading ? l10n.commonLoading : l10n.fundHoldingsEmpty,
               style: TextStyle(color: palette.muted),
             )
           : Column(
@@ -1638,31 +1727,54 @@ class _HoldingsCard extends StatelessWidget {
                   runSpacing: AppSpacing.xs,
                   children: [
                     if (stockRatio != null)
-                      _kv(palette, '股票资产', Fmt.ratio(stockRatio)),
+                      _kv(
+                        palette,
+                        l10n.fundHoldingsStockAssets,
+                        Fmt.ratio(stockRatio),
+                      ),
                     if (data.totalBondRatioPct != null)
-                      _kv(palette, '债券资产', Fmt.ratio(data.totalBondRatioPct)),
+                      _kv(
+                        palette,
+                        l10n.fundHoldingsBondAssets,
+                        Fmt.ratio(data.totalBondRatioPct),
+                      ),
                     if (data.totalFundRatioPct != null)
-                      _kv(palette, '基金资产', Fmt.ratio(data.totalFundRatioPct)),
+                      _kv(
+                        palette,
+                        l10n.fundHoldingsFundAssets,
+                        Fmt.ratio(data.totalFundRatioPct),
+                      ),
                     if (data.turnoverRatePct != null)
-                      _kv(palette, '换手率', Fmt.ratio(data.turnoverRatePct)),
+                      _kv(
+                        palette,
+                        l10n.fundHoldingsTurnoverRate,
+                        Fmt.ratio(data.turnoverRatePct),
+                      ),
                     if (data.concentrationRatio != null)
                       _kv(
                         palette,
-                        '集中度',
+                        l10n.fundHoldingsConcentration,
                         '${data.concentrationRatio!.toStringAsFixed(2)}%',
                       ),
-                    _kv(palette, '主要持仓行业', data.mainIndustry ?? '--'),
+                    _kv(
+                      palette,
+                      l10n.fundHoldingsMainIndustry,
+                      data.mainIndustry ?? '--',
+                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                for (final group in _holdingGroups(data.items)) ...[
+                for (final group in _holdingGroups(l10n, data.items)) ...[
                   Padding(
                     padding: const EdgeInsets.only(
                       top: AppSpacing.xs,
                       bottom: AppSpacing.xs,
                     ),
                     child: Text(
-                      '${group.label}（${group.items.length}）',
+                      l10n.fundHoldingGroupTitle(
+                        group.label,
+                        group.items.length,
+                      ),
                       style: TextStyle(
                         fontSize: AppTextStyles.captionSize,
                         fontWeight: FontWeight.w600,
@@ -1692,8 +1804,15 @@ class _HoldingGroup {
 
 const _holdingTypeOrder = ['stock', 'bond', 'fund'];
 
-List<_HoldingGroup> _holdingGroups(List<FundHolding> items) {
-  const labels = {'stock': '股票', 'bond': '债券', 'fund': '基金'};
+List<_HoldingGroup> _holdingGroups(
+  AppLocalizations l10n,
+  List<FundHolding> items,
+) {
+  final labels = {
+    'stock': l10n.fundAssetClassStock,
+    'bond': l10n.fundAssetClassBond,
+    'fund': l10n.fundAssetClassFund,
+  };
   final Map<String, List<FundHolding>> grouped = {};
   for (final item in items) {
     (grouped[item.assetType ?? 'other'] ??= []).add(item);
@@ -1709,18 +1828,19 @@ List<_HoldingGroup> _holdingGroups(List<FundHolding> items) {
   return [
     for (final key in keys)
       _HoldingGroup(
-        label: labels[key] ?? (key == 'other' ? '其他' : key),
+        label: labels[key] ?? (key == 'other' ? l10n.fundAssetClassOther : key),
         items: grouped[key]!,
       ),
   ];
 }
 
-String _assetTypeLabel(String? assetType) => switch (assetType) {
-  'stock' => '股票',
-  'bond' => '债券',
-  'fund' => '基金',
-  _ => assetType ?? '--',
-};
+String _assetTypeLabel(AppLocalizations l10n, String? assetType) =>
+    switch (assetType) {
+      'stock' => l10n.fundAssetTypeStock,
+      'bond' => l10n.fundAssetTypeBond,
+      'fund' => l10n.fundAssetTypeFund,
+      _ => assetType ?? '--',
+    };
 
 class _HoldingRow extends StatelessWidget {
   const _HoldingRow({required this.item});
@@ -1730,6 +1850,7 @@ class _HoldingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     return InkWell(
       onTap: () => _showHoldingDetail(context, item),
       borderRadius: AppRadius.smAll,
@@ -1777,9 +1898,13 @@ class _HoldingRow extends StatelessWidget {
                         color: palette.muted,
                       ),
                       children: [
-                        TextSpan(text: '持仓市值 ${Fmt.amount(item.marketValue)}'),
+                        TextSpan(
+                          text: l10n.fundHoldingMarketValue(
+                            Fmt.amount(item.marketValue),
+                          ),
+                        ),
                         if (item.changePct != null) ...[
-                          const TextSpan(text: ' · 较上期 '),
+                          TextSpan(text: ' · ${l10n.fundHoldingVsPrior} '),
                           TextSpan(
                             text: Fmt.percent(item.changePct),
                             style: TextStyle(
@@ -1809,6 +1934,7 @@ Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
   return showAppSheet<void>(
     context: context,
     builder: (sheetContext) {
+      final l10n = L10n.current;
       String ratioText(double? value) =>
           value == null ? '--' : '${value.toStringAsFixed(2)}%';
       return SafeArea(
@@ -1824,29 +1950,47 @@ Future<void> _showHoldingDetail(BuildContext context, FundHolding item) {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppSheetTitle(title: item.name ?? item.ticker ?? item.thscode),
-              InfoRow(label: '资产名称', value: item.name ?? item.ticker ?? '--'),
-              InfoRow(label: '代码', value: item.thscode),
-              InfoRow(label: '资产类型', value: _assetTypeLabel(item.assetType)),
-              InfoRow(label: '占净值比', value: ratioText(item.ratio)),
-              InfoRow(label: '持仓市值', value: Fmt.amount(item.marketValue)),
               InfoRow(
-                label: '持仓数量',
+                label: l10n.fundHoldingAssetName,
+                value: item.name ?? item.ticker ?? '--',
+              ),
+              InfoRow(label: l10n.fundHoldingCode, value: item.thscode),
+              InfoRow(
+                label: l10n.fundHoldingAssetType,
+                value: _assetTypeLabel(l10n, item.assetType),
+              ),
+              InfoRow(
+                label: l10n.fundHoldingNavRatio,
+                value: ratioText(item.ratio),
+              ),
+              InfoRow(
+                label: l10n.fundHoldingsMarketValueLabel,
+                value: Fmt.amount(item.marketValue),
+              ),
+              InfoRow(
+                label: l10n.fundHoldingPositionCount,
                 value: item.positionCount == null
                     ? '--'
                     : Fmt.amount(item.positionCount),
               ),
               InfoRow(
-                label: '证券市值占比',
+                label: l10n.fundHoldingSecurityMarketValueRatio,
                 value: ratioText(item.securityMarketValueRatePct),
               ),
               InfoRow(
-                label: '报告期增减',
+                label: l10n.fundHoldingPeriodChange,
                 value: item.changePct == null
                     ? '--'
                     : Fmt.percent(item.changePct),
               ),
-              InfoRow(label: '持仓排名', value: item.rank?.toString() ?? '--'),
-              InfoRow(label: '报告期', value: _reportDateLabel(item.endDateMs)),
+              InfoRow(
+                label: l10n.fundHoldingRank,
+                value: item.rank?.toString() ?? '--',
+              ),
+              InfoRow(
+                label: l10n.fundReportingPeriod,
+                value: _reportDateLabel(item.endDateMs),
+              ),
             ],
           ),
         ),

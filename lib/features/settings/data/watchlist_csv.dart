@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/config/market_indices.dart';
 import '../../../core/data/watchlist_repository.dart';
 import '../../../core/models/instrument.dart';
+import '../../../l10n/l10n.dart';
 
 import 'export_saver.dart';
 
@@ -89,7 +90,7 @@ final RegExp _thscodePattern = RegExp(r'^[A-Z0-9_]+(\.[A-Z0-9_]+)+$');
 WatchlistCsvImport parseWatchlistCsv(String content) {
   final rows = _parseCsvRows(content);
   if (rows.isEmpty) {
-    throw const FormatException('CSV 为空或缺少表头');
+    throw FormatException(L10n.current.settingsCsvEmpty);
   }
   final header = rows.first.map((cell) => cell.trim().toLowerCase()).toList();
   var codeIndex = header.indexOf('代码');
@@ -99,7 +100,7 @@ WatchlistCsvImport parseWatchlistCsv(String content) {
     );
   }
   if (codeIndex < 0) {
-    throw const FormatException('CSV 缺少「代码」列');
+    throw FormatException(L10n.current.settingsCsvMissingCodeColumn);
   }
   final nameIndex = header.indexWhere(
     (cell) => cell == '名称' || cell == 'name' || cell == '证券名称',

@@ -6,6 +6,7 @@ import '../../../core/config/market_clock.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/dragon_tiger_detail_providers.dart';
@@ -30,7 +31,10 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
       dragonTigerInstitutionProvider((thscode: thscode, date: date)),
     );
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('龙虎榜机构详情')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(L10n.current.marketSpecialDragonInstitutionTitle),
+      ),
       body: MaxContentWidth(
         child: async.when(
           loading: () => const LoadingView(),
@@ -42,9 +46,9 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
           ),
           data: (detail) {
             if (detail.ranges.isEmpty) {
-              return const EmptyView(
-                title: '暂无机构上榜记录',
-                message: '该股票在该交易日没有机构专用席位数据。',
+              return EmptyView(
+                title: L10n.current.marketSpecialNoInstitutionRecords,
+                message: L10n.current.marketSpecialNoInstitutionRecordsHint,
               );
             }
             return ListView(
@@ -66,7 +70,9 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
                 ],
                 SectionCard(
-                  title: detail.tradeDate.isEmpty ? '交易详情' : detail.tradeDate,
+                  title: detail.tradeDate.isEmpty
+                      ? L10n.current.marketSpecialTradeDetails
+                      : detail.tradeDate,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -76,7 +82,9 @@ class DragonTigerInstitutionPage extends ConsumerWidget {
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       Text(
-                        '${detail.thscode} · 数据来自龙虎榜公开披露',
+                        L10n.current.marketSpecialDragonPublicDisclosureSource(
+                          detail.thscode,
+                        ),
                         style: Theme.of(context).textTheme.labelSmall
                             ?.copyWith(color: AppPalette.of(context).muted),
                       ),
@@ -104,22 +112,22 @@ class _RangeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: '${range.rangeDays} 日区间',
+      title: L10n.current.marketSpecialDayRange(range.rangeDays),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _kv(
             context,
-            '机构买入',
+            L10n.current.marketSpecialInstBuy,
             Fmt.amount(range.orgBuyValue),
-            '机构卖出',
+            L10n.current.marketSpecialInstSell,
             Fmt.amount(range.orgSellValue),
           ),
           _kv(
             context,
-            '机构净买',
+            L10n.current.marketSpecialInstNetBuy,
             Fmt.amount(range.orgNetValue),
-            '净买占比',
+            L10n.current.marketSpecialNetBuyRatio,
             Fmt.percent(
               range.orgNetRate == null ? null : range.orgNetRate! * 100,
             ),
@@ -127,18 +135,24 @@ class _RangeCard extends StatelessWidget {
           ),
           _kv(
             context,
-            '买入家数',
+            L10n.current.marketSpecialBuyCount,
             range.orgBuyNum?.toString() ?? '--',
-            '卖出家数',
+            L10n.current.marketSpecialSellCount,
             range.orgSellNum?.toString() ?? '--',
           ),
           if (range.buyDepartments.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
-            _Departments(title: '买入营业部', departments: range.buyDepartments),
+            _Departments(
+              title: L10n.current.marketSpecialBuySeats,
+              departments: range.buyDepartments,
+            ),
           ],
           if (range.sellDepartments.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
-            _Departments(title: '卖出营业部', departments: range.sellDepartments),
+            _Departments(
+              title: L10n.current.marketSpecialSellSeats,
+              departments: range.sellDepartments,
+            ),
           ],
         ],
       ),
@@ -269,7 +283,7 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
       appBar: AppBar(
         titleSpacing: 0,
         // 标题固定为「营业部数据」：席位名可能是「机构专用」，放进标题会误导。
-        title: const Text('营业部数据'),
+        title: Text(L10n.current.marketSpecialDepartmentData),
       ),
       body: MaxContentWidth(
         child: ListView(
@@ -298,8 +312,10 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
                     const SizedBox(height: 2),
                     Text(
                       widget.departmentId.isEmpty
-                          ? '席位'
-                          : '席位 ID ${widget.departmentId}',
+                          ? L10n.current.marketSpecialSeat
+                          : L10n.current.marketSpecialSeatId(
+                              widget.departmentId,
+                            ),
                       style: Theme.of(context).textTheme.labelSmall
                           ?.copyWith(color: palette.muted),
                     ),
@@ -309,19 +325,21 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
               const SizedBox(height: AppSpacing.lg),
             ],
             SectionCard(
-              title: '经典战绩',
+              title: L10n.current.marketSpecialClassicTrackRecord,
               child: classic.when(
                 loading: () => const SizedBox(
                   height: 40,
                   child: Center(child: AppSpinner()),
                 ),
-                error: (error, _) =>
-                    Text('战绩加载失败', style: TextStyle(color: palette.muted)),
+                error: (error, _) => Text(
+                  L10n.current.marketSpecialTrackRecordLoadFailed,
+                  style: TextStyle(color: palette.muted),
+                ),
                 data: (record) {
                   final thscode = record.thscode ?? '';
                   if (!record.hasRecord) {
                     return Text(
-                      '该营业部暂无代表战绩',
+                      L10n.current.marketSpecialNoTrackRecord,
                       style: TextStyle(color: palette.muted),
                     );
                   }
@@ -378,9 +396,12 @@ class _DepartmentPageState extends ConsumerState<DepartmentPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SectionCard(
-                    title: '历史上榜记录',
+                    title: L10n.current.marketSpecialHistoricalListRecords,
                     child: page.items.isEmpty
-                        ? Text('暂无历史记录', style: TextStyle(color: palette.muted))
+                        ? Text(
+                            L10n.current.marketSpecialNoHistory,
+                            style: TextStyle(color: palette.muted),
+                          )
                         : Column(
                             children: [
                               for (var i = 0; i < page.items.length; i++) ...[
@@ -441,7 +462,9 @@ class _HistoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '净买 ${Fmt.amount(item.netBuyAmount)}',
+                  L10n.current.marketSpecialNetBuy(
+                    Fmt.amount(item.netBuyAmount),
+                  ),
                   style: textTheme.bodySmall,
                 ),
                 Text(
@@ -479,12 +502,18 @@ class _Pagination extends StatelessWidget {
         children: [
           TextButton(
             onPressed: page.page > 1 ? () => onPrev(page.page - 1) : null,
-            child: Text('上一页', style: textTheme.bodySmall),
+            child: Text(
+              L10n.current.marketSpecialPreviousPage,
+              style: textTheme.bodySmall,
+            ),
           ),
           Text('${page.page} / $pages', style: textTheme.labelSmall),
           TextButton(
             onPressed: page.page < pages ? () => onPrev(page.page + 1) : null,
-            child: Text('下一页', style: textTheme.bodySmall),
+            child: Text(
+              L10n.current.marketSpecialNextPage,
+              style: textTheme.bodySmall,
+            ),
           ),
         ],
       ),
@@ -535,5 +564,5 @@ String? _staleNotice(String tradeDate) {
     return null;
   }
   final short = tradeDate.length >= 10 ? tradeDate.substring(5) : tradeDate;
-  return '当前为上一交易日（$short）数据，今日榜单盘后更新';
+  return L10n.current.marketSpecialStaleDragonDataNotice(short);
 }

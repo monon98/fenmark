@@ -77,7 +77,10 @@ Tab 四个：市场 / 自选 / 资讯 / 设置。窄屏用底部 `NavigationBar`
 | Repository | `instrumentRepositoryProvider`, `quoteRepositoryProvider`, `watchlistRepositoryProvider` | 依赖基础设施 |
 | 用例/服务 | `marketServiceProvider` | 可选 |
 | UI 状态 | `marketControllerProvider`, `stockDetailControllerProvider` | AsyncNotifier |
-| 偏好 | `themeModeProvider`, `apiTokenProvider` | StateNotifier/AsyncNotifier |
+| 偏好 | `themeModeProvider`, `appLanguageProvider`, `apiTokenProvider` | StateNotifier/AsyncNotifier |
+
+语言偏好 `appLanguageProvider` 读取/写入 `app_settings.app_language`（`system` / `zh` / `en`），
+`FenmarkApp` 监听系统语言变化并更新 `L10n` 与 `MaterialApp.locale`；无 context 的模型标签通过 `L10n.current` 取词。
 
 ### 2.2 数据流
 

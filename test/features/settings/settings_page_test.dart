@@ -2,6 +2,7 @@ import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/core/data/watchlist_repository.dart';
 import 'package:fenmark/core/di/providers.dart';
 import 'package:fenmark/core/storage/app_database.dart';
+import 'package:fenmark/features/settings/application/app_language_controller.dart';
 import 'package:fenmark/features/settings/application/cache_stats_provider.dart';
 import 'package:fenmark/features/settings/application/color_prefs.dart';
 import 'package:fenmark/features/settings/application/instrument_index_controller.dart';
@@ -11,6 +12,8 @@ import 'package:fenmark/features/settings/application/theme_mode_controller.dart
 import 'package:fenmark/features/settings/application/throttle_prefs.dart';
 import 'package:fenmark/features/settings/presentation/settings_page.dart';
 import 'package:fenmark/features/watchlist/application/watchlist_providers.dart';
+import 'package:fenmark/l10n/app_language.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:fenmark/shared/tokens/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,6 +98,38 @@ class _FakeWatchlist extends WatchlistController {
   Future<List<WatchlistEntry>> build() async => const <WatchlistEntry>[];
 }
 
+class _FakeAppLanguage extends AppLanguageController {
+  @override
+  Future<AppLanguage> build() async => AppLanguage.system;
+
+  @override
+  Future<void> setLanguage(AppLanguage language) async {
+    state = AsyncData(language);
+  }
+}
+
+/// 模拟应用根：跟随 appLanguageProvider 切换 locale 并刷新当前页。
+class _SettingsHost extends ConsumerWidget {
+  const _SettingsHost({required this.theme});
+
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language =
+        ref.watch(appLanguageProvider).valueOrNull ?? AppLanguage.system;
+    final locale = language.resolve(const Locale('zh'));
+    L10n.use(locale);
+    return MaterialApp(
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      theme: theme,
+      home: const SettingsPage(),
+    );
+  }
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -123,6 +158,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           apiTokenControllerProvider.overrideWith(_FakeApiToken.new),
           themeModeProvider.overrideWith(_FakeThemeMode.new),
+          appLanguageProvider.overrideWith(_FakeAppLanguage.new),
           themeAccentProvider.overrideWith(_FakeThemeAccent.new),
           riseFallInvertedProvider.overrideWith(_FakeRiseFall.new),
           wifiOnlyRefreshProvider.overrideWith(_FakeWifiOnly.new),
@@ -140,7 +176,7 @@ void main() {
             () => _FakeIndexController(index),
           ),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const SettingsPage()),
+        child: _SettingsHost(theme: AppTheme.dark()),
       ),
     );
     await tester.pump();
@@ -249,5 +285,24 @@ void main() {
     useTextScale13(tester);
     await pumpSettings(tester, size: const Size(1080, 3600), dpr: 3.0);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('切换语言为 English 后设置页文案即时更新', (tester) async {
+    final container = await pumpSettings(
+      tester,
+      size: const Size(800, 3600),
+      dpr: 1.0,
+    );
+    final currentLanguage = find.text('应用语言');
+    await tester.scrollUntilVisible(currentLanguage, 200);
+    await tester.tap(currentLanguage);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(appLanguageProvider).valueOrNull, AppLanguage.en);
+    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('Display & appearance'), findsOneWidget);
+    expect(find.text('显示与外观'), findsNothing);
   });
 }

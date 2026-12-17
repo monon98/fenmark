@@ -1,3 +1,5 @@
+import '../../l10n/l10n.dart';
+
 /// 一个探针目标：描述一个「服务端可调用」的接口 + 用来判断是否取到真实样本的字段。
 ///
 /// 只描述接口，不发请求；取数细节由调用方（CLI / 测试的 fake fetcher）实现。
@@ -31,94 +33,94 @@ class ProbeTarget {
 ///
 /// 每项都在「服务端能拿到数据」的前提下验证：接口可调、返回结构未变、
 /// 批量/参数没被限流。新增数据源时同步加一项，探针报告会覆盖到。
-const List<ProbeTarget> kProbeTargets = <ProbeTarget>[
+List<ProbeTarget> get kProbeTargets => <ProbeTarget>[
   ProbeTarget(
     id: 'quote_snapshot',
-    description: 'A 股实时快照（自选/详情/指数成分股共用）',
+    description: L10n.current.coreInfraProbeQuoteSnapshot,
     path: '/api/a-share/prices/snapshot',
     markerKey: 'thscode',
     sample: {'thscodes': '600519.SH,000001.SZ'},
   ),
   ProbeTarget(
     id: 'index_snapshot',
-    description: '指数实时快照',
+    description: L10n.current.coreInfraProbeIndexSnapshot,
     path: '/api/a-share-index/prices/snapshot',
     markerKey: 'thscode',
     sample: {'thscodes': '000300.SH,000001.SH'},
   ),
   ProbeTarget(
     id: 'kline_daily',
-    description: '日 K 线（个股详情）',
+    description: L10n.current.coreInfraProbeKlineDaily,
     path: '/api/a-share/prices/historical',
     markerKey: 'date',
     sample: {'thscode': '600519.SH', 'interval': '1d'},
   ),
   ProbeTarget(
     id: 'valuations',
-    description: '估值快照（个股详情估值卡）',
+    description: L10n.current.coreInfraProbeValuations,
     path: '/api/a-share/valuations/snapshot',
     markerKey: 'pe_ttm',
     sample: {'thscodes': '600519.SH'},
   ),
   ProbeTarget(
     id: 'financials',
-    description: '财务指标（报告期/营收/利润）',
+    description: L10n.current.coreInfraProbeFinancials,
     path: '/api/a-share/financials/indicators',
     markerKey: 'report_period',
     sample: {'thscode': '600519.SH'},
   ),
   ProbeTarget(
     id: 'index_constituents',
-    description: '指数成分股',
+    description: L10n.current.coreInfraProbeIndexConstituents,
     path: '/api/a-share-index/constituents/ths-stock-list',
     markerKey: 'thscode',
     sample: {'thscode': '000300.SH'},
   ),
   ProbeTarget(
     id: 'fund_profile',
-    description: '基金档案',
+    description: L10n.current.coreInfraProbeFundProfile,
     path: '/api/fund/profile/detail',
     markerKey: 'fund_name',
     sample: {'thscode': '510300.SH'},
   ),
   ProbeTarget(
     id: 'fund_holdings',
-    description: '基金持仓',
+    description: L10n.current.coreInfraProbeFundHoldings,
     path: '/api/fund/portfolio/holdings',
     markerKey: 'stock_name',
     sample: {'thscode': '510300.SH'},
   ),
   ProbeTarget(
     id: 'fund_snapshot',
-    description: '基金实时行情',
+    description: L10n.current.coreInfraProbeFundSnapshot,
     path: '/api/fund/market/snapshot',
     markerKey: 'last_price',
     sample: {'thscode': '510300.SH'},
   ),
   ProbeTarget(
     id: 'news_hot_list',
-    description: '热门话题（单流，上游已移除 tab_id）',
+    description: L10n.current.coreInfraProbeNewsHotList,
     path: '/api/news/topic/hot-list',
     markerKey: 'title',
     sample: <String, String>{},
   ),
   ProbeTarget(
     id: 'news_flash',
-    description: '快讯列表',
+    description: L10n.current.coreInfraProbeNewsFlash,
     path: '/api/news/flash/list',
     markerKey: 'content',
     sample: {'tag_id': '21103'},
   ),
   ProbeTarget(
     id: 'news_stock_timeline',
-    description: '个股新闻',
+    description: L10n.current.coreInfraProbeNewsStockTimeline,
     path: '/api/news/stock/timeline-list',
     markerKey: 'title',
     sample: {'thscode': '600519'},
   ),
   ProbeTarget(
     id: 'ticker_search',
-    description: '代码/名称搜索',
+    description: L10n.current.coreInfraProbeTickerSearch,
     path: '/api/meta/tickers/search',
     markerKey: 'thscode',
     sample: {'q': '600519'},

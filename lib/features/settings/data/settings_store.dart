@@ -25,6 +25,9 @@ class SettingsStore {
   static const String themeModeKey = 'theme_mode';
   static const String themeAccentKey = 'theme_accent';
 
+  /// 界面语言（存 `AppLanguage.code`：`system` / `zh` / `en`）。
+  static const String languageKey = 'app_language';
+
   /// 涨跌配色：`true` = 国际惯例（绿涨红跌），默认 A 股（红涨绿跌）。
   static const String riseFallInvertedKey = 'rise_fall_inverted';
 

@@ -18,6 +18,7 @@ import '../../../core/models/quote.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/models/valuation.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -102,7 +103,11 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
     final current =
         detail ?? ref.read(stockDetailProvider(thscode)).valueOrNull;
     if (current == null) {
-      showAppNotice(context, '行情加载中，请稍后重试', success: false);
+      showAppNotice(
+        context,
+        L10n.current.stockQuoteLoadingRetry,
+        success: false,
+      );
       return;
     }
     final instrument = current.instrument;
@@ -119,7 +124,7 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
     await showShareSheet(
       context: context,
       summary: summary,
-      label: '行情摘要',
+      label: L10n.current.stockShareLabel,
       onSaveScreenshot: () => saveWidgetScreenshot(
         _shareShotKey,
         fileBase:
@@ -169,12 +174,12 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
         title: Text(state.valueOrNull?.displayName ?? thscode),
         actions: [
           IconButton(
-            tooltip: '分享',
+            tooltip: L10n.current.stockShare,
             onPressed: () => _openShare(state.valueOrNull),
             icon: const Icon(Icons.share_rounded, size: AppSpacing.xl),
           ),
           IconButton(
-            tooltip: '刷新',
+            tooltip: L10n.current.commonRefresh,
             onPressed: _reload,
             icon: const Icon(Icons.refresh_rounded, size: AppSpacing.xl),
           ),
@@ -286,7 +291,13 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
               ],
             ),
           ),
-          const AppTabBar(labels: ['行情', '资讯', '基本面']),
+          AppTabBar(
+            labels: [
+              L10n.current.stockTabQuote,
+              L10n.current.stockTabNews,
+              L10n.current.stockTabFundamentals,
+            ],
+          ),
           Expanded(
             // 行情页内 K 线要吃掉水平拖动（平移图），与 TabBarView 的左右翻页
             // 手势冲突；这里关闭页面横滑，切 Tab 走点击。
@@ -332,7 +343,9 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     _SectorLinksCard(thscode: thscode),
                     if (instrument == null) ...[
                       const SizedBox(height: AppSpacing.md),
-                      InfoBanner(message: '未匹配到名称，可能是代码有误，或搜索接口暂时不可用。'),
+                      InfoBanner(
+                        message: L10n.current.stockInstrumentNameMissing,
+                      ),
                     ],
                   ],
                 ),
@@ -348,7 +361,7 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     const SizedBox(height: AppSpacing.md),
                     StockNoticesSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
-                    const InfoBanner(message: '公告与新闻来自公开接口；解读仅供参考。'),
+                    InfoBanner(message: L10n.current.stockNewsNoticeDisclaimer),
                   ],
                 ),
                 ListView(
@@ -364,14 +377,16 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
                     if (valuation != null && valuation.hasAnyMetric)
                       _ValuationCard(valuation: valuation)
                     else
-                      const InfoBanner(message: '估值数据暂不可用，稍后下拉刷新重试。'),
+                      InfoBanner(
+                        message: L10n.current.stockValuationUnavailable,
+                      ),
                     const SizedBox(height: AppSpacing.md),
                     _FinancialsSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
                     _AdjustmentEventsSection(thscode: thscode),
                     const SizedBox(height: AppSpacing.md),
-                    const InfoBanner(
-                      message: '概览与财务数据来自公开接口；缺失项显示「--」，不代表为 0。',
+                    InfoBanner(
+                      message: L10n.current.stockFundamentalsDisclaimer,
                     ),
                   ],
                 ),
@@ -394,7 +409,7 @@ class _ProfileCard extends StatelessWidget {
   String get _typeLabel {
     final type = instrument?.assetType;
     if (type == null) {
-      return 'A 股';
+      return L10n.current.stockAShareFallback;
     }
     return type.label;
   }
@@ -402,15 +417,30 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: '公司概览',
+      title: L10n.current.stockProfileTitle,
       child: Column(
         children: [
-          InfoRow(label: '名称', value: instrument?.name ?? '--'),
-          InfoRow(label: '代码', value: instrument?.ticker ?? thscode),
-          InfoRow(label: '交易所', value: Fmt.exchange(instrument?.exchange)),
-          InfoRow(label: '类型', value: _typeLabel),
-          InfoRow(label: '币种', value: instrument?.currency ?? 'CNY'),
-          InfoRow(label: '上市日期', value: instrument?.listDate ?? '--'),
+          InfoRow(
+            label: L10n.current.stockFieldName,
+            value: instrument?.name ?? '--',
+          ),
+          InfoRow(
+            label: L10n.current.stockFieldCode,
+            value: instrument?.ticker ?? thscode,
+          ),
+          InfoRow(
+            label: L10n.current.stockFieldExchange,
+            value: Fmt.exchange(instrument?.exchange),
+          ),
+          InfoRow(label: L10n.current.stockFieldType, value: _typeLabel),
+          InfoRow(
+            label: L10n.current.stockFieldCurrency,
+            value: instrument?.currency ?? 'CNY',
+          ),
+          InfoRow(
+            label: L10n.current.stockFieldListDate,
+            value: instrument?.listDate ?? '--',
+          ),
         ],
       ),
     );
@@ -503,8 +533,8 @@ class _HeaderCard extends StatelessWidget {
               // 指数快照的 timestamp 是服务器当前时间，价格却是最近交易日收盘，
               // 盘前/收盘后/休市时不标注会让人误以为是实时价。
               switch (MarketClock.status()) {
-                MarketStatus.holiday => '休市 · 指数行情为最近交易日收盘',
-                _ => '最近交易日收盘 · 指数行情可能延迟 1 个交易日',
+                MarketStatus.holiday => L10n.current.stockIndexClosedNote,
+                _ => L10n.current.stockIndexDelayedNote,
               },
               style: textTheme.labelSmall?.copyWith(color: palette.muted),
             ),
@@ -523,15 +553,33 @@ class _AreaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: '盘口',
+      title: L10n.current.stockOrderBookTitle,
       child: Column(
         children: [
-          InfoRow(label: '今开', value: Fmt.price(quote?.openPrice)),
-          InfoRow(label: '最高', value: Fmt.price(quote?.highPrice)),
-          InfoRow(label: '最低', value: Fmt.price(quote?.lowPrice)),
-          InfoRow(label: '昨收', value: Fmt.price(quote?.prevPrice)),
-          InfoRow(label: '成交量', value: Fmt.compact(quote?.volume)),
-          InfoRow(label: '成交额', value: Fmt.amount(quote?.turnover)),
+          InfoRow(
+            label: L10n.current.stockOpen,
+            value: Fmt.price(quote?.openPrice),
+          ),
+          InfoRow(
+            label: L10n.current.stockHigh,
+            value: Fmt.price(quote?.highPrice),
+          ),
+          InfoRow(
+            label: L10n.current.stockLow,
+            value: Fmt.price(quote?.lowPrice),
+          ),
+          InfoRow(
+            label: L10n.current.stockPrevClose,
+            value: Fmt.price(quote?.prevPrice),
+          ),
+          InfoRow(
+            label: L10n.current.stockVolume,
+            value: Fmt.compact(quote?.volume),
+          ),
+          InfoRow(
+            label: L10n.current.stockTurnover,
+            value: Fmt.amount(quote?.turnover),
+          ),
         ],
       ),
     );
@@ -568,7 +616,7 @@ class _SectorLinksCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return SectionCard(
-      title: '所属板块',
+      title: L10n.current.stockSectorLinksTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -586,7 +634,7 @@ class _SectorLinksCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '点击查看对应指数行情；数据来自同花顺指数成分接口。',
+            L10n.current.stockSectorLinksNote,
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: AppPalette.of(context).muted),
           ),
@@ -608,14 +656,29 @@ class _ValuationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: '估值',
+      title: L10n.current.stockValuationTitle,
       child: Column(
         children: [
-          InfoRow(label: '市盈率(TTM)', value: _ratio(valuation.peTtm)),
-          InfoRow(label: '市盈率(MRQ)', value: _ratio(valuation.peMrq)),
-          InfoRow(label: '市净率(MRQ)', value: _ratio(valuation.pbMrq)),
-          InfoRow(label: '市销率(TTM)', value: _ratio(valuation.psTtm)),
-          InfoRow(label: '市现率(TTM)', value: _ratio(valuation.pcfTtm)),
+          InfoRow(
+            label: L10n.current.stockPeTtm,
+            value: _ratio(valuation.peTtm),
+          ),
+          InfoRow(
+            label: L10n.current.stockPeMrq,
+            value: _ratio(valuation.peMrq),
+          ),
+          InfoRow(
+            label: L10n.current.stockPbMrq,
+            value: _ratio(valuation.pbMrq),
+          ),
+          InfoRow(
+            label: L10n.current.stockPsTtm,
+            value: _ratio(valuation.psTtm),
+          ),
+          InfoRow(
+            label: L10n.current.stockPcfTtm,
+            value: _ratio(valuation.pcfTtm),
+          ),
         ],
       ),
     );
@@ -637,21 +700,21 @@ class _ConstituentsCard extends ConsumerWidget {
     final async = ref.watch(indexConstituentsProvider(thscode));
     final count = async.valueOrNull?.length;
     return SectionCard(
-      title: '成分股',
+      title: L10n.current.stockConstituentsTitle,
       child: Row(
         children: [
           Expanded(
             child: Text(
               async.isLoading
-                  ? '正在获取成分股…'
+                  ? L10n.current.stockConstituentsLoading
                   : count == null
-                  ? '成分股暂时获取失败，可稍后重试'
-                  : '共 $count 只成分股，点击查看并搜索',
+                  ? L10n.current.stockConstituentsLoadFailed
+                  : L10n.current.stockConstituentsSummary(count),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           SectionActionButton(
-            label: '查看全部',
+            label: L10n.current.commonViewAll,
             onPressed: count == null
                 ? null
                 : () => context.push('/index/$thscode/constituents'),
@@ -667,49 +730,106 @@ class _FinancialsSection extends ConsumerWidget {
 
   final String thscode;
 
-  /// 能力分组的中文名（接口 `ability` 字段）。
-  static const Map<String, String> _abilityLabels = {
-    'growth': '成长性',
-    'profitability': '盈利能力',
-    'solvency': '偿债能力',
-    'operation': '营运能力',
-    'cash-flow': '现金流',
+  /// 能力分组名（接口 `ability` 字段），按当前语言取，不缓存。
+  static String _abilityLabel(String ability) => switch (ability) {
+    'growth' => L10n.current.stockFinGroupGrowth,
+    'profitability' => L10n.current.stockFinGroupProfitability,
+    'solvency' => L10n.current.stockFinGroupSolvency,
+    'operation' => L10n.current.stockFinGroupOperation,
+    'cash-flow' => L10n.current.stockFinGroupCashFlow,
+    _ => ability,
   };
 
-  /// 指标中文名与单位；`percent=false` 按比率展示，不加 %。
-  static const Map<String, ({String label, bool percent})> _labels = {
+  static String _finRevenueYoy() => L10n.current.stockFinRevenueYoy;
+  static String _finOperatingProfitYoy() =>
+      L10n.current.stockFinOperatingProfitYoy;
+  static String _finTotalAssetsGrowth() =>
+      L10n.current.stockFinTotalAssetsGrowth;
+  static String _finParentNetProfitYoy() =>
+      L10n.current.stockFinParentNetProfitYoy;
+  static String _finTotalAssetsNetMargin() =>
+      L10n.current.stockFinTotalAssetsNetMargin;
+  static String _finDeductedWeightedRoe() =>
+      L10n.current.stockFinDeductedWeightedRoe;
+  static String _finGrossMargin() => L10n.current.stockFinGrossMargin;
+  static String _finNetMargin() => L10n.current.stockFinNetMargin;
+  static String _finWeightedRoe() => L10n.current.stockFinWeightedRoe;
+  static String _finCurrentRatio() => L10n.current.stockFinCurrentRatio;
+  static String _finCashRatio() => L10n.current.stockFinCashRatio;
+  static String _finQuickRatio() => L10n.current.stockFinQuickRatio;
+  static String _finInterestCoverage() => L10n.current.stockFinInterestCoverage;
+  static String _finDebtRatio() => L10n.current.stockFinDebtRatio;
+  static String _finTotalAssetsTurnover() =>
+      L10n.current.stockFinTotalAssetsTurnover;
+  static String _finInventoryTurnover() =>
+      L10n.current.stockFinInventoryTurnover;
+  static String _finLongTermDebtEquity() =>
+      L10n.current.stockFinLongTermDebtEquity;
+  static String _finCurrentAssetsTurnover() =>
+      L10n.current.stockFinCurrentAssetsTurnover;
+  static String _finReceivablesTurnover() =>
+      L10n.current.stockFinReceivablesTurnover;
+  static String _finNetProfitCashContent() =>
+      L10n.current.stockFinNetProfitCashContent;
+  static String _finCashOperatingIndex() =>
+      L10n.current.stockFinCashOperatingIndex;
+  static String _finOcfToRevenue() => L10n.current.stockFinOcfToRevenue;
+  static String _finCashMeetsInvestment() =>
+      L10n.current.stockFinCashMeetsInvestment;
+
+  /// 指标展示名（调用时按当前语言取）与单位；`percent=false` 按比率展示，不加 %。
+  static const Map<String, ({String Function() label, bool percent})>
+  _labels = {
     'calculate_operating_income_yoy_growth_ratio': (
-      label: '营收同比',
+      label: _finRevenueYoy,
       percent: true,
     ),
     'calculate_operating_profit_yoy_growth_ratio': (
-      label: '营业利润同比',
+      label: _finOperatingProfitYoy,
       percent: true,
     ),
-    'total_assets_growth_ratio': (label: '总资产增速', percent: true),
+    'total_assets_growth_ratio': (label: _finTotalAssetsGrowth, percent: true),
     'calculate_parent_holder_net_profit_yoy_growth_ratio': (
-      label: '归母净利同比',
+      label: _finParentNetProfitYoy,
       percent: true,
     ),
-    'total_assets_net_ratio': (label: '总资产净利率', percent: true),
-    'index_deduct_weighted_avg_roe': (label: '扣非加权 ROE', percent: true),
-    'sale_gross_margin': (label: '毛利率', percent: true),
-    'sale_net_interest_ratio': (label: '净利率', percent: true),
-    'index_weighted_avg_roe': (label: '加权 ROE', percent: true),
-    'current_ratio': (label: '流动比率', percent: false),
-    'cash_ratio': (label: '现金比率', percent: true),
-    'quick_ratio': (label: '速动比率', percent: false),
-    'earned_interest_multiple': (label: '已获利息倍数', percent: false),
-    'assets_debt_ratio': (label: '资产负债率', percent: true),
-    'total_assets_turnover_ratio': (label: '总资产周转率', percent: false),
-    'inventory_turnover_ratio': (label: '存货周转率', percent: false),
-    'long_term_debt_equity_ratio': (label: '长期负债权益比', percent: false),
-    'current_assets_turnover_ratio': (label: '流动资产周转率', percent: false),
-    'receive_account_turnover_ratio': (label: '应收账款周转率', percent: false),
-    'net_profit_cash_content': (label: '净利润现金含量', percent: true),
-    'cash_operating_index': (label: '现金营运指数', percent: false),
-    'operating_cash_flow_net_divide_income': (label: '经营现金流/营收', percent: true),
-    'cash_meet_invest_ratio': (label: '现金满足投资比', percent: false),
+    'total_assets_net_ratio': (label: _finTotalAssetsNetMargin, percent: true),
+    'index_deduct_weighted_avg_roe': (
+      label: _finDeductedWeightedRoe,
+      percent: true,
+    ),
+    'sale_gross_margin': (label: _finGrossMargin, percent: true),
+    'sale_net_interest_ratio': (label: _finNetMargin, percent: true),
+    'index_weighted_avg_roe': (label: _finWeightedRoe, percent: true),
+    'current_ratio': (label: _finCurrentRatio, percent: false),
+    'cash_ratio': (label: _finCashRatio, percent: true),
+    'quick_ratio': (label: _finQuickRatio, percent: false),
+    'earned_interest_multiple': (label: _finInterestCoverage, percent: false),
+    'assets_debt_ratio': (label: _finDebtRatio, percent: true),
+    'total_assets_turnover_ratio': (
+      label: _finTotalAssetsTurnover,
+      percent: false,
+    ),
+    'inventory_turnover_ratio': (label: _finInventoryTurnover, percent: false),
+    'long_term_debt_equity_ratio': (
+      label: _finLongTermDebtEquity,
+      percent: false,
+    ),
+    'current_assets_turnover_ratio': (
+      label: _finCurrentAssetsTurnover,
+      percent: false,
+    ),
+    'receive_account_turnover_ratio': (
+      label: _finReceivablesTurnover,
+      percent: false,
+    ),
+    'net_profit_cash_content': (label: _finNetProfitCashContent, percent: true),
+    'cash_operating_index': (label: _finCashOperatingIndex, percent: false),
+    'operating_cash_flow_net_divide_income': (
+      label: _finOcfToRevenue,
+      percent: true,
+    ),
+    'cash_meet_invest_ratio': (label: _finCashMeetsInvestment, percent: false),
   };
 
   @override
@@ -718,8 +838,8 @@ class _FinancialsSection extends ConsumerWidget {
     final snapshot = async.valueOrNull;
     if (snapshot == null) {
       return async.isLoading
-          ? const SectionCard(
-              title: '财务指标',
+          ? SectionCard(
+              title: L10n.current.stockFinancialsTitle,
               child: SizedBox(
                 height: 48,
                 child: Center(child: AppSpinner(size: 18)),
@@ -730,7 +850,7 @@ class _FinancialsSection extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return SectionCard(
-      title: '财务指标 · ${snapshot.reportLabel}',
+      title: L10n.current.stockFinancialsTitleWithReport(snapshot.reportLabel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -753,7 +873,7 @@ class _FinancialsSection extends ConsumerWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      _abilityLabels[group.ability] ?? group.ability,
+                      _abilityLabel(group.ability),
                       style: textTheme.titleSmall?.copyWith(
                         color: palette.text,
                         fontWeight: FontWeight.w600,
@@ -764,7 +884,8 @@ class _FinancialsSection extends ConsumerWidget {
               ),
               for (final metric in group.metrics)
                 InfoRow(
-                  label: _labels[metric.indexId]?.label ?? metric.indexId,
+                  label:
+                      _labels[metric.indexId]?.label.call() ?? metric.indexId,
                   value: _format(metric.indexId, metric.value),
                 ),
             ],
@@ -773,7 +894,7 @@ class _FinancialsSection extends ConsumerWidget {
             child: TextButton.icon(
               onPressed: () => context.push('/stock/$thscode/financials'),
               icon: const Icon(Icons.receipt_long_rounded, size: 16),
-              label: const Text('查看完整报表'),
+              label: Text(L10n.current.stockFinancialsFullReport),
             ),
           ),
         ],
@@ -816,12 +937,13 @@ class _KlineChartSection extends ConsumerStatefulWidget {
 
 /// K 线展示形态：单图（蜡烛）/ 对比图（个股与三条基准的折线叠加）。
 enum KlineViewMode {
-  candle('蜡烛图'),
-  compare('趋势图');
+  candle,
+  compare;
 
-  const KlineViewMode(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    candle => L10n.current.stockKlineViewCandle,
+    compare => L10n.current.stockKlineViewCompare,
+  };
 }
 
 /// 续拉一页的自然日跨度：日 K 一页 1 年、周 K 3 年、月 K 10 年。
@@ -985,7 +1107,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             AppFilterChip(
-              label: '对比基准',
+              label: L10n.current.stockCompareBenchmark,
               selected: false,
               onTap: () => showCompareBenchmarkSheet(context, ref),
             ),
@@ -996,14 +1118,17 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
           loading: () =>
               const SizedBox(height: kKlineChartHeight, child: LoadingView()),
           error: (error, _) => EmptyView(
-            title: '对比指数加载失败',
+            title: L10n.current.stockCompareLoadFailed,
             message: error is AppException
                 ? error.error.userMessage
-                : '可切回单图或稍后重试',
+                : L10n.current.stockCompareRetryHint,
           ),
           data: (benchmarks) {
             if (allBars.length < 2) {
-              return const EmptyView(title: '暂无对比数据', message: '窗口内没有可用行情');
+              return EmptyView(
+                title: L10n.current.stockCompareNoData,
+                message: L10n.current.stockCompareNoDataMessage,
+              );
             }
             final catalog = {
               for (final item in kCompareBenchmarkCatalog) item.thscode: item,
@@ -1109,19 +1234,19 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
         : _visibleForPreset(allBars, preset);
     final presets = klinePresetsFor(interval);
     return SectionCard(
-      title: 'K 线图',
+      title: L10n.current.stockKlineChartTitle,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '共 ${allBars.length} 根',
+            L10n.current.stockKlineBarCount(allBars.length),
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: palette.muted),
           ),
           if (widget.compact)
             IconButton(
               key: const Key('kline-fullscreen-button'),
-              tooltip: '全屏分析',
+              tooltip: L10n.current.stockKlineFullscreenTooltip,
               visualDensity: VisualDensity.compact,
               onPressed: allBars.length < 2
                   ? null
@@ -1142,7 +1267,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               final fields = <Widget>[
                 if (!widget.isIndex && !widget.compact)
                   OptionField<KlineInterval>(
-                    label: '周期',
+                    label: L10n.current.stockKlineInterval,
                     valueLabel: _interval.label,
                     selected: _interval,
                     items: [
@@ -1152,8 +1277,8 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                     onChanged: _selectInterval,
                   ),
                 OptionField<KlineRange>(
-                  label: '周期范围',
-                  valueLabel: preset?.label ?? '自由缩放',
+                  label: L10n.current.stockKlinePeriodRange,
+                  valueLabel: preset?.label ?? L10n.current.stockKlineFreeZoom,
                   selected: preset,
                   items: [
                     for (final value in presets)
@@ -1162,7 +1287,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                   onChanged: _selectPreset,
                 ),
                 OptionField<KlineViewMode>(
-                  label: '图形',
+                  label: L10n.current.stockKlineViewMode,
                   valueLabel: _viewMode.label,
                   selected: _viewMode,
                   items: [
@@ -1173,7 +1298,7 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                 ),
                 if (!widget.compact && _viewMode == KlineViewMode.candle)
                   OptionField<KlineSubchart>(
-                    label: '副图',
+                    label: L10n.current.stockKlineSubchart,
                     valueLabel: _subchart.label,
                     selected: _subchart,
                     items: [
@@ -1201,14 +1326,14 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 AppFilterChip(
-                  label: '均线',
+                  label: L10n.current.stockKlineMovingAverage,
                   selected: _showMovingAverages,
                   onTap: () => setState(
                     () => _showMovingAverages = !_showMovingAverages,
                   ),
                 ),
                 AppFilterChip(
-                  label: '指标',
+                  label: L10n.current.stockKlineIndicator,
                   selected: false,
                   onTap: () => showKlineIndicatorSheet(context, ref),
                 ),
@@ -1279,16 +1404,17 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
                         child: LoadingView(),
                       ),
                       error: (error, _) => EmptyView(
-                        title: 'K 线加载失败',
+                        title: L10n.current.stockKlineLoadFailed,
                         message: error is AppException
                             ? error.error.userMessage
-                            : '请稍后重试',
+                            : L10n.current.stockPleaseRetryLater,
                       ),
                       data: (bars) => bars.length < 2
                           ? EmptyView(
-                              title: '暂无 K 线数据',
-                              message:
-                                  '${preset?.label ?? _interval.label}内没有可用行情',
+                              title: L10n.current.stockKlineNoData,
+                              message: L10n.current.stockKlineNoDataInRange(
+                                preset?.label ?? _interval.label,
+                              ),
                             )
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1366,9 +1492,9 @@ class _RecentKlineSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(stockRecentKlinesProvider(thscode));
     return SectionCard(
-      title: '近期数据',
+      title: L10n.current.stockRecentDataTitle,
       trailing: SectionActionButton(
-        label: '查看全部',
+        label: L10n.current.commonViewAll,
         onPressed: () => context.push('/stock/$thscode/daily-k'),
       ),
       child: async.when(
@@ -1378,11 +1504,16 @@ class _RecentKlineSection extends ConsumerWidget {
         ),
         // 日K是辅助信息，失败只在区块内提示，不升级为整页错误。
         error: (error, _) => EmptyView(
-          title: '日K加载失败',
-          message: error is AppException ? error.error.userMessage : '请稍后重试',
+          title: L10n.current.stockDailyKlineLoadFailed,
+          message: error is AppException
+              ? error.error.userMessage
+              : L10n.current.stockPleaseRetryLater,
         ),
         data: (bars) => bars.isEmpty
-            ? const EmptyView(title: '暂无日K数据', message: '该区间没有可用的历史行情')
+            ? EmptyView(
+                title: L10n.current.stockDailyKlineNoData,
+                message: L10n.current.stockDailyKlineNoDataMessage,
+              )
             : Column(
                 children: [
                   const _KlineHeaderRow(),
@@ -1419,14 +1550,25 @@ class _KlineHeaderRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         children: [
-          Expanded(flex: 3, child: Text('日期', style: style)),
           Expanded(
             flex: 3,
-            child: Text('收盘', style: style, textAlign: TextAlign.right),
+            child: Text(L10n.current.stockColDate, style: style),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              L10n.current.stockColClose,
+              style: style,
+              textAlign: TextAlign.right,
+            ),
           ),
           Expanded(
             flex: 4,
-            child: Text('涨跌', style: style, textAlign: TextAlign.right),
+            child: Text(
+              L10n.current.stockColChange,
+              style: style,
+              textAlign: TextAlign.right,
+            ),
           ),
         ],
       ),
@@ -1505,7 +1647,7 @@ class _AdjustmentEventsSection extends ConsumerWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return SectionCard(
-      title: '复权事件（共 ${events.length} 次）',
+      title: L10n.current.stockAdjustmentEventsTitle(events.length),
       child: Column(
         children: [
           for (var i = 0; i < events.length; i++) ...[
@@ -1527,8 +1669,10 @@ class _AdjustmentEventsSection extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '每股分红 ${Fmt.price(events[i].dividendPerShare)}'
-                    ' · 送股 ${Fmt.price(events[i].perShareBonus)}',
+                    L10n.current.stockDividendBonusLine(
+                      Fmt.price(events[i].dividendPerShare),
+                      Fmt.price(events[i].perShareBonus),
+                    ),
                     style: textTheme.labelSmall?.copyWith(color: palette.muted),
                   ),
                 ],
@@ -1539,7 +1683,7 @@ class _AdjustmentEventsSection extends ConsumerWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              '除权除息数据来自复权因子事件流；不含配股明细。',
+              L10n.current.stockAdjustmentEventsNote,
               style: textTheme.labelSmall?.copyWith(color: palette.muted),
             ),
           ),

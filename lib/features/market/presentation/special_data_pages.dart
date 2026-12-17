@@ -6,6 +6,7 @@ import '../../../core/config/market_clock.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -65,7 +66,9 @@ String? _dragonTigerStaleNotice(String tradeDate) {
   if (!MarketClock.isTradingDay(now) || tradeDate == _ymd(now)) {
     return null;
   }
-  return '当前为上一交易日（${_shortMonthDay(tradeDate)}）数据，今日榜单盘后更新';
+  return L10n.current.marketSpecialStaleDragonDataNotice(
+    _shortMonthDay(tradeDate),
+  );
 }
 
 /// `yyyy-MM-dd` → `MM-dd`。
@@ -91,8 +94,16 @@ class LimitUpTopicPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('涨跌停专题'),
-          bottom: const AppTabBar(labels: ['统计', '连板天梯', '涨停池', '跌停池', '炸板池']),
+          title: Text(L10n.current.marketSpecialLimitTopicTitle),
+          bottom: AppTabBar(
+            labels: [
+              L10n.current.marketSpecialTabStats,
+              L10n.current.marketSpecialTabLadder,
+              L10n.current.marketSpecialTabLimitUpPool,
+              L10n.current.marketSpecialTabLimitDownPool,
+              L10n.current.marketSpecialTabBrokenPool,
+            ],
+          ),
         ),
         body: const MaxContentWidth(
           child: TabBarView(
@@ -146,14 +157,16 @@ class _LimitUpStatsTab extends ConsumerWidget {
             _MetricCard(stats: data),
             const SizedBox(height: AppSpacing.lg),
             _SectionTitle(
-              title: '连板层级',
+              title: L10n.current.marketSpecialBoardTiers,
               trailing: data.tradeDate.isEmpty ? null : data.tradeDate,
             ),
             const SizedBox(height: AppSpacing.sm),
             for (final board in data.pageBoards) _BoardRow(board: board),
             if (data.exactBoards.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.lg),
-              const _SectionTitle(title: '精确连板分布'),
+              _SectionTitle(
+                title: L10n.current.marketSpecialExactBoardDistribution,
+              ),
               const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: AppSpacing.sm,
@@ -205,7 +218,12 @@ class _LimitUpLadderTab extends ConsumerWidget {
                 AppSpacing.page,
                 AppSpacing.xxl,
               ),
-              children: const [EmptyView(title: '暂无连板数据', message: '稍后再看')],
+              children: [
+                EmptyView(
+                  title: L10n.current.marketSpecialNoLadderData,
+                  message: L10n.current.marketSpecialCheckBackLater,
+                ),
+              ],
             );
           }
           return ListView.separated(
@@ -245,12 +263,14 @@ class _LadderDaySection extends StatelessWidget {
       children: [
         _SectionTitle(
           title: _shortDate(day.date),
-          trailing: total == 0 ? null : '共 $total 只',
+          trailing: total == 0
+              ? null
+              : L10n.current.marketSpecialTotalStocks(total),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (day.nonEmptyBoards.isEmpty)
           Text(
-            '当日没有连板股',
+            L10n.current.marketSpecialNoConsecutiveBoardStocks,
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           )
         else
@@ -272,13 +292,25 @@ class _MetricCard extends StatelessWidget {
     final sealRate = stats.sealRate;
     final metrics = <(String, String, Color)>[
       (
-        '封板率',
+        L10n.current.marketSpecialMetricSealRate,
         sealRate == null ? '--' : Fmt.ratio(sealRate * 100),
         palette.brand,
       ),
-      ('涨停', '${stats.limitUpStockCount}', palette.upText),
-      ('触板', '${stats.touchedLimitUpStockCount}', palette.warningText),
-      ('开板', '${stats.openStockCount}', palette.downText),
+      (
+        L10n.current.marketSpecialMetricLimitUp,
+        '${stats.limitUpStockCount}',
+        palette.upText,
+      ),
+      (
+        L10n.current.marketSpecialMetricTouched,
+        '${stats.touchedLimitUpStockCount}',
+        palette.warningText,
+      ),
+      (
+        L10n.current.marketSpecialMetricOpened,
+        '${stats.openStockCount}',
+        palette.downText,
+      ),
     ];
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -291,7 +323,7 @@ class _MetricCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '涨停统计',
+            L10n.current.marketSpecialLimitUpStats,
             style: textTheme.bodyMedium?.copyWith(
               color: palette.text,
               fontWeight: FontWeight.w600,
@@ -359,12 +391,16 @@ class _BoardRow extends StatelessWidget {
             ),
           ),
           Text(
-            '${board.stockCount} 只',
+            L10n.current.marketSpecialStockCount(board.stockCount),
             style: textTheme.bodyMedium?.copyWith(color: palette.textSecondary),
           ),
           const Spacer(),
           Text(
-            rate == null ? '—' : '晋级率 ${Fmt.ratio(rate * 100)}',
+            rate == null
+                ? '—'
+                : L10n.current.marketSpecialPromotionRate(
+                    Fmt.ratio(rate * 100),
+                  ),
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
         ],
@@ -391,7 +427,10 @@ class _ExactBoardChip extends StatelessWidget {
         borderRadius: AppRadius.smAll,
       ),
       child: Text(
-        '${exact.boardNum}连板 · ${exact.stockCount}只',
+        L10n.current.marketSpecialExactBoardChip(
+          exact.boardNum,
+          exact.stockCount,
+        ),
         style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: palette.text),
       ),
@@ -410,19 +449,21 @@ Color _boardColor(String boardKey, AppPalette palette) => switch (boardKey) {
   _ => palette.text,
 };
 
+/// 天梯层级身份值（`two_board` 等）→ 展示名。
+String _ladderGroupLabel(String key) => switch (key) {
+  'two_board' => L10n.current.marketSpecialLadderTwo,
+  'three_board' => L10n.current.marketSpecialLadderThree,
+  'four_board' => L10n.current.marketSpecialLadderFour,
+  'five_board' => L10n.current.marketSpecialLadderFive,
+  'six_board' => L10n.current.marketSpecialLadderSix,
+  'seven_over' => L10n.current.marketSpecialLadderSevenPlus,
+  _ => key,
+};
+
 class _LadderGroup extends StatelessWidget {
   const _LadderGroup({required this.entry});
 
   final MapEntry<String, List<LadderStock>> entry;
-
-  static const _labels = {
-    'two_board': '二板',
-    'three_board': '三板',
-    'four_board': '四板',
-    'five_board': '五板',
-    'six_board': '六板',
-    'seven_over': '七板以上',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +475,10 @@ class _LadderGroup extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${_labels[entry.key] ?? entry.key} · ${entry.value.length} 只',
+            L10n.current.marketSpecialLadderGroupTitle(
+              _ladderGroupLabel(entry.key),
+              entry.value.length,
+            ),
             style: textTheme.bodySmall?.copyWith(
               color: palette.textSecondary,
               fontWeight: FontWeight.w600,
@@ -485,8 +529,14 @@ class DragonTigerPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('龙虎榜'),
-          bottom: const AppTabBar(labels: ['全部', '机构榜', '游资榜']),
+          title: Text(L10n.current.marketSpecialDragonTigerTitle),
+          bottom: AppTabBar(
+            labels: [
+              L10n.current.commonAll,
+              L10n.current.marketSpecialDragonInstitutionTab,
+              L10n.current.marketSpecialDragonHotMoneyTab,
+            ],
+          ),
         ),
         body: const MaxContentWidth(
           child: TabBarView(
@@ -558,8 +608,11 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
           if (stocks.isEmpty) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                EmptyView(title: '当日暂无上榜个股', message: '交易日盘后更新'),
+              children: [
+                EmptyView(
+                  title: L10n.current.marketSpecialNoDragonListedStocks,
+                  message: L10n.current.marketSpecialUpdatedAfterClose,
+                ),
               ],
             );
           }
@@ -597,7 +650,9 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                       Row(
                         children: [
                           Text(
-                            data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                            data.tradeDate.isEmpty
+                                ? L10n.current.marketSpecialLatestTradeDate
+                                : data.tradeDate,
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12,
@@ -605,7 +660,9 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
-                            '${data.stockCount} 只',
+                            L10n.current.marketSpecialStockCount(
+                              data.stockCount,
+                            ),
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12,
@@ -618,12 +675,14 @@ class _DragonTigerStockTabState extends ConsumerState<_DragonTigerStockTab>
                         spacing: AppSpacing.sm,
                         children: [
                           AppFilterChip(
-                            label: widget.institution ? '机构净买' : '净买额',
+                            label: widget.institution
+                                ? L10n.current.marketSpecialInstNetBuy
+                                : L10n.current.marketSpecialNetBuyAmount,
                             selected: _byNet,
                             onTap: () => setState(() => _byNet = true),
                           ),
                           AppFilterChip(
-                            label: '涨幅',
+                            label: L10n.current.marketSpecialGain,
                             selected: !_byNet,
                             onTap: () => setState(() => _byNet = false),
                           ),
@@ -676,7 +735,12 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
           if (items.isEmpty) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [EmptyView(title: '暂无游资上榜', message: '交易日盘后更新')],
+              children: [
+                EmptyView(
+                  title: L10n.current.marketSpecialNoHotMoneyListed,
+                  message: L10n.current.marketSpecialUpdatedAfterClose,
+                ),
+              ],
             );
           }
           return ListView.separated(
@@ -712,7 +776,9 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
                       Row(
                         children: [
                           Text(
-                            data.tradeDate.isEmpty ? '最近交易日' : data.tradeDate,
+                            data.tradeDate.isEmpty
+                                ? L10n.current.marketSpecialLatestTradeDate
+                                : data.tradeDate,
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12,
@@ -720,7 +786,9 @@ class _DragonTigerHotMoneyTab extends ConsumerWidget {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Text(
-                            '${items.length} 家游资',
+                            L10n.current.marketSpecialHotMoneyCount(
+                              items.length,
+                            ),
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12,
@@ -778,7 +846,7 @@ class _HotMoneyTile extends StatelessWidget {
           ],
         ),
         subtitle: Text(
-          '${item.rows.length} 只关联个股',
+          L10n.current.marketSpecialRelatedStockCount(item.rows.length),
           style: textTheme.bodySmall?.copyWith(color: palette.muted),
         ),
         children: [for (final row in item.rows) _HotMoneyStockTile(stock: row)],
@@ -850,7 +918,7 @@ class _HotMoneyStockTile extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.md),
             Text(
-              '净买 ${Fmt.amount(stock.netValue)}',
+              L10n.current.marketSpecialNetBuy(Fmt.amount(stock.netValue)),
               style: textTheme.bodySmall?.copyWith(
                 color: palette.textSecondary,
               ),
@@ -926,7 +994,7 @@ class _DragonTigerRow extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: '机构买卖',
+                  tooltip: L10n.current.marketSpecialInstTrading,
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.account_balance_rounded, size: 18),
                   onPressed: () => context.push(
@@ -942,25 +1010,31 @@ class _DragonTigerRow extends StatelessWidget {
               runSpacing: 2,
               children: [
                 Text(
-                  '净买 ${Fmt.amount(stock.netValue)}',
+                  L10n.current.marketSpecialNetBuy(Fmt.amount(stock.netValue)),
                   style: textTheme.bodySmall?.copyWith(color: palette.text),
                 ),
                 Text(
-                  '买 ${Fmt.amount(stock.buyValue)}',
+                  L10n.current.marketSpecialBuyValue(
+                    Fmt.amount(stock.buyValue),
+                  ),
                   style: textTheme.bodySmall?.copyWith(color: palette.upText),
                 ),
                 Text(
-                  '卖 ${Fmt.amount(stock.sellValue)}',
+                  L10n.current.marketSpecialSellValue(
+                    Fmt.amount(stock.sellValue),
+                  ),
                   style: textTheme.bodySmall?.copyWith(color: palette.downText),
                 ),
                 if (showOrg && stock.orgNetValue != null)
                   Text(
-                    '机构净买 ${Fmt.amount(stock.orgNetValue)}',
+                    L10n.current.marketSpecialInstNetBuyValue(
+                      Fmt.amount(stock.orgNetValue),
+                    ),
                     style: textTheme.bodySmall?.copyWith(color: palette.brand),
                   )
                 else if (stock.hotRank != null)
                   Text(
-                    '热度 ${stock.hotRank}',
+                    L10n.current.marketSpecialHeatValue('${stock.hotRank}'),
                     style: textTheme.bodySmall?.copyWith(color: palette.muted),
                   ),
               ],
@@ -1043,38 +1117,56 @@ class _DragonTigerDetailSheet extends StatelessWidget {
         value == null ? palette.muted : _amountColor(value, palette);
     final fields = <({String label, String value, Color? color})>[
       (
-        label: '涨跌幅',
+        label: L10n.current.marketSpecialChangePct,
         value: change == null ? '--' : Fmt.percent(change * 100),
         color: tone(change),
       ),
       (
-        label: '上榜原因',
+        label: L10n.current.marketSpecialListingReason,
         value: stock.limitReason.isEmpty ? '--' : stock.limitReason,
         color: null,
       ),
-      (label: '统计区间', value: '${stock.rangeDays} 日', color: null),
-      (label: '热度排名', value: '第 ${stock.hotRank} 名', color: null),
       (
-        label: '净买额',
+        label: L10n.current.marketSpecialStatRange,
+        value: L10n.current.marketSpecialDaysCount(stock.rangeDays),
+        color: null,
+      ),
+      (
+        label: L10n.current.marketSpecialHotRankTitle,
+        value: stock.hotRank == null
+            ? '--'
+            : L10n.current.marketSpecialRankNumber(stock.hotRank!),
+        color: null,
+      ),
+      (
+        label: L10n.current.marketSpecialNetBuyAmount,
         value: netValue == null ? '--' : Fmt.compact(netValue),
         color: tone(netValue),
       ),
       (
-        label: '净买占比',
+        label: L10n.current.marketSpecialNetBuyRatio,
         value: netRate == null || netRate == 0
             ? '--'
             : Fmt.percent(netRate * 100),
         color: netRate == null || netRate == 0 ? palette.muted : tone(netRate),
       ),
-      (label: '买入额', value: Fmt.compact(stock.buyValue), color: null),
-      (label: '卖出额', value: Fmt.compact(stock.sellValue), color: null),
       (
-        label: '成交额',
+        label: L10n.current.marketSpecialBuyAmount,
+        value: Fmt.compact(stock.buyValue),
+        color: null,
+      ),
+      (
+        label: L10n.current.marketSpecialSellAmount,
+        value: Fmt.compact(stock.sellValue),
+        color: null,
+      ),
+      (
+        label: L10n.current.marketSpecialTurnoverLabel,
         value: amount == null || amount <= 0 ? '--' : Fmt.compact(amount),
         color: null,
       ),
       (
-        label: '游资净买',
+        label: L10n.current.marketSpecialHotMoneyNetBuy,
         value: hotMoneyNet == null || hotMoneyNet == 0
             ? '--'
             : Fmt.compact(hotMoneyNet),
@@ -1084,35 +1176,49 @@ class _DragonTigerDetailSheet extends StatelessWidget {
       ),
       if (stock.hotMoneyItemNetValue != null && stock.hotMoneyItemNetValue != 0)
         (
-          label: '该游资净买',
+          label: L10n.current.marketSpecialThisHotMoneyNetBuy,
           value: Fmt.compact(stock.hotMoneyItemNetValue!),
           color: tone(stock.hotMoneyItemNetValue),
         ),
       if (stock.hotMoneyItemNetRate != null && stock.hotMoneyItemNetRate != 0)
         (
-          label: '该游资净买占比',
+          label: L10n.current.marketSpecialThisHotMoneyNetBuyRatio,
           value: Fmt.percent(stock.hotMoneyItemNetRate! * 100),
           color: tone(stock.hotMoneyItemNetRate),
         ),
-      (label: '概念', value: concepts.isEmpty ? '--' : concepts, color: null),
+      (
+        label: L10n.current.marketSpecialConcepts,
+        value: concepts.isEmpty ? '--' : concepts,
+        color: null,
+      ),
       if (showOrg) ...[
         // 游资榜只有机构净买是常见情况，缺失字段直接不渲染，避免整行 --。
         if (orgNetValue != null && orgNetValue != 0)
           (
-            label: '机构净买',
+            label: L10n.current.marketSpecialInstNetBuy,
             value: Fmt.compact(orgNetValue),
             color: tone(orgNetValue),
           ),
         if (orgNetRate != null && orgNetRate != 0)
           (
-            label: '机构净买占比',
+            label: L10n.current.marketSpecialInstNetBuyRatio,
             value: Fmt.percent(orgNetRate * 100),
             color: tone(orgNetRate),
           ),
         if (stock.orgBuyNum != null)
-          (label: '机构买入家数', value: '${stock.orgBuyNum} 家', color: null),
+          (
+            label: L10n.current.marketSpecialInstitutionBuyCount,
+            value: L10n.current.marketSpecialInstitutionCount(stock.orgBuyNum!),
+            color: null,
+          ),
         if (stock.orgSellNum != null)
-          (label: '机构卖出家数', value: '${stock.orgSellNum} 家', color: null),
+          (
+            label: L10n.current.marketSpecialInstitutionSellCount,
+            value: L10n.current.marketSpecialInstitutionCount(
+              stock.orgSellNum!,
+            ),
+            color: null,
+          ),
       ],
     ];
     return Container(
@@ -1144,8 +1250,10 @@ class _DragonTigerDetailSheet extends StatelessWidget {
             ),
             AppSheetTitle(
               title: stock.name,
-              subtitle:
-                  '${stock.thscode} · 游资净买 ${hotMoneyNet == null ? '--' : Fmt.compact(hotMoneyNet)}',
+              subtitle: L10n.current.marketSpecialDragonSheetSubtitle(
+                stock.thscode,
+                hotMoneyNet == null ? '--' : Fmt.compact(hotMoneyNet),
+              ),
               trailing: Text(
                 change == null ? '--' : Fmt.percent(change * 100),
                 style: textTheme.titleMedium?.copyWith(
@@ -1177,7 +1285,7 @@ class _DragonTigerDetailSheet extends StatelessWidget {
                   context.push('/stock/${stock.thscode}');
                 },
                 icon: const Icon(Icons.candlestick_chart_outlined),
-                label: const Text('进入个股详情'),
+                label: Text(L10n.current.marketSpecialOpenStockDetail),
               ),
             ),
           ],
@@ -1241,14 +1349,20 @@ class HotStockPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('同花顺热榜'),
-          bottom: const AppTabBar(labels: ['飙升榜', '热股榜', '历史排行']),
+          title: Text(L10n.current.marketSpecialHotListTitle),
+          bottom: AppTabBar(
+            labels: [
+              L10n.current.marketSpecialTabSkyrocket,
+              L10n.current.marketSpecialTabHotStocks,
+              L10n.current.marketSpecialTabHistory,
+            ],
+          ),
         ),
         body: const MaxContentWidth(
           child: TabBarView(
             children: [
-              _HotRankTab(skyrocket: true, emptyTitle: '暂无飙升数据'),
-              _HotRankTab(skyrocket: false, emptyTitle: '暂无热股数据'),
+              _HotRankTab(skyrocket: true),
+              _HotRankTab(skyrocket: false),
               _HotHistoryTab(),
             ],
           ),
@@ -1260,10 +1374,9 @@ class HotStockPage extends StatelessWidget {
 
 /// 飙升榜 / 热股榜：同一套榜单 UI，支持日榜与小时榜。
 class _HotRankTab extends ConsumerStatefulWidget {
-  const _HotRankTab({required this.skyrocket, required this.emptyTitle});
+  const _HotRankTab({required this.skyrocket});
 
   final bool skyrocket;
-  final String emptyTitle;
 
   @override
   ConsumerState<_HotRankTab> createState() => _HotRankTabState();
@@ -1284,6 +1397,10 @@ class _HotRankTabState extends ConsumerState<_HotRankTab>
     final async = widget.skyrocket
         ? ref.watch(skyrocketListProvider(period))
         : ref.watch(hotStockListProvider(period));
+
+    final emptyTitle = widget.skyrocket
+        ? L10n.current.marketSpecialNoSkyrocketData
+        : L10n.current.marketSpecialNoHotStockData;
 
     Future<void> refresh() async {
       if (widget.skyrocket) {
@@ -1330,7 +1447,10 @@ class _HotRankTabState extends ConsumerState<_HotRankTab>
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      EmptyView(title: widget.emptyTitle, message: '稍后再看'),
+                      EmptyView(
+                        title: emptyTitle,
+                        message: L10n.current.marketSpecialCheckBackLater,
+                      ),
                     ],
                   );
                 }
@@ -1392,7 +1512,7 @@ class _HotHistoryTabState extends ConsumerState<_HotHistoryTab>
         initialDate: date,
         firstDate: _previousDay(now.subtract(const Duration(days: 365))),
         lastDate: _previousDay(now),
-        helpText: '选择历史热股日期',
+        helpText: L10n.current.marketSpecialPickHotHistoryDate,
       );
       if (picked != null) {
         setState(() => _date = DateTime(picked.year, picked.month, picked.day));
@@ -1419,14 +1539,14 @@ class _HotHistoryTabState extends ConsumerState<_HotHistoryTab>
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                '近一年可查',
+                L10n.current.marketSpecialOneYearHistoryAvailable,
                 style: textTheme.bodySmall?.copyWith(color: palette.muted),
               ),
               const Spacer(),
               TextButton.icon(
                 onPressed: pickDate,
                 icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                label: const Text('选择日期'),
+                label: Text(L10n.current.marketSpecialSelectDate),
               ),
             ],
           ),
@@ -1443,8 +1563,11 @@ class _HotHistoryTabState extends ConsumerState<_HotHistoryTab>
                 if (history.items.isEmpty) {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    children: const [
-                      EmptyView(title: '该日暂无热股排行', message: '换一天看看'),
+                    children: [
+                      EmptyView(
+                        title: L10n.current.marketSpecialNoHotHistoryForDate,
+                        message: L10n.current.marketSpecialTryAnotherDay,
+                      ),
                     ],
                   );
                 }
@@ -1580,7 +1703,9 @@ class _HotStockRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '热度 ${Fmt.compact(stock.heat.toDouble())}',
+                  L10n.current.marketSpecialHeatValue(
+                    Fmt.compact(stock.heat.toDouble()),
+                  ),
                   style: textTheme.bodySmall?.copyWith(
                     color: palette.textSecondary,
                   ),
@@ -1643,7 +1768,7 @@ class AbnormalMonitorPage extends ConsumerWidget {
               const Spacer(),
               if (view?.total != null)
                 Text(
-                  '共 ${view?.total} 条',
+                  L10n.current.marketSpecialTotalRecords(view!.total!),
                   style: textTheme.labelSmall?.copyWith(color: palette.muted),
                 ),
             ],
@@ -1660,9 +1785,15 @@ class AbnormalMonitorPage extends ConsumerWidget {
               data: (data) => data.items.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 120),
-                        EmptyView(title: '暂无监管异动', message: '交易日盘后会更新'),
+                      children: [
+                        const SizedBox(height: 120),
+                        EmptyView(
+                          title:
+                              L10n.current.marketSpecialNoRegulatoryAnomalies,
+                          message: L10n
+                              .current
+                              .marketSpecialUpdatesAfterCloseOnTradingDays,
+                        ),
                       ],
                     )
                   : NotificationListener<ScrollNotification>(
@@ -1709,7 +1840,10 @@ class AbnormalMonitorPage extends ConsumerWidget {
       return body;
     }
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('异动监控')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(L10n.current.marketSpecialAbnormalMonitorTitle),
+      ),
       body: MaxContentWidth(child: body),
     );
   }
@@ -1725,7 +1859,9 @@ class _MonitorRow extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final monitoring = item.endDateMs == null;
-    final label = item.monitorLabel.isEmpty ? '异动' : item.monitorLabel;
+    final label = item.monitorLabel.isEmpty
+        ? L10n.current.marketSpecialAnomalyFallbackTag
+        : item.monitorLabel;
     final accent = monitoring ? palette.brand : palette.warningText;
     return InkWell(
       onTap: () => context.push('/stock/${item.thscode}'),
@@ -1765,7 +1901,9 @@ class _MonitorRow extends StatelessWidget {
                     borderRadius: AppRadius.smAll,
                   ),
                   child: Text(
-                    monitoring ? '$label · 监控中' : label,
+                    monitoring
+                        ? L10n.current.marketSpecialMonitoringTag(label)
+                        : label,
                     style: textTheme.labelSmall?.copyWith(color: accent),
                   ),
                 ),
@@ -1786,15 +1924,30 @@ class _MonitorRow extends StatelessWidget {
     final start = item.startDateMs;
     final end = item.endDateMs;
     if (start == null) {
-      return '监控区间 --';
+      return L10n.current.marketSpecialMonitorRangeUnknown;
     }
     final startText = Fmt.msDateTime(start).split(' ').first;
     if (end == null) {
-      return '$startText ~ 监控中';
+      return L10n.current.marketSpecialMonitoringSince(startText);
     }
     return '$startText ~ ${Fmt.msDateTime(end).split(' ').first}';
   }
 }
+
+/// A 股新股发行阶段身份值（`upcoming` 等）→ 展示名。
+String _ipoStatusLabel(String code) => switch (code) {
+  'upcoming' => L10n.current.marketSpecialIpoStatusUpcoming,
+  'subscribable' => L10n.current.marketSpecialIpoStatusSubscribable,
+  'awaiting_listing' => L10n.current.marketSpecialIpoStatusAwaitingListing,
+  _ => code,
+};
+
+/// A 股新股市场身份值（`sh_sz` / `bj`）→ 展示名。
+String _ipoMarketLabel(String code) => switch (code) {
+  'sh_sz' => L10n.current.marketSpecialIpoMarketShanghaiShenzhen,
+  'bj' => L10n.current.marketSpecialIpoMarketBeijing,
+  _ => code,
+};
 
 class IpoCalendarView extends ConsumerStatefulWidget {
   const IpoCalendarView({super.key});
@@ -1807,12 +1960,8 @@ class _IpoCalendarViewState extends ConsumerState<IpoCalendarView> {
   String _market = 'sh_sz';
   String _status = 'upcoming';
 
-  static const _markets = [('sh_sz', '沪深'), ('bj', '北交所')];
-  static const _statuses = [
-    ('upcoming', '待申购'),
-    ('subscribable', '可申购'),
-    ('awaiting_listing', '待上市'),
-  ];
+  static const _markets = ['sh_sz', 'bj'];
+  static const _statuses = ['upcoming', 'subscribable', 'awaiting_listing'];
 
   @override
   Widget build(BuildContext context) {
@@ -1836,9 +1985,9 @@ class _IpoCalendarViewState extends ConsumerState<IpoCalendarView> {
           ),
           child: Row(
             children: [
-              for (final (value, label) in _markets) ...[
+              for (final value in _markets) ...[
                 AppFilterChip(
-                  label: label,
+                  label: _ipoMarketLabel(value),
                   selected: _market == value,
                   onTap: () => setState(() => _market = value),
                 ),
@@ -1857,9 +2006,9 @@ class _IpoCalendarViewState extends ConsumerState<IpoCalendarView> {
           ),
           child: Row(
             children: [
-              for (final (value, label) in _statuses) ...[
+              for (final value in _statuses) ...[
                 AppFilterChip(
-                  label: label,
+                  label: _ipoStatusLabel(value),
                   selected: _status == value,
                   onTap: () => setState(() => _status = value),
                 ),
@@ -1879,9 +2028,13 @@ class _IpoCalendarViewState extends ConsumerState<IpoCalendarView> {
               data: (items) => items.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        SizedBox(height: 96),
-                        EmptyView(title: '该阶段暂无新股', message: '切换市场或发行阶段看看'),
+                      children: [
+                        const SizedBox(height: 96),
+                        EmptyView(
+                          title: L10n.current.marketSpecialNoIpoAtStage,
+                          message:
+                              L10n.current.marketSpecialTryAnotherMarketOrStage,
+                        ),
                       ],
                     )
                   : ListView.separated(
@@ -1932,7 +2085,10 @@ class _IpoRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${item.thscode} · 申购码 ${item.subscriptionCode}',
+                  L10n.current.marketSpecialIpoRowSubtitle(
+                    item.thscode,
+                    item.subscriptionCode,
+                  ),
                   style: textTheme.bodySmall?.copyWith(color: palette.muted),
                 ),
               ],
@@ -1942,7 +2098,9 @@ class _IpoRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '申购 ${item.subscriptionDate}',
+                L10n.current.marketSpecialSubscriptionDateLabel(
+                  item.subscriptionDate,
+                ),
                 style: textTheme.bodySmall?.copyWith(
                   color: palette.textSecondary,
                 ),
@@ -1950,14 +2108,16 @@ class _IpoRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 item.issuePrice == null
-                    ? '发行价 待定'
-                    : '发行价 ${Fmt.price(item.issuePrice)}',
+                    ? L10n.current.marketSpecialIssuePriceTbd
+                    : L10n.current.marketSpecialIssuePrice(
+                        Fmt.price(item.issuePrice),
+                      ),
                 style: textTheme.bodySmall?.copyWith(color: palette.muted),
               ),
               if (item.listingDate != null) ...[
                 const SizedBox(height: 2),
                 Text(
-                  '上市 ${item.listingDate}',
+                  L10n.current.marketSpecialListingDate(item.listingDate!),
                   style: textTheme.labelSmall?.copyWith(color: palette.upText),
                 ),
               ],
@@ -1969,6 +2129,14 @@ class _IpoRow extends StatelessWidget {
   }
 }
 
+/// 港股新股阶段身份值（`subscribable` 等）→ 展示名。
+String _hkIpoSectionLabel(String code) => switch (code) {
+  'subscribable' => L10n.current.marketSpecialHkIpoSectionSubscribing,
+  'awaiting_listing' => L10n.current.marketSpecialHkIpoSectionAwaitingListing,
+  'application' => L10n.current.marketSpecialHkIpoSectionApplications,
+  _ => code,
+};
+
 class HkIpoView extends StatefulWidget {
   const HkIpoView({super.key});
 
@@ -1979,11 +2147,7 @@ class HkIpoView extends StatefulWidget {
 class _HkIpoViewState extends State<HkIpoView> {
   String _section = 'subscribable';
 
-  static const _sections = [
-    ('subscribable', '认购中'),
-    ('awaiting_listing', '待上市'),
-    ('application', '递表记录'),
-  ];
+  static const _sections = ['subscribable', 'awaiting_listing', 'application'];
 
   @override
   Widget build(BuildContext context) {
@@ -1998,9 +2162,9 @@ class _HkIpoViewState extends State<HkIpoView> {
           ),
           child: Row(
             children: [
-              for (final (value, label) in _sections) ...[
+              for (final value in _sections) ...[
                 AppFilterChip(
-                  label: label,
+                  label: _hkIpoSectionLabel(value),
                   selected: _section == value,
                   onTap: () => setState(() => _section = value),
                 ),
@@ -2052,9 +2216,9 @@ class _HkIpoCalendarTab extends ConsumerWidget {
                   const SizedBox(height: 96),
                   EmptyView(
                     title: status == 'subscribable'
-                        ? '当前没有可认购的新股'
-                        : '当前没有待上市的港股新股',
-                    message: '港股招股与上市节奏不定期，换到另一个阶段看看',
+                        ? L10n.current.marketSpecialNoHkIpoSubscribable
+                        : L10n.current.marketSpecialNoHkIpoAwaitingListing,
+                    message: L10n.current.marketSpecialNoHkIpoHint,
                   ),
                 ],
               )
@@ -2088,7 +2252,9 @@ class _HkIpoRow extends StatelessWidget {
     final priceText =
         item.issuePriceText != null && item.issuePriceText!.isNotEmpty
         ? item.issuePriceText!
-        : (item.issuePrice == null ? '待定' : Fmt.price(item.issuePrice));
+        : (item.issuePrice == null
+              ? L10n.current.marketSpecialIpoPriceTbd
+              : Fmt.price(item.issuePrice));
     final code = item.thscode == null || item.thscode!.isEmpty
         ? item.issueCode
         : '${item.issueCode} · ${item.thscode}';
@@ -2130,7 +2296,7 @@ class _HkIpoRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '招股价 $priceText',
+                    L10n.current.marketSpecialOfferPrice(priceText),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
@@ -2140,7 +2306,9 @@ class _HkIpoRow extends StatelessWidget {
                   if (item.entryFee != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      '入场费 ${Fmt.price(item.entryFee)}',
+                      L10n.current.marketSpecialEntryFee(
+                        Fmt.price(item.entryFee),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelSmall?.copyWith(
@@ -2151,7 +2319,9 @@ class _HkIpoRow extends StatelessWidget {
                   if (item.subscriptionEndDate != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      '截止 ${item.subscriptionEndDate}',
+                      L10n.current.marketSpecialSubscriptionDeadline(
+                        item.subscriptionEndDate!,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelSmall?.copyWith(
@@ -2162,7 +2332,7 @@ class _HkIpoRow extends StatelessWidget {
                   if (item.listingDate != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      '上市 ${item.listingDate}',
+                      L10n.current.marketSpecialListingDate(item.listingDate!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelSmall?.copyWith(
@@ -2218,33 +2388,41 @@ class _HkIpoDetailSheet extends ConsumerWidget {
               child: Center(child: AppSpinner(size: 18)),
             ),
             error: (error, _) => Text(
-              '发行详情暂时不可用',
+              L10n.current.marketSpecialIssueDetailUnavailable,
               style: textTheme.bodySmall?.copyWith(color: palette.muted),
             ),
             data: (detail) => Column(
               children: [
-                _HkDetailRow(label: '招股价区间', value: _hkPriceRange(detail)),
                 _HkDetailRow(
-                  label: '每手股数',
-                  value: detail.lotSize == null ? '--' : '${detail.lotSize} 股',
+                  label: L10n.current.marketSpecialOfferPriceRange,
+                  value: _hkPriceRange(detail),
                 ),
                 _HkDetailRow(
-                  label: '入场费',
+                  label: L10n.current.marketSpecialLotSize,
+                  value: detail.lotSize == null
+                      ? '--'
+                      : L10n.current.marketSpecialSharesCount(detail.lotSize!),
+                ),
+                _HkDetailRow(
+                  label: L10n.current.marketSpecialEntryFeeLabel,
                   value: detail.entryFee == null
                       ? '--'
                       : Fmt.price(detail.entryFee),
                 ),
                 _HkDetailRow(
-                  label: '截止申购',
+                  label: L10n.current.marketSpecialSubscriptionDeadlineLabel,
                   value: item.subscriptionEndDate ?? '--',
                 ),
-                _HkDetailRow(label: '上市日期', value: item.listingDate ?? '--'),
+                _HkDetailRow(
+                  label: L10n.current.marketSpecialListingDateLabel,
+                  value: item.listingDate ?? '--',
+                ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '发行详情只表示招股价格区间与费用，不代表当前仍可认购。',
+            L10n.current.marketSpecialIssueDetailDisclaimer,
             style: textTheme.labelSmall?.copyWith(color: palette.muted),
           ),
         ],
@@ -2329,9 +2507,12 @@ class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
         data: (data) => data.items.isEmpty
             ? ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 96),
-                  EmptyView(title: '暂无递表记录', message: '港股公司递交上市申请后会按申请时间展示'),
+                children: [
+                  const SizedBox(height: 96),
+                  EmptyView(
+                    title: L10n.current.marketSpecialNoFiledApplications,
+                    message: L10n.current.marketSpecialFiledApplicationsHint,
+                  ),
                 ],
               )
             : ListView.separated(
@@ -2358,14 +2539,14 @@ class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
                             onPressed: _page > 1
                                 ? () => setState(() => _page -= 1)
                                 : null,
-                            child: const Text('上一页'),
+                            child: Text(L10n.current.marketSpecialPreviousPage),
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.md,
                             ),
                             child: Text(
-                              '第 $_page 页',
+                              L10n.current.marketSpecialPageNumber(_page),
                               style: textTheme.labelSmall?.copyWith(
                                 color: palette.muted,
                               ),
@@ -2375,7 +2556,7 @@ class _HkIpoApplicationTabState extends ConsumerState<_HkIpoApplicationTab> {
                             onPressed: data.hasNext
                                 ? () => setState(() => _page += 1)
                                 : null,
-                            child: const Text('下一页'),
+                            child: Text(L10n.current.marketSpecialNextPage),
                           ),
                         ],
                       ),
@@ -2431,8 +2612,14 @@ class AuctionPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('集合竞价'),
-          bottom: const AppTabBar(labels: ['竞价基准', '竞价机会', '竞价快照']),
+          title: Text(L10n.current.marketSpecialAuctionTitle),
+          bottom: AppTabBar(
+            labels: [
+              L10n.current.marketSpecialAuctionTabBenchmark,
+              L10n.current.marketSpecialAuctionTabOpportunities,
+              L10n.current.marketSpecialAuctionTabSnapshot,
+            ],
+          ),
         ),
         body: MaxContentWidth(
           child: TabBarView(
@@ -2544,13 +2731,13 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab>
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 AppFilterChip(
-                  label: '基准日 ${_ymd(date)}',
+                  label: L10n.current.marketSpecialBenchmarkDate(_ymd(date)),
                   selected: false,
                   onTap: _pickDate,
                 ),
                 if (ref.watch(auctionTradeDateProvider) != null) ...[
                   AppFilterChip(
-                    label: '自动',
+                    label: L10n.current.marketSpecialAuto,
                     selected: false,
                     onTap: () =>
                         ref.read(auctionTradeDateProvider.notifier).state =
@@ -2561,18 +2748,18 @@ class _AuctionBenchmarkTabState extends ConsumerState<_AuctionBenchmarkTab>
             ),
             const SizedBox(height: AppSpacing.sm),
             if (benchmark.items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 48),
+              Padding(
+                padding: const EdgeInsets.only(top: 48),
                 child: EmptyView(
-                  title: '暂无竞价基准',
-                  message: '该交易日可能尚未生成，下拉刷新',
+                  title: L10n.current.marketSpecialNoAuctionBenchmarks,
+                  message: L10n.current.marketSpecialNoAuctionBenchmarkHint,
                   icon: Icons.insights_rounded,
                 ),
               )
             else ...[
               _AuctionBenchmarkCard(async: async),
               Text(
-                '基准取自所选交易日集合竞价表现突出的个股，点击名称进入个股详情。',
+                L10n.current.marketSpecialAuctionBenchmarkDescription,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: palette.muted),
               ),
@@ -2717,17 +2904,21 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
         if (code.trim().isNotEmpty) code.trim(),
     ];
     if (codes.isEmpty) {
-      showAppNotice(context, '请输入至少一个股票代码');
+      showAppNotice(context, L10n.current.marketSpecialEnterAtLeastOneCode);
       return;
     }
     final aShare = _aShareCodes(codes);
     final ignored = codes.length - aShare.length;
     if (aShare.isEmpty) {
-      showAppNotice(context, '集合竞价仅支持 A 股代码');
+      showAppNotice(context, L10n.current.marketSpecialAuctionAShareOnly);
       return;
     }
     if (ignored > 0) {
-      showAppNotice(context, '已忽略 $ignored 个非 A 股代码', success: false);
+      showAppNotice(
+        context,
+        L10n.current.marketSpecialIgnoredNonAShareCodes(ignored),
+        success: false,
+      );
     }
     setState(() => _codes = aShare.join(','));
     await _retry(
@@ -2772,16 +2963,19 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
                 child: TextField(
                   controller: _controller,
                   style: textTheme.bodyMedium,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
-                    hintText: '代码用逗号分隔，如 600519.SH,000001.SZ',
-                    border: OutlineInputBorder(),
+                    hintText: L10n.current.marketSpecialAuctionCodeHint,
+                    border: const OutlineInputBorder(),
                   ),
                   onSubmitted: (_) => _query(),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              FilledButton(onPressed: _query, child: const Text('查询')),
+              FilledButton(
+                onPressed: _query,
+                child: Text(L10n.current.marketSpecialQuery),
+              ),
             ],
           ),
         ),
@@ -2790,13 +2984,13 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
           child: Row(
             children: [
               AppFilterChip(
-                label: '实时',
+                label: L10n.current.marketSpecialRealtime,
                 selected: _stage == 'live',
                 onTap: () => _switchStage('live'),
               ),
               const SizedBox(width: AppSpacing.xs),
               AppFilterChip(
-                label: '终态',
+                label: L10n.current.marketSpecialFinalState,
                 selected: _stage == 'final',
                 onTap: () => _switchStage('final'),
               ),
@@ -2804,8 +2998,8 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
               Expanded(
                 child: Text(
                   _isLiveAuctionTime(autoRefreshNow)
-                      ? '竞价进行中 09:15–09:25'
-                      : '非竞价时段，快照为开盘终态',
+                      ? L10n.current.marketSpecialAuctionLiveWindow
+                      : L10n.current.marketSpecialAuctionOutsideWindow,
                   textAlign: TextAlign.end,
                   style: textTheme.labelSmall?.copyWith(color: palette.muted),
                 ),
@@ -2848,11 +3042,11 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
                     if (_codes.isNotEmpty && snapshot.isReady)
                       _AuctionSnapshotMeta(snapshot: snapshot),
                     if (_codes.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 64),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 64),
                         child: EmptyView(
-                          title: '输入股票代码查看竞价',
-                          message: '默认带出自选中的 A 股；集合竞价 09:15–09:25 更新',
+                          title: L10n.current.marketSpecialAuctionInputPrompt,
+                          message: L10n.current.marketSpecialAuctionInputHint,
                           icon: Icons.gavel_rounded,
                         ),
                       )
@@ -2860,18 +3054,20 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
                       Padding(
                         padding: const EdgeInsets.only(top: 64),
                         child: EmptyView(
-                          title: '竞价数据未就绪',
+                          title: L10n.current.marketSpecialAuctionNotReady,
                           message: snapshot.dataStatus.isEmpty
-                              ? '服务端尚未生成当日快照，稍后下拉刷新'
-                              : '服务端状态：${snapshot.dataStatus}',
+                              ? L10n.current.marketSpecialAuctionSnapshotPending
+                              : L10n.current.marketSpecialServerStatus(
+                                  snapshot.dataStatus,
+                                ),
                         ),
                       )
                     else if (items.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 64),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 64),
                         child: EmptyView(
-                          title: '没有竞价数据',
-                          message: '非交易时段或代码无效时可能为空',
+                          title: L10n.current.marketSpecialNoAuctionData,
+                          message: L10n.current.marketSpecialNoAuctionDataHint,
                         ),
                       )
                     else ...[
@@ -2879,8 +3075,7 @@ class _AuctionSnapshotTabState extends ConsumerState<_AuctionSnapshotTab>
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.lg),
                         child: Text(
-                          '竞价价为匹配价；未匹配量正数表示买方占优、负数卖方占优；'
-                          '点击行查看竞价额、换手与流通市值等完整字段。',
+                          L10n.current.marketSpecialAuctionSnapshotFootnote,
                           style: textTheme.bodySmall?.copyWith(
                             color: palette.muted,
                           ),
@@ -2910,21 +3105,21 @@ class _AuctionSnapshotMeta extends StatelessWidget {
     final time = snapshot.timestamp;
     final updated = time == null ? '--' : _hhmmss(time);
     final phase = switch (snapshot.phase) {
-      'live' => '实时快照',
-      'final' => '开盘终态',
-      _ => '快照',
+      'live' => L10n.current.marketSpecialLiveSnapshot,
+      'final' => L10n.current.marketSpecialFinalOpeningSnapshot,
+      _ => L10n.current.marketSpecialSnapshot,
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Row(
         children: [
           Text(
-            '$phase · 更新 $updated',
+            L10n.current.marketSpecialSnapshotUpdatedAt(phase, updated),
             style: textTheme.labelSmall?.copyWith(color: palette.muted),
           ),
           const Spacer(),
           Text(
-            'A 股 ${snapshot.items.length} 只',
+            L10n.current.marketSpecialAShareStockCount(snapshot.items.length),
             style: textTheme.labelSmall?.copyWith(color: palette.muted),
           ),
         ],
@@ -2953,7 +3148,7 @@ class _AuctionBenchmarkCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _SectionTitle(
-                title: '短线风向标竞价基准',
+                title: L10n.current.marketSpecialAuctionBenchmarkTitle,
                 trailing: benchmark.date.isEmpty
                     ? null
                     : _shortDate(benchmark.date),
@@ -3057,14 +3252,14 @@ class _AuctionRow extends StatelessWidget {
               flex: 2,
               child: _Cell(
                 value: Fmt.price(quote.auctionPrice),
-                caption: '竞价价',
+                caption: L10n.current.marketSpecialAuctionPriceCaption,
               ),
             ),
             Expanded(
               flex: 2,
               child: _Cell(
                 value: pct == null ? '--' : Fmt.percent(pct),
-                caption: '竞价涨幅',
+                caption: L10n.current.marketSpecialAuctionChangePct,
                 color: _auctionColor(palette, pct),
               ),
             ),
@@ -3074,7 +3269,7 @@ class _AuctionRow extends StatelessWidget {
                 value: quote.auctionUnmatched == null
                     ? '--'
                     : Fmt.compact(quote.auctionUnmatched),
-                caption: '未匹配',
+                caption: L10n.current.marketSpecialUnmatchedCaption,
               ),
             ),
             Expanded(
@@ -3083,7 +3278,7 @@ class _AuctionRow extends StatelessWidget {
                 value: quote.auctionVolumeRatio == null
                     ? '--'
                     : quote.auctionVolumeRatio!.toStringAsFixed(2),
-                caption: '量比',
+                caption: L10n.current.marketSpecialVolumeRatio,
               ),
             ),
           ],
@@ -3121,39 +3316,54 @@ void _showAuctionDetail(BuildContext context, AuctionQuote quote) {
                   ),
                 ),
               ),
-              _AuctionDetailRow('竞价涨幅', Fmt.percent(quote.auctionPct)),
-              _AuctionDetailRow('开盘价', Fmt.price(quote.openPrice)),
-              _AuctionDetailRow('昨收', Fmt.price(quote.preClosePrice)),
-              _AuctionDetailRow('最新价', Fmt.price(quote.lastPrice)),
               _AuctionDetailRow(
-                '竞价量',
+                L10n.current.marketSpecialAuctionChangePct,
+                Fmt.percent(quote.auctionPct),
+              ),
+              _AuctionDetailRow(
+                L10n.current.marketSpecialOpenPrice,
+                Fmt.price(quote.openPrice),
+              ),
+              _AuctionDetailRow(
+                L10n.current.marketSpecialPrevClose,
+                Fmt.price(quote.preClosePrice),
+              ),
+              _AuctionDetailRow(
+                L10n.current.marketSpecialLastPrice,
+                Fmt.price(quote.lastPrice),
+              ),
+              _AuctionDetailRow(
+                L10n.current.marketSpecialAuctionVolumeLabel,
                 quote.auctionVolume == null
                     ? '--'
                     : Fmt.compact(quote.auctionVolume),
               ),
               _AuctionDetailRow(
-                '竞价额',
+                L10n.current.marketSpecialAuctionAmountLabel,
                 quote.auctionAmount == null
                     ? '--'
                     : Fmt.compact(quote.auctionAmount),
               ),
               _AuctionDetailRow(
-                '未匹配量',
+                L10n.current.marketSpecialUnmatchedVolume,
                 quote.auctionUnmatched == null
                     ? '--'
                     : Fmt.compact(quote.auctionUnmatched),
               ),
-              _AuctionDetailRow('竞价换手', Fmt.percent(quote.auctionTurnoverPct)),
               _AuctionDetailRow(
-                '昨日成交比',
+                L10n.current.marketSpecialAuctionTurnover,
+                Fmt.percent(quote.auctionTurnoverPct),
+              ),
+              _AuctionDetailRow(
+                L10n.current.marketSpecialAuctionYesterdayRatio,
                 Fmt.percent(quote.auctionYesterdayRatioPct),
               ),
               _AuctionDetailRow(
-                '量比',
+                L10n.current.marketSpecialVolumeRatio,
                 quote.auctionVolumeRatio?.toStringAsFixed(2) ?? '--',
               ),
               _AuctionDetailRow(
-                '流通市值',
+                L10n.current.marketSpecialFloatMarketCap,
                 quote.floatMarketCap == null
                     ? '--'
                     : Fmt.compact(quote.floatMarketCap),
@@ -3166,7 +3376,7 @@ void _showAuctionDetail(BuildContext context, AuctionQuote quote) {
                     Navigator.pop(sheetContext);
                     context.push('/stock/${quote.thscode}');
                   },
-                  child: const Text('进入个股详情'),
+                  child: Text(L10n.current.marketSpecialOpenStockDetail),
                 ),
               ),
             ],

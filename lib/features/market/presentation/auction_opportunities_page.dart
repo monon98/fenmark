@@ -7,6 +7,7 @@ import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -30,14 +31,16 @@ class _AuctionOpportunitiesViewState
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  static const _markets = <String, String>{
-    'a_share': '全 A',
-    'sh_sz_main': '沪深主板',
-    'sh_a': '沪 A',
-    'sz_a': '深 A',
-    'gem': '创业板',
-    'star': '科创板',
-  };
+
+  /// 市场筛选的身份值（作为接口 `market` 参数），展示名见 [_marketLabel]。
+  static const _marketCodes = <String>[
+    'a_share',
+    'sh_sz_main',
+    'sh_a',
+    'sz_a',
+    'gem',
+    'star',
+  ];
 
   final _scroll = ScrollController();
   final _items = <AuctionOpportunity>[];
@@ -192,14 +195,18 @@ class _AuctionOpportunitiesViewState
                     AppSpacing.page,
                     AppSpacing.sm,
                   ),
-                  child: const AppSheetTitle(title: '选择交易日'),
+                  child: AppSheetTitle(
+                    title: L10n.current.marketSpecialSelectTradeDate,
+                  ),
                 ),
                 Expanded(
                   child: ListView(
                     children: [
                       ListTile(
                         dense: true,
-                        title: const Text('自动（最新交易日）'),
+                        title: Text(
+                          L10n.current.marketSpecialAutoLatestTradeDate,
+                        ),
                         trailing: shared == null
                             ? Icon(
                                 Icons.check_rounded,
@@ -262,8 +269,8 @@ class _AuctionOpportunitiesViewState
     final textTheme = Theme.of(context).textTheme;
     final count = _total ?? _items.length;
     final modeLabel = switch (_mode) {
-      'real_time' => '实时',
-      'history' => '历史',
+      'real_time' => L10n.current.marketSpecialRealtime,
+      'history' => L10n.current.marketSpecialHistory,
       _ => '--',
     };
 
@@ -279,17 +286,17 @@ class _AuctionOpportunitiesViewState
           child: Row(
             children: [
               AppFilterChip(
-                label: _date ?? '选择日期',
+                label: _date ?? L10n.current.marketSpecialSelectDate,
                 selected: _date != null,
                 onTap: _pickDate,
               ),
               const Spacer(),
               Text(
-                '$count 条 · $modeLabel',
+                L10n.current.marketSpecialCountAndMode(count, modeLabel),
                 style: textTheme.labelSmall?.copyWith(color: palette.muted),
               ),
               IconButton(
-                tooltip: '刷新',
+                tooltip: L10n.current.commonRefresh,
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _load(reset: true),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
@@ -305,11 +312,11 @@ class _AuctionOpportunitiesViewState
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final entry in _markets.entries) ...[
+                  for (final code in _marketCodes) ...[
                     AppFilterChip(
-                      label: entry.value,
-                      selected: _market == entry.key,
-                      onTap: () => _switchMarket(entry.key),
+                      label: _marketLabel(code),
+                      selected: _market == code,
+                      onTap: () => _switchMarket(code),
                     ),
                     const SizedBox(width: AppSpacing.xs),
                   ],
@@ -323,7 +330,7 @@ class _AuctionOpportunitiesViewState
           child: Row(
             children: [
               Text(
-                '排除 ST',
+                L10n.current.marketSpecialExcludeSt,
                 style: textTheme.labelMedium?.copyWith(color: palette.muted),
               ),
               Switch.adaptive(
@@ -347,9 +354,9 @@ class _AuctionOpportunitiesViewState
       return const LoadingView();
     }
     if (_items.isEmpty) {
-      return const EmptyView(
-        title: '没有集合竞价机会',
-        message: '当前日期/市场下无匹配记录，试试切换日期或市场',
+      return EmptyView(
+        title: L10n.current.marketSpecialNoAuctionOpportunities,
+        message: L10n.current.marketSpecialNoAuctionHint,
         icon: Icons.track_changes_rounded,
       );
     }
@@ -375,7 +382,11 @@ class _AuctionOpportunitiesViewState
                 child: _loadingMore
                     ? const AppSpinner(size: 18)
                     : Text(
-                        _hasNext ? '继续上滑加载更多' : '已加载全部 ${_items.length} 条',
+                        _hasNext
+                            ? L10n.current.marketSpecialContinueSwipeToLoadMore
+                            : L10n.current.marketSpecialLoadedAll(
+                                _items.length,
+                              ),
                         style: Theme.of(context).textTheme.labelSmall
                             ?.copyWith(color: palette.muted),
                       ),
@@ -391,6 +402,17 @@ class _AuctionOpportunitiesViewState
     );
   }
 }
+
+/// 市场筛选身份值 → 展示名。
+String _marketLabel(String code) => switch (code) {
+  'a_share' => L10n.current.marketSpecialMarketAllA,
+  'sh_sz_main' => L10n.current.marketSpecialMarketMainBoard,
+  'sh_a' => L10n.current.marketSpecialMarketShanghaiA,
+  'sz_a' => L10n.current.marketSpecialMarketShenzhenA,
+  'gem' => L10n.current.marketSpecialMarketGem,
+  'star' => L10n.current.marketSpecialMarketStar,
+  _ => code,
+};
 
 String _ymd(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-'
@@ -464,7 +486,9 @@ class _OpportunityRow extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Text(
-                  '匹配价 ${item.bidPrice == null ? '--' : Fmt.price(item.bidPrice)}',
+                  L10n.current.marketSpecialMatchingPrice(
+                    item.bidPrice == null ? '--' : Fmt.price(item.bidPrice),
+                  ),
                   style: muted,
                 ),
               ],
@@ -473,13 +497,19 @@ class _OpportunityRow extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  '竞价额 ${item.bidAmount == null ? '--' : Fmt.compact(item.bidAmount)}',
+                  L10n.current.marketSpecialAuctionAmount(
+                    item.bidAmount == null ? '--' : Fmt.compact(item.bidAmount),
+                  ),
                   style: muted,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
-                    '昨日成交额 ${item.previousAmount == null ? '--' : Fmt.compact(item.previousAmount)}',
+                    L10n.current.marketSpecialPrevTurnoverAmount(
+                      item.previousAmount == null
+                          ? '--'
+                          : Fmt.compact(item.previousAmount),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: muted,
@@ -527,29 +557,35 @@ void _showOpportunityDetail(BuildContext context, AuctionOpportunity item) {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              _DetailRow('机会类型', warn),
-              _DetailRow('匹配价', Fmt.price(item.bidPrice)),
+              _DetailRow(L10n.current.marketSpecialOpportunityType, warn),
               _DetailRow(
-                '竞价金额',
+                L10n.current.marketSpecialMatchingPriceLabel,
+                Fmt.price(item.bidPrice),
+              ),
+              _DetailRow(
+                L10n.current.marketSpecialAuctionValue,
                 item.bidAmount == null ? '--' : Fmt.compact(item.bidAmount),
               ),
               _DetailRow(
-                '昨日成交额',
+                L10n.current.marketSpecialPrevTurnover,
                 item.previousAmount == null
                     ? '--'
                     : Fmt.compact(item.previousAmount),
               ),
               _DetailRow(
-                '竞价量 / 昨日量',
+                L10n.current.marketSpecialAuctionVsPrevVolume,
                 '${item.bidVolume == null ? '--' : Fmt.compact(item.bidVolume)}'
-                    ' / ${item.previousVolume == null ? '--' : Fmt.compact(item.previousVolume)}',
+                ' / ${item.previousVolume == null ? '--' : Fmt.compact(item.previousVolume)}',
               ),
               if (item.explain != null && item.explain!.isNotEmpty)
-                _DetailRow('说明', item.explain!),
+                _DetailRow(
+                  L10n.current.marketSpecialExplanation,
+                  item.explain!,
+                ),
               if (item.grade != null && item.grade!.isNotEmpty)
-                _DetailRow('评级', item.grade!),
+                _DetailRow(L10n.current.marketSpecialRating, item.grade!),
               _DetailRow(
-                '关联板块',
+                L10n.current.marketSpecialRelatedSector,
                 item.relatedBlock == null ? '--' : '${item.relatedBlock}',
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -560,7 +596,7 @@ void _showOpportunityDetail(BuildContext context, AuctionOpportunity item) {
                     Navigator.pop(sheetContext);
                     context.push('/stock/${item.thscode}');
                   },
-                  child: const Text('进入个股详情'),
+                  child: Text(L10n.current.marketSpecialOpenStockDetail),
                 ),
               ),
             ],

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/financial_statement.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -35,7 +36,7 @@ class _FinancialStatementsPageState
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('财务报表'),
+          title: Text(L10n.current.stockFinancialStatementsTitle),
           bottom: AppTabBar(
             labels: [for (final kind in StatementKind.values) kind.label],
           ),
@@ -62,7 +63,7 @@ class _FinancialStatementsPageState
                     ],
                     Expanded(
                       child: Text(
-                        '数据来自最近 20 期财报',
+                        L10n.current.stockFinancialsSourceNote,
                         textAlign: TextAlign.right,
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: palette.muted),
@@ -124,7 +125,10 @@ class _StatementView extends ConsumerWidget {
         ),
       ),
       data: (statement) => statement.isEmpty
-          ? const EmptyView(title: '暂无数据', message: '暂无该口径的报表数据')
+          ? EmptyView(
+              title: L10n.current.commonNoData,
+              message: L10n.current.stockStatementNoDataMessage,
+            )
           : _StatementTable(statement: statement),
     );
   }
@@ -158,7 +162,7 @@ class _StatementTable extends StatelessWidget {
             child: Column(
               children: [
                 _StaticCell(
-                  text: '指标',
+                  text: L10n.current.stockStatementMetricCol,
                   height: _headerHeight,
                   style: headerStyle,
                   borderBottom: true,
@@ -231,7 +235,7 @@ class _StatementTable extends StatelessWidget {
       return '${value.toStringAsFixed(2)}%';
     }
     // 每股收益是「元/股」，不按亿/万缩写。
-    if (line.label == '基本每股收益') {
+    if (line.isBasicEps) {
       return value.toStringAsFixed(2);
     }
     return Fmt.compact(value);

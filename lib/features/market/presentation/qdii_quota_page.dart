@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_tab_bar.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/qdii_quota_providers.dart';
 import '../../../shared/widgets/max_content_width.dart';
+import '../../../l10n/l10n.dart';
 
 /// QDII 额度：汇总 5 类额度，列表按「热门/美国/亚太/欧洲」分组展示。
 class QdiiQuotaPage extends StatelessWidget {
@@ -22,7 +23,7 @@ class QdiiQuotaPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: const Text('QDII 额度'),
+          title: Text(L10n.current.marketSpecialQdiiQuotaTitle),
           bottom: AppTabBar(
             labels: [for (final tab in QdiiQuotaListTab.values) tab.label],
           ),
@@ -71,7 +72,8 @@ class _QuotaTabState extends ConsumerState<_QuotaTab>
       color: palette.brand,
       onRefresh: _refresh,
       child: async.when(
-        loading: () => const LoadingView(message: '正在加载额度数据…'),
+        loading: () =>
+            LoadingView(message: L10n.current.marketSpecialLoadingQuota),
         error: (error, _) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(AppSpacing.page),
@@ -82,8 +84,11 @@ class _QuotaTabState extends ConsumerState<_QuotaTab>
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(AppSpacing.page),
-              children: const [
-                EmptyView(title: '暂无额度数据', message: '额度数据随上游更新，可稍后重试。'),
+              children: [
+                EmptyView(
+                  title: L10n.current.marketSpecialNoQuotaData,
+                  message: L10n.current.marketSpecialQuotaRetryHint,
+                ),
               ],
             );
           }
@@ -104,9 +109,12 @@ class _QuotaTabState extends ConsumerState<_QuotaTab>
                 _SummaryCard(summaries: view.summaries),
               if (groups.isEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
-                const SectionCard(
-                  title: '基金列表',
-                  child: EmptyView(title: '该分类暂无可购额度基金', message: '可切换其它分类查看。'),
+                SectionCard(
+                  title: L10n.current.marketSpecialFundList,
+                  child: EmptyView(
+                    title: L10n.current.marketSpecialNoQuotaFunds,
+                    message: L10n.current.marketSpecialSwitchCategoryHint,
+                  ),
                 ),
               ],
               for (final group in groups) ...[
@@ -131,7 +139,7 @@ class _SummaryCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     return SectionCard(
-      title: '额度汇总',
+      title: L10n.current.marketSpecialQuotaSummary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -146,8 +154,11 @@ class _SummaryCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      '总数 ${_orDash(summary.total)} · 可购 ${_orDash(summary.buy)}'
-                      ' · 限额 ${_orDash(summary.totalLimit)}',
+                      L10n.current.marketSpecialQuotaSummaryLine(
+                        _orDash(summary.total),
+                        _orDash(summary.buy),
+                        _orDash(summary.totalLimit),
+                      ),
                       style: textTheme.labelSmall?.copyWith(
                         color: palette.muted,
                       ),
@@ -155,7 +166,9 @@ class _SummaryCard extends StatelessWidget {
                   ),
                   if (summary.unlimited != '0' && summary.unlimited.isNotEmpty)
                     Text(
-                      '无限额 ${summary.unlimited}',
+                      L10n.current.marketSpecialUnlimitedCount(
+                        summary.unlimited,
+                      ),
                       style: textTheme.labelSmall?.copyWith(
                         color: palette.upText,
                       ),
@@ -168,7 +181,7 @@ class _SummaryCard extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '数值为上游原样字符串，未做单位换算。',
+            L10n.current.marketSpecialQuotaRawNote,
             style: textTheme.labelSmall?.copyWith(color: palette.muted),
           ),
         ],
@@ -188,7 +201,9 @@ class _GroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return SectionCard(
-      title: group.name.isEmpty ? '基金列表' : group.name,
+      title: group.name.isEmpty
+          ? L10n.current.marketSpecialFundList
+          : group.name,
       child: Column(
         children: [
           for (var i = 0; i < group.funds.length; i++) ...[
@@ -240,15 +255,19 @@ class _FundRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  fund.unlimited ? '无限额' : '限额 ${fund.quota ?? '—'}',
+                  fund.unlimited
+                      ? L10n.current.marketSpecialUnlimited
+                      : L10n.current.marketSpecialQuotaLimit(fund.quota ?? '—'),
                   style: textTheme.bodySmall?.copyWith(
                     color: fund.unlimited ? palette.upText : palette.text,
                   ),
                 ),
                 Text(
                   fund.yearReturnPct == null
-                      ? '近一年 —'
-                      : '近一年 ${Fmt.percent(fund.yearReturnPct)}',
+                      ? L10n.current.marketSpecialPastYearDash
+                      : L10n.current.marketSpecialPastYearReturn(
+                          Fmt.percent(fund.yearReturnPct),
+                        ),
                   style: textTheme.labelSmall?.copyWith(color: palette.muted),
                 ),
               ],

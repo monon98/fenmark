@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/tokens/tokens.dart';
+import '../../../../l10n/l10n.dart';
 import '../../application/kline_compare_prefs.dart';
 import '../../../../shared/widgets/app_sheet.dart';
 
@@ -40,7 +41,7 @@ class CompareBenchmarkSheet extends StatefulWidget {
 class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
   late final Set<String> _selected = {...widget.initial};
   bool _saving = false;
-  String? _error;
+  String Function()? _error;
 
   Future<void> _save() async {
     setState(() {
@@ -62,7 +63,7 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
       }
       setState(() {
         _saving = false;
-        _error = '保存失败，请重试';
+        _error = () => L10n.current.stockBenchmarkSaveFailed;
       });
     }
   }
@@ -88,9 +89,10 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppSheetTitle(
-                  title: '对比基准',
-                  subtitle:
-                      '最多选 ${KlineComparePrefs.maxSelected} 个；不选则只显示个股走势。选择会全局保存。',
+                  title: L10n.current.stockCompareBenchmarkTitle,
+                  subtitle: L10n.current.stockCompareBenchmarkSubtitle(
+                    KlineComparePrefs.maxSelected,
+                  ),
                 ),
               ],
             ),
@@ -138,7 +140,7 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
                       horizontal: AppSpacing.lg,
                     ),
                     child: Text(
-                      '已达上限，取消一个后再添加。',
+                      L10n.current.stockCompareBenchmarkLimit,
                       style: textTheme.bodySmall?.copyWith(
                         color: palette.muted,
                       ),
@@ -151,7 +153,7 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Text(
-                _error!,
+                _error!.call(),
                 style: textTheme.bodySmall?.copyWith(color: palette.downText),
               ),
             ),
@@ -166,19 +168,23 @@ class _CompareBenchmarkSheetState extends State<CompareBenchmarkSheet> {
               children: [
                 TextButton(
                   onPressed: _saving ? null : () => setState(_selected.clear),
-                  child: const Text('清空'),
+                  child: Text(L10n.current.stockClear),
                 ),
                 const Spacer(),
                 TextButton(
                   onPressed: _saving
                       ? null
                       : () => Navigator.of(context).maybePop(),
-                  child: const Text('取消'),
+                  child: Text(L10n.current.commonCancel),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? '保存中…' : '保存'),
+                  child: Text(
+                    _saving
+                        ? L10n.current.stockSaving
+                        : L10n.current.commonSave,
+                  ),
                 ),
               ],
             ),

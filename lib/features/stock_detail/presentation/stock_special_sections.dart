@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/models/special_market.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -48,7 +49,7 @@ class StockInstitutionSection extends ConsumerWidget {
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
         loading: () => _SectionLoading(
-          title: '龙虎榜机构',
+          title: L10n.current.stockInstitutionTitle,
           expanded: expanded,
           onToggle: onToggle,
         ),
@@ -56,8 +57,8 @@ class StockInstitutionSection extends ConsumerWidget {
         error: (error, _) => const SizedBox.shrink(),
         data: (detail) => detail.ranges.isEmpty
             ? _SectionEmpty(
-                title: '龙虎榜机构',
-                message: '近 60 个交易日无机构上榜记录',
+                title: L10n.current.stockInstitutionTitle,
+                message: L10n.current.stockInstitutionEmpty,
                 expanded: expanded,
                 onToggle: onToggle,
               )
@@ -93,7 +94,7 @@ class _InstitutionCard extends StatelessWidget {
     final ranges = [...detail.ranges]
       ..sort((a, b) => a.rangeDays.compareTo(b.rangeDays));
     return CollapsibleCard(
-      title: '龙虎榜机构',
+      title: L10n.current.stockInstitutionTitle,
       expanded: expanded,
       onToggle: onToggle,
       trailing: detail.tradeDate.isEmpty
@@ -124,7 +125,7 @@ class _InstitutionCard extends StatelessWidget {
                 '/dragon-tiger/${detail.thscode}'
                 '?name=${Uri.encodeComponent(name)}',
               ),
-              child: const Text('完整机构详情'),
+              child: Text(L10n.current.stockInstitutionFullDetail),
             ),
           ),
         ],
@@ -152,7 +153,7 @@ class _RangeSummary extends StatelessWidget {
         SizedBox(
           width: 44,
           child: Text(
-            '${range.rangeDays} 日',
+            L10n.current.stockInstitutionRangeDays(range.rangeDays),
             style: textTheme.labelSmall?.copyWith(color: palette.muted),
           ),
         ),
@@ -163,7 +164,7 @@ class _RangeSummary extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    '机构净买 ',
+                    L10n.current.stockInstitutionNetBuy,
                     style: textTheme.labelSmall?.copyWith(color: palette.muted),
                   ),
                   Flexible(
@@ -180,9 +181,12 @@ class _RangeSummary extends StatelessWidget {
                 ],
               ),
               Text(
-                '买入 ${Fmt.amount(range.orgBuyValue)} · '
-                '卖出 ${Fmt.amount(range.orgSellValue)} · '
-                '家数 ${range.orgBuyNum ?? '--'} / ${range.orgSellNum ?? '--'}',
+                L10n.current.stockInstitutionRangeStats(
+                  Fmt.amount(range.orgBuyValue),
+                  Fmt.amount(range.orgSellValue),
+                  '${range.orgBuyNum ?? '--'}',
+                  '${range.orgSellNum ?? '--'}',
+                ),
                 style: textTheme.labelSmall?.copyWith(color: palette.muted),
               ),
             ],
@@ -231,7 +235,7 @@ class _StockHotRankTrendSectionState
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
         loading: () => _SectionLoading(
-          title: '同花顺热榜',
+          title: L10n.current.stockHotRankTitle,
           expanded: expanded,
           onToggle: onToggle,
         ),
@@ -272,7 +276,7 @@ class _RankTrendCard extends StatelessWidget {
     final worst = ranks.isEmpty ? 0 : ranks.reduce(math.max);
     final latest = trend.latestRank ?? (ranks.isEmpty ? 0 : ranks.last);
     return CollapsibleCard(
-      title: '同花顺热榜',
+      title: L10n.current.stockHotRankTitle,
       expanded: expanded,
       onToggle: onToggle,
       trailing: Row(
@@ -291,7 +295,7 @@ class _RankTrendCard extends StatelessWidget {
       ),
       child: ranks.isEmpty
           ? Text(
-              '近 ${window.label}内未进入热榜',
+              L10n.current.stockHotRankEmpty(window.label),
               style: textTheme.bodySmall?.copyWith(color: palette.muted),
             )
           : Column(
@@ -301,14 +305,14 @@ class _RankTrendCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '最新排名',
+                      L10n.current.stockHotRankLatest,
                       style: textTheme.labelSmall?.copyWith(
                         color: palette.muted,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
-                      '第 $latest 名',
+                      L10n.current.stockHotRankRank(latest),
                       style: textTheme.titleMedium?.copyWith(
                         color: palette.text,
                         fontWeight: FontWeight.w600,
@@ -320,7 +324,7 @@ class _RankTrendCard extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          '区间第 $best–$worst 名',
+                          L10n.current.stockHotRankRange(best, worst),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.labelSmall?.copyWith(
@@ -353,7 +357,7 @@ class _RankTrendCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  '近 ${window.label}日线排名走势，未入榜自然日不绘制。',
+                  L10n.current.stockHotRankTrendNote(window.label),
                   style: textTheme.bodySmall?.copyWith(color: palette.muted),
                 ),
               ],
@@ -503,8 +507,10 @@ class _RankSparklineChartState extends State<_RankSparklineChart> {
             .toDouble();
         return Semantics(
           container: true,
-          label:
-              '排名走势，近 ${points.length} 日，最新第 ${points.last.rank} 名；点按或拖动查看单日排名',
+          label: L10n.current.stockHotRankSemantics(
+            points.length,
+            points.last.rank ?? 0,
+          ),
           child: GestureDetector(
             key: const Key('stock-hot-rank-sparkline'),
             behavior: HitTestBehavior.opaque,
@@ -560,7 +566,7 @@ class _RankTooltip extends StatelessWidget {
         border: Border.all(color: palette.line),
       ),
       child: Text(
-        '${point.date} · 第 ${point.rank} 名',
+        L10n.current.stockHotRankTooltip(point.date, point.rank ?? 0),
         style: Theme.of(context).textTheme.labelSmall
             ?.copyWith(color: palette.text, fontWeight: FontWeight.w600),
       ),
@@ -632,7 +638,7 @@ class StockAuctionSection extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
-        loading: () => const _SectionLoading(title: '集合竞价'),
+        loading: () => _SectionLoading(title: L10n.current.stockAuctionTitle),
         error: (error, _) => const SizedBox.shrink(),
         data: (snapshot) {
           final quotes = snapshot.items;
@@ -668,7 +674,7 @@ class _AuctionCard extends StatelessWidget {
         ? palette.muted
         : (pct >= 0 ? palette.upText : palette.downText);
     return SectionCard(
-      title: '集合竞价',
+      title: L10n.current.stockAuctionTitle,
       trailing: Text(
         '09:15–09:25',
         style: textTheme.labelSmall?.copyWith(color: palette.muted),
@@ -699,25 +705,25 @@ class _AuctionCard extends StatelessWidget {
             runSpacing: AppSpacing.md,
             children: [
               _AuctionMetric(
-                label: '竞价额',
+                label: L10n.current.stockAuctionTurnoverAmount,
                 value: Fmt.amount(quote.auctionAmount),
               ),
               _AuctionMetric(
-                label: '量比',
+                label: L10n.current.stockAuctionVolumeRatio,
                 value: quote.auctionVolumeRatio == null
                     ? '--'
                     : quote.auctionVolumeRatio!.toStringAsFixed(2),
               ),
               _AuctionMetric(
-                label: '未匹配',
+                label: L10n.current.stockAuctionUnmatched,
                 value: _signedCompact(quote.auctionUnmatched),
               ),
               _AuctionMetric(
-                label: '竞价换手',
+                label: L10n.current.stockAuctionTurnoverRate,
                 value: Fmt.ratio(quote.auctionTurnoverPct),
               ),
               _AuctionMetric(
-                label: '昨日成交比',
+                label: L10n.current.stockAuctionYesterdayRatio,
                 value: Fmt.ratio(quote.auctionYesterdayRatioPct),
               ),
             ],
@@ -798,7 +804,7 @@ class StockAnomalySection extends ConsumerWidget {
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: async.when(
         loading: () => _SectionLoading(
-          title: '异动解读',
+          title: L10n.current.stockAnomalyTitle,
           expanded: expanded,
           onToggle: onToggle,
         ),
@@ -846,11 +852,11 @@ class _AnomalyReasonCardState extends State<_AnomalyReasonCard> {
               if (item.tagName == _tag) item,
           ];
     return CollapsibleCard(
-      title: '异动解读',
+      title: L10n.current.stockAnomalyTitle,
       expanded: widget.expanded,
       onToggle: widget.onToggle,
       trailing: Text(
-        '${visible.length} 条',
+        L10n.current.stockAnomalyCount(visible.length),
         style: textTheme.labelSmall?.copyWith(color: palette.muted),
       ),
       child: Column(
@@ -864,7 +870,7 @@ class _AnomalyReasonCardState extends State<_AnomalyReasonCard> {
                 runSpacing: AppSpacing.xs,
                 children: [
                   AppFilterChip(
-                    label: '全部',
+                    label: L10n.current.commonAll,
                     selected: _tag == null,
                     onTap: () => setState(() => _tag = null),
                     fontSize: 11,

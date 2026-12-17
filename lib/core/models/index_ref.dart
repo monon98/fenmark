@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// 个股所属的指数/板块（`GET /api/a-share-index/constituents/ths-index-list-by-stock`）。
@@ -26,10 +27,10 @@ class IndexRef {
 
   /// 类型中文名；未知类型回退「板块」。
   String get typeLabel => switch (type) {
-    'industry' => '行业',
-    'region' => '地域',
-    'cn_concept' => '概念',
-    'tszs' => '指数',
-    _ => '板块',
+    'industry' => L10n.current.coreIndexTypeIndustry,
+    'region' => L10n.current.coreIndexTypeRegion,
+    'cn_concept' => L10n.current.coreIndexTypeConcept,
+    'tszs' => L10n.current.coreIndexTypeIndex,
+    _ => L10n.current.coreIndexTypeBoard,
   };
 }

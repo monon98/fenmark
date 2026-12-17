@@ -1,0 +1,3163 @@
+{
+  "@@locale": "zh",
+  "appName": "Fenmark",
+  "navMarket": "市场",
+  "navWatchlist": "自选",
+  "navNews": "资讯",
+  "navSettings": "设置",
+  "commonSearchThscode": "搜索 thscode",
+  "commonRetry": "重试",
+  "commonCancel": "取消",
+  "commonConfirm": "确定",
+  "commonDone": "完成",
+  "commonClose": "关闭",
+  "commonDelete": "删除",
+  "commonSave": "保存",
+  "commonSearch": "搜索",
+  "commonSettings": "设置",
+  "commonLoading": "加载中…",
+  "commonLoadFailed": "加载失败",
+  "commonNoData": "暂无数据",
+  "commonMore": "更多",
+  "commonViewAll": "查看全部",
+  "commonAll": "全部",
+  "commonRefresh": "刷新",
+  "commonBack": "返回",
+  "commonEdit": "编辑",
+  "commonAdd": "添加",
+  "commonNetworkError": "网络异常，请稍后重试",
+  "commonUnknownError": "未知错误",
+  "commonCopied": "已复制",
+  "commonOpen": "打开",
+  "commonCopy": "复制",
+  "commonRetryLater": "请稍后重试",
+  "commonDataDisclaimer": "数据仅供参考，不构成投资建议",
+  "settingsTitle": "设置",
+  "settingsLanguage": "应用语言",
+  "settingsLanguageSystem": "跟随系统",
+  "settingsLanguageZh": "简体中文",
+  "settingsLanguageEn": "English",
+  "settingsLanguageHint": "只影响界面文案；行情、公司名称等上游数据保持原文。",
+  "settingsLanguageSaveFailed": "语言保存失败，请重试",
+  "settingsAccountSection": "账户与连接",
+  "settingsGoConfigure": "去配置",
+  "settingsReplace": "更换",
+  "settingsAppearanceSection": "显示与外观",
+  "settingsNetworkSection": "网络与刷新",
+  "settingsCacheSection": "本地缓存",
+  "settingsIndexSection": "本地全量 thscode 索引",
+  "settingsDataSection": "数据管理",
+  "settingsResetSection": "清空与重置",
+  "settingsAboutSection": "关于",
+  "settingsReading": "读取中…",
+  "settingsNotConfigured": "未配置",
+  "settingsLastTested": "最近测试时间",
+  "settingsNoRecord": "暂无记录",
+  "settingsTesting": "正在测试…",
+  "settingsTestConnection": "测试连接",
+  "settingsProbeOk": "接口正常 · {ms} ms",
+  "@settingsProbeOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsKeyStorageHint": "仅存本机加密存储，请求时通过 X-api-key 头透传，不写日志、不上传。",
+  "settingsProvider": "提供方",
+  "settingsProviderValue": "同花顺金融数据接口",
+  "settingsApp": "应用",
+  "settingsVersion": "版本",
+  "settingsDataDisclaimer": "数据免责",
+  "settingsDataDisclaimerValue": "仅供参考，不构成投资建议；Fenmark 为独立产品，非官方",
+  "settingsDeveloperInfo": "开发者信息与缓存口径",
+  "settingsApiBaseUrl": "接口地址",
+  "settingsQuoteCache": "行情缓存",
+  "settingsQuoteCacheValue": "盘中 30s / 盘后 5min",
+  "settingsKlineCache": "K 线缓存",
+  "settingsKlineCacheValue": "1 天",
+  "settingsTechStack": "技术栈",
+  "settingsPrivacy": "隐私",
+  "settingsPrivacyValue": "API Key 仅存本机，不采集个人数据",
+  "settingsThemeMode": "主题模式",
+  "settingsThemeSystem": "跟随系统",
+  "settingsThemeLight": "浅色",
+  "settingsThemeDark": "深色",
+  "settingsThemeHint": "跟随系统会随系统深色模式切换；浅色 / 深色只影响本应用。",
+  "settingsAccentTitle": "主题色",
+  "settingsAccentHint": "只替换品牌色（按钮 / 选中态 / 链接），涨跌色与图表色不随主题色变化。",
+  "settingsRiseFallTitle": "国际配色（绿涨红跌）",
+  "settingsRiseFallHint": "默认 A 股惯例「红涨绿跌」；打开后上涨为绿色、下跌为红色，只影响本机显示。",
+  "settingsColorSaveFailed": "配色保存失败，请重试",
+  "settingsAccentSaveFailed": "主题色保存失败，请重试",
+  "settingsThemeSaveFailed": "主题保存失败，请重试",
+  "settingsWifiOnlyTitle": "仅 Wi-Fi 刷新",
+  "settingsWifiOnlyHint": "打开后，下拉刷新与市场页手动刷新在移动网络下跳过（Wi-Fi / 以太网不受影响）；交易时段自动刷新不受此开关限制。",
+  "settingsThrottleTitle": "节流模式（默认关闭）",
+  "settingsThrottleHint": "开启后：资讯/自选列表封面与配图不自动下载（点按单张才加载），网页文章不再在 App 内打开。行情与 K 线不受影响。",
+  "settingsAutoRefreshHint": "自动刷新：市场页、指数总览、指数成分股与自选页在交易时段每 10 秒刷新一次行情（指数总览仅刷新当前板块；自选仅刷新有行情接口的类型）；盘后不发请求。",
+  "settingsSaveFailed": "保存失败，请稍后重试",
+  "settingsIndexReading": "读取状态…",
+  "settingsIndexBuilding": "构建中 {progress}% · {count} 条",
+  "@settingsIndexBuilding": {
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsIndexBuilt": "已建立 {count} 条 · {date}",
+  "@settingsIndexBuilt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsIndexNotBuilt": "未建立（搜索仍走接口）",
+  "settingsIndexHint": "把全部 ~79072 个 thscode（股票/指数/基金…）缓存到本机，搜索时优先本地模糊匹配：离线可用、不受接口限流影响。构建约需 1–2 分钟，期间搜索仍走接口，完成后自动生效。",
+  "settingsIndexAutoTitle": "闲时自动构建（7 天刷新一次）",
+  "settingsIndexBuildingLabel": "构建中…",
+  "settingsIndexBuild": "立即构建",
+  "settingsIndexRebuild": "重新构建",
+  "settingsDataHint": "导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。",
+  "settingsExporting": "导出中…",
+  "settingsExportCsv": "导出 CSV",
+  "settingsImporting": "导入中…",
+  "settingsImportCsv": "导入 CSV",
+  "settingsExportDb": "导出数据库",
+  "settingsImportDb": "导入数据库",
+  "settingsExportCsvEmptyTooltip": "自选为空，暂无导出的数据",
+  "settingsExportCsvTooltip": "导出自选股行情",
+  "settingsImportCsvTooltip": "从 CSV 导入自选代码到当前分组",
+  "settingsExportDbTooltip": "把本机 SQLite 数据库（自选/行情缓存/settings）整库导出",
+  "settingsImportDbTooltip": "用本应用导出的数据库备份覆盖本机数据",
+  "settingsResetHint": "清空自选会删除本机全部自选记录（不影响行情缓存与设置），需二次确认。",
+  "settingsClearWatchlist": "清空自选",
+  "settingsNoWatchlist": "暂无自选股",
+  "settingsDeleteAllWatchlist": "删除全部自选",
+  "settingsDbExported": "数据库已导出到{location}\n{path}",
+  "@settingsDbExported": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDbExportFailed": "导出数据库失败，请稍后重试",
+  "settingsWatchlistEmptyExport": "自选列表已为空，没有需要导出的内容",
+  "settingsCsvExported": "已导出 {count} 只自选股到{location}\n{path}",
+  "@settingsCsvExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "location": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCsvExportFailed": "导出失败，请稍后重试",
+  "settingsCsvNoRows": "CSV 中没有可导入的自选代码",
+  "settingsCsvNoRowsInvalid": "CSV 中没有可导入的自选代码（{count} 行代码格式无效）",
+  "@settingsCsvNoRowsInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCsvAdded": "已导入 {count} 只自选",
+  "@settingsCsvAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCsvSkipped": "跳过已存在 {count} 只",
+  "@settingsCsvSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCsvDuplicates": "文件内重复 {count} 行",
+  "@settingsCsvDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCsvInvalid": "无效 {count} 行",
+  "@settingsCsvInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCsvSeparator": "，",
+  "settingsCsvImportFailed": "导入 CSV 失败，请确认文件格式",
+  "settingsImportDbTitle": "导入数据库",
+  "settingsImportDbConfirm": "将用「{name}」覆盖本机全部数据（自选、行情缓存与设置，不含 API Key），无法撤销。导入前建议先导出当前数据库。",
+  "@settingsImportDbConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOverwriteImport": "覆盖导入",
+  "settingsDbImported": "数据库导入成功",
+  "settingsDbImportFailed": "导入数据库失败，请确认文件是本应用的数据库备份",
+  "settingsApiKeyMissing": "未配置 API Key，请先保存后再测试",
+  "settingsTestFailed": "测试失败，请稍后重试",
+  "settingsCacheHint": "行情快照、K 线等缓存保留 {days} 天；清除后再次打开会重新请求接口。",
+  "@settingsCacheHint": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsQuoteSnapshot": "行情快照",
+  "settingsQuoteCount": "{count} 条",
+  "@settingsQuoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsKline": "K 线",
+  "settingsBarCount": "{count} 根",
+  "@settingsBarCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDbSize": "数据库占用",
+  "settingsLastWrite": "最近写入",
+  "settingsCacheStatsFailed": "缓存统计失败",
+  "settingsCacheStatsLoading": "正在统计…",
+  "settingsClearCache": "清除缓存",
+  "settingsClearQuotesOnly": "仅清行情",
+  "settingsNoQuoteSnapshot": "暂无行情快照",
+  "settingsClearBarsOnly": "仅清 K 线",
+  "settingsNoBarCache": "暂无 K 线缓存",
+  "settingsCacheCleared": "缓存已清除",
+  "settingsClearFailed": "清除失败，请重试",
+  "settingsQuotesCleared": "行情快照已清除",
+  "settingsBarsCleared": "K 线缓存已清除",
+  "settingsWatchlistAlreadyEmpty": "自选列表已为空",
+  "settingsClearWatchlistMessage": "将删除全部 {count} 只自选股，不可撤销。",
+  "@settingsClearWatchlistMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsClearConfirm": "清空",
+  "settingsWatchlistCleared": "已清空自选",
+  "settingsClearWatchlistFailed": "清空失败，请重试",
+  "settingsAccentSemantics": "主题色 {label}",
+  "@settingsAccentSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsExportUnsupported": "当前平台不支持导出文件",
+  "settingsExportDownloadsDir": "系统「下载」目录",
+  "settingsExportFilesDir": "应用「文件」目录",
+  "settingsImportUnsupported": "当前平台不支持导入文件",
+  "settingsImportNoLocalPath": "无法获取所选文件的本地路径",
+  "settingsCsvEmpty": "CSV 为空或缺少表头",
+  "settingsCsvMissingCodeColumn": "CSV 缺少「代码」列",
+  "settingsIndexBuildFailed": "构建失败：{error}",
+  "@settingsIndexBuildFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTokenPasteFirst": "请粘贴 API Key",
+  "settingsTokenTooShort": "API Key 至少 8 位，请粘贴完整内容",
+  "settingsTokenUnchanged": "未发生变化",
+  "settingsTokenClipboardEmpty": "剪贴板中没有可用文本",
+  "settingsTokenReplaceTitle": "更换 API Key",
+  "settingsTokenReplaceHint": "Key 更新后立即生效；验证失败会回滚到原 Key（未配置时保持未配置），不会残留无效 Key。",
+  "settingsTokenNotConfigured": "当前未配置 Key",
+  "settingsTokenCurrent": "当前 Key：{masked}",
+  "@settingsTokenCurrent": {
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTokenNewLabel": "新的 API Key",
+  "settingsTokenPaste": "粘贴",
+  "settingsTokenValidateSave": "验证并保存",
+  "coreReportFirstQuarter": "一季报",
+  "coreReportInterim": "中报",
+  "coreReportThirdQuarter": "三季报",
+  "coreReportAnnual": "年报",
+  "coreReportQuarterly": "季报",
+  "coreStatementOperatingIncome": "营业总收入",
+  "coreStatementOperatingCosts": "营业成本",
+  "coreStatementOperatingExpenses": "营业费用",
+  "coreStatementSellingExpenses": "销售费用",
+  "coreStatementAdminExpenses": "管理费用",
+  "coreStatementRndExpenses": "研发费用",
+  "coreStatementOperatingProfit": "营业利润",
+  "coreStatementInterestExpense": "利息费用",
+  "coreStatementProfitTotal": "利润总额",
+  "coreStatementIncomeTaxExpense": "所得税费用",
+  "coreStatementNetProfit": "净利润",
+  "coreStatementParentNetProfit": "归母净利润",
+  "coreStatementBasicEps": "基本每股收益",
+  "coreStatementTotalAssets": "资产总计",
+  "coreStatementTotalCurrentAssets": "流动资产合计",
+  "coreStatementTotalNonCurrentAssets": "非流动资产合计",
+  "coreStatementCash": "货币资金",
+  "coreStatementAccountsReceivable": "应收账款",
+  "coreStatementTotalDebt": "负债合计",
+  "coreStatementTotalEquity": "股东权益合计",
+  "coreStatementOperatingCashFlow": "经营活动现金流净额",
+  "coreStatementInvestingCashFlow": "投资活动现金流净额",
+  "coreStatementFinancingCashFlow": "筹资活动现金流净额",
+  "coreStatementPayFixedAssets": "购建资产等支付",
+  "coreStatementPayDividends": "分配股利等支付",
+  "coreStatementCashNetIncrease": "现金及等价物净增加",
+  "coreFundPeriod1Week": "近1周",
+  "coreFundPeriod1Month": "近1月",
+  "coreFundPeriod3Months": "近3月",
+  "coreFundPeriod6Months": "近半年",
+  "coreFundPeriod1Year": "近1年",
+  "coreFundPeriod2Years": "近2年",
+  "coreFundPeriod3Years": "近3年",
+  "coreFundPeriod5Years": "近5年",
+  "coreFundPeriodYtd": "今年以来",
+  "coreFundPeriodSinceInception": "成立以来",
+  "coreHolderScopeMerged": "合并份额",
+  "coreHolderScopeSeparate": "独立份额",
+  "coreHolderScopeDisclosure": "披露口径",
+  "coreFundOfferingActive": "当前募集",
+  "coreFundOfferingUpcoming": "即将募集",
+  "coreFundIncome": "收入",
+  "coreFundIncomeTotal": "收入合计",
+  "coreFundIncomeInvestment": "投资收益",
+  "coreFundIncomeStockInvestment": "股票投资收益",
+  "coreFundIncomeBondInvestment": "债券投资收益",
+  "coreFundIncomeFundInvestment": "基金投资收益",
+  "coreFundIncomeDividend": "股利收入",
+  "coreFundIncomeInterest": "利息收入",
+  "coreFundIncomeFairValue": "公允价值变动收益",
+  "coreFundIncomeExchange": "汇兑收益",
+  "coreFundIncomeOther": "其他收入",
+  "coreFundIncomeFee": "费用",
+  "coreFundIncomeTotalFee": "费用合计",
+  "coreFundIncomeManagerReward": "管理人报酬",
+  "coreFundIncomeCustodianFee": "托管费",
+  "coreFundIncomeTransactionCost": "交易成本",
+  "coreFundIncomeTaxSurcharge": "税费",
+  "coreFundIncomeProfitTotal": "利润总额",
+  "coreFundIncomeNetProfit": "净利润",
+  "coreFundBalanceTotalAssets": "资产总计",
+  "coreFundBalanceBankDeposit": "银行存款",
+  "coreFundBalanceFundInvestment": "基金投资",
+  "coreFundBalanceStockInvestment": "股票投资",
+  "coreFundBalanceBondInvestment": "债券投资",
+  "coreFundBalanceTransactionalFinancialAssets": "交易性金融资产",
+  "coreFundBalanceOtherAssets": "其他资产",
+  "coreFundBalanceTotalLiability": "负债合计",
+  "coreFundBalanceOtherLiability": "其他负债",
+  "coreFundBalanceOwnerTotalEquity": "所有者权益合计",
+  "coreFundBalanceUndistributedProfit": "未分配利润",
+  "coreFundBalanceLiabilityAndOwnerEquity": "负债和所有者权益总计",
+  "coreQdiiQuotaNazhi100": "纳指100",
+  "coreQdiiQuotaMeigukeji": "美股科技",
+  "coreQdiiQuotaBiaopu": "标普",
+  "coreQdiiQuotaYatai": "亚太",
+  "coreQdiiQuotaOuzhou": "欧洲",
+  "coreQdiiQuotaUncategorized": "未分类",
+  "coreQdiiTabHot": "热门",
+  "coreQdiiTabUs": "美国",
+  "coreIndexTypeIndustry": "行业",
+  "coreIndexTypeRegion": "地域",
+  "coreIndexTypeConcept": "概念",
+  "coreIndexTypeIndex": "指数",
+  "coreIndexTypeBoard": "板块",
+  "coreAssetTypeAStock": "A股",
+  "coreAssetTypeIndex": "指数",
+  "coreAssetTypeFund": "基金",
+  "coreAssetTypeBond": "债券",
+  "coreAssetTypeFutures": "期货",
+  "coreAssetTypeOption": "期权",
+  "coreAssetTypeForex": "外汇",
+  "coreAssetTypeOther": "其他",
+  "coreAssetTypeOtcFund": "场外基金",
+  "coreAssetTypeCommodityIndex": "商品指数",
+  "coreKlineIntervalDay": "日K",
+  "coreKlineIntervalWeek": "周K",
+  "coreKlineIntervalMonth": "月K",
+  "coreKlineRange1Month": "近1月",
+  "coreKlineRange3Months": "近3月",
+  "coreKlineRange6Months": "近半年",
+  "coreKlineRange1Year": "近1年",
+  "coreKlineRange3Years": "近3年",
+  "coreKlineRange5Years": "近5年",
+  "coreKlineRange10Years": "近10年",
+  "coreAdjustNone": "不复权",
+  "coreAdjustForward": "前复权",
+  "coreAdjustBackward": "后复权",
+  "coreBoardLevelFirst": "首板",
+  "coreBoardLevelTwo": "二板",
+  "coreBoardLevelThree": "三板",
+  "coreBoardLevelFour": "四板",
+  "coreBoardLevelFivePlus": "五板+",
+  "coreHotListPeriodDay": "日榜",
+  "coreHotListPeriodHour": "小时榜",
+  "coreAbnMonitorCurrent": "当前",
+  "coreAbnMonitorHistory": "历史",
+  "coreBacktestRuleRange": "{name}：{min} {minOp} 值 {maxOp} {max}",
+  "@coreBacktestRuleRange": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "minOp": {
+        "type": "String"
+      },
+      "maxOp": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "coreBacktestRuleMin": "{name}：值 {op} {min}",
+  "@coreBacktestRuleMin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "coreBacktestRuleMax": "{name}：值 {op} {max}",
+  "@coreBacktestRuleMax": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "coreBacktestRuleAny": "{name}：任意值",
+  "@coreBacktestRuleAny": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareStockHeader": "股票｜{name}（{code}）",
+  "@sharedShareStockHeader": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareIndexHeader": "指数｜{name}（{code}）",
+  "@sharedShareIndexHeader": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareFundHeader": "基金｜{name}（{code}）",
+  "@sharedShareFundHeader": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareLatestUnavailable": "最新 --",
+  "sharedShareLatestQuote": "最新 {price}  {change}  {pct}",
+  "@sharedShareLatestQuote": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareDataTime": "数据时间 {time}",
+  "@sharedShareDataTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareSourceFenmark": "来源：Fenmark",
+  "sharedShareUnitNav": "单位净值 {nav}",
+  "@sharedShareUnitNav": {
+    "placeholders": {
+      "nav": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareNavDate": "净值日期 {date}",
+  "@sharedShareNavDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareNavDateStale": "净值日期 {date}（超过 3 个月，仅参考）",
+  "@sharedShareNavDateStale": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedShareOtcNoRealtime": "场外基金无实时行情",
+  "sharedShareDataUnavailable": "数据暂不可用",
+  "sharedShareDefaultLabel": "摘要",
+  "sharedShareTitle": "分享",
+  "sharedShareCopyLabel": "复制{label}",
+  "@sharedShareCopyLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedSaveScreenshotToDownloads": "保存截图到「下载」",
+  "sharedShareCopiedNotice": "已复制{label}，可粘贴分享",
+  "@sharedShareCopiedNotice": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedScreenshotSaveFailed": "截图保存失败，请重试",
+  "sharedScreenshotSavedTo": "截图已保存到{location}",
+  "@sharedScreenshotSavedTo": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedGroupNameHint": "分组名称",
+  "sharedCheckApiKey": "检查 API Key",
+  "sharedClear": "清空",
+  "sharedTapToLoad": "点按加载",
+  "sharedThrottleWebBlocked": "网络节流已开启，未加载网页；可在「设置 → 网络节流」关闭",
+  "sharedAccentBlue": "金融蓝",
+  "sharedAccentTeal": "深海青",
+  "sharedAccentViolet": "稳健紫",
+  "sharedAccentAmber": "暖金",
+  "sharedAccentSlate": "石墨",
+  "sharedAccentRose": "玫红",
+  "onboardingWelcomeTitle": "欢迎使用 Fenmark",
+  "onboardingWelcomeSubtitle": "A 股行情 · 自选股 · K 线，数据来自同花顺金融数据接口",
+  "onboardingStep1Title": "注册同花顺金融数据平台",
+  "onboardingStep1Description": "打开 {url}，使用手机号注册并登录。",
+  "@onboardingStep1Description": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingStep2Title": "创建应用并获取 API Key",
+  "onboardingStep2Description": "在控制台创建应用，进入「API Key」页复制 X-api-key 的完整内容。",
+  "onboardingStep3Title": "粘贴到下方并验证",
+  "onboardingStep3Description": "Key 只保存在本机加密存储，不会上传到任何第三方服务器。",
+  "onboardingCopyApplyUrl": "复制申请地址",
+  "onboardingKeyEmptyError": "请粘贴从控制台复制的 API Key",
+  "onboardingKeyIncompleteError": "API Key 不完整（至少 8 位），请回到控制台重新复制完整内容",
+  "onboardingApplyUrlCopied": "申请地址已复制",
+  "onboardingKeyHint": "粘贴 X-api-key 内容",
+  "onboardingVerifyButton": "验证并进入",
+  "onboardingFooterNote": "服务端状态码非 0 时会给出中文提示；Key 校验失败将自动清除，不会残留。",
+  "stockQuoteLoadingRetry": "行情加载中，请稍后重试",
+  "stockShareLabel": "行情摘要",
+  "stockShare": "分享",
+  "stockTabQuote": "行情",
+  "stockTabNews": "资讯",
+  "stockTabFundamentals": "基本面",
+  "stockInstrumentNameMissing": "未匹配到名称，可能是代码有误，或搜索接口暂时不可用。",
+  "stockNewsNoticeDisclaimer": "公告与新闻来自公开接口；解读仅供参考。",
+  "stockValuationUnavailable": "估值数据暂不可用，稍后下拉刷新重试。",
+  "stockFundamentalsDisclaimer": "概览与财务数据来自公开接口；缺失项显示「--」，不代表为 0。",
+  "stockAShareFallback": "A 股",
+  "stockProfileTitle": "公司概览",
+  "stockFieldName": "名称",
+  "stockFieldCode": "代码",
+  "stockFieldExchange": "交易所",
+  "stockFieldType": "类型",
+  "stockFieldCurrency": "币种",
+  "stockFieldListDate": "上市日期",
+  "stockIndexClosedNote": "休市 · 指数行情为最近交易日收盘",
+  "stockIndexDelayedNote": "最近交易日收盘 · 指数行情可能延迟 1 个交易日",
+  "stockOrderBookTitle": "盘口",
+  "stockOpen": "今开",
+  "stockHigh": "最高",
+  "stockLow": "最低",
+  "stockPrevClose": "昨收",
+  "stockVolume": "成交量",
+  "stockTurnover": "成交额",
+  "stockSectorLinksTitle": "所属板块",
+  "stockSectorLinksNote": "点击查看对应指数行情；数据来自同花顺指数成分接口。",
+  "stockValuationTitle": "估值",
+  "stockPeTtm": "市盈率(TTM)",
+  "stockPeMrq": "市盈率(MRQ)",
+  "stockPbMrq": "市净率(MRQ)",
+  "stockPsTtm": "市销率(TTM)",
+  "stockPcfTtm": "市现率(TTM)",
+  "stockConstituentsTitle": "成分股",
+  "stockConstituentsLoading": "正在获取成分股…",
+  "stockConstituentsLoadFailed": "成分股暂时获取失败，可稍后重试",
+  "stockConstituentsSummary": "共 {count} 只成分股，点击查看并搜索",
+  "@stockConstituentsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockFinancialsTitle": "财务指标",
+  "stockFinancialsTitleWithReport": "财务指标 · {report}",
+  "@stockFinancialsTitleWithReport": {
+    "placeholders": {
+      "report": {
+        "type": "String"
+      }
+    }
+  },
+  "stockFinancialsFullReport": "查看完整报表",
+  "stockFinGroupGrowth": "成长性",
+  "stockFinGroupProfitability": "盈利能力",
+  "stockFinGroupSolvency": "偿债能力",
+  "stockFinGroupOperation": "营运能力",
+  "stockFinGroupCashFlow": "现金流",
+  "stockFinRevenueYoy": "营收同比",
+  "stockFinOperatingProfitYoy": "营业利润同比",
+  "stockFinTotalAssetsGrowth": "总资产增速",
+  "stockFinParentNetProfitYoy": "归母净利同比",
+  "stockFinTotalAssetsNetMargin": "总资产净利率",
+  "stockFinDeductedWeightedRoe": "扣非加权 ROE",
+  "stockFinGrossMargin": "毛利率",
+  "stockFinNetMargin": "净利率",
+  "stockFinWeightedRoe": "加权 ROE",
+  "stockFinCurrentRatio": "流动比率",
+  "stockFinCashRatio": "现金比率",
+  "stockFinQuickRatio": "速动比率",
+  "stockFinInterestCoverage": "已获利息倍数",
+  "stockFinDebtRatio": "资产负债率",
+  "stockFinTotalAssetsTurnover": "总资产周转率",
+  "stockFinInventoryTurnover": "存货周转率",
+  "stockFinLongTermDebtEquity": "长期负债权益比",
+  "stockFinCurrentAssetsTurnover": "流动资产周转率",
+  "stockFinReceivablesTurnover": "应收账款周转率",
+  "stockFinNetProfitCashContent": "净利润现金含量",
+  "stockFinCashOperatingIndex": "现金营运指数",
+  "stockFinOcfToRevenue": "经营现金流/营收",
+  "stockFinCashMeetsInvestment": "现金满足投资比",
+  "stockKlineChartTitle": "K 线图",
+  "stockKlineBarCount": "共 {count} 根",
+  "@stockKlineBarCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockKlineFullscreenTooltip": "全屏分析",
+  "stockKlinePeriodRange": "周期范围",
+  "stockKlineViewMode": "图形",
+  "stockKlineIndicator": "指标",
+  "stockPleaseRetryLater": "请稍后重试",
+  "stockKlineLoadFailed": "K 线加载失败",
+  "stockKlineNoData": "暂无 K 线数据",
+  "stockKlineNoDataInRange": "{range}内没有可用行情",
+  "@stockKlineNoDataInRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "stockKlineViewCandle": "蜡烛图",
+  "stockKlineViewCompare": "趋势图",
+  "stockKlineFreeZoom": "自由缩放",
+  "stockKlineAdjust": "复权",
+  "stockKlineInterval": "周期",
+  "stockKlineRange": "周期范围",
+  "stockKlineRangeShort": "范围",
+  "stockKlineSubchart": "副图",
+  "stockKlineMovingAverage": "均线",
+  "stockKlineMacd": "MACD",
+  "stockKlineCurrentOptionHint": "当前选项高亮显示",
+  "stockExitFullscreen": "退出全屏",
+  "stockCompareBenchmark": "对比基准",
+  "stockCompareBenchmarkTitle": "对比基准",
+  "stockCompareBenchmarkSubtitle": "最多选 {max} 个；不选则只显示个股走势。选择会全局保存。",
+  "@stockCompareBenchmarkSubtitle": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCompareBenchmarkLimit": "已达上限，取消一个后再添加。",
+  "stockClear": "清空",
+  "stockSaving": "保存中…",
+  "stockBenchmarkSaveFailed": "保存失败，请重试",
+  "stockCompareLoadFailed": "对比指数加载失败",
+  "stockCompareRetryHint": "可切回单图或稍后重试",
+  "stockCompareNoData": "暂无对比数据",
+  "stockCompareNoDataMessage": "窗口内没有可用行情",
+  "stockCompareMoreCount": "+{count} 条",
+  "@stockCompareMoreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockCollapse": "收起",
+  "stockCompareSemantics": "对比走势图，{lines} 条序列，可见 {visible} 根 K 线",
+  "@stockCompareSemantics": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "visible": {
+        "type": "int"
+      }
+    }
+  },
+  "stockBenchmarkCsi300": "沪深300",
+  "stockBenchmarkSseComposite": "上证指数",
+  "stockBenchmarkSzseComponent": "深证成指",
+  "stockBenchmarkChiNext": "创业板指",
+  "stockBenchmarkStar50": "科创50",
+  "stockBenchmarkCsi500": "中证500",
+  "stockBenchmarkCsi1000": "中证1000",
+  "stockBenchmarkSse50": "上证50",
+  "stockAdjustDividendPerShare": "每股派息 {price} 元",
+  "@stockAdjustDividendPerShare": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "stockAdjustBonusPerShare": "每股送转 {price} 股",
+  "@stockAdjustBonusPerShare": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "stockAdjustEventLabel": "除权除息",
+  "stockListSeparator": "，",
+  "stockSemicolonSeparator": "；",
+  "stockTooltipChange": "  涨跌 {pct}",
+  "@stockTooltipChange": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "stockTooltipVolume": "  量 {volume}",
+  "@stockTooltipVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "stockTooltipAmount": "  额 {amount}",
+  "@stockTooltipAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stockTooltipAdjustEvents": "\n除权除息：{text}",
+  "@stockTooltipAdjustEvents": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "stockTooltipOhlc": "开 {open}  高 {high}\n低 {low}  收 {close}\n",
+  "@stockTooltipOhlc": {
+    "placeholders": {
+      "open": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "close": {
+        "type": "String"
+      }
+    }
+  },
+  "stockKlineSemanticsEmpty": "K 线图，暂无数据",
+  "stockKlineSemantics": "K 线图，共 {count} 根，最新收盘 {close}",
+  "@stockKlineSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "close": {
+        "type": "String"
+      }
+    }
+  },
+  "stockKlineSemanticsEvents": "{base}，含 {count} 个除权除息日",
+  "@stockKlineSemanticsEvents": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockKlineExMarker": "除",
+  "stockStatRangeChange": "区间涨跌",
+  "stockStatAmplitude": "振幅",
+  "stockStatBarCount": "根数",
+  "stockWeeklyOverviewSemantics": "周线概览，共 {count} 周，点选或拖动定位主图窗口",
+  "@stockWeeklyOverviewSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockIndicatorMaInteger": "MA 周期必须是整数",
+  "stockIndicatorMaDuplicate": "MA 周期不能重复",
+  "stockIndicatorMaRequired": "至少保留一条 MA 周期",
+  "stockIndicatorMacdInteger": "MACD 参数必须是整数",
+  "stockIndicatorRangeInvalid": "范围：MA 2–250；MACD 快线 2–100、慢线需大于快线且 ≤200、信号 1–100",
+  "stockSaveFailed": "保存失败，请重试",
+  "stockIndicatorSheetTitle": "指标参数",
+  "stockIndicatorSheetSubtitle": "全局生效：保存后详情页与全屏 K 线共用；留空的 MA 槽位不显示。",
+  "stockIndicatorMaLabel": "均线周期（MA）",
+  "stockIndicatorMacdLabel": "MACD 参数",
+  "stockIndicatorMacdFast": "快线",
+  "stockIndicatorMacdSlow": "慢线",
+  "stockIndicatorMacdSignal": "信号",
+  "stockIndicatorRestoreDefaults": "恢复默认",
+  "stockRecentDataTitle": "近期数据",
+  "stockDailyKlineLoadFailed": "日K加载失败",
+  "stockDailyKlineNoData": "暂无日K数据",
+  "stockDailyKlineNoDataMessage": "该区间没有可用的历史行情",
+  "stockColDate": "日期",
+  "stockColClose": "收盘",
+  "stockColChange": "涨跌",
+  "stockDailyLoadFailedRetry": "加载失败，点此重试",
+  "stockDailyReachedEarliest": "已经到最早一根日 K 了",
+  "stockDailyPullForEarlier": "继续下拉加载更早",
+  "stockAdjustmentEventsTitle": "复权事件（共 {count} 次）",
+  "@stockAdjustmentEventsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockDividendBonusLine": "每股分红 {dividend} · 送股 {bonus}",
+  "@stockDividendBonusLine": {
+    "placeholders": {
+      "dividend": {
+        "type": "String"
+      },
+      "bonus": {
+        "type": "String"
+      }
+    }
+  },
+  "stockAdjustmentEventsNote": "除权除息数据来自复权因子事件流；不含配股明细。",
+  "stockFinancialStatementsTitle": "财务报表",
+  "stockFinancialsSourceNote": "数据来自最近 20 期财报",
+  "stockStatementNoDataMessage": "暂无该口径的报表数据",
+  "stockStatementMetricCol": "指标",
+  "stockStatementIncome": "利润表",
+  "stockStatementBalance": "资产负债表",
+  "stockStatementCashFlow": "现金流量表",
+  "stockInstitutionTitle": "龙虎榜机构",
+  "stockInstitutionEmpty": "近 60 个交易日无机构上榜记录",
+  "stockInstitutionFullDetail": "完整机构详情",
+  "stockInstitutionRangeDays": "{days} 日",
+  "@stockInstitutionRangeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "stockInstitutionNetBuy": "机构净买 ",
+  "stockInstitutionRangeStats": "买入 {buy} · 卖出 {sell} · 家数 {buyNum} / {sellNum}",
+  "@stockInstitutionRangeStats": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "sell": {
+        "type": "String"
+      },
+      "buyNum": {
+        "type": "String"
+      },
+      "sellNum": {
+        "type": "String"
+      }
+    }
+  },
+  "stockHotRankTitle": "同花顺热榜",
+  "stockHotRankEmpty": "近 {window}内未进入热榜",
+  "@stockHotRankEmpty": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "stockHotRankLatest": "最新排名",
+  "stockHotRankRank": "第 {rank} 名",
+  "@stockHotRankRank": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "stockHotRankRange": "区间第 {best}–{worst} 名",
+  "@stockHotRankRange": {
+    "placeholders": {
+      "best": {
+        "type": "int"
+      },
+      "worst": {
+        "type": "int"
+      }
+    }
+  },
+  "stockHotRankTrendNote": "近 {window}日线排名走势，未入榜自然日不绘制。",
+  "@stockHotRankTrendNote": {
+    "placeholders": {
+      "window": {
+        "type": "String"
+      }
+    }
+  },
+  "stockHotRankSemantics": "排名走势，近 {days} 日，最新第 {rank} 名；点按或拖动查看单日排名",
+  "@stockHotRankSemantics": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "stockHotRankTooltip": "{date} · 第 {rank} 名",
+  "@stockHotRankTooltip": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "stockAuctionTitle": "集合竞价",
+  "stockAuctionTurnoverAmount": "竞价额",
+  "stockAuctionVolumeRatio": "量比",
+  "stockAuctionUnmatched": "未匹配",
+  "stockAuctionTurnoverRate": "竞价换手",
+  "stockAuctionYesterdayRatio": "昨日成交比",
+  "stockAnomalyTitle": "异动解读",
+  "stockAnomalyCount": "{count} 条",
+  "@stockAnomalyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockNoticesTitle": "公告",
+  "stockNoticesLoadFailed": "公告加载失败，稍后重试。",
+  "stockNoticesReload": "重新加载",
+  "stockNoticesEmpty": "暂无公告",
+  "stockNoticesRead": "已读",
+  "stockNoticesLoading": "正在加载公告…",
+  "stockNoticesEmptyFilterHint": "换个分类试试",
+  "newsTitle": "资讯",
+  "newsTabFlash": "快讯",
+  "newsTabHot": "热门深度专题",
+  "newsLoading": "正在加载资讯…",
+  "newsEmptyTitle": "暂无资讯",
+  "newsEmptyMessage": "下拉刷新，或稍后再来看看",
+  "newsNoFavoritesTitle": "暂无收藏",
+  "newsNoFavoritesMessage": "点击资讯卡片上的收藏图标，收藏后在这里查看",
+  "newsLoadMoreFailed": "加载更多失败",
+  "newsNoMore": "没有更多了",
+  "newsPinned": "置顶",
+  "newsImportant": "重要",
+  "newsRead": "已读",
+  "newsFavorite": "收藏",
+  "newsUnfavorite": "取消收藏",
+  "newsFlashEmptyTitle": "暂无快讯",
+  "newsFlashEmptyMessage": "下拉刷新试试",
+  "newsFlashTagAShare": "A股",
+  "newsFlashTagHk": "港股",
+  "newsFlashTagUs": "美股",
+  "newsFlashTagFutures": "期货",
+  "newsFlashTagAnomaly": "异动",
+  "newsFlashTagNotice": "公告",
+  "newsImportantOnly": "仅重要",
+  "newsFavoritesOnly": "只看收藏",
+  "newsDetailTitle": "资讯详情",
+  "newsDetailTopicUnavailable": "这条资讯是专题页（DEEP_TOPIC），接口不提供正文。",
+  "newsDetailLegacyUnavailable": "这条资讯是旧版页面（数字 id），正文接口不支持。",
+  "newsDetailLoading": "正在加载正文…",
+  "newsDetailApiFailed": "正文接口返回失败：code={code}，{message}",
+  "@newsDetailApiFailed": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "newsDetailLoadFailed": "正文加载失败：{detail}",
+  "@newsDetailLoadFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "newsShare": "分享",
+  "newsOpenInBrowser": "在浏览器打开",
+  "newsCopyOriginalLink": "复制原文链接",
+  "newsDetailDisclaimer": "正文为第三方内容，观点仅供参考，不构成投资建议。",
+  "newsEmptyBody": "接口返回的正文为空。",
+  "newsSummaryOnly": "以上为摘要，完整正文请查看原文。",
+  "newsReadOriginalInApp": "在 App 内阅读原文",
+  "newsOpenOriginalInBrowser": "在浏览器打开原文",
+  "newsCopyLink": "复制链接",
+  "newsReload": "重新加载",
+  "newsInvalidLink": "链接无效：{url}",
+  "@newsInvalidLink": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "newsNoBrowser": "系统未找到可打开浏览器的应用",
+  "newsOpenFailed": "打开失败：{error}",
+  "@newsOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "newsLinkCopied": "原文链接已复制",
+  "newsShareSummaryLabel": "资讯摘要",
+  "newsStockNews": "个股新闻",
+  "newsStockPageTitle": "{name} 个股新闻",
+  "@newsStockPageTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newsStockLoading": "正在加载个股新闻…",
+  "newsStockEmptyTitle": "暂时没有新闻",
+  "newsStockEmptyMessage": "稍后再来看看",
+  "newsReadFullText": "阅读正文 ›",
+  "newsCollapse": "收起",
+  "newsExpand": "展开",
+  "newsNoticeTitle": "公告解读",
+  "newsNoticeSeq": "序号 {seq}",
+  "@newsNoticeSeq": {
+    "placeholders": {
+      "seq": {
+        "type": "String"
+      }
+    }
+  },
+  "newsNoticeKeyPoints": "要点",
+  "newsNoticeFindings": "解读发现",
+  "newsNoticeSummary": "小结",
+  "newsNoticeEmpty": "该公告暂无可展示的解读内容。",
+  "newsOriginalPage": "原文",
+  "newsWebLoadFailed": "页面加载失败，可能是网络或链接已失效",
+  "watchTitle": "自选",
+  "watchCloseSearch": "关闭搜索",
+  "watchSearch": "搜索自选",
+  "watchDoneSorting": "完成排序",
+  "watchReorderGroups": "调整分组顺序",
+  "watchSearchHint": "搜索名称或代码",
+  "watchSelectTitle": "选择 thscode 查看详情",
+  "watchSelectMessage": "点击左侧自选列表中的股票、指数或基金，详情会显示在这里。",
+  "watchRefreshFailed": "刷新失败，显示上次数据",
+  "watchEmptyTitle": "还没有自选股",
+  "watchEmptyMessage": "搜索 thscode 后点击「加入自选」，就能在这里跟踪行情。",
+  "watchGoSearch": "去搜索 thscode",
+  "watchPinFixed": "置顶项固定在最前，不能拖入未置顶区域",
+  "watchOrderSaveFailed": "排序保存失败，请重试",
+  "watchNoMatchTitle": "没有匹配的自选",
+  "watchNoMatchMessage": "换个名称或代码关键词试试。",
+  "watchMatchCount": "匹配 {matched} / 共 {total} 只",
+  "@watchMatchCount": {
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "watchTotalCount": "共 {total} 只",
+  "@watchTotalCount": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "watchStaleQuotes": "部分行情可能不是最新，下拉可刷新。",
+  "watchGroupEmpty": "该分组暂无自选",
+  "watchItemCount": "{count} 只",
+  "@watchItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "watchGroupSortHint": "拖动右侧手柄调整分组顺序，完成后点右上角「完成」",
+  "watchGroupOrderSaveFailed": "分组排序保存失败，请重试",
+  "watchGroupItemCount": "{count} 只自选",
+  "@watchGroupItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "watchLatestNav": "最新净值",
+  "watchUnpin": "取消置顶",
+  "watchPin": "置顶",
+  "watchPinSaveFailed": "置顶保存失败，请重试",
+  "watchRemoveTitle": "移出自选",
+  "watchRemoveConfirm": "确定把「{name}」移出当前分组吗？",
+  "@watchRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "watchRemove": "移出",
+  "watchRemoved": "已移出自选：{name}",
+  "@watchRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "watchUndo": "撤销",
+  "watchUndoFailed": "撤销失败，请稍后重试",
+  "watchDeleteFailed": "删除失败，请稍后重试",
+  "watchManageGroups": "管理分组",
+  "watchNewGroup": "新建分组",
+  "watchSortGroups": "排序分组",
+  "watchRenameNamed": "重命名「{name}」",
+  "@watchRenameNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "watchDeleteNamed": "删除「{name}」",
+  "@watchDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "watchRename": "重命名",
+  "watchDeleteGroup": "删除分组",
+  "watchActionFailed": "操作失败，请重试",
+  "watchNeedTwoGroups": "至少两个分组才能排序",
+  "watchNewNamedGroup": "新建{category}分组",
+  "@watchNewNamedGroup": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "watchNameHintIndex": "例如：宽基、行业指数",
+  "watchNameHintFund": "例如：ETF、主动基金",
+  "watchNameHintStock": "例如：科技、红利、观察仓",
+  "watchCreateGroupFailed": "新建分组失败，请重试",
+  "watchCategoryStock": "A 股",
+  "watchCategoryIndex": "指数",
+  "watchCategoryFund": "基金",
+  "watchPickCategory": "选择分组类别",
+  "watchCategoryStockDesc": "A 股个股",
+  "watchCategoryIndexDesc": "大盘 / 行业指数",
+  "watchCategoryFundDesc": "场内 / 场外基金",
+  "watchRenameGroup": "重命名分组",
+  "watchRenameFailed": "重命名失败，请重试",
+  "watchDeleteConfirmTitle": "删除「{name}」？",
+  "@watchDeleteConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "watchDeleteEmptyGroup": "该分组下没有自选股。",
+  "watchDeleteGroupMessage": "分组内的 {count} 只自选会一并删除，行情缓存不受影响。",
+  "@watchDeleteGroupMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "watchDeleteGroupFailed": "删除失败，请重试",
+  "watchGroupNameHint": "分组名称",
+  "watchAssetStock": "A股",
+  "watchAssetBond": "债券",
+  "watchAssetFutures": "期货",
+  "watchAssetOption": "期权",
+  "watchAssetForex": "外汇",
+  "watchAssetUnknown": "其他",
+  "watchAdd": "加入自选",
+  "watchAdded": "已自选",
+  "watchNoGroupAutoCreate": "还没有「{category}」分组，将自动创建并加入。",
+  "@watchNoGroupAutoCreate": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "watchCreateCategoryGroup": "创建「{category}」分组并加入",
+  "@watchCreateCategoryGroup": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "watchAddToCategoryGroup": "加入「{category}」分组",
+  "@watchAddToCategoryGroup": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "watchNewGroupEllipsis": "新建分组…",
+  "watchRemovedToast": "已移出自选",
+  "watchAddedToast": "已加入自选",
+  "watchOperationFailed": "操作失败，请稍后重试",
+  "watchAnomalyTitle": "异动解读",
+  "watchEnterStockDetail": "进入个股详情",
+  "searchHint": "代码 / 名称，如 600519、茅台",
+  "searchLoading": "正在搜索…",
+  "searchNoResultTitle": "没有匹配「{query}」的 thscode",
+  "@searchNoResultTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoResultFiltered": "当前交易所 / 类型筛选下无结果，可清空筛选或换个关键词。",
+  "searchNoResultHint": "换个关键词试试，或确认代码是否带交易所后缀（如 600519.SH）。",
+  "searchClearFilters": "清空筛选",
+  "searchTryHot": "试试这些热门 thscode",
+  "searchHotTitle": "热门 thscode",
+  "searchStartTitle": "输入代码或名称开始搜索",
+  "searchStartMessage": "支持 A 股、指数、基金、期货等品种，例如 600519.SH、沪深300。",
+  "searchRecent": "最近搜索",
+  "searchClear": "清空",
+  "searchExchangeSh": "上交所",
+  "searchExchangeSz": "深交所",
+  "searchExchangeBj": "北交所",
+  "searchFilterExchange": "交易所",
+  "searchFilterType": "类型",
+  "searchTypeAShare": "A 股",
+  "searchTypeIndex": "指数",
+  "searchTypeEtf": "ETF",
+  "searchTypeLof": "LOF",
+  "searchTypeOtcFund": "场外基金",
+  "searchTypeReits": "REITs",
+  "searchTypeFutures": "期货",
+  "searchTypeCommodityIndex": "商品指数",
+  "searchTypeOptions": "期权",
+  "searchTypeForex": "外汇",
+  "searchNoDetailPage": "暂无详情页",
+  "marketCompareTitle": "批量对比",
+  "marketCompareCategoryStock": "A 股",
+  "marketCompareCategoryIndex": "指数",
+  "marketCompareCategoryFund": "场内基金",
+  "marketRange1Month": "1 月",
+  "marketRange3Months": "3 月",
+  "marketRange1Year": "1 年",
+  "marketRange3Years": "3 年",
+  "marketRange5Years": "5 年",
+  "marketRange10Years": "10 年",
+  "marketRange30Days": "30 天",
+  "marketRangeCustom": "自定义",
+  "marketCompareRangeHelp": "选择{market}对比区间（≤{years} 年）",
+  "@marketCompareRangeHelp": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      },
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "marketIntervalDay": "日线",
+  "marketIntervalWeek": "周线",
+  "marketIntervalMonth": "月线",
+  "marketCompareNoSelection": "尚未选择{market} thscode",
+  "@marketCompareNoSelection": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareExpandAll": "展开全部（{count}）",
+  "@marketCompareExpandAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketCompareCollapse": "收起",
+  "marketCompareFull": "已满 {max}",
+  "@marketCompareFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "marketCompareAddThscode": "添加{market} thscode",
+  "@marketCompareAddThscode": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareEmptyHint": "通过搜索或从自选池添加 {min}~{max} 只{market} thscode，即可对比区间走势。",
+  "@marketCompareEmptyHint": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      },
+      "market": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareAtLeastTwo": "至少选择 2 个 thscode",
+  "marketCompareAddMore": "再添加 {count} 只{market} thscode即可开始对比。",
+  "@marketCompareAddMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "market": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareAddThscodeShort": "添加 thscode",
+  "marketCompareInsufficientTitle": "对比数据不足",
+  "marketCompareInsufficientMessage": "所选区间内至少需要两条有效{interval}线；可切换区间、周期或更换 thscode 再试。",
+  "@marketCompareInsufficientMessage": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareMissing": "以下 thscode 在所选区间内无行情：{names}",
+  "@marketCompareMissing": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "marketListSeparator": "、",
+  "marketCompareFootnote": "按各{market}窗口首个交易日归一化展示区间涨跌幅；{interval}口径，拖动/捏合可缩放，点按查看当日对比。",
+  "@marketCompareFootnote": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      },
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareMaxToast": "最多对比 {max} 个 thscode",
+  "@marketCompareMaxToast": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "marketCompareFundHint": "场内基金历史日线仅支持 ETF（LOF/REITs 无行情）；仅展示 .SH / .SZ 场内基金。",
+  "marketCompareSearchHint": "搜索代码或名称，如 600519 / 沪深300",
+  "marketCompareSearchResults": "搜索结果",
+  "marketCompareNoMatch": "没有匹配的{market} thscode",
+  "@marketCompareNoMatch": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareWatchlistPool": "自选池（全部分组）",
+  "marketCompareWatchlistEmpty": "自选里暂无{market} thscode，可用上方搜索添加。",
+  "@marketCompareWatchlistEmpty": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      }
+    }
+  },
+  "marketCompareConfirmCount": "确定（{selected}/{max}）",
+  "@marketCompareConfirmCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "marketBoardIndustry": "行业板块",
+  "marketBoardConcept": "概念板块",
+  "marketBoardRegion": "地域板块",
+  "marketBoardTszs": "特色指数",
+  "marketIndexSectionTitle": "大盘指数",
+  "marketAllIndices": "全部大盘指数",
+  "marketIndexOverview": "指数总览",
+  "marketDisplaySettings": "展示设置",
+  "marketPerRowLabel": "每行展示",
+  "marketPerRowCount": "{count} 个",
+  "@marketPerRowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketRestoreDefaults": "恢复默认",
+  "marketEditIndicesTooltip": "编辑展示的指数",
+  "marketWifiOnlyRefreshSkipped": "已开启「仅 Wi-Fi 刷新」，当前为移动网络，已跳过本次刷新",
+  "marketDataTitle": "市场数据",
+  "marketMoreData": "更多市场数据",
+  "marketAboutData": "关于数据",
+  "marketAboutDataSummary": "数据来源与缓存说明",
+  "marketAboutDataBody": "点击指数卡片查看详情。行情快照来自同花顺金融数据接口，盘中缓存 30 秒、盘后 5 分钟；无网络时展示本地缓存并提示时效。",
+  "marketEntryLimitUpTitle": "涨跌停专题",
+  "marketEntryLimitUpSubtitle": "涨停统计 · 连板天梯",
+  "marketEntryHotStocksTitle": "同花顺热榜",
+  "marketEntryHotStocksSubtitle": "飙升榜 · 热股榜",
+  "marketEntryDragonTigerTitle": "龙虎榜",
+  "marketEntryDragonTigerSubtitle": "机构榜 · 游资榜",
+  "marketEntryAuctionTitle": "集合竞价",
+  "marketEntryAuctionSubtitle": "基准 · 机会 · 快照",
+  "marketGroupCapitalAndSeats": "资金与席位",
+  "marketEntryAnomalyTitle": "异动",
+  "marketEntryAnomalySubtitle": "监控 · 当日解读",
+  "marketEntryFuturesReceiptsTitle": "期货仓单",
+  "marketEntryFuturesReceiptsSubtitle": "按合约查仓单",
+  "marketGroupIssuanceAndFunds": "发行与基金",
+  "marketEntryNewSharesTitle": "新股与募资",
+  "marketEntryNewSharesSubtitle": "A 股 · 港股 · 基金",
+  "marketEntryQdiiTitle": "QDII 额度",
+  "marketEntryQdiiSubtitle": "分类额度与限额",
+  "marketGroupTools": "工具",
+  "marketCompareEntrySubtitle": "区间走势对比",
+  "marketEntryBacktestTitle": "基金回测",
+  "marketEntryBacktestSubtitle": "在线运行回测",
+  "marketTradeDateLabel": "交易日",
+  "marketLatestTradeDate": "最近交易日",
+  "marketReset": "重置",
+  "marketPickTradeDate": "选择交易日",
+  "coreInfraMarketStatusTrading": "交易中",
+  "coreInfraMarketStatusClosed": "已收盘",
+  "coreInfraMarketStatusHoliday": "休市",
+  "coreInfraErrorTimeout": "请求超时，请检查网络后重试",
+  "coreInfraErrorOffline": "当前无网络连接，展示的是本地缓存数据",
+  "coreInfraErrorAuth": "API Key 无效或未配置，请到设置页重新填写",
+  "coreInfraErrorRateLimit": "请求过于频繁，请稍后再试",
+  "coreInfraErrorServer": "服务返回异常（{code}）",
+  "@coreInfraErrorServer": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraErrorStorage": "本地数据读写失败：{message}",
+  "@coreInfraErrorStorage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraErrorUnknown": "发生未知错误，请稍后重试",
+  "coreInfraDataParseFailed": "数据解析失败",
+  "coreInfraDbImportOpenFailed": "导入的数据库无法打开：{error}",
+  "@coreInfraDbImportOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraDbImportFileNotFound": "找不到要导入的数据库文件",
+  "coreInfraDbImportNotSqlite": "所选文件不是有效的 SQLite 数据库",
+  "coreInfraDbImportCorrupt": "数据库备份校验失败（文件可能已损坏）",
+  "coreInfraDbImportInvalidRelations": "数据库备份存在无效的关联数据",
+  "coreInfraDbImportNotFenmark": "所选文件不是 Fenmark 的数据库备份",
+  "coreInfraDbImportVersionTooNew": "备份来自更新版本的应用，无法导入",
+  "coreInfraDbImportMissingTables": "数据库备份缺少必要的数据表",
+  "coreInfraDbImportReadFailed": "无法读取数据库备份：{error}",
+  "@coreInfraDbImportReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraUnitYi": "亿",
+  "coreInfraUnitWan": "万",
+  "coreInfraExchangeSh": "上交所",
+  "coreInfraExchangeSz": "深交所",
+  "coreInfraExchangeBj": "北交所",
+  "coreInfraFreshnessUnknown": "数据时间未知",
+  "coreInfraFreshnessJustNow": "刚刚更新",
+  "coreInfraFreshnessMinutesAgo": "{count} 分钟前更新",
+  "@coreInfraFreshnessMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraFreshnessHoursAgo": "{count} 小时前更新",
+  "@coreInfraFreshnessHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraFreshnessDaysAgo": "{count} 天前更新",
+  "@coreInfraFreshnessDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraProbeFailed": "失败：{error}",
+  "@coreInfraProbeFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraProbeBusinessError": "业务错误：code={code} {message}",
+  "@coreInfraProbeBusinessError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraProbeEmptyData": "空数据：{reason}",
+  "@coreInfraProbeEmptyData": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraProbeNoSample": "无样本",
+  "coreInfraProbeOk": "正常（样本 {count} 条）",
+  "@coreInfraProbeOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraProbeNoData": "无数据",
+  "coreInfraRiskHttp400": "HTTP 400（URL 过长或参数非法）",
+  "coreInfraRiskHttp403": "HTTP 403（鉴权失败：X-api-key 无效或未授权）",
+  "coreInfraRiskHttp429": "HTTP 429（限流）",
+  "coreInfraRiskHttp5xx": "HTTP {status}（服务端异常）",
+  "@coreInfraRiskHttp5xx": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraRiskCodeParam": "业务码 {code}（参数错误：代码/字段/分页参数可能非法）",
+  "@coreInfraRiskCodeParam": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraRiskCodeRateLimit": "业务码 {code}（限流，批量过大或频率过高）",
+  "@coreInfraRiskCodeRateLimit": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraRiskCodeInternal2004": "业务码 2004（端内专用接口，服务端不可调用）",
+  "coreInfraRiskCode": "业务码 {code}",
+  "@coreInfraRiskCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraRiskCodeWithMessage": "业务码 {code}（{message}）",
+  "@coreInfraRiskCodeWithMessage": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraProbeEmptyReason": "返回 code=0，但样本里没有非空的 `{markerKey}`",
+  "@coreInfraProbeEmptyReason": {
+    "placeholders": {
+      "markerKey": {
+        "type": "String"
+      }
+    }
+  },
+  "coreInfraProbeReportHeader": "| 探针 | 结果 | 样本 | 耗时 | 风险 |",
+  "coreInfraProbeReportSummary": "通过 {passed} / {total}，异常 {warnings} 项。",
+  "@coreInfraProbeReportSummary": {
+    "placeholders": {
+      "passed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "warnings": {
+        "type": "int"
+      }
+    }
+  },
+  "coreInfraProbeQuoteSnapshot": "A 股实时快照（自选/详情/指数成分股共用）",
+  "coreInfraProbeIndexSnapshot": "指数实时快照",
+  "coreInfraProbeKlineDaily": "日 K 线（个股详情）",
+  "coreInfraProbeValuations": "估值快照（个股详情估值卡）",
+  "coreInfraProbeFinancials": "财务指标（报告期/营收/利润）",
+  "coreInfraProbeIndexConstituents": "指数成分股",
+  "coreInfraProbeFundProfile": "基金档案",
+  "coreInfraProbeFundHoldings": "基金持仓",
+  "coreInfraProbeFundSnapshot": "基金实时行情",
+  "coreInfraProbeNewsHotList": "热门话题（单流，上游已移除 tab_id）",
+  "coreInfraProbeNewsFlash": "快讯列表",
+  "coreInfraProbeNewsStockTimeline": "个股新闻",
+  "coreInfraProbeTickerSearch": "代码/名称搜索",
+  "fundAssetAllocationEmpty": "暂无资产配置数据",
+  "fundAssetAllocationTitle": "资产配置",
+  "fundAssetClassBond": "债券",
+  "fundAssetClassCash": "现金",
+  "fundAssetClassFund": "基金",
+  "fundAssetClassOther": "其他",
+  "fundAssetClassStock": "股票",
+  "fundAssetTypeBond": "债券",
+  "fundAssetTypeFund": "基金",
+  "fundAssetTypeStock": "股票",
+  "fundBacktestAddCondition": "添加条件",
+  "fundBacktestArrayHint": "{count} 条条件将以 JSON 数组提交，需同时满足。",
+  "@fundBacktestArrayHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fundBacktestBuyConditions": "买入条件",
+  "fundBacktestClear": "清空",
+  "fundBacktestConditionsDescription": "买入与卖出条件都支持多条：单条按对象、多条按数组传给上游。频率支持 WEEKLY / MONTHLY。",
+  "fundBacktestConditionsTitle": "回测条件",
+  "fundBacktestCurveTitle": "收益曲线（相对起始日）",
+  "fundBacktestDeleteCondition": "删除该条件",
+  "fundBacktestFrequency": "买入频率",
+  "fundBacktestFrequencyMonthly": "每月",
+  "fundBacktestFrequencyWeekly": "每周",
+  "fundBacktestIndicatorDonchianChannel": "趋势强弱",
+  "fundBacktestIndicatorFieldLabel": "指标",
+  "fundBacktestIndicatorLabel": "{name}（{code}）",
+  "@fundBacktestIndicatorLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "fundBacktestIndicatorPositionGain": "持仓收益率",
+  "fundBacktestIndicatorRsiPct": "净值波动",
+  "fundBacktestIndicatorTrackIndexValuation": "跟踪指数估值百分位",
+  "fundBacktestIndicatorsSheetDescription": "type / value_kind 为上游定义值；状态型指标按 state_rules 的区间填写阈值，如「走强」对应 0 < 值 < 10。",
+  "fundBacktestIndicatorsSheetTitle": "可用指标说明",
+  "fundBacktestIndicatorsTooltip": "指标说明",
+  "fundBacktestInvalidInput": "请填写有效的阈值、买入次数与单次金额",
+  "fundBacktestMaxBuyCount": "最大买入次数",
+  "fundBacktestMetaDescription": "说明：{description}",
+  "@fundBacktestMetaDescription": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "fundBacktestMetaOperations": "支持操作符：{operations}",
+  "@fundBacktestMetaOperations": {
+    "placeholders": {
+      "operations": {
+        "type": "String"
+      }
+    }
+  },
+  "fundBacktestMetaType": "类型：{type}（上游定义）",
+  "@fundBacktestMetaType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "fundBacktestMetaUnit": "单位：{unit}",
+  "@fundBacktestMetaUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "fundBacktestMetricExcessReturn": "超额收益",
+  "fundBacktestMetricFundReturn": "基金收益",
+  "fundBacktestMetricStrategyReturn": "策略收益",
+  "fundBacktestMetricWinRate": "胜率",
+  "fundBacktestNotRunMessage": "设置条件后点「运行回测」，结果按上游口径展示。",
+  "fundBacktestNotRunTitle": "尚未运行回测",
+  "fundBacktestPerBuyAmount": "单次金额（元）",
+  "fundBacktestPickerDescription": "选择一只基金后进入在线回测；回测条件与结果口径与基金详情页一致。",
+  "fundBacktestPickerNoMatch": "没有匹配的基金，试试代码或简称。",
+  "fundBacktestPickerSearchHint": "搜索基金代码或名称，如 510300 / 沪深300ETF",
+  "fundBacktestPickerSearchResults": "搜索结果",
+  "fundBacktestPickerWatchlist": "自选基金（全部分组）",
+  "fundBacktestPickerWatchlistEmpty": "自选里暂无基金，可用上方搜索选择。",
+  "fundBacktestResultTitle": "回测结果",
+  "fundBacktestRun": "运行回测",
+  "fundBacktestSellConditions": "卖出条件",
+  "fundBacktestStateRuleSeparator": "；",
+  "fundBacktestStateRules": "状态规则：{rules}",
+  "@fundBacktestStateRules": {
+    "placeholders": {
+      "rules": {
+        "type": "String"
+      }
+    }
+  },
+  "fundBacktestSummary": "{startDate} ~ {endDate} · {tradeCount} 笔交易",
+  "@fundBacktestSummary": {
+    "placeholders": {
+      "startDate": {
+        "type": "String"
+      },
+      "endDate": {
+        "type": "String"
+      },
+      "tradeCount": {
+        "type": "int"
+      }
+    }
+  },
+  "fundBacktestThreshold": "阈值",
+  "fundBacktestTitle": "基金回测",
+  "fundBacktestTradeBuy": "买入",
+  "fundBacktestTradeDate": "日期",
+  "fundBacktestTradePriceSharesAmount": "价格 / 份额 / 金额",
+  "fundBacktestTradeProfit": "交易收益",
+  "fundBacktestTradeSell": "卖出",
+  "fundBacktestTradeType": "类型",
+  "fundBacktestTradesTitle": "交易明细（前 20 笔）",
+  "fundBacktestValueKindNumeric": "值类型：数值型",
+  "fundBacktestValueKindState": "值类型：状态型（按下方区间填阈值）",
+  "fundBalanceSheetEmpty": "暂无资产负债表数据",
+  "fundBalanceSheetTitle": "资产负债表",
+  "fundChargeBack": "后端收费",
+  "fundChargeFront": "买入时收取",
+  "fundCompanyEmptyTitle": "暂无公司资料",
+  "fundCompanyFundCount": "基金数量",
+  "fundCompanyFundCountValue": "{count} 只",
+  "@fundCompanyFundCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fundCompanyLoading": "正在加载基金公司…",
+  "fundCompanyName": "公司名称",
+  "fundCompanyScale": "管理规模",
+  "fundCompanyTitle": "基金公司",
+  "fundCompanyType": "公司类型",
+  "fundDailyKlinesEmptyMessage": "该基金暂无场内日线行情（仅 ETF 支持）",
+  "fundDailyKlinesEmptyTitle": "暂无历史日线",
+  "fundDailyKlinesErrorOnlyEtf": "仅 ETF 支持场内日线行情",
+  "fundDailyKlinesNoEtfData": "该基金暂无场内日线行情",
+  "fundDailyKlinesOnlyEtf": "场内基金历史日线仅 ETF 支持",
+  "fundDailyKlinesReachedFloor": "已到最早可查日期（近 {years} 年）",
+  "@fundDailyKlinesReachedFloor": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "fundDailyKlinesTitle": "历史日线行情",
+  "fundDataTime": "数据时间 {time}",
+  "@fundDataTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fundDataTimeNone": "数据时间 --",
+  "fundDataTimeOffExchangeNoQuote": "数据时间 -- · 场外基金无实时行情",
+  "fundDiagnosticsDimensions": "基金诊断维度数据",
+  "fundDiagnosticsEmpty": "暂无诊断数据",
+  "fundDiagnosticsPeerDimensions": "同类基金诊断维度数据",
+  "fundDiagnosticsProfitRange": "盈利区间",
+  "fundDiagnosticsResilience": "韧性指标",
+  "fundDiagnosticsTitle": "基金诊断",
+  "fundDiagnosticsUpsideProbability": "上涨概率",
+  "fundDividendDetailTitle": "分红详情",
+  "fundDividendExDate": "除息 {date}",
+  "@fundDividendExDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fundDividendExDateLabel": "除息日",
+  "fundDividendPaymentDate": "派息日",
+  "fundDividendPerTenAfterTax": "每 10 份（税后）",
+  "fundDividendPerTenBeforeTax": "每 10 份（税前）",
+  "fundDividendPerTenSummary": "每 10 份 税前 {before} 元 · 税后 {after} 元",
+  "@fundDividendPerTenSummary": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "fundDividendProfitBaseDate": "收益基准日",
+  "fundDividendProgress": "进度",
+  "fundDividendPublishDate": "发布日",
+  "fundDividendRecordDate": "权益登记日",
+  "fundDividendReinvestDate": "红利再投资日",
+  "fundDividendRelatedDate": "分红相关日",
+  "fundDividendsEmpty": "暂无分红记录",
+  "fundDividendsSummary": "共 {count} 次 · 累计分红 {total}",
+  "@fundDividendsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "fundDividendsTitle": "分红记录",
+  "fundEstablishedDate": "成立日期",
+  "fundFeeCustody": "托管费",
+  "fundFeeManagement": "管理费",
+  "fundFeePurchase": "申购费",
+  "fundFeeRatesTitle": "费率",
+  "fundFeeRecurringInvestment": "定投费",
+  "fundFeeRedemption": "赎回费",
+  "fundFeeSalesService": "销售服务费",
+  "fundFinancialsAverageCurrentProfitPerUnit": "平均每份本期利润",
+  "fundFinancialsAverageNavProfitMargin": "平均净值利润率",
+  "fundFinancialsCumulativeNavGrowthRate": "累计净值增长率",
+  "fundFinancialsCumulativeUnitNav": "累计单位净值",
+  "fundFinancialsCurrentIncome": "本期收入",
+  "fundFinancialsCurrentProfit": "本期利润",
+  "fundFinancialsDistributableProfit": "可分配利润",
+  "fundFinancialsDistributableProfitPerUnit": "每份可分配利润",
+  "fundFinancialsEmpty": "暂无财务指标",
+  "fundFinancialsNavGrowthRate": "净值增长率",
+  "fundFinancialsNetAssetValue": "基金资产净值",
+  "fundFinancialsPublishedOn": "发布 {date}",
+  "@fundFinancialsPublishedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fundFinancialsTitle": "财务指标",
+  "fundHolderAccountCount": "基金份额持有人户数",
+  "fundHolderAccountCountValue": "{count} 户",
+  "@fundHolderAccountCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fundHolderAverageShares": "平均每户持有基金份额",
+  "fundHolderIndividualRatio": "个人投资者占比",
+  "fundHolderInstitutionRatio": "机构投资者占比",
+  "fundHolderScopeReportPeriod": "{scope} · 报告期 {date}",
+  "@fundHolderScopeReportPeriod": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fundHolderSharesValue": "{value} 份",
+  "@fundHolderSharesValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundHolderStaffRatio": "管理人员工持有比例",
+  "fundHolderTypeIndividual": "个人",
+  "fundHolderTypeInstitution": "机构",
+  "fundHoldersTitle": "持有人结构",
+  "fundHoldingAssetName": "资产名称",
+  "fundHoldingAssetType": "资产类型",
+  "fundHoldingCode": "代码",
+  "fundHoldingGroupTitle": "{group}（{count}）",
+  "@fundHoldingGroupTitle": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fundHoldingHistoryEmpty": "暂无历史持仓",
+  "fundHoldingHistoryPeriod": "{date} 报告期",
+  "@fundHoldingHistoryPeriod": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fundHoldingHistoryTitle": "历史持仓",
+  "fundHoldingMarketValue": "持仓市值 {value}",
+  "@fundHoldingMarketValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundHoldingNavRatio": "占净值比",
+  "fundHoldingPeriodChange": "报告期增减",
+  "fundHoldingPositionCount": "持仓数量",
+  "fundHoldingRank": "持仓排名",
+  "fundHoldingSecurityMarketValueRatio": "证券市值占比",
+  "fundHoldingVsPrior": "较上期",
+  "fundHoldingsBondAssets": "债券资产",
+  "fundHoldingsConcentration": "集中度",
+  "fundHoldingsEmpty": "暂无持仓数据",
+  "fundHoldingsFundAssets": "基金资产",
+  "fundHoldingsMainIndustry": "主要持仓行业",
+  "fundHoldingsMarketValueLabel": "持仓市值",
+  "fundHoldingsStockAssets": "股票资产",
+  "fundHoldingsTitle": "重仓持仓",
+  "fundHoldingsTurnoverRate": "换手率",
+  "fundIncomeStatementEmpty": "暂无利润表数据",
+  "fundIncomeStatementTitle": "利润表",
+  "fundIndicatorChartSemantics": "基金指标走势，共 {tradingDays} 个交易日；最新 RSI {rsi}、唐奇安通道 {donchian}、估值百分位 {pePercentile}%",
+  "@fundIndicatorChartSemantics": {
+    "placeholders": {
+      "tradingDays": {
+        "type": "int"
+      },
+      "rsi": {
+        "type": "String"
+      },
+      "donchian": {
+        "type": "String"
+      },
+      "pePercentile": {
+        "type": "String"
+      }
+    }
+  },
+  "fundIndicatorHistoryDescription": "净值波动（RSI）为 0–100 指标；趋势强弱（唐奇安通道）为区间位置（可负）；估值百分位为跟踪指数 PE TTM 五年分位。三条曲线各自归一化展示。",
+  "fundIndicatorHistoryEmpty": "暂无历史业绩指标",
+  "fundIndicatorHistoryTitle": "历史业绩指标",
+  "fundIndicatorLatest": "最新 {date}",
+  "@fundIndicatorLatest": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fundIndicatorNavVolatility": "净值波动（RSI）",
+  "fundIndicatorTooltipDonchian": "趋势强弱（唐奇安） {value}",
+  "@fundIndicatorTooltipDonchian": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundIndicatorTooltipRsi": "净值波动（RSI） {value}",
+  "@fundIndicatorTooltipRsi": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundIndicatorTooltipValuation": "估值百分位 {value}%",
+  "@fundIndicatorTooltipValuation": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundIndicatorTrendStrength": "趋势强弱（唐奇安通道）",
+  "fundIndicatorValuationPercentile": "估值百分位（跟踪指数 PE TTM 五年分位）",
+  "fundIndustryAllocationEmpty": "暂无行业配置数据",
+  "fundIndustryAllocationTitle": "行业配置",
+  "fundKlineChange": "涨跌",
+  "fundKlineClose": "收盘",
+  "fundKlineDate": "日期",
+  "fundManagerAnnualizedReturn": "年化收益率",
+  "fundManagerAwards": "获奖经历",
+  "fundManagerCareerHistory": "从业经历",
+  "fundManagerCompany": "所属公司",
+  "fundManagerDegree": "学历",
+  "fundManagerEmptyTitle": "暂无经理资料",
+  "fundManagerExperienceEmpty": "暂无从业经历",
+  "fundManagerExperienceTitle": "代表持仓",
+  "fundManagerIndustryPreference": "行业偏好",
+  "fundManagerInvestmentPhilosophy": "投资理念",
+  "fundManagerLoading": "正在加载经理数据…",
+  "fundManagerMaxReturn": "最大收益率",
+  "fundManagerName": "姓名",
+  "fundManagerNoIndustryPreference": "暂无行业偏好",
+  "fundManagerNoPhilosophy": "暂无投资理念",
+  "fundManagerOthersCount": "等 {count} 人",
+  "@fundManagerOthersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fundManagerPerformanceNoData": "暂无业绩数据",
+  "fundManagerPerformanceTitle": "业绩走势",
+  "fundManagerPickerTitle": "选择基金经理",
+  "fundManagerRadarComparison": "雷达图对比",
+  "fundManagerRadarEmpty": "暂无雷达对比数据",
+  "fundManagerRepresentativeFund": "代表基金",
+  "fundManagerReturnBenchmark": "基准收益率",
+  "fundManagerReturnManager": "基金经理收益率",
+  "fundManagerReturnPeer": "同类收益率",
+  "fundManagerSex": "性别",
+  "fundManagerSexFemale": "女",
+  "fundManagerSexMale": "男",
+  "fundManagerStyleTitle": "投资风格",
+  "fundManagerTenureDays": "任职天数",
+  "fundManagerTenureDaysValue": "{days} 天",
+  "@fundManagerTenureDaysValue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "fundManagerTenureLabelValue": "任职 {value}",
+  "@fundManagerTenureLabelValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundManagerTenurePeriod": "任职起止",
+  "fundManagerTenurePresent": "至今",
+  "fundManagerTenureReturn": "任职回报",
+  "fundManagerTenureReturnValue": "任职回报 {value}",
+  "@fundManagerTenureReturnValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundManagerTitle": "基金经理",
+  "fundManagerTopHoldings": "重仓资产",
+  "fundManagerTotalScale": "管理基金总规模",
+  "fundManagerViewMore": "查看更多经理",
+  "fundMaxDrawdown": "最大回撤",
+  "fundNavDateOffExchangeNoQuote": "净值日期 {date} · 场外基金无实时行情",
+  "@fundNavDateOffExchangeNoQuote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fundNavEmpty": "暂无走势数据",
+  "fundNavLoadFailed": "走势加载失败，请稍后重试",
+  "fundNavSectionTitle": "净值走势",
+  "fundNavStaleWarning": "最新净值已超过 3 个月，数据可能过时",
+  "fundNavTypeAdjusted": "复权净值",
+  "fundNewsEmptyMessage": "稍后再来看看",
+  "fundNewsEmptyTitle": "暂无基金资讯",
+  "fundNewsLoading": "正在加载基金资讯…",
+  "fundNewsReadTag": "已读",
+  "fundNewsTitle": "基金资讯",
+  "fundOfferingsEmptyActiveMessage": "当前没有正在募集的基金",
+  "fundOfferingsEmptyTitle": "暂无{status}的基金",
+  "@fundOfferingsEmptyTitle": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "fundOfferingsEmptyUpcomingMessage": "当前没有即将募集的基金",
+  "fundOfferingsLoading": "正在加载基金募集列表…",
+  "fundOfferingsPeriodRange": "募集期 {start} ~ {end}",
+  "@fundOfferingsPeriodRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "fundOfferingsTitle": "基金募集",
+  "fundOutlookRange": "区间",
+  "fundOutlookValue": "数值",
+  "fundPeerMaxDrawdown": "同类回撤",
+  "fundPeerSharpe": "同类夏普",
+  "fundPerShareYuan": "{value} 元/份",
+  "@fundPerShareYuan": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fundPeriodColumn": "周期",
+  "fundProfileScale": "基金规模",
+  "fundProfileTitle": "基金基本资料",
+  "fundProfileUnitNav": "单位净值",
+  "fundRange1Month": "近1月",
+  "fundRange1Week": "近1周",
+  "fundRange1Year": "近1年",
+  "fundRange2Years": "近2年",
+  "fundRange3Months": "近3月",
+  "fundRange3Years": "近3年",
+  "fundRange5Years": "近5年",
+  "fundRange6Months": "近半年",
+  "fundRangeSinceInception": "成立以来",
+  "fundRangeYtd": "今年以来",
+  "fundRateAnnualSuffix": "/年",
+  "fundRealtimeUnavailableNavFallback": "实时行情暂不可用，展示最新单位净值",
+  "fundReportPeriodValue": "报告期 {period}",
+  "@fundReportPeriodValue": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "fundReportTypeAnnual": "年报",
+  "fundReportTypeQuarter": "季度",
+  "fundReportingPeriod": "报告期",
+  "fundReturnsTitle": "区间收益",
+  "fundScoreAntiRisk": "抗风险",
+  "fundScoreCompany": "公司",
+  "fundScoreComposite": "综合",
+  "fundScoreFundamentals": "基本面",
+  "fundScoreManager": "经理",
+  "fundScoreReturn": "收益",
+  "fundScoreYear": "{year}年",
+  "@fundScoreYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "fundShareLabel": "基金摘要",
+  "fundShareTooltip": "分享",
+  "fundSharpe": "夏普",
+  "fundTabFinance": "财务",
+  "fundTabHoldings": "持仓",
+  "fundTabInfo": "资料",
+  "fundTabOverview": "概览",
+  "fundTabRating": "评价",
+  "fundTablePeerAverage": "同类均值",
+  "fundTablePeerTotal": "同类总数",
+  "fundTableRank": "排名",
+  "fundTableReturn": "收益率",
+  "fundTopHoldersTitle": "前十大持有人",
+  "fundTradeRulesTitle": "交易规则",
+  "fundYuanAmount": "{value} 元",
+  "@fundYuanAmount": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialAShareStockCount": "A 股 {count} 只",
+  "@marketSpecialAShareStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialAbnormalMonitorTitle": "异动监控",
+  "marketSpecialAboutData": "关于数据",
+  "marketSpecialAllMarketIndices": "全部大盘指数",
+  "marketSpecialAnomalyFallbackTag": "异动",
+  "marketSpecialAnomalyTabDaily": "当日解读",
+  "marketSpecialAnomalyTabHistory": "历史回顾",
+  "marketSpecialAnomalyTabMonitor": "监控",
+  "marketSpecialAnomalyTitle": "异动",
+  "marketSpecialAuctionAShareOnly": "集合竞价仅支持 A 股代码",
+  "marketSpecialAuctionAmount": "竞价额 {value}",
+  "@marketSpecialAuctionAmount": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialAuctionAmountLabel": "竞价额",
+  "marketSpecialAuctionBenchmarkDescription": "基准取自所选交易日集合竞价表现突出的个股，点击名称进入个股详情。",
+  "marketSpecialAuctionBenchmarkTitle": "短线风向标竞价基准",
+  "marketSpecialAuctionChangePct": "竞价涨幅",
+  "marketSpecialAuctionCodeHint": "代码用逗号分隔，如 600519.SH,000001.SZ",
+  "marketSpecialAuctionInputHint": "默认带出自选中的 A 股；集合竞价 09:15–09:25 更新",
+  "marketSpecialAuctionInputPrompt": "输入股票代码查看竞价",
+  "marketSpecialAuctionLiveWindow": "竞价进行中 09:15–09:25",
+  "marketSpecialAuctionNotReady": "竞价数据未就绪",
+  "marketSpecialAuctionOutsideWindow": "非竞价时段，快照为开盘终态",
+  "marketSpecialAuctionPriceCaption": "竞价价",
+  "marketSpecialAuctionSnapshotFootnote": "竞价价为匹配价；未匹配量正数表示买方占优、负数卖方占优；点击行查看竞价额、换手与流通市值等完整字段。",
+  "marketSpecialAuctionSnapshotPending": "服务端尚未生成当日快照，稍后下拉刷新",
+  "marketSpecialAuctionTabBenchmark": "竞价基准",
+  "marketSpecialAuctionTabOpportunities": "竞价机会",
+  "marketSpecialAuctionTabSnapshot": "竞价快照",
+  "marketSpecialAuctionTitle": "集合竞价",
+  "marketSpecialAuctionTurnover": "竞价换手",
+  "marketSpecialAuctionValue": "竞价金额",
+  "marketSpecialAuctionVolumeLabel": "竞价量",
+  "marketSpecialAuctionVsPrevVolume": "竞价量 / 昨日量",
+  "marketSpecialAuctionYesterdayRatio": "昨日成交比",
+  "marketSpecialAuto": "自动",
+  "marketSpecialAutoLatestTradeDate": "自动（最新交易日）",
+  "marketSpecialBenchmarkDate": "基准日 {date}",
+  "@marketSpecialBenchmarkDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialBoardTiers": "连板层级",
+  "marketSpecialBoardsUnit": "{count} 板",
+  "@marketSpecialBoardsUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialBuyAmount": "买入额",
+  "marketSpecialBuyCount": "买入家数",
+  "marketSpecialBuySeats": "买入营业部",
+  "marketSpecialBuyValue": "买 {value}",
+  "@marketSpecialBuyValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialChange": "增减",
+  "marketSpecialChangeDateOrRetry": "换一个交易日或稍后重试。",
+  "marketSpecialChangePct": "涨跌幅",
+  "marketSpecialCheckBackLater": "稍后再看",
+  "marketSpecialClassicTrackRecord": "经典战绩",
+  "marketSpecialCollapse": "收起",
+  "marketSpecialConcepts": "概念",
+  "marketSpecialConsecutiveBoardCount": "连板计数",
+  "marketSpecialConsecutiveBoards": "连板",
+  "marketSpecialContinueSwipeToLoadMore": "继续上滑加载更多",
+  "marketSpecialContractCode": "合约代码",
+  "marketSpecialCountAndMode": "{count} 条 · {mode}",
+  "@marketSpecialCountAndMode": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialCurrentPrice": "现价",
+  "marketSpecialDataDisclaimer": "行情由同花顺金融数据 API 提供，可能存在延迟，仅供参考，不构成投资建议。",
+  "marketSpecialDataSourceUnavailable": "数据源暂不可用",
+  "marketSpecialDate": "日期",
+  "marketSpecialDateRangeTo": "至",
+  "marketSpecialDayRange": "{days} 日区间",
+  "@marketSpecialDayRange": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialDaysCount": "{days} 日",
+  "@marketSpecialDaysCount": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialDepartmentData": "营业部数据",
+  "marketSpecialDragonHotMoneyTab": "游资榜",
+  "marketSpecialDragonInstitutionTab": "机构榜",
+  "marketSpecialDragonInstitutionTitle": "龙虎榜机构详情",
+  "marketSpecialDragonPublicDisclosureSource": "{thscode} · 数据来自龙虎榜公开披露",
+  "@marketSpecialDragonPublicDisclosureSource": {
+    "placeholders": {
+      "thscode": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialDragonSheetSubtitle": "{code} · 游资净买 {value}",
+  "@marketSpecialDragonSheetSubtitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialDragonTigerTitle": "龙虎榜",
+  "marketSpecialEmptyBoardHint": "这个板块暂无指数，下拉可重试。",
+  "marketSpecialEmptySearchHint": "换个关键词试试，或清空搜索查看全部。",
+  "marketSpecialEndBeforeStart": "结束日期不能早于开始日期",
+  "marketSpecialEnterAtLeastOneCode": "请输入至少一个股票代码",
+  "marketSpecialEntryFee": "入场费 {value}",
+  "@marketSpecialEntryFee": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialEntryFeeLabel": "入场费",
+  "marketSpecialEquivalentLots": "折合手数",
+  "marketSpecialExactBoardChip": "{boardNum}连板 · {count}只",
+  "@marketSpecialExactBoardChip": {
+    "placeholders": {
+      "boardNum": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialExactBoardDistribution": "精确连板分布",
+  "marketSpecialExcludeSt": "排除 ST",
+  "marketSpecialExpand": "展开",
+  "marketSpecialExplanation": "说明",
+  "marketSpecialFiledApplicationsHint": "港股公司递交上市申请后会按申请时间展示",
+  "marketSpecialFinalOpeningSnapshot": "开盘终态",
+  "marketSpecialFinalState": "终态",
+  "marketSpecialFirstLimitAt": "首次 {time}",
+  "@marketSpecialFirstLimitAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialFirstSealedAt": "首封 {time}",
+  "@marketSpecialFirstSealedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialFloatMarketCap": "流通市值",
+  "marketSpecialFundList": "基金列表",
+  "marketSpecialFundRaising": "基金募集",
+  "marketSpecialFuturesContractNote": "合约必须是上游在库合约；不在库的代码会返回 3001。",
+  "marketSpecialFuturesContractRequired": "请输入期货合约代码，例如 CU2612.SHF",
+  "marketSpecialFuturesReceiptsTitle": "期货仓单",
+  "marketSpecialGain": "涨幅",
+  "marketSpecialHeatValue": "热度 {value}",
+  "@marketSpecialHeatValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialHistoricalListRecords": "历史上榜记录",
+  "marketSpecialHistory": "历史",
+  "marketSpecialHkIpo": "港股新股",
+  "marketSpecialHkIpoSectionApplications": "递表记录",
+  "marketSpecialHkIpoSectionAwaitingListing": "待上市",
+  "marketSpecialHkIpoSectionSubscribing": "认购中",
+  "marketSpecialHotListTitle": "同花顺热榜",
+  "marketSpecialHotMoneyCount": "{count} 家游资",
+  "@marketSpecialHotMoneyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialHotMoneyNetBuy": "游资净买",
+  "marketSpecialHotRankTitle": "热度排名",
+  "marketSpecialIgnoredNonAShareCodes": "已忽略 {count} 个非 A 股代码",
+  "@marketSpecialIgnoredNonAShareCodes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialIndexCatalogNote": "指数目录由上游固定维护，新指数要等上游更新后才会出现。",
+  "marketSpecialIndexConstituentsSearchHint": "搜索名称或代码（共 {count} 只）",
+  "@marketSpecialIndexConstituentsSearchHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialIndexConstituentsTitle": "{thscode} 成分股",
+  "@marketSpecialIndexConstituentsTitle": {
+    "placeholders": {
+      "thscode": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialIndexCount": "{count} 只",
+  "@marketSpecialIndexCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialIndexGuideConstituents": "成分股一次最多返回 300 条，列表行情按一次批量快照拉取。",
+  "marketSpecialIndexGuideKline": "指数 K 线只支持日线（接口限制），周/月 K 由日线聚合。",
+  "marketSpecialIndexGuideRealtime": "交易时段行情每 10 秒自动刷新；盘前与休市时不刷新，可能延迟 1 个交易日。",
+  "marketSpecialIndexGuideTap": "点按任意一行进入指数详情，可看盘口、K 线与指数成分股。",
+  "marketSpecialIndexGuideTitle": "指数使用说明",
+  "marketSpecialIndexOverviewTitle": "指数总览",
+  "marketSpecialInstBuy": "机构买入",
+  "marketSpecialInstNetBuy": "机构净买",
+  "marketSpecialInstNetBuyRatio": "机构净买占比",
+  "marketSpecialInstNetBuyValue": "机构净买 {value}",
+  "@marketSpecialInstNetBuyValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialInstSell": "机构卖出",
+  "marketSpecialInstTrading": "机构买卖",
+  "marketSpecialInstitutionBuyCount": "机构买入家数",
+  "marketSpecialInstitutionCount": "{count} 家",
+  "@marketSpecialInstitutionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialInstitutionSellCount": "机构卖出家数",
+  "marketSpecialIntradayUpdates": "盘中与盘后持续更新",
+  "marketSpecialIpoAShare": "A 股申购",
+  "marketSpecialIpoMarketBeijing": "北交所",
+  "marketSpecialIpoMarketShanghaiShenzhen": "沪深",
+  "marketSpecialIpoPriceTbd": "待定",
+  "marketSpecialIpoRowSubtitle": "{thscode} · 申购码 {code}",
+  "@marketSpecialIpoRowSubtitle": {
+    "placeholders": {
+      "thscode": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialIpoStatusAwaitingListing": "待上市",
+  "marketSpecialIpoStatusSubscribable": "可申购",
+  "marketSpecialIpoStatusUpcoming": "待申购",
+  "marketSpecialIssueDetailDisclaimer": "发行详情只表示招股价格区间与费用，不代表当前仍可认购。",
+  "marketSpecialIssueDetailUnavailable": "发行详情暂时不可用",
+  "marketSpecialIssuePrice": "发行价 {value}",
+  "@marketSpecialIssuePrice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialIssuePriceTbd": "发行价 待定",
+  "marketSpecialLadderFive": "五板",
+  "marketSpecialLadderFour": "四板",
+  "marketSpecialLadderGroupTitle": "{label} · {count} 只",
+  "@marketSpecialLadderGroupTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialLadderSevenPlus": "七板以上",
+  "marketSpecialLadderSix": "六板",
+  "marketSpecialLadderThree": "三板",
+  "marketSpecialLadderTwo": "二板",
+  "marketSpecialLastLimitAt": "最后 {time}",
+  "@marketSpecialLastLimitAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialLastPrice": "最新价",
+  "marketSpecialLatestTradeDate": "最近交易日",
+  "marketSpecialLimitTopicTitle": "涨跌停专题",
+  "marketSpecialLimitUpReason": "涨停原因",
+  "marketSpecialLimitUpStats": "涨停统计",
+  "marketSpecialLimitUpTime": "涨停时间",
+  "marketSpecialListingDate": "上市 {date}",
+  "@marketSpecialListingDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialListingDateLabel": "上市日期",
+  "marketSpecialListingReason": "上榜原因",
+  "marketSpecialLiveSnapshot": "实时快照",
+  "marketSpecialLoadMoreFailed": "加载失败，点击重试",
+  "marketSpecialLoadedAll": "已加载全部 {count} 条",
+  "@marketSpecialLoadedAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialLoadingBoardQuotes": "正在加载板块行情…",
+  "marketSpecialLoadingLimitPool": "正在加载涨跌停数据…",
+  "marketSpecialLoadingQuota": "正在加载额度数据…",
+  "marketSpecialLotSize": "每手股数",
+  "marketSpecialMarketAllA": "全 A",
+  "marketSpecialMarketGem": "创业板",
+  "marketSpecialMarketIndicesFootnote": "行情快照来自同花顺金融数据接口，盘中缓存 30 秒、盘后 5 分钟。共 {count} 个大盘指数；首页展示哪些可在市场页「编辑」里勾选。",
+  "@marketSpecialMarketIndicesFootnote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialMarketMainBoard": "沪深主板",
+  "marketSpecialMarketShanghaiA": "沪 A",
+  "marketSpecialMarketShenzhenA": "深 A",
+  "marketSpecialMarketStar": "科创板",
+  "marketSpecialMatchingPrice": "匹配价 {value}",
+  "@marketSpecialMatchingPrice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialMatchingPriceLabel": "匹配价",
+  "marketSpecialMaxRange30Days": "单次最多查询 30 天",
+  "marketSpecialMetricLimitUp": "涨停",
+  "marketSpecialMetricOpened": "开板",
+  "marketSpecialMetricSealRate": "封板率",
+  "marketSpecialMetricTouched": "触板",
+  "marketSpecialMonitorRangeUnknown": "监控区间 --",
+  "marketSpecialMonitoringSince": "{start} ~ 监控中",
+  "@marketSpecialMonitoringSince": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialMonitoringTag": "{label} · 监控中",
+  "@marketSpecialMonitoringTag": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialNetBuy": "净买 {value}",
+  "@marketSpecialNetBuy": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialNetBuyAmount": "净买额",
+  "marketSpecialNetBuyRatio": "净买占比",
+  "marketSpecialNewShareTitle": "新股与募资",
+  "marketSpecialNextPage": "下一页",
+  "marketSpecialNoAuctionBenchmarkHint": "该交易日可能尚未生成，下拉刷新",
+  "marketSpecialNoAuctionBenchmarks": "暂无竞价基准",
+  "marketSpecialNoAuctionData": "没有竞价数据",
+  "marketSpecialNoAuctionDataHint": "非交易时段或代码无效时可能为空",
+  "marketSpecialNoAuctionHint": "当前日期/市场下无匹配记录，试试切换日期或市场",
+  "marketSpecialNoAuctionOpportunities": "没有集合竞价机会",
+  "marketSpecialNoConsecutiveBoardStocks": "当日没有连板股",
+  "marketSpecialNoDailyAnomalies": "暂无当日异动解读",
+  "marketSpecialNoDataForTradeDate": "所选交易日暂无数据",
+  "marketSpecialNoDragonListedStocks": "当日暂无上榜个股",
+  "marketSpecialNoFiledApplications": "暂无递表记录",
+  "marketSpecialNoHistory": "暂无历史记录",
+  "marketSpecialNoHkIpoAwaitingListing": "当前没有待上市的港股新股",
+  "marketSpecialNoHkIpoHint": "港股招股与上市节奏不定期，换到另一个阶段看看",
+  "marketSpecialNoHkIpoSubscribable": "当前没有可认购的新股",
+  "marketSpecialNoHotHistoryForDate": "该日暂无热股排行",
+  "marketSpecialNoHotMoneyListed": "暂无游资上榜",
+  "marketSpecialNoHotStockData": "暂无热股数据",
+  "marketSpecialNoInstitutionRecords": "暂无机构上榜记录",
+  "marketSpecialNoInstitutionRecordsHint": "该股票在该交易日没有机构专用席位数据。",
+  "marketSpecialNoIpoAtStage": "该阶段暂无新股",
+  "marketSpecialNoLadderData": "暂无连板数据",
+  "marketSpecialNoMatchingConstituents": "没有匹配的成分股",
+  "marketSpecialNoMatchingIndices": "没有匹配的指数",
+  "marketSpecialNoMore": "没有更多了",
+  "marketSpecialNoQuotaData": "暂无额度数据",
+  "marketSpecialNoQuotaFunds": "该分类暂无可购额度基金",
+  "marketSpecialNoRangeAnomalies": "该区间暂无异动解读",
+  "marketSpecialNoReceipts": "该区间暂无仓单数据",
+  "marketSpecialNoRegulatoryAnomalies": "暂无监管异动",
+  "marketSpecialNoSkyrocketData": "暂无飙升数据",
+  "marketSpecialNoTrackRecord": "该营业部暂无代表战绩",
+  "marketSpecialOfferPrice": "招股价 {value}",
+  "@marketSpecialOfferPrice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialOfferPriceRange": "招股价区间",
+  "marketSpecialOneYearHistoryAvailable": "近一年可查",
+  "marketSpecialOpenBoardCount": "开板 {count} 次",
+  "@marketSpecialOpenBoardCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialOpenBoardTimes": "开板次数",
+  "marketSpecialOpenPrice": "开盘价",
+  "marketSpecialOpenStockDetail": "进入个股详情",
+  "marketSpecialOpportunityType": "机会类型",
+  "marketSpecialPageNumber": "第 {page} 页",
+  "@marketSpecialPageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialPastYearDash": "近一年 —",
+  "marketSpecialPastYearReturn": "近一年 {value}",
+  "@marketSpecialPastYearReturn": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialPeakSealOrder": "峰值封单",
+  "marketSpecialPickHotHistoryDate": "选择历史热股日期",
+  "marketSpecialPrevClose": "昨收",
+  "marketSpecialPrevTurnover": "昨日成交额",
+  "marketSpecialPrevTurnoverAmount": "昨日成交额 {value}",
+  "@marketSpecialPrevTurnoverAmount": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialPreviousPage": "上一页",
+  "marketSpecialPromotionRate": "晋级率 {rate}",
+  "@marketSpecialPromotionRate": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialQdiiQuotaTitle": "QDII 额度",
+  "marketSpecialQuery": "查询",
+  "marketSpecialQueryCriteria": "查询条件",
+  "marketSpecialQuotaLimit": "限额 {value}",
+  "@marketSpecialQuotaLimit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialQuotaRawNote": "数值为上游原样字符串，未做单位换算。",
+  "marketSpecialQuotaRetryHint": "额度数据随上游更新，可稍后重试。",
+  "marketSpecialQuotaSummary": "额度汇总",
+  "marketSpecialQuotaSummaryLine": "总数 {total} · 可购 {buy} · 限额 {limit}",
+  "@marketSpecialQuotaSummaryLine": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "buy": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialRangeTruncatedWarning": "区间超过 30 天，仅返回前 30 天数据",
+  "marketSpecialRankNumber": "第 {rank} 名",
+  "@marketSpecialRankNumber": {
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialRating": "评级",
+  "marketSpecialRealtime": "实时",
+  "marketSpecialReceiptData": "仓单数据",
+  "marketSpecialReceiptDataCount": "仓单数据（{count} 个交易日）",
+  "@marketSpecialReceiptDataCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialReceiptVolume": "仓单量",
+  "marketSpecialRecentMonths": "近 {months} 月",
+  "@marketSpecialRecentMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialRefreshFailed": "刷新失败，请稍后重试",
+  "marketSpecialRelatedSector": "关联板块",
+  "marketSpecialRelatedStockCount": "{count} 只关联个股",
+  "@marketSpecialRelatedStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialSealOrderAmount": "封单 {value}",
+  "@marketSpecialSealOrderAmount": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSealOrderValueLabel": "封单额",
+  "marketSpecialSealedAt": "{time} 封板",
+  "@marketSpecialSealedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSearchBoardHint": "搜索{board}名称或代码",
+  "@marketSpecialSearchBoardHint": {
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSeat": "席位",
+  "marketSpecialSeatId": "席位 ID {id}",
+  "@marketSpecialSeatId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSelectDate": "选择日期",
+  "marketSpecialSelectTradeDate": "选择交易日",
+  "marketSpecialSellAmount": "卖出额",
+  "marketSpecialSellCount": "卖出家数",
+  "marketSpecialSellSeats": "卖出营业部",
+  "marketSpecialSellValue": "卖 {value}",
+  "@marketSpecialSellValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialServerStatus": "服务端状态：{status}",
+  "@marketSpecialServerStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSharesCount": "{count} 股",
+  "@marketSpecialSharesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialSnapshot": "快照",
+  "marketSpecialSnapshotUpdatedAt": "{phase} · 更新 {time}",
+  "@marketSpecialSnapshotUpdatedAt": {
+    "placeholders": {
+      "phase": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSortChangePct": "涨跌幅",
+  "marketSpecialSortName": "名称",
+  "marketSpecialSortTurnover": "成交额",
+  "marketSpecialSourceUnavailableHint": "该区间暂无数据或服务降级，请换个日期或稍后重试",
+  "marketSpecialStaleDragonDataNotice": "当前为上一交易日（{date}）数据，今日榜单盘后更新",
+  "@marketSpecialStaleDragonDataNotice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialStatRange": "统计区间",
+  "marketSpecialStockCount": "{count} 只",
+  "@marketSpecialStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialSubscriptionDateLabel": "申购 {date}",
+  "@marketSpecialSubscriptionDateLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSubscriptionDeadline": "截止 {date}",
+  "@marketSpecialSubscriptionDeadline": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialSubscriptionDeadlineLabel": "截止申购",
+  "marketSpecialSwipeToLoadMore": "上滑加载更多",
+  "marketSpecialSwitchCategoryHint": "可切换其它分类查看。",
+  "marketSpecialTabBrokenPool": "炸板池",
+  "marketSpecialTabHistory": "历史排行",
+  "marketSpecialTabHotStocks": "热股榜",
+  "marketSpecialTabLadder": "连板天梯",
+  "marketSpecialTabLimitDownPool": "跌停池",
+  "marketSpecialTabLimitUpPool": "涨停池",
+  "marketSpecialTabSkyrocket": "飙升榜",
+  "marketSpecialTabStats": "统计",
+  "marketSpecialTagLimitDown": "跌停",
+  "marketSpecialTagLimitUp": "涨停",
+  "marketSpecialTagNew": "新股",
+  "marketSpecialTagRapidDecline": "快速下挫",
+  "marketSpecialTagRapidRally": "快速拉升",
+  "marketSpecialTagSharpFall": "大跌",
+  "marketSpecialTagSharpRise": "大涨",
+  "marketSpecialThisHotMoneyNetBuy": "该游资净买",
+  "marketSpecialThisHotMoneyNetBuyRatio": "该游资净买占比",
+  "marketSpecialTimesUnit": "{count} 次",
+  "@marketSpecialTimesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialTotalRecords": "共 {count} 条",
+  "@marketSpecialTotalRecords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialTotalStocks": "共 {count} 只",
+  "@marketSpecialTotalStocks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marketSpecialTrackRecordLoadFailed": "战绩加载失败",
+  "marketSpecialTradeDetails": "交易详情",
+  "marketSpecialTryAdjacentDates": "试试相邻交易日",
+  "marketSpecialTryAnotherDay": "换一天看看",
+  "marketSpecialTryAnotherMarketOrStage": "切换市场或发行阶段看看",
+  "marketSpecialTurnover": "成交额",
+  "marketSpecialTurnoverAmount": "成交 {value}",
+  "@marketSpecialTurnoverAmount": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialTurnoverLabel": "成交额",
+  "marketSpecialTurnoverRate": "换手 {value}",
+  "@marketSpecialTurnoverRate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialUnlimited": "无限额",
+  "marketSpecialUnlimitedCount": "无限额 {count}",
+  "@marketSpecialUnlimitedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "marketSpecialUnmatchedCaption": "未匹配",
+  "marketSpecialUnmatchedVolume": "未匹配量",
+  "marketSpecialUpdatedAfterClose": "交易日盘后更新",
+  "marketSpecialUpdatesAfterCloseOnTradingDays": "交易日盘后会更新",
+  "marketSpecialVolumeRatio": "量比"
+}

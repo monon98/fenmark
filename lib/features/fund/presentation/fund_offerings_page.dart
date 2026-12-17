@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_error.dart';
 import '../../../core/models/fund_extra.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -16,8 +17,9 @@ class FundOfferingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
     return Scaffold(
-      appBar: AppBar(titleSpacing: 0, title: const Text('基金募集')),
+      appBar: AppBar(titleSpacing: 0, title: Text(l10n.fundOfferingsTitle)),
       body: const MaxContentWidth(child: FundOfferingsView()),
     );
   }
@@ -36,6 +38,7 @@ class _FundOfferingsViewState extends ConsumerState<FundOfferingsView> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final l10n = L10n.current;
     final offerings = ref.watch(fundOfferingsProvider(_status));
     return Column(
       children: [
@@ -62,17 +65,17 @@ class _FundOfferingsViewState extends ConsumerState<FundOfferingsView> {
         ),
         Expanded(
           child: offerings.when(
-            loading: () => const LoadingView(message: '正在加载基金募集列表…'),
+            loading: () => LoadingView(message: l10n.fundOfferingsLoading),
             error: (error, _) => ErrorView(
               error: error is AppException ? error.error : const NetworkError(),
               onRetry: () => ref.invalidate(fundOfferingsProvider(_status)),
             ),
             data: (items) => items.isEmpty
                 ? EmptyView(
-                    title: '暂无${_status.label}的基金',
+                    title: l10n.fundOfferingsEmptyTitle(_status.label),
                     message: _status == FundOfferingStatus.active
-                        ? '当前没有正在募集的基金'
-                        : '当前没有即将募集的基金',
+                        ? l10n.fundOfferingsEmptyActiveMessage
+                        : l10n.fundOfferingsEmptyUpcomingMessage,
                   )
                 : RefreshIndicator(
                     onRefresh: () async {
@@ -106,6 +109,7 @@ class _OfferingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = L10n.current;
     final code = offering.thscode.isNotEmpty
         ? offering.thscode
         : (offering.ticker ?? '');
@@ -134,7 +138,7 @@ class _OfferingRow extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    _range(offering.startMs, offering.endMs),
+                    _range(l10n, offering.startMs, offering.endMs),
                     style: TextStyle(
                       fontSize: AppTextStyles.captionSize,
                       color: palette.muted,
@@ -150,7 +154,7 @@ class _OfferingRow extends StatelessWidget {
     );
   }
 
-  String _range(int? startMs, int? endMs) {
+  String _range(AppLocalizations l10n, int? startMs, int? endMs) {
     String format(int? ms) {
       if (ms == null) return '--';
       final at = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -159,6 +163,6 @@ class _OfferingRow extends StatelessWidget {
       return '${at.year}-$month-$day';
     }
 
-    return '募集期 ${format(startMs)} ~ ${format(endMs)}';
+    return l10n.fundOfferingsPeriodRange(format(startMs), format(endMs));
   }
 }

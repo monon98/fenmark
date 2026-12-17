@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import 'app_button.dart';
 import 'app_dialog.dart';
 
@@ -63,16 +64,18 @@ class _NameInputDialogState extends State<NameInputDialog> {
         controller: _controller,
         autofocus: true,
         maxLength: 12,
-        decoration: InputDecoration(hintText: widget.hint ?? '分组名称'),
+        decoration: InputDecoration(
+          hintText: widget.hint ?? L10n.current.sharedGroupNameHint,
+        ),
         onSubmitted: (_) => _submit(),
       ),
       actions: [
         AppButton(
-          '取消',
+          L10n.current.commonCancel,
           variant: AppButtonVariant.secondary,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        AppButton('确定', onPressed: _submit),
+        AppButton(L10n.current.commonConfirm, onPressed: _submit),
       ],
     );
   }

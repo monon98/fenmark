@@ -7,9 +7,16 @@ import 'app/app.dart';
 import 'core/calendar/trading_calendar_provider.dart';
 import 'core/di/providers.dart';
 import 'features/settings/application/instrument_index_controller.dart';
+import 'l10n/app_language.dart';
+import 'l10n/l10n.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  L10n.use(
+    AppLanguage.system.resolve(
+      WidgetsBinding.instance.platformDispatcher.locale,
+    ),
+  );
 
   final container = ProviderContainer();
   // 启动时清理一次过期缓存：失败只记日志，绝不阻塞首帧。

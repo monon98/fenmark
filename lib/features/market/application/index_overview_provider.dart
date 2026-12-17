@@ -5,25 +5,32 @@ import '../../../core/config/market_clock.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/models/instrument.dart';
 import '../../../core/models/quote.dart';
+import '../../../l10n/l10n.dart';
 
 /// 指数目录的板块分类（服务端 `tag` 参数）。
 ///
 /// `ths-index-list` 用 `tag` 区分板块，不用 `type`：`industry` 320 条、
 /// `cn_concept` 390 条、`region` 33 条（实测 2026-12，`docs/api-contract.md`）。
 enum IndexBoard {
-  industry('行业板块', 'industry'),
-  concept('概念板块', 'cn_concept'),
-  region('地域板块', 'region'),
+  industry('industry'),
+  concept('cn_concept'),
+  region('region'),
 
   /// 同花顺特色指数：昨日成交/资金前十、沪股通成交前十、次新股、增发预案等。
-  tszs('特色指数', 'tszs');
+  tszs('tszs');
 
-  const IndexBoard(this.label, this.tag);
-
-  final String label;
+  const IndexBoard(this.tag);
 
   /// 目录接口的 `tag` 取值；每个板块的代码量都远小于快照 URL 上限。
   final String tag;
+
+  /// 展示标签（随语言切换）。
+  String get label => switch (this) {
+    IndexBoard.industry => L10n.current.marketBoardIndustry,
+    IndexBoard.concept => L10n.current.marketBoardConcept,
+    IndexBoard.region => L10n.current.marketBoardRegion,
+    IndexBoard.tszs => L10n.current.marketBoardTszs,
+  };
 }
 
 /// 指数总览的一行：目录里的指数 + 对应快照（快照失败时为 null）。

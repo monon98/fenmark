@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../tokens/tokens.dart';
 
 /// 统一搜索输入框：搜索页、指数成分股、自选等入口共用。
@@ -69,7 +70,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: '清空',
+                    tooltip: L10n.current.sharedClear,
                     onPressed: _clear,
                     icon: Icon(
                       Icons.close_rounded,

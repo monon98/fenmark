@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'json_utils.dart';
 
 /// 财报指标（`GET /api/a-share/financials/indicators`）。
@@ -63,8 +64,13 @@ class FinancialSnapshot {
     if (parts.length != 2) {
       return report;
     }
-    const names = {'1': '一季报', '2': '中报', '3': '三季报', '4': '年报'};
-    final name = names[parts[1]];
+    final name = switch (parts[1]) {
+      '1' => L10n.current.coreReportFirstQuarter,
+      '2' => L10n.current.coreReportInterim,
+      '3' => L10n.current.coreReportThirdQuarter,
+      '4' => L10n.current.coreReportAnnual,
+      _ => null,
+    };
     return name == null ? report : '${parts[0]} $name';
   }
 }

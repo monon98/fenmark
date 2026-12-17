@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 国际化（i18n）：新增 `flutter_localizations`、ARB 文案体系（`lib/l10n/app_zh.arb` / `app_en.arb`，共 1462 条文案，zh 文件含 `@` 元数据共 1679 项）与 `L10n` 全局取词；全站界面文案迁移到 `AppLocalizations`（含模型展示标签、错误提示、设置与数据管理）；默认跟随系统，系统语言为 en 用英文、其余回退简体中文；设置 → 显示与外观新增「应用语言」（跟随系统 / 简体中文 / English），持久化 `app_settings.app_language`，切换即时生效；自选默认分组名、搜索热门类型标签按当前语言展示，CSV 表头与上游数据保持原文；新增语言解析 / 控制器 / 设置页语言切换 / 分组展示测试，全量 603 例、行覆盖率 75.8%（不含生成的 `lib/l10n/generated`；含生成 69.8%）；同步 README、AGENTS、feature-catalog、testing-plan、architecture 与 ui-design-spec。
 - 反馈修复：详情页趋势图（对比走势图）单指左右滑动重新生效（接入公共 `EarlyHorizontalDragRecognizer` 并累计小数平移量，不再被页面纵向滚动抢手势或丢弃不足 1 根的位移）；搜索 / 自选 / 批量对比中剩余「标的」文案统一为 thscode；资讯已读扩展到快讯、个股新闻、公告与基金新闻（按内容类型命名空间存储，避免 id 冲突），展开摘要不记为已读。
 - 数据导入：设置 → 数据管理新增「导入 CSV」（按表头与代码格式校验，文件内去重、跳过已存在，写入当前分组并保留名称/分类）与「导入数据库」（校验 SQLite 完整性、核心表与 schema 版本，确认后覆盖整库并刷新本地状态，失败回滚原库），依赖新增 `file_picker`；补 CSV 解析/应用、数据库导入与设置页入口测试，全量 595 例、行覆盖率 76.3%。
 - 文档：同步 `README.md`、`AGENTS.md`、`docs/testing-plan.md` 测试基线（595 例 / 124 个文件 / 76.3%）、`docs/feature-catalog.md` 与 `docs/architecture.md` 等基线数字。

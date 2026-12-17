@@ -6,6 +6,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/models/news_article.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/l10n.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/app_filter_chip.dart';
 import '../../../shared/widgets/app_tab_bar.dart';
@@ -76,7 +77,7 @@ class _NewsPageState extends ConsumerState<NewsPage>
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppLayout.appBarHeight,
-        title: const Text('资讯'),
+        title: Text(L10n.current.newsTitle),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(AppLayout.tabBarHeight),
           child: SizedBox(
@@ -108,7 +109,7 @@ class _ChannelTabBar extends ConsumerWidget {
     return AppTabBar(
       controller: controller,
       onTap: (index) => ref.read(newsChannelProvider.notifier).select(index),
-      labels: const ['快讯', '热门深度专题'],
+      labels: [L10n.current.newsTabFlash, L10n.current.newsTabHot],
     );
   }
 }
@@ -161,7 +162,7 @@ class _NewsListState extends ConsumerState<_NewsList> {
     final feedAsync = ref.watch(newsFeedProvider);
     return feedAsync.when(
       skipLoadingOnReload: true,
-      loading: () => const LoadingView(message: '正在加载资讯…'),
+      loading: () => LoadingView(message: L10n.current.newsLoading),
       error: (error, _) => _RefreshableBox(
         onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
         child: ErrorView(
@@ -174,7 +175,10 @@ class _NewsListState extends ConsumerState<_NewsList> {
         if (articles.isEmpty) {
           return _RefreshableBox(
             onRefresh: () => ref.read(newsFeedProvider.notifier).refresh(),
-            child: const EmptyView(title: '暂无资讯', message: '下拉刷新，或稍后再来看看'),
+            child: EmptyView(
+              title: L10n.current.newsEmptyTitle,
+              message: L10n.current.newsEmptyMessage,
+            ),
           );
         }
         final visible = favoritesOnly
@@ -188,9 +192,9 @@ class _NewsListState extends ConsumerState<_NewsList> {
                 child: _RefreshableBox(
                   onRefresh: () =>
                       ref.read(newsFeedProvider.notifier).refresh(),
-                  child: const EmptyView(
-                    title: '暂无收藏',
-                    message: '点击资讯卡片上的收藏图标，收藏后在这里查看',
+                  child: EmptyView(
+                    title: L10n.current.newsNoFavoritesTitle,
+                    message: L10n.current.newsNoFavoritesMessage,
                   ),
                 ),
               ),
@@ -308,10 +312,13 @@ class _LoadMoreFooter extends StatelessWidget {
             Icon(Icons.error_outline_rounded, size: 16, color: palette.muted),
             const SizedBox(width: AppSpacing.xs),
             Text(
-              '加载更多失败',
+              L10n.current.newsLoadMoreFailed,
               style: textTheme.bodySmall?.copyWith(color: palette.muted),
             ),
-            TextButton(onPressed: onRetry, child: const Text('重试')),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(L10n.current.commonRetry),
+            ),
           ],
         ),
       );
@@ -321,7 +328,7 @@ class _LoadMoreFooter extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Center(
           child: Text(
-            '没有更多了',
+            L10n.current.newsNoMore,
             style: textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
         ),
@@ -404,19 +411,19 @@ class _NewsTile extends ConsumerWidget {
                       if (article.pinned &&
                           (pinLabel == null || pinLabel.isEmpty))
                         NewsMetaTag(
-                          text: '置顶',
+                          text: L10n.current.newsPinned,
                           color: palette.brand,
                           background: palette.brandSoft,
                         ),
                       if (article.important)
                         NewsMetaTag(
-                          text: '重要',
+                          text: L10n.current.newsImportant,
                           color: palette.warningText,
                           background: palette.warning.withValues(alpha: 0.14),
                         ),
                       if (isRead)
                         NewsMetaTag(
-                          text: '已读',
+                          text: L10n.current.newsRead,
                           color: palette.muted,
                           background: palette.panel2,
                         ),
@@ -432,7 +439,9 @@ class _NewsTile extends ConsumerWidget {
                       ),
                       IconButton(
                         key: ValueKey<String>('newsFavorite-${article.id}'),
-                        tooltip: isFavorite ? '取消收藏' : '收藏',
+                        tooltip: isFavorite
+                            ? L10n.current.newsUnfavorite
+                            : L10n.current.newsFavorite,
                         onPressed: () => ref
                             .read(newsMarksProvider.notifier)
                             .toggleFavorite(article.id),
@@ -532,7 +541,7 @@ class _FlashListState extends ConsumerState<_FlashList>
     final flashAsync = ref.watch(flashFeedProvider);
     return flashAsync.when(
       skipLoadingOnReload: true,
-      loading: () => const LoadingView(message: '正在加载资讯…'),
+      loading: () => LoadingView(message: L10n.current.newsLoading),
       error: (error, _) => _RefreshableBox(
         onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
         child: ErrorView(
@@ -544,7 +553,10 @@ class _FlashListState extends ConsumerState<_FlashList>
         if (feed.items.isEmpty) {
           return _RefreshableBox(
             onRefresh: () => ref.read(flashFeedProvider.notifier).refresh(),
-            child: const EmptyView(title: '暂无快讯', message: '下拉刷新试试'),
+            child: EmptyView(
+              title: L10n.current.newsFlashEmptyTitle,
+              message: L10n.current.newsFlashEmptyMessage,
+            ),
           );
         }
         return Column(
@@ -650,13 +662,13 @@ class _FlashTile extends ConsumerWidget {
               const Spacer(),
             if (item.important)
               NewsMetaTag(
-                text: '重要',
+                text: L10n.current.newsImportant,
                 color: palette.warningText,
                 background: palette.warning.withValues(alpha: 0.14),
               ),
             if (isRead)
               NewsMetaTag(
-                text: '已读',
+                text: L10n.current.newsRead,
                 color: palette.muted,
                 background: palette.panel2,
               ),
@@ -739,20 +751,20 @@ class _FlashTile extends ConsumerWidget {
 class _FlashTagBar extends ConsumerWidget {
   const _FlashTagBar();
 
-  static const List<(int, String)> _tags = <(int, String)>[
-    (21103, 'A股'),
-    (21105, '港股'),
-    (21107, '美股'),
-    (33775, '期货'),
-    (21111, '异动'),
-    (34843, '公告'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(flashTagProvider);
+    final l10n = L10n.current;
+    final tags = <(int, String)>[
+      (21103, l10n.newsFlashTagAShare),
+      (21105, l10n.newsFlashTagHk),
+      (21107, l10n.newsFlashTagUs),
+      (33775, l10n.newsFlashTagFutures),
+      (21111, l10n.newsFlashTagAnomaly),
+      (34843, l10n.newsFlashTagNotice),
+    ];
     final chips = <Widget>[
-      for (final (tagId, label) in _tags)
+      for (final (tagId, label) in tags)
         AppFilterChip(
           label: label,
           fontSize: 13,
@@ -775,10 +787,11 @@ class _HotFilterBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final importantOnly = ref.watch(hotImportantOnlyProvider);
     final favoritesOnly = ref.watch(hotFavoritesOnlyProvider);
+    final l10n = L10n.current;
     return _FilterPillBar(
       children: [
         AppFilterChip(
-          label: '仅重要',
+          label: l10n.newsImportantOnly,
           fontSize: 13,
           selected: importantOnly,
           onTap: () {
@@ -786,7 +799,7 @@ class _HotFilterBar extends ConsumerWidget {
           },
         ),
         AppFilterChip(
-          label: '只看收藏',
+          label: l10n.newsFavoritesOnly,
           fontSize: 13,
           selected: favoritesOnly,
           onTap: () {
