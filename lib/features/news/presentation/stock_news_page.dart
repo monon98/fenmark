@@ -8,7 +8,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/news_providers.dart';
+import '../data/news_marks_store.dart';
 import 'news_detail_page.dart';
+import 'widgets/news_meta_tag.dart';
 import '../../../shared/widgets/throttle_guard.dart';
 import 'web_page.dart';
 import '../../../shared/widgets/max_content_width.dart';
@@ -27,6 +29,7 @@ class StockNewsSection extends ConsumerWidget {
     }
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
     return SectionCard(
       title: '个股新闻',
       trailing: SectionActionButton(
@@ -38,34 +41,66 @@ class StockNewsSection extends ConsumerWidget {
         children: [
           for (final (index, item) in items.take(4).indexed) ...[
             if (index > 0) Divider(color: palette.line),
-            InkWell(
-              onTap: () => _open(context, item),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: palette.text,
-                          height: 1.5,
+            Builder(
+              builder: (context) {
+                final markId = scopedNewsMarkId(
+                  'stock_news',
+                  item.id,
+                  fallback: item.url,
+                );
+                final isRead = marks.isRead(markId);
+                return InkWell(
+                  onTap: () {
+                    if (_open(context, item)) {
+                      ref.read(newsMarksProvider.notifier).markRead(markId);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: isRead ? palette.muted : palette.text,
+                              height: 1.5,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: AppSpacing.md),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              Fmt.msDateTime(item.publishTimeMs),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                            if (isRead)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.xs,
+                                ),
+                                child: NewsMetaTag(
+                                  text: '已读',
+                                  color: palette.muted,
+                                  background: palette.panel2,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Text(
-                      Fmt.msDateTime(item.publishTimeMs),
-                      style: textTheme.bodySmall?.copyWith(
-                        color: palette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ],
         ],
@@ -159,16 +194,16 @@ class _StockNewsPageState extends ConsumerState<StockNewsPage> {
   }
 }
 
-class _StockNewsTile extends StatefulWidget {
+class _StockNewsTile extends ConsumerStatefulWidget {
   const _StockNewsTile({required this.item});
 
   final StockNewsItem item;
 
   @override
-  State<_StockNewsTile> createState() => _StockNewsTileState();
+  ConsumerState<_StockNewsTile> createState() => _StockNewsTileState();
 }
 
-class _StockNewsTileState extends State<_StockNewsTile> {
+class _StockNewsTileState extends ConsumerState<_StockNewsTile> {
   bool _expanded = false;
 
   @override
@@ -176,9 +211,15 @@ class _StockNewsTileState extends State<_StockNewsTile> {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final item = widget.item;
+    final markId = scopedNewsMarkId('stock_news', item.id, fallback: item.url);
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
+    final isRead = marks.isRead(markId);
     return InkWell(
       onTap: () {
-        if (_open(context, item)) return;
+        if (_open(context, item)) {
+          ref.read(newsMarksProvider.notifier).markRead(markId);
+          return;
+        }
         setState(() => _expanded = !_expanded);
       },
       child: Padding(
@@ -189,8 +230,8 @@ class _StockNewsTileState extends State<_StockNewsTile> {
             Text(
               item.title,
               style: textTheme.titleSmall?.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
+                color: isRead ? palette.muted : palette.text,
+                fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
                 height: 1.45,
               ),
             ),
@@ -209,18 +250,35 @@ class _StockNewsTileState extends State<_StockNewsTile> {
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
-                if (item.source.isNotEmpty) ...[
-                  Text(
-                    item.source,
-                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (item.source.isNotEmpty)
+                        Text(
+                          item.source,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      Text(
+                        Fmt.msDateTime(item.publishTimeMs),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                      if (isRead)
+                        NewsMetaTag(
+                          text: '已读',
+                          color: palette.muted,
+                          background: palette.panel2,
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Text(
-                  Fmt.msDateTime(item.publishTimeMs),
-                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
                 ),
-                const Spacer(),
+                const SizedBox(width: AppSpacing.sm),
                 if (NewsDetailPage.encodedSeqOf(item.url) != null)
                   Text(
                     '阅读正文 ›',

@@ -7,6 +7,9 @@ import '../../../../core/models/stock_notice.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/state_views.dart';
+import '../../../news/application/news_providers.dart';
+import '../../../news/data/news_marks_store.dart';
+import '../../../news/presentation/widgets/news_meta_tag.dart';
 import '../../application/stock_notice_providers.dart';
 import '../../../../shared/widgets/max_content_width.dart';
 
@@ -70,17 +73,26 @@ class StockNoticesSection extends ConsumerWidget {
   }
 }
 
-class _NoticeRow extends StatelessWidget {
+class _NoticeRow extends ConsumerWidget {
   const _NoticeRow({required this.item});
 
   final StockNotice item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final fallback = (item.guid ?? '').isNotEmpty
+        ? item.guid!
+        : (item.pcUrl ?? '');
+    final markId = scopedNewsMarkId('notice', item.seq, fallback: fallback);
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
+    final isRead = marks.isRead(markId);
     return InkWell(
-      onTap: () => context.push('/news/notice', extra: item.seq),
+      onTap: () {
+        ref.read(newsMarksProvider.notifier).markRead(markId);
+        context.push('/news/notice', extra: item.seq);
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Row(
@@ -92,15 +104,30 @@ class _NoticeRow extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: palette.text,
+                  color: isRead ? palette.muted : palette.text,
+                  fontWeight: isRead ? FontWeight.w500 : null,
                   height: 1.5,
                 ),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
-            Text(
-              item.date,
-              style: textTheme.bodySmall?.copyWith(color: palette.muted),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  item.date,
+                  style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                ),
+                if (isRead)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: NewsMetaTag(
+                      text: '已读',
+                      color: palette.muted,
+                      background: palette.panel2,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

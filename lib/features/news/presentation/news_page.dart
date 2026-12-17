@@ -17,6 +17,7 @@ import '../../../shared/widgets/throttle_guard.dart';
 import '../../../shared/widgets/throttled_image.dart';
 import '../application/news_providers.dart';
 import '../data/news_marks_store.dart';
+import 'widgets/news_meta_tag.dart';
 import 'web_page.dart';
 
 /// 资讯页：两个频道——快讯（`flash/list`，下拉 + 60s 定时刷新）、
@@ -395,26 +396,26 @@ class _NewsTile extends ConsumerWidget {
                   Row(
                     children: [
                       if (pinLabel != null && pinLabel.isNotEmpty)
-                        _MetaTag(
+                        NewsMetaTag(
                           text: pinLabel,
                           color: palette.brand,
                           background: palette.brandSoft,
                         ),
                       if (article.pinned &&
                           (pinLabel == null || pinLabel.isEmpty))
-                        _MetaTag(
+                        NewsMetaTag(
                           text: '置顶',
                           color: palette.brand,
                           background: palette.brandSoft,
                         ),
                       if (article.important)
-                        _MetaTag(
+                        NewsMetaTag(
                           text: '重要',
                           color: palette.warningText,
                           background: palette.warning.withValues(alpha: 0.14),
                         ),
                       if (isRead)
-                        _MetaTag(
+                        NewsMetaTag(
                           text: '已读',
                           color: palette.muted,
                           background: palette.panel2,
@@ -465,37 +466,6 @@ class _NewsTile extends ConsumerWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MetaTag extends StatelessWidget {
-  const _MetaTag({
-    required this.text,
-    required this.color,
-    required this.background,
-  });
-
-  final String text;
-  final Color color;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(right: AppSpacing.xs),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 1,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: AppRadius.smAll,
-      ),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
   }
@@ -620,17 +590,43 @@ class _FlashListState extends ConsumerState<_FlashList>
   }
 }
 
-class _FlashTile extends StatelessWidget {
+class _FlashTile extends ConsumerWidget {
   const _FlashTile({required this.item});
 
   final FlashItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final summary = item.displaySummary;
     final seq = newsEncodedSeqOf(item.url);
+    final markId = scopedNewsMarkId(
+      'flash',
+      item.id,
+      fallback: item.seq.isNotEmpty ? item.seq : item.url,
+    );
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
+    final isRead = marks.isRead(markId);
+    void open() {
+      if (seq != null) {
+        ref.read(newsMarksProvider.notifier).markRead(markId);
+        context.push(
+          '/news/view',
+          extra: NewsArticle(
+            id: item.id,
+            title: item.title,
+            url: item.url,
+            source: item.source,
+            sourceCreatedAt: Fmt.msDateTime(item.createdAtMs),
+          ),
+        );
+      } else if (isHttpUrl(item.url) && !blockWebUnderThrottle(context)) {
+        ref.read(newsMarksProvider.notifier).markRead(markId);
+        context.push('/news/web', extra: item.url);
+      }
+    }
+
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -653,10 +649,16 @@ class _FlashTile extends StatelessWidget {
             ] else
               const Spacer(),
             if (item.important)
-              _MetaTag(
+              NewsMetaTag(
                 text: '重要',
                 color: palette.warningText,
                 background: palette.warning.withValues(alpha: 0.14),
+              ),
+            if (isRead)
+              NewsMetaTag(
+                text: '已读',
+                color: palette.muted,
+                background: palette.panel2,
               ),
           ],
         ),
@@ -664,8 +666,8 @@ class _FlashTile extends StatelessWidget {
         Text(
           item.title,
           style: textTheme.bodyLarge?.copyWith(
-            color: palette.text,
-            fontWeight: FontWeight.w600,
+            color: isRead ? palette.muted : palette.text,
+            fontWeight: isRead ? FontWeight.w500 : FontWeight.w600,
             height: 1.5,
           ),
         ),
@@ -710,24 +712,7 @@ class _FlashTile extends StatelessWidget {
       ],
     );
     return InkWell(
-      onTap: seq != null
-          ? () => context.push(
-              '/news/view',
-              extra: NewsArticle(
-                id: item.id,
-                title: item.title,
-                url: item.url,
-                source: item.source,
-                sourceCreatedAt: Fmt.msDateTime(item.createdAtMs),
-              ),
-            )
-          : (isHttpUrl(item.url)
-                ? () {
-                    if (!blockWebUnderThrottle(context)) {
-                      context.push('/news/web', extra: item.url);
-                    }
-                  }
-                : null),
+      onTap: (seq != null || isHttpUrl(item.url)) ? open : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: Row(

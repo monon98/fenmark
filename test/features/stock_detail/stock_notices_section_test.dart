@@ -3,10 +3,14 @@ import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/core/di/providers.dart';
 import 'package:fenmark/core/models/stock_notice.dart';
 import 'package:fenmark/core/network/hithink_client.dart';
+import 'package:fenmark/features/news/application/news_providers.dart';
 import 'package:fenmark/features/stock_detail/presentation/widgets/stock_notices_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../support/fake_news_marks.dart';
 
 class _NoticeClient extends HithinkFinanceClient {
   _NoticeClient() : super(dio: Dio());
@@ -73,7 +77,10 @@ class _EmptyNoticeClient extends HithinkFinanceClient {
 
 Widget _wrap(Widget child, HithinkFinanceClient client) {
   return ProviderScope(
-    overrides: [hithinkClientProvider.overrideWithValue(client)],
+    overrides: [
+      hithinkClientProvider.overrideWithValue(client),
+      newsMarksProvider.overrideWith(FakeNewsMarksController.new),
+    ],
     child: MaterialApp(
       theme: AppTheme.light(),
       home: Scaffold(
@@ -144,6 +151,59 @@ void main() {
     expect(find.textContaining('半年度分红派息'), findsOneWidget);
     expect(find.textContaining('三季度报告'), findsNothing);
     expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(minutes: 6));
+  });
+
+  testWidgets('个股公告：点击进入详情后记录已读并显示标签', (tester) async {
+    final client = _NoticeClient();
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: const StockNoticesSection(thscode: '300033.SZ'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/news/notice',
+          builder: (context, state) => const Scaffold(body: Text('公告详情页')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          hithinkClientProvider.overrideWithValue(client),
+          newsMarksProvider.overrideWith(FakeNewsMarksController.new),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('已读'), findsNothing);
+
+    await tester.tap(find.textContaining('三季度报告'));
+    await tester.pumpAndSettle();
+    expect(find.text('公告详情页'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('已读'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(StockNoticesSection)),
+      listen: false,
+    );
+    final marks = container.read(newsMarksProvider).valueOrNull!;
+    expect(marks.isRead('notice:1'), isTrue);
+    expect(marks.isRead('1'), isFalse);
     await tester.pump(const Duration(minutes: 6));
   });
 }

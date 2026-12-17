@@ -7,6 +7,9 @@ import '../../../core/models/fund_extra.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../news/application/news_providers.dart';
+import '../../news/data/news_marks_store.dart';
+import '../../news/presentation/widgets/news_meta_tag.dart';
 import '../application/fund_extra_providers.dart';
 import '../../../shared/widgets/max_content_width.dart';
 
@@ -100,22 +103,28 @@ class _FundNewsPageState extends ConsumerState<FundNewsListPage> {
   }
 }
 
-class _FundNewsTile extends StatelessWidget {
+class _FundNewsTile extends ConsumerWidget {
   const _FundNewsTile({required this.item});
 
   final FundNewsItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.of(context);
     final url = item.url ?? '';
+    final markId = scopedNewsMarkId('fund_news', item.id ?? '', fallback: url);
+    final marks = ref.watch(newsMarksProvider).valueOrNull ?? const NewsMarks();
+    final isRead = marks.isRead(markId);
     return InkWell(
       onTap: url.isEmpty
           ? null
-          : () => context.push(
-              '/news/web?url=${Uri.encodeComponent(url)}'
-              '&title=${Uri.encodeComponent(item.title ?? '')}',
-            ),
+          : () {
+              ref.read(newsMarksProvider.notifier).markRead(markId);
+              context.push(
+                '/news/web?url=${Uri.encodeComponent(url)}'
+                '&title=${Uri.encodeComponent(item.title ?? '')}',
+              );
+            },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(
@@ -128,28 +137,41 @@ class _FundNewsTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15,
                 height: 1.4,
-                color: palette.text,
-                fontWeight: FontWeight.w500,
+                color: isRead ? palette.muted : palette.text,
+                fontWeight: isRead ? FontWeight.w400 : FontWeight.w500,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
-                if ((item.source ?? '').isNotEmpty) ...[
-                  Text(
-                    item.source!,
-                    style: TextStyle(
-                      fontSize: AppTextStyles.microSize,
-                      color: palette.muted,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Text(
-                  Fmt.msDateTime(item.createdAtMs),
-                  style: TextStyle(
-                    fontSize: AppTextStyles.microSize,
-                    color: palette.muted,
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if ((item.source ?? '').isNotEmpty)
+                        Text(
+                          item.source!,
+                          style: TextStyle(
+                            fontSize: AppTextStyles.microSize,
+                            color: palette.muted,
+                          ),
+                        ),
+                      Text(
+                        Fmt.msDateTime(item.createdAtMs),
+                        style: TextStyle(
+                          fontSize: AppTextStyles.microSize,
+                          color: palette.muted,
+                        ),
+                      ),
+                      if (isRead)
+                        NewsMetaTag(
+                          text: '已读',
+                          color: palette.muted,
+                          background: palette.panel2,
+                        ),
+                    ],
                   ),
                 ),
               ],

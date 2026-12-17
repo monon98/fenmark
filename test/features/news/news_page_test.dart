@@ -506,6 +506,54 @@ void main() {
     expect(find.text('未读文章'), findsOneWidget);
     await _dispose(tester);
   });
+
+  testWidgets('快讯：点击进入外链时记录已读，id 带 flash 命名空间', (tester) async {
+    final client = _FakeNewsClient()
+      ..flash = (tagId, seq) async => [_flashItem('f1', '1')];
+    tester.view.physicalSize = const Size(400, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const NewsPage()),
+        GoRoute(
+          path: '/news/web',
+          builder: (context, state) => const Scaffold(body: Text('外链正文页')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          hithinkClientProvider.overrideWithValue(client),
+          newsChannelProvider.overrideWith(() => _InMemoryChannelController(0)),
+          newsMarksProvider.overrideWith(_FakeNewsMarksController.new),
+        ],
+        child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('已读'), findsNothing);
+
+    await tester.tap(find.text('快讯标题 f1'));
+    await tester.pumpAndSettle();
+    expect(find.text('外链正文页'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('已读'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NewsPage)),
+      listen: false,
+    );
+    final marks = container.read(newsMarksProvider).valueOrNull!;
+    expect(marks.isRead('flash:f1'), isTrue);
+    expect(marks.isRead('f1'), isFalse);
+    await _dispose(tester);
+  });
+
   testWidgets('大字体（1.3×）资讯页窄屏不溢出', (tester) async {
     useTextScale13(tester);
     final client = _FakeNewsClient()
