@@ -1,0 +1,143 @@
+name: Release
+
+# 推送 vX.Y.Z 标签时自动：校验 → 正式签名构建 → 创建 GitHub Release。
+# 需要在仓库 Settings → Secrets and variables → Actions 配置：
+#   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: 构建并发布 Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 生成 Release Notes 需要完整提交历史与标签。
+          fetch-depth: 0
+
+      - name: 解析版本
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::发布标签必须为 vX.Y.Z 格式，当前为 $tag"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "发布版本：$version（构建号：$GITHUB_RUN_NUMBER）"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # 与 ci.yml 一致，固定验收过的 SDK 版本。
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+
+      - name: 安装依赖
+        run: flutter pub get
+
+      - name: 格式检查
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: 静态分析
+        run: flutter analyze --fatal-warnings
+
+      - name: 单元测试
+        run: flutter test
+
+      - name: 配置 Android 正式签名
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?缺少 Secrets.ANDROID_KEYSTORE_BASE64}"
+          : "${KEYSTORE_PASSWORD:?缺少 Secrets.ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?缺少 Secrets.ANDROID_KEY_ALIAS}"
+          key_password="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+          printf 'storeFile=../upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$key_password" > android/key.properties
+          chmod 600 android/upload-keystore.jks android/key.properties
+
+      - name: 构建 AAB
+        run: |
+          flutter build appbundle --release \
+            --build-name "$VERSION" \
+            --build-number "$GITHUB_RUN_NUMBER" \
+            --obfuscate \
+            --split-debug-info=build/symbols/aab
+
+      - name: 构建分 ABI APK
+        run: |
+          flutter build apk --release --split-per-abi \
+            --build-name "$VERSION" \
+            --build-number "$GITHUB_RUN_NUMBER" \
+            --obfuscate \
+            --split-debug-info=build/symbols/apk
+
+      - name: 收集产物
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+          cp build/app/outputs/bundle/release/app-release.aab \
+            "dist/release/Fenmark_${VERSION}.aab"
+          test -f build/app/outputs/mapping/release/mapping.txt
+          cp build/app/outputs/mapping/release/mapping.txt dist/release/mapping-aab.txt
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            test -e "$apk"
+            cp "$apk" "dist/release/Fenmark_${VERSION}_$(basename "$apk")"
+          done
+          cp build/app/outputs/mapping/release/mapping.txt dist/release/mapping-apk.txt
+          test -d build/symbols/aab
+          test -d build/symbols/apk
+          zip -r "dist/release/Fenmark_${VERSION}_symbols.zip" build/symbols/aab build/symbols/apk >/dev/null
+          cd dist/release
+          sha256sum Fenmark_* mapping-* > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: fenmark-release-${{ github.ref_name }}
+          path: dist/release/*
+          if-no-files-found: error
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Fenmark ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/release/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 清理签名文件
+        if: always()
+        run: rm -f android/key.properties android/upload-keystore.jks

@@ -3,7 +3,7 @@
 > 本文由 `release-build.md` 与 `release-checklist.md` 合并（2026-12-13）。环境准备与日常运行见 `project-init-run-build.md`。
 
 > 适用：Android 优先（Play AAB + 国内分 ABI APK）。iOS / 桌面走 `flutter build <platform> --release`，签名沿用各自平台配置。
-> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 420 例）。
+> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 625 例）。
 
 ## 1. 组成
 
@@ -13,6 +13,7 @@
 | Gradle 配置 | `android/app/build.gradle.kts` | 读 `key.properties`；`isMinifyEnabled` / `isShrinkResources` 开启 |
 | R8 规则 | `android/app/proguard-rules.pro` | Flutter 引擎与插件入口；接入反射型 SDK 时在此追加 |
 | 构建脚本 | `scripts/release_build.ps1` | AAB / 分 ABI APK + mapping + symbols + SHA256，产物收集到 `dist/` |
+| 自动发布 | `.github/workflows/release.yml` | 推送 `vX.Y.Z` 标签后校验、正式签名构建并创建 GitHub Release |
 | 发布清单 | 本文 §7 | 每次发版逐项勾选 |
 
 ## 2. 一次性准备（首次）
@@ -79,6 +80,54 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 - CI 不持有任何 Key/Secret，构建日志与产物都不含凭据；若以后要在 CI 出正式签名包，用仓库 Secrets 注入 keystore，不要内置默认 Key。
 `tmp/hithink_key.txt` 已被 `.gitignore` 忽略，禁止提交到仓库。
 
+## 3.2 GitHub Actions 自动发布（tag 触发）
+
+`.github/workflows/release.yml` 在推送 `vX.Y.Z` 标签时自动执行：格式检查、`flutter analyze`、全量 `flutter test` → 还原 Android keystore → `flutter build appbundle --release` 与 `flutter build apk --release --split-per-abi`（开启混淆与符号表）→ 收集 AAB、分 ABI APK、`mapping-*.txt`、`symbols.zip`、`SHA256SUMS.txt` → 上传 Actions Artifact → 创建 GitHub Release。
+
+### 一次性配置
+
+1. 本地生成 keystore 的 Base64：
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("android/upload-keystore.jks")) > keystore.b64
+   ```
+
+2. 在 GitHub 仓库 `Settings → Secrets and variables → Actions` 添加 Repository secrets：
+
+   | Secret | 内容 |
+   | --- | --- |
+   | `ANDROID_KEYSTORE_BASE64` | `keystore.b64` 的完整内容 |
+   | `ANDROID_KEYSTORE_PASSWORD` | keystore 的 `storePassword` |
+   | `ANDROID_KEY_ALIAS` | keystore alias（默认 `fenmark`） |
+   | `ANDROID_KEY_PASSWORD` | key 的 `keyPassword`；留空时回退为 `storePassword` |
+
+   keystore、密码与 `keystore.b64` 不要提交到仓库。
+
+3. workflow 会自动写入 `android/key.properties`（`storeFile=../upload-keystore.jks`），无需在 CI 中配置本地文件。
+
+### 发布操作
+
+```bash
+git tag -a v0.1.0 -m "Fenmark v0.1.0"
+git push origin v0.1.0
+```
+
+等待 Actions 的 `Release` workflow 完成，GitHub Releases 会生成同名版本与以下资产：
+
+- `Fenmark_<version>.aab`（Google Play）
+- `Fenmark_<version>_app-<abi>-release.apk`（按设备 ABI 分发）
+- `mapping-aab.txt` / `mapping-apk.txt`（R8）
+- `Fenmark_<version>_symbols.zip`（Flutter 混淆符号）
+- `SHA256SUMS.txt`
+
+版本规则：
+
+- 标签必须为 `vX.Y.Z`；`versionName` 取标签去掉 `v` 的部分，**无需手动改 `pubspec.yaml` 的展示版本**（workflow 通过 `--build-name` 传入）。
+- Android `versionCode` 取 `GITHUB_RUN_NUMBER`；只通过 CI 发版时自动递增。
+- 若同时使用本地 `scripts/release_build.ps1` 发布，必须在 `pubspec.yaml` 写入高于已发布 CI 包的 `+build`，避免 `versionCode` 回退。
+- `lib/core/config/app_config.dart` 的 `appVersion` 是展示/User-Agent 常量；升级到新版本（如 `0.2.0`）时需同步更新，或后续改为运行时读取应用版本。
+- 标签提交仍需满足 `ci.yml` 的质量门槛；Release workflow 自身也会重新执行 format / analyze / test，任一失败都会阻止发布。
+
 ## 4. 发布前校验
 
 1. `flutter analyze` 0 issue；`flutter test` 全绿；`dart format --set-exit-if-changed lib test` 无输出。
@@ -90,6 +139,8 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 ## 5. 版本与渠道
 
 - 版本号唯一来源：`pubspec.yaml` 的 `version: x.y.z+build`（Gradle 用 `flutter.versionCode/versionName`）。
+- GitHub Release 由 `vX.Y.Z` 标签触发：构建时 `versionName` 取标签版本，`versionCode` 取 `GITHUB_RUN_NUMBER`。
+- `lib/core/config/app_config.dart` 的 `appVersion` 目前是手写常量（`0.1.0`），新版本发布时需同步修改。
 - 分 ABI 构建会自动给 versionCode 加 ABI 偏移（Flutter 行为）；需要 Play 统一 versionCode 时用 AAB，不要用分 ABI APK 提审。
 - Play 用 AAB；国内应用市场/官网用对应 ABI 的 APK。
 
