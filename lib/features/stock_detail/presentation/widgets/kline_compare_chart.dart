@@ -106,6 +106,7 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
   int? _visible;
   int? _selected;
   double _width = 1;
+  double _panRemainder = 0;
   int _gestureStartVisible = 60;
   bool _legendExpanded = false;
 
@@ -147,10 +148,36 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
     }
   }
 
-  void _onScaleStart(ScaleStartDetails details) {
+  void _beginGesture() {
     _gestureStartVisible = _resolveVisible(_stockBars.length);
+    _panRemainder = 0;
     if (_selected != null) {
       setState(() => _selected = null);
+    }
+  }
+
+  void _onScaleStart(ScaleStartDetails details) => _beginGesture();
+
+  /// 单指水平平移：详情页在滚动列表里，`ScaleGestureRecognizer` 约 36px
+  /// 才接受手势，会被列表的垂直拖动抢走，因此横向拖动走提前锁定的识别器。
+  void _panBy(double dx) {
+    final total = _stockBars.length;
+    if (total == 0 || dx == 0) {
+      return;
+    }
+    final visible = _resolveVisible(total);
+    final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
+    final barsPerPx = visible / (_width <= 0 ? 1 : _width);
+    // 累加不足一根 K 线的零头，避免宽屏/长区间时每次事件四舍五入后原地不动。
+    final pending = dx * barsPerPx + _panRemainder;
+    final steps = pending.round();
+    _panRemainder = pending - steps;
+    final next = (end - steps).clamp(visible - 1, total - 1);
+    if (next != end && (next == visible - 1 || next == total - 1)) {
+      _panRemainder = 0;
+    }
+    if (next != end) {
+      setState(() => _end = next);
     }
   }
 
@@ -184,9 +211,11 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
     }
   }
 
-  void _onScaleEnd(ScaleEndDetails details) {
+  void _endGesture() {
     widget.onZoomChanged?.call(_resolveVisible(_stockBars.length));
   }
+
+  void _onScaleEnd(ScaleEndDetails details) => _endGesture();
 
   void _selectAt(double dx, int start, int visible) {
     final plotWidth = _width - _axisLeft - _axisRight;
@@ -321,28 +350,44 @@ class _KlineCompareChartState extends State<KlineCompareChart> {
             return Semantics(
               container: true,
               label: '对比走势图，${widget.lines.length} 条序列，可见 $visible 根 K 线',
-              child: GestureDetector(
+              child: RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onScaleStart: _onScaleStart,
-                onScaleUpdate: _onScaleUpdate,
-                onScaleEnd: _onScaleEnd,
-                onTapUp: (details) =>
-                    _selectAt(details.localPosition.dx, start, visible),
-                child: SizedBox(
-                  height: widget.height,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _ComparePainter(
-                      series: windows,
-                      colors: [for (final line in widget.lines) line.color],
-                      labels: [for (final line in widget.lines) line.label],
-                      dates: [for (final bar in windowBars) _dateOf(bar)],
-                      selected: selected,
-                      normalizeTo100: widget.normalizeTo100,
-                      textColor: palette.muted,
-                      gridColor: palette.chartGrid,
-                      surface: palette.panel,
-                      border: palette.line,
+                gestures: <Type, GestureRecognizerFactory>{
+                  EarlyHorizontalDragRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        EarlyHorizontalDragRecognizer
+                      >(() => EarlyHorizontalDragRecognizer(debugOwner: this), (
+                        instance,
+                      ) {
+                        instance.onStart = (_) => _beginGesture();
+                        instance.onUpdate = (details) =>
+                            _panBy(details.delta.dx);
+                        instance.onEnd = (_) => _endGesture();
+                      }),
+                },
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onScaleStart: _onScaleStart,
+                  onScaleUpdate: _onScaleUpdate,
+                  onScaleEnd: _onScaleEnd,
+                  onTapUp: (details) =>
+                      _selectAt(details.localPosition.dx, start, visible),
+                  child: SizedBox(
+                    height: widget.height,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _ComparePainter(
+                        series: windows,
+                        colors: [for (final line in widget.lines) line.color],
+                        labels: [for (final line in widget.lines) line.label],
+                        dates: [for (final bar in windowBars) _dateOf(bar)],
+                        selected: selected,
+                        normalizeTo100: widget.normalizeTo100,
+                        textColor: palette.muted,
+                        gridColor: palette.chartGrid,
+                        surface: palette.panel,
+                        border: palette.line,
+                      ),
                     ),
                   ),
                 ),

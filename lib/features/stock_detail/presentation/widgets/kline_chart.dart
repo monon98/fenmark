@@ -1169,10 +1169,10 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
           gestures: <Type, GestureRecognizerFactory>{
             // 列表页外层是可滚动列表：用「零阈值」的水平识别器，手指横向移动
             // 一两个像素就接管，避免被垂直滚动的 18px 阈值抢先。
-            _EarlyHorizontalDragRecognizer:
+            EarlyHorizontalDragRecognizer:
                 GestureRecognizerFactoryWithHandlers<
-                  _EarlyHorizontalDragRecognizer
-                >(() => _EarlyHorizontalDragRecognizer(debugOwner: this), (
+                  EarlyHorizontalDragRecognizer
+                >(() => EarlyHorizontalDragRecognizer(debugOwner: this), (
                   instance,
                 ) {
                   instance.onStart = (_) => _beginGesture();
@@ -1354,8 +1354,8 @@ class KlineRangeStatsBar extends StatelessWidget {
 ///
 /// 默认 `HorizontalDragGestureRecognizer` 与列表垂直拖动同为 18px 阈值，
 /// 斜向滑动时会被列表先抢走；详情页 K 线是主要交互区，这里提前锁定横滑。
-class _EarlyHorizontalDragRecognizer extends HorizontalDragGestureRecognizer {
-  _EarlyHorizontalDragRecognizer({super.debugOwner});
+class EarlyHorizontalDragRecognizer extends HorizontalDragGestureRecognizer {
+  EarlyHorizontalDragRecognizer({super.debugOwner});
 
   double _dx = 0;
   double _dy = 0;

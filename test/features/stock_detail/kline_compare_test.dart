@@ -306,4 +306,60 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('详情滚动列表里趋势图单指横拖可平移视窗', (tester) async {
+    final palette = AppPalette.dark;
+    final stock = bars([for (var i = 0.0; i < 100; i++) 10 + i * 0.1]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              const SizedBox(height: 120),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: KlineCompareChart(
+                  lines: [
+                    CompareLine(label: '本股', bars: stock, color: palette.brand),
+                  ],
+                  visibleBars: 30,
+                ),
+              ),
+              const SizedBox(height: 1200),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final painterFinder = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter != null &&
+          w.painter.runtimeType.toString() == '_ComparePainter',
+    );
+    expect(painterFinder, findsOneWidget);
+    // 初始视窗为最后 30 根：17.0 → 19.9 = +17.06%。
+    expect(find.text('+17.06%'), findsOneWidget);
+
+    final center = tester.getCenter(painterFinder);
+    final gesture = await tester.startGesture(
+      center,
+      kind: PointerDeviceKind.touch,
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    // 斜向滑动带纵向分量：外层列表在纵向超过 18px 后就会抢手势，
+    // 趋势图必须在横向刚占优时提前接管。
+    for (var i = 0; i < 14; i++) {
+      await gesture.moveBy(const Offset(8, 5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    // 向右拖看到更早区间，图例涨跌幅随可见窗口变化。
+    expect(find.text('+17.06%'), findsNothing);
+  });
 }
