@@ -121,7 +121,7 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
         ...?actions,
         if (showSearch)
           IconButton(
-            tooltip: '搜索标的',
+            tooltip: '搜索 thscode',
             onPressed: () => context.push('/search'),
             icon: Icon(Icons.search_rounded, color: palette.textSecondary),
           ),

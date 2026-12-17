@@ -612,14 +612,14 @@ void main() {
       ),
     );
 
-    expect(find.text('选择标的查看详情'), findsOneWidget);
+    expect(find.text('选择 thscode 查看详情'), findsOneWidget);
     expect(find.text('共 3 只'), findsOneWidget);
 
     await tester.tap(find.text('指数2'));
     await tester.pump();
     expect(find.text('详情 指数2'), findsOneWidget);
     expect(find.text('detail-marketIndex-399001.SZ'), findsOneWidget);
-    expect(find.text('选择标的查看详情'), findsNothing);
+    expect(find.text('选择 thscode 查看详情'), findsNothing);
 
     await tester.tap(find.text('指数3'));
     await tester.pump();
@@ -636,7 +636,7 @@ void main() {
 
   testWidgets('宽度低于双栏断点时不显示详情引导', (tester) async {
     await pumpPage(tester, size: const Size(900, 800));
-    expect(find.text('选择标的查看详情'), findsNothing);
+    expect(find.text('选择 thscode 查看详情'), findsNothing);
     expect(find.text('共 3 只'), findsOneWidget);
   });
 }

@@ -166,7 +166,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                                   horizontal: AppSpacing.page,
                                 ),
                                 child: _HotSearchSection(
-                                  title: '试试这些热门标的',
+                                  title: '试试这些热门 thscode',
                                   onPick: _applyKeyword,
                                 ),
                               ),
@@ -286,7 +286,7 @@ class _RecentSearchesView extends ConsumerWidget {
 
 /// 热门标的区块：标题 + 胶囊，点击后直接以代码检索。
 class _HotSearchSection extends StatelessWidget {
-  const _HotSearchSection({required this.onPick, this.title = '热门标的'});
+  const _HotSearchSection({required this.onPick, this.title = '热门 thscode'});
 
   final ValueChanged<String> onPick;
   final String title;

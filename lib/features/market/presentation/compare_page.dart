@@ -715,7 +715,9 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                 ),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: AppSheetTitle(title: '添加${widget.market.label}标的'),
+                  child: AppSheetTitle(
+                    title: '添加${widget.market.label} thscode',
+                  ),
                 ),
               ),
               Padding(
@@ -757,7 +759,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                             vertical: AppSpacing.sm,
                           ),
                           child: Text(
-                            '没有匹配的${widget.market.label}标的',
+                            '没有匹配的${widget.market.label} thscode',
                             style: TextStyle(
                               color: palette.muted,
                               fontSize: 12,
@@ -779,7 +781,7 @@ class _AddCompareSheetState extends ConsumerState<_AddCompareSheet> {
                           vertical: AppSpacing.sm,
                         ),
                         child: Text(
-                          '自选里暂无${widget.market.label}标的，可用上方搜索添加。',
+                          '自选里暂无${widget.market.label} thscode，可用上方搜索添加。',
                           style: TextStyle(color: palette.muted, fontSize: 12),
                         ),
                       ),

@@ -172,7 +172,7 @@ void main() {
     expect(find.text('沪深300股指期货'), findsOneWidget);
   });
 
-  testWidgets('搜索页：空查询展示热门标的，点击热门直接检索并记录', (tester) async {
+  testWidgets('搜索页：空查询展示热门 thscode，点击热门直接检索并记录', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -198,7 +198,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('输入代码或名称开始搜索'), findsOneWidget);
-    expect(find.text('热门标的'), findsOneWidget);
+    expect(find.text('热门 thscode'), findsOneWidget);
     expect(find.text('贵州茅台'), findsOneWidget);
     expect(find.text('沪深300ETF'), findsOneWidget);
     expect(queries.where((query) => query.keyword.isNotEmpty), isEmpty);
@@ -211,10 +211,10 @@ void main() {
     expect(queries.last.keyword, '600519.SH');
     expect(recent.recorded, contains('600519.SH'));
     expect(find.text('600519.SH · 上交所'), findsOneWidget);
-    expect(find.text('热门标的'), findsNothing);
+    expect(find.text('热门 thscode'), findsNothing);
   });
 
-  testWidgets('搜索页：最近搜索与热门标的并存，无结果可清空筛选', (tester) async {
+  testWidgets('搜索页：最近搜索与热门 thscode 并存，无结果可清空筛选', (tester) async {
     final queries = <SearchQuery>[];
     final recent = _FakeRecentSearches(const <String>['招商银行']);
 
@@ -238,14 +238,14 @@ void main() {
 
     expect(find.text('最近搜索'), findsOneWidget);
     expect(find.text('招商银行'), findsOneWidget);
-    expect(find.text('热门标的'), findsOneWidget);
+    expect(find.text('热门 thscode'), findsOneWidget);
     expect(find.text('贵州茅台'), findsOneWidget);
 
     await tester.tap(find.text('招商银行'));
     await tester.pumpAndSettle();
     expect(queries.last.keyword, '招商银行');
     expect(find.text('没有匹配「招商银行」的 thscode'), findsOneWidget);
-    expect(find.text('试试这些热门标的'), findsOneWidget);
+    expect(find.text('试试这些热门 thscode'), findsOneWidget);
     expect(find.text('贵州茅台'), findsOneWidget);
     expect(recent.recorded, contains('招商银行'));
 

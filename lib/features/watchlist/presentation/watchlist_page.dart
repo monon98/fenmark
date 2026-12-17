@@ -235,7 +235,7 @@ class _WatchlistPageState extends ConsumerState<WatchlistPage>
         color: palette.bg,
         child: const Center(
           child: EmptyView(
-            title: '选择标的查看详情',
+            title: '选择 thscode 查看详情',
             message: '点击左侧自选列表中的股票、指数或基金，详情会显示在这里。',
             icon: Icons.touch_app_rounded,
           ),
