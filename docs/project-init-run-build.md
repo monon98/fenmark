@@ -81,7 +81,7 @@ test/
 name: financial_app
 description: Cross-platform finance app powered by hithink-finance.
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.0
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

@@ -3,8 +3,8 @@ description: "Fenmark — 跨端金融数据终端（Android 优先），数据�
 publish_to: 'none'
 
 # 版本号遵循 docs/product-architecture-spec.md：MVP = 0.1.x
-# build number 与 Android versionCode / iOS CFBundleVersion 对应。
-version: 0.1.0+1
+# 当前正式版本为 0.1.0；需要递增发布构建号时再追加 +build 后缀。
+version: 0.1.0
 
 environment:
   sdk: ^3.13.5
