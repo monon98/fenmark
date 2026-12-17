@@ -5,6 +5,16 @@ import 'package:sqflite/sqflite.dart';
 
 import '../config/app_config.dart';
 
+/// 数据库备份导入校验失败：message 可直接展示给用户。
+class DatabaseImportException implements Exception {
+  const DatabaseImportException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// 表名常量（`docs/data-model-and-storage.md` §2）。
 abstract final class DbTables {
   static const String instruments = 'instruments';
@@ -67,6 +77,126 @@ class AppDatabase {
     await db.execute("VACUUM INTO '$escaped'");
     await File(temp).rename(target);
     return target;
+  }
+
+  /// 用备份文件替换当前整库。
+  ///
+  /// 先只读校验备份（SQLite 头、完整性、外键、版本与核心表），再关闭当前连接、
+  /// 原子替换文件并重新打开；任何一步失败都恢复原库。成功返回后调用方应
+  /// invalidate 依赖数据库的 provider 以刷新内存状态。
+  Future<void> importFrom(String sourcePath) async {
+    await _validateImportSource(sourcePath);
+    final targetPath =
+        _path ?? p.join(await _factory.getDatabasesPath(), 'fenmark.db');
+    final targetDir = Directory(p.dirname(targetPath));
+    await targetDir.create(recursive: true);
+    final tempPath = '$targetPath.importing';
+    final backupPath = '$targetPath.import_backup';
+    final tempFile = File(tempPath);
+    final backupFile = File(backupPath);
+    final targetFile = File(targetPath);
+    await File(sourcePath).copy(tempPath);
+
+    await close();
+    for (final suffix in const <String>['-wal', '-shm', '-journal']) {
+      final sidecar = File('$targetPath$suffix');
+      if (await sidecar.exists()) {
+        await sidecar.delete();
+      }
+    }
+    if (await backupFile.exists()) {
+      await backupFile.delete();
+    }
+    final hadTarget = await targetFile.exists();
+    if (hadTarget) {
+      await targetFile.rename(backupPath);
+    }
+    await tempFile.rename(targetPath);
+    try {
+      _db = await _open();
+    } catch (error) {
+      await _db?.close().catchError((_) {});
+      _db = null;
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+      if (hadTarget && await backupFile.exists()) {
+        await backupFile.rename(targetPath);
+      }
+      throw DatabaseImportException('导入的数据库无法打开：$error');
+    }
+    if (await backupFile.exists()) {
+      await backupFile.delete();
+    }
+  }
+
+  /// 只读校验待导入备份，不修改当前库。
+  Future<void> _validateImportSource(String sourcePath) async {
+    final file = File(sourcePath);
+    if (!await file.exists()) {
+      throw const DatabaseImportException('找不到要导入的数据库文件');
+    }
+    final reader = await file.open();
+    try {
+      final header = await reader.read(16);
+      if (header.length < 16 ||
+          String.fromCharCodes(header) != 'SQLite format 3\u0000') {
+        throw const DatabaseImportException('所选文件不是有效的 SQLite 数据库');
+      }
+    } finally {
+      await reader.close();
+    }
+    Database? probe;
+    try {
+      probe = await _factory.openDatabase(
+        sourcePath,
+        options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
+      );
+      final integrity = await probe.rawQuery('PRAGMA integrity_check');
+      if (integrity.isEmpty || integrity.first.values.first != 'ok') {
+        throw const DatabaseImportException('数据库备份校验失败（文件可能已损坏）');
+      }
+      final foreignKeys = await probe.rawQuery('PRAGMA foreign_key_check');
+      if (foreignKeys.isNotEmpty) {
+        throw const DatabaseImportException('数据库备份存在无效的关联数据');
+      }
+      final versionRows = await probe.rawQuery('PRAGMA user_version');
+      final version = (versionRows.first.values.first as int?) ?? 0;
+      if (version < 1) {
+        throw const DatabaseImportException('所选文件不是 Fenmark 的数据库备份');
+      }
+      if (version > AppConfig.dbVersion) {
+        throw const DatabaseImportException('备份来自更新版本的应用，无法导入');
+      }
+      final tableRows = await probe.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table'",
+      );
+      final names = <String>{
+        for (final row in tableRows)
+          if (row['name'] is String) row['name']! as String,
+      };
+      const required = <String>{
+        DbTables.instruments,
+        DbTables.watchlist,
+        DbTables.watchlistItems,
+        DbTables.quoteSnapshots,
+        DbTables.klines,
+        DbTables.cacheMeta,
+        DbTables.appSettings,
+      };
+      if (!required.every(names.contains)) {
+        throw const DatabaseImportException('所选文件不是 Fenmark 的数据库备份');
+      }
+      if (version >= 4 && !names.contains(DbTables.indexConstituents)) {
+        throw const DatabaseImportException('数据库备份缺少必要的数据表');
+      }
+    } on DatabaseImportException {
+      rethrow;
+    } catch (error) {
+      throw DatabaseImportException('无法读取数据库备份：$error');
+    } finally {
+      await probe?.close();
+    }
   }
 
   /// 数据库文件占用字节数；内存库或文件不存在时返回 0。

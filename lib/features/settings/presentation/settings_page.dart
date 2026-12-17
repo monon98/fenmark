@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +12,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/security/redact.dart';
+import '../../../core/storage/app_database.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/tokens/tokens.dart';
 import '../../../shared/widgets/option_sheet.dart';
@@ -16,15 +20,20 @@ import '../../../shared/widgets/quote_widgets.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../watchlist/application/watchlist_providers.dart';
+import '../../news/application/news_providers.dart';
+import '../../stock_detail/application/kline_compare_prefs.dart';
+import '../../stock_detail/application/kline_indicator_prefs.dart';
 import '../application/cache_stats_provider.dart';
 import '../application/color_prefs.dart';
 import '../application/refresh_prefs.dart';
+import '../application/settings_providers.dart';
 import '../application/throttle_prefs.dart';
 import '../application/theme_accent_controller.dart';
 import '../application/theme_mode_controller.dart';
 import '../application/instrument_index_controller.dart';
 import '../data/settings_store.dart';
 import '../data/export_saver.dart';
+import '../data/import_picker.dart';
 import '../data/watchlist_csv.dart';
 import '../../../shared/widgets/top_toast.dart';
 import '../../../shared/widgets/app_dialog.dart';
@@ -47,9 +56,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 连接测试进行中：按钮置灰 + 行内 loading，不遮全屏。
   bool _testing = false;
 
-  /// CSV 导出进行中（写文件是 IO，按钮期间禁止重复点击）。
+  /// 数据管理操作进行中（导出/导入都是 IO，期间禁止重复点击）。
   bool _exportingDb = false;
   bool _exporting = false;
+  bool _importingCsv = false;
+  bool _importingDb = false;
 
   /// 上一次测试结果；失败时保留，便于对照重试。
   _ProbeResult? _probe;
@@ -503,18 +514,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
   }
 
-  /// 数据管理：导出自选 CSV / 整库到系统「下载」目录。
+  /// 数据管理：自选 CSV 与整库的导出/导入。
   Widget _buildDataManagementCard(AppPalette palette) {
     final count =
         ref.watch(watchlistControllerProvider).valueOrNull?.length ?? 0;
-    final exportEmpty = count == 0 || _exporting;
+    final busy = _exporting || _exportingDb || _importingCsv || _importingDb;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；'
-            '导出数据库为整库备份（自选、行情缓存与设置，不含 API Key）。',
+            '导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；'
+            '导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），'
+            '导入数据库会覆盖本机全部数据。',
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -528,7 +541,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 icon: Icons.file_download_outlined,
                 loading: _exporting,
                 tooltip: count == 0 ? '自选为空，暂无导出的数据' : '导出自选股行情',
-                onPressed: exportEmpty ? null : _exportWatchlist,
+                onPressed: busy || count == 0 ? null : _exportWatchlist,
+              ),
+              AppButton(
+                _importingCsv ? '导入中…' : '导入 CSV',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.file_upload_outlined,
+                loading: _importingCsv,
+                tooltip: '从 CSV 导入自选代码到当前分组',
+                onPressed: busy ? null : _importWatchlistCsv,
               ),
               AppButton(
                 _exportingDb ? '导出中…' : '导出数据库',
@@ -536,7 +557,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 icon: Icons.storage_rounded,
                 loading: _exportingDb,
                 tooltip: '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出',
-                onPressed: _exportingDb ? null : _exportDatabase,
+                onPressed: busy ? null : _exportDatabase,
+              ),
+              AppButton(
+                _importingDb ? '导入中…' : '导入数据库',
+                variant: AppButtonVariant.secondary,
+                icon: Icons.settings_backup_restore_rounded,
+                loading: _importingDb,
+                tooltip: '用本应用导出的数据库备份覆盖本机数据',
+                onPressed: busy ? null : _importDatabase,
               ),
             ],
           ),
@@ -635,6 +664,125 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         setState(() => _exporting = false);
       }
     }
+  }
+
+  /// 导入自选 CSV：读取「代码」列并追加到当前激活分组，跳过已存在代码。
+  Future<void> _importWatchlistCsv() async {
+    final picked = await ref.read(importFilePickerProvider)(const <String>[
+      'csv',
+    ]);
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() => _importingCsv = true);
+    try {
+      final bytes = await File(picked.path).readAsBytes();
+      final parsed = parseWatchlistCsv(utf8.decode(bytes));
+      if (parsed.rows.isEmpty) {
+        if (!mounted) return;
+        final detail = parsed.invalidRows > 0
+            ? '（${parsed.invalidRows} 行代码格式无效）'
+            : '';
+        showAppNotice(context, 'CSV 中没有可导入的自选代码$detail', success: false);
+        return;
+      }
+      final repository = ref.read(watchlistRepositoryProvider);
+      final activeId = (await ref.read(watchlistListsProvider.future)).activeId;
+      final result = await applyWatchlistCsv(
+        repository: repository,
+        parsed: parsed,
+        listId: activeId,
+      );
+      final added = result.added;
+      final skipped = result.skippedExisting;
+      if (added > 0) {
+        ref.invalidate(watchlistControllerProvider);
+        ref.invalidate(watchlistListsProvider);
+        ref.invalidate(watchlistGroupsProvider);
+        ref.invalidate(watchlistAllEntriesProvider);
+      }
+      if (!mounted) return;
+      final parts = <String>['已导入 $added 只自选'];
+      if (skipped > 0) parts.add('跳过已存在 $skipped 只');
+      if (parsed.duplicateRows > 0) {
+        parts.add('文件内重复 ${parsed.duplicateRows} 行');
+      }
+      if (parsed.invalidRows > 0) parts.add('无效 ${parsed.invalidRows} 行');
+      showAppNotice(context, parts.join('，'), success: added > 0);
+    } catch (error) {
+      debugPrint('[settings] import csv failed: $error');
+      if (!mounted) return;
+      final message = error is FormatException
+          ? error.message
+          : '导入 CSV 失败，请确认文件格式';
+      showAppNotice(context, message, success: false);
+    } finally {
+      if (mounted) {
+        setState(() => _importingCsv = false);
+      }
+    }
+  }
+
+  /// 导入整库备份：二次确认后替换本机数据库并重新加载依赖它的状态。
+  Future<void> _importDatabase() async {
+    final picked = await ref.read(importFilePickerProvider)(const <String>[
+      'db',
+    ]);
+    if (picked == null || !mounted) {
+      return;
+    }
+    final confirmed = await showAppConfirmDialog(
+      context: context,
+      title: '导入数据库',
+      message:
+          '将用「${picked.name}」覆盖本机全部数据（自选、行情缓存与设置，'
+          '不含 API Key），无法撤销。导入前建议先导出当前数据库。',
+      confirmLabel: '覆盖导入',
+      danger: true,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    setState(() => _importingDb = true);
+    try {
+      await ref.read(appDatabaseProvider).importFrom(picked.path);
+      await _reloadAfterDbImport();
+      if (!mounted) return;
+      showAppNotice(context, '数据库导入成功');
+    } on DatabaseImportException catch (error) {
+      if (!mounted) return;
+      showAppNotice(context, error.message, success: false);
+    } catch (error) {
+      debugPrint('[settings] import database failed: $error');
+      if (!mounted) return;
+      showAppNotice(context, '导入数据库失败，请确认文件是本应用的数据库备份', success: false);
+    } finally {
+      if (mounted) {
+        setState(() => _importingDb = false);
+      }
+    }
+  }
+
+  /// 整库替换后让所有依赖 `app_settings` / 自选 / 缓存的 provider 重新读库。
+  Future<void> _reloadAfterDbImport() async {
+    ref.invalidate(settingsStoreProvider);
+    ref.invalidate(themeModeProvider);
+    ref.invalidate(themeAccentProvider);
+    ref.invalidate(riseFallInvertedProvider);
+    ref.invalidate(wifiOnlyRefreshProvider);
+    ref.invalidate(throttleModeProvider);
+    ref.invalidate(instrumentIndexProvider);
+    ref.invalidate(cacheStatsProvider);
+    ref.invalidate(watchlistListsProvider);
+    ref.invalidate(watchlistControllerProvider);
+    ref.invalidate(watchlistGroupsProvider);
+    ref.invalidate(watchlistCollapsedProvider);
+    ref.invalidate(watchlistAllEntriesProvider);
+    ref.invalidate(klineIndicatorSettingsProvider);
+    ref.invalidate(klineComparePrefsProvider);
+    ref.invalidate(newsMarksProvider);
+    _lastCheckLoaded = false;
+    await _loadLastCheckAt();
   }
 
   Future<void> _testConnection() async {

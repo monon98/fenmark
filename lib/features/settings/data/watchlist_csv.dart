@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/config/market_indices.dart';
 import '../../../core/data/watchlist_repository.dart';
+import '../../../core/models/instrument.dart';
 
 import 'export_saver.dart';
 
@@ -52,6 +54,193 @@ String watchlistCsvFileName(DateTime now) {
   String two(int v) => v.toString().padLeft(2, '0');
   return 'fenmark_watchlist_${now.year}${two(now.month)}${two(now.day)}'
       '_${two(now.hour)}${two(now.minute)}.csv';
+}
+
+/// CSV 导入解析出的一行自选。
+class WatchlistCsvRow {
+  const WatchlistCsvRow({required this.thscode, required this.name});
+
+  final String thscode;
+  final String name;
+}
+
+/// 自选 CSV 解析结果：有效代码 + 跳过统计。
+class WatchlistCsvImport {
+  const WatchlistCsvImport({
+    required this.rows,
+    required this.invalidRows,
+    required this.duplicateRows,
+  });
+
+  final List<WatchlistCsvRow> rows;
+
+  /// 代码为空或不符合 thscode 格式的行数。
+  final int invalidRows;
+
+  /// 文件内重复出现、只保留首次的代码行数。
+  final int duplicateRows;
+}
+
+final RegExp _thscodePattern = RegExp(r'^[A-Z0-9_]+(\.[A-Z0-9_]+)+$');
+
+/// 解析自选 CSV：只依赖「代码」列（名称列可选），支持 BOM、引号与 CRLF。
+///
+/// 表头缺失或没有「代码」列时抛 [FormatException]，由页面提示用户。
+WatchlistCsvImport parseWatchlistCsv(String content) {
+  final rows = _parseCsvRows(content);
+  if (rows.isEmpty) {
+    throw const FormatException('CSV 为空或缺少表头');
+  }
+  final header = rows.first.map((cell) => cell.trim().toLowerCase()).toList();
+  var codeIndex = header.indexOf('代码');
+  if (codeIndex < 0) {
+    codeIndex = header.indexWhere(
+      (cell) => cell == 'thscode' || cell == 'code' || cell == '证券代码',
+    );
+  }
+  if (codeIndex < 0) {
+    throw const FormatException('CSV 缺少「代码」列');
+  }
+  final nameIndex = header.indexWhere(
+    (cell) => cell == '名称' || cell == 'name' || cell == '证券名称',
+  );
+
+  final parsed = <WatchlistCsvRow>[];
+  final seen = <String>{};
+  var invalidRows = 0;
+  var duplicateRows = 0;
+  for (final row in rows.skip(1)) {
+    final rawCode = codeIndex < row.length ? row[codeIndex].trim() : '';
+    if (rawCode.isEmpty) {
+      invalidRows++;
+      continue;
+    }
+    final code = rawCode.toUpperCase();
+    if (!_thscodePattern.hasMatch(code)) {
+      invalidRows++;
+      continue;
+    }
+    if (!seen.add(code)) {
+      duplicateRows++;
+      continue;
+    }
+    final name = nameIndex >= 0 && nameIndex < row.length
+        ? row[nameIndex].trim()
+        : '';
+    parsed.add(WatchlistCsvRow(thscode: code, name: name));
+  }
+  return WatchlistCsvImport(
+    rows: parsed,
+    invalidRows: invalidRows,
+    duplicateRows: duplicateRows,
+  );
+}
+
+/// 导入时按代码后缀推断自选类别（场外基金 / 指数 / 其余按 A 股）。
+///
+/// 与自选仓库的兜底分类保持一致，只用于占位标的与分组兜底。
+AssetType watchlistImportCategory(String thscode) {
+  final code = thscode.trim().toUpperCase();
+  if (code.endsWith('.OF')) {
+    return AssetType.fund;
+  }
+  if (isMarketIndexCode(code)) {
+    return AssetType.marketIndex;
+  }
+  return AssetType.stock;
+}
+
+/// 把解析结果写入自选仓库：跳过当前列表已有代码并返回统计。
+class WatchlistCsvApplyResult {
+  const WatchlistCsvApplyResult({
+    required this.added,
+    required this.skippedExisting,
+  });
+
+  final int added;
+  final int skippedExisting;
+}
+
+/// 按给定分组（默认当前激活分组）导入自选代码。
+Future<WatchlistCsvApplyResult> applyWatchlistCsv({
+  required WatchlistRepository repository,
+  required WatchlistCsvImport parsed,
+  int? listId,
+}) async {
+  final existing = (await repository.listCodes()).toSet();
+  var added = 0;
+  var skipped = 0;
+  for (final row in parsed.rows) {
+    if (existing.contains(row.thscode)) {
+      skipped++;
+      continue;
+    }
+    await repository.add(
+      row.thscode,
+      name: row.name.isEmpty ? null : row.name,
+      category: watchlistImportCategory(row.thscode),
+      listId: listId,
+    );
+    existing.add(row.thscode);
+    added++;
+  }
+  return WatchlistCsvApplyResult(added: added, skippedExisting: skipped);
+}
+
+/// 轻量 RFC 4180 解析：支持引号内逗号/换行、双引号转义与 CRLF / LF。
+List<List<String>> _parseCsvRows(String input) {
+  final text = input.startsWith('\uFEFF') ? input.substring(1) : input;
+  final rows = <List<String>>[];
+  var row = <String>[];
+  final field = StringBuffer();
+  var inQuotes = false;
+
+  void endRow() {
+    row.add(field.toString());
+    field.clear();
+    if (row.any((value) => value.trim().isNotEmpty)) {
+      rows.add(row);
+    }
+    row = <String>[];
+  }
+
+  for (var i = 0; i < text.length; i++) {
+    final char = text[i];
+    if (inQuotes) {
+      if (char == '"') {
+        if (i + 1 < text.length && text[i + 1] == '"') {
+          field.write('"');
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field.write(char);
+      }
+      continue;
+    }
+    if (char == '"' && field.isEmpty) {
+      inQuotes = true;
+      continue;
+    }
+    if (char == ',') {
+      row.add(field.toString());
+      field.clear();
+      continue;
+    }
+    if (char == '\r' || char == '\n') {
+      if (char == '\r' && i + 1 < text.length && text[i + 1] == '\n') {
+        i++;
+      }
+      endRow();
+      continue;
+    }
+    field.write(char);
+  }
+  if (field.isNotEmpty || row.isNotEmpty) {
+    endRow();
+  }
+  return rows;
 }
 
 /// 生成 CSV 后写到用户可见的「下载」目录，返回保存结果供 UI 展示。

@@ -217,6 +217,15 @@ void main() {
     expect(size, findsOneWidget);
   });
 
+  testWidgets('数据管理提供自选与数据库的导入、导出入口', (tester) async {
+    await pumpSettings(tester, size: const Size(800, 3600), dpr: 1.0);
+    for (final label in const <String>['导出 CSV', '导入 CSV', '导出数据库', '导入数据库']) {
+      final button = find.text(label);
+      await tester.scrollUntilVisible(button, 200);
+      expect(button, findsOneWidget, reason: '应显示「$label」入口');
+    }
+  });
+
   testWidgets('索引构建中显示线性进度条', (tester) async {
     await pumpSettings(
       tester,

@@ -1,4 +1,5 @@
 import 'package:fenmark/core/data/watchlist_repository.dart';
+import 'package:fenmark/core/models/instrument.dart';
 import 'package:fenmark/core/models/quote.dart';
 import 'package:fenmark/features/settings/data/watchlist_csv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +90,64 @@ void main() {
         watchlistCsvFileName(DateTime(2026, 1, 5, 9, 7)),
         'fenmark_watchlist_20260105_0907.csv',
       );
+    });
+  });
+
+  group('parseWatchlistCsv', () {
+    test('读取代码与名称列，支持 BOM、引号和 CRLF', () {
+      const csv =
+          '\uFEFF代码,名称,最新价\r\n'
+          '600519.sh,"贵州茅台, 特殊",1523.46\r\n'
+          '000001.SZ,平安银行,\r\n';
+      final parsed = parseWatchlistCsv(csv);
+      expect(parsed.invalidRows, 0);
+      expect(parsed.duplicateRows, 0);
+      expect(parsed.rows, hasLength(2));
+      expect(parsed.rows[0].thscode, '600519.SH');
+      expect(parsed.rows[0].name, '贵州茅台, 特殊');
+      expect(parsed.rows[1].thscode, '000001.SZ');
+      expect(parsed.rows[1].name, '平安银行');
+    });
+
+    test('列顺序可变，支持英文表头', () {
+      const csv = 'Name,Code\n贵州茅台,600519.SH\n';
+      final parsed = parseWatchlistCsv(csv);
+      expect(parsed.rows.single.thscode, '600519.SH');
+      expect(parsed.rows.single.name, '贵州茅台');
+    });
+
+    test('跳过文件内重复与无效行并计数', () {
+      const csv =
+          '代码,名称\n'
+          '600519.SH,贵州茅台\n'
+          '600519.sh,重复\n'
+          ',空代码\n'
+          '600519,缺少后缀\n'
+          '000001.SZ,平安银行\n';
+      final parsed = parseWatchlistCsv(csv);
+      expect(parsed.rows.map((row) => row.thscode), ['600519.SH', '000001.SZ']);
+      expect(parsed.duplicateRows, 1);
+      expect(parsed.invalidRows, 2);
+    });
+
+    test('缺少代码列或只有空表头时抛 FormatException', () {
+      expect(
+        () => parseWatchlistCsv('名称,最新价\n贵州茅台,1523\n'),
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            contains('代码'),
+          ),
+        ),
+      );
+      expect(() => parseWatchlistCsv('\uFEFF\n'), throwsFormatException);
+    });
+
+    test('按代码推断导入类别', () {
+      expect(watchlistImportCategory('600519.SH'), AssetType.stock);
+      expect(watchlistImportCategory('000300.SH'), AssetType.marketIndex);
+      expect(watchlistImportCategory('161725.OF'), AssetType.fund);
     });
   });
 }
