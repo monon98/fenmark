@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- 反馈修复：详情页趋势图（对比走势图）单指左右滑动重新生效（接入公共 `EarlyHorizontalDragRecognizer` 并累计小数平移量，不再被页面纵向滚动抢手势或丢弃不足 1 根的位移）；搜索 / 自选 / 批量对比中剩余「标的」文案统一为 thscode；资讯已读扩展到快讯、个股新闻、公告与基金新闻（按内容类型命名空间存储，避免 id 冲突），展开摘要不记为已读。
+- 数据导入：设置 → 数据管理新增「导入 CSV」（按表头与代码格式校验，文件内去重、跳过已存在，写入当前分组并保留名称/分类）与「导入数据库」（校验 SQLite 完整性、核心表与 schema 版本，确认后覆盖整库并刷新本地状态，失败回滚原库），依赖新增 `file_picker`；补 CSV 解析/应用、数据库导入与设置页入口测试，全量 595 例、行覆盖率 76.3%。
+- 文档：同步 `README.md`、`AGENTS.md`、`docs/testing-plan.md` 测试基线（595 例 / 124 个文件 / 76.3%）、`docs/feature-catalog.md` 与 `docs/architecture.md` 等基线数字。
 - K 线除权除息标记：A 股日 K 命中复权事件（`ex_date_ms`，复用基本面「复权事件」同源数据）时在对应蜡烛下方显示「除」小胶囊，tooltip 追加「除权除息：每股派息 / 每股送转」说明，图表语义摘要补充事件数；指数不请求复权事件，周/月 K 等非日 K 不对齐；新增 3 例纯函数与渲染回归，同步 `docs/ui-design-spec.md` §4.6/§9、`docs/feature-catalog.md`、`README.md` 与 `docs/unsupported-features.md`（U-23）。
 - 宽屏双栏与 Rail 导航（UI-17）：壳层在宽度 ≥840（`AppLayout.railBreakpoint`）时把主导航由底部 `NavigationBar` 切换为左侧 `NavigationRail`（四项标签常显、品牌淡底选中指示），窄屏不变；自选页宽度 ≥1024（`AppLayout.dualPaneBreakpoint`）时改为「左列表 360 宽 + 右详情」双栏，点击左侧标的在右侧切换详情（基金进基金详情，个股/指数进详情页；未选中显示引导；详情可用 `detailBuilder` 注入），窄屏保持路由跳转；新增 `test/app/app_shell_test.dart` 3 例与自选双栏 2 例回归；同步 `docs/ui-design-spec.md` §2.8/§4.3/§7/§9、`docs/todo.md`（UI-17 移出）、`docs/feature-catalog.md`、`docs/routing-and-state-management.md` 与 `README.md`。
 - 图表 tooltip / 区间统计断言补全：抽出 `klineTooltipText`（`kline_chart.dart`）与 `compareTooltipData`（`kline_compare_chart.dart`）纯函数供绘制与断言共用；新增 K 线 tooltip 精确文本（日期、涨跌幅、OHLC、量额及缺字段退化）、区间统计（精确文本、越界夹取、起止相同收窄、涨跌着色、少于 2 根隐藏）与对比图点按选中 / tooltip 数据断言；同步 `docs/ui-design-spec.md` §9、`docs/todo.md` 与 `docs/testing-plan.md`。
