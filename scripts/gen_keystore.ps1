@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   生成 Android 正式版上传 keystore，并写入 android/key.properties（两者都不入库）。
 
@@ -52,7 +52,7 @@ try {
         -storepass $storePwdPlain -keypass $keyPwdPlain
     if ($LASTEXITCODE -ne 0) { throw 'keytool 生成失败' }
 
-    $rel = $KeystorePath -replace '^android/', '..'
+    $rel = $KeystorePath -replace '^android/', '../'
     $props = @(
         "storeFile=$($rel -replace '\\', '/')",
         "storePassword=$storePwdPlain",
