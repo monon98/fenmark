@@ -172,9 +172,10 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 
 - [x] 集成测试骨架（`integration_test/app_smoke_test.dart`，需 `flutter test integration_test -d DEVICE_ID`）
 - [ ] 在至少一台 Android 12+ 真机上跑通上面的冒烟用例
+- [ ] 数据导入（CSV / SQLite，`file_picker`）在 Android / iOS 真机验证文件选择、权限、覆盖与失败回滚
 - [x] 调色板对比度自动化断言（`test/shared/palette_contrast_test.dart`，正文 7:1 / 次级 4.5:1 / 强调 3:1）
 - [ ] 真机截图走查（暗色下的阴影层次、纯黑背景 OLED 观感）
-- [ ] 空态插画（当前为图标 + 文案）
+- [x] 空态插画（`EmptyIllustration` 已覆盖市场 / 自选 / 详情，搜索空态保留图标）
 - [ ] 性能剖析（DevTools 抓 > 8ms build、列表滚动掉帧）
 
 ## 8. 构建流水线（Mermaid）
