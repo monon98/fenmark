@@ -1926,11 +1926,12 @@ class _MonitorRow extends StatelessWidget {
     if (start == null) {
       return L10n.current.marketSpecialMonitorRangeUnknown;
     }
-    final startText = Fmt.msDateTime(start).split(' ').first;
+    final startText = Fmt.date(DateTime.fromMillisecondsSinceEpoch(start));
     if (end == null) {
       return L10n.current.marketSpecialMonitoringSince(startText);
     }
-    return '$startText ~ ${Fmt.msDateTime(end).split(' ').first}';
+    final endText = Fmt.date(DateTime.fromMillisecondsSinceEpoch(end));
+    return '$startText ~ $endText';
   }
 }
 

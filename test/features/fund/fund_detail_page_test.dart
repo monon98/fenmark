@@ -7,6 +7,7 @@ import 'package:fenmark/features/fund/application/fund_extra_providers.dart';
 import 'package:fenmark/features/fund/application/fund_providers.dart';
 import 'package:fenmark/features/fund/presentation/fund_detail_page.dart';
 import 'package:fenmark/features/fund/presentation/fund_extra_sections.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,13 +27,17 @@ class _StaticSnapshotController extends FundSnapshotController {
   Future<Quote?> build(String thscode) async => value;
 }
 
-Widget _app(ProviderContainer scope) => UncontrolledProviderScope(
-  container: scope,
-  child: MaterialApp(
-    theme: AppTheme.light(),
-    home: const FundDetailPage(thscode: _thscode),
-  ),
-);
+Widget _app(ProviderContainer scope, {Locale locale = const Locale('zh')}) =>
+    UncontrolledProviderScope(
+      container: scope,
+      child: MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.light(),
+        home: const FundDetailPage(thscode: _thscode),
+      ),
+    );
 
 List<Override> _overrides({bool snapshotNull = false, DateTime? navDate}) => [
   if (snapshotNull)
@@ -357,13 +362,22 @@ List<Override> _overrides({bool snapshotNull = false, DateTime? navDate}) => [
   ),
 ];
 
-Future<void> _pumpDetail(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(800, 5200);
+Future<void> _pumpDetail(
+  WidgetTester tester, {
+  double width = 800,
+  double height = 5200,
+  Locale locale = const Locale('zh'),
+}) async {
+  L10n.use(locale);
+  if (locale.languageCode == 'en') {
+    addTearDown(() => L10n.use(const Locale('zh')));
+  }
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(overrides: _overrides());
   addTearDown(container.dispose);
-  await tester.pumpWidget(_app(container));
+  await tester.pumpWidget(_app(container, locale: locale));
   await tester.pumpAndSettle();
 }
 
@@ -766,6 +780,19 @@ void main() {
   testWidgets('大字体（1.3×）基金详情不溢出', (tester) async {
     useTextScale13(tester);
     await _pumpDetail(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英文窄屏大字体：基金收益表头换行不溢出', (tester) async {
+    useTextScale13(tester);
+    await _pumpDetail(
+      tester,
+      width: 320,
+      height: 6000,
+      locale: const Locale('en'),
+    );
+    expect(find.text('Returns by Period'), findsOneWidget);
+    expect(find.text('Peer Average'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('顶栏分享：打开分享弹层（复制基金摘要/保存截图）', (tester) async {

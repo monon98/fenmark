@@ -205,7 +205,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
         final palette = AppPalette.of(dialogContext);
         return AppDialog(
           title: title,
-          content: Wrap(
+          content: AppButtonWrap(
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [

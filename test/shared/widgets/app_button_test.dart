@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 void main() {
   Widget wrap(Widget child) => MaterialApp(
     home: Scaffold(body: Center(child: child)),
@@ -94,5 +96,69 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(48), reason: '$type 宽度');
     }
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('英文长文案在窄按钮内换行不溢出', (tester) async {
+    useTextScale13(tester);
+    await tester.pumpWidget(
+      wrap(
+        SizedBox(
+          width: 200,
+          child: AppButton(
+            'Rebuild the local thscode index',
+            expanded: true,
+            onPressed: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Rebuild the local thscode index'), findsOneWidget);
+  });
+
+  testWidgets('按钮在 Row 无界位置不抛 unbounded flex 异常', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        Row(
+          children: [
+            const Expanded(child: Text('Title')),
+            AppButton('Download database backup', onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Download database backup'), findsOneWidget);
+  });
+
+  testWidgets('AppButtonWrap：窄容器内多个英文按钮换行不溢出', (tester) async {
+    useTextScale13(tester);
+    await tester.pumpWidget(
+      wrap(
+        SizedBox(
+          width: 220,
+          child: AppButtonWrap(
+            children: [
+              AppButton(
+                'Download local database',
+                variant: AppButtonVariant.secondary,
+                onPressed: () {},
+              ),
+              AppButton(
+                'Restore local database',
+                variant: AppButtonVariant.secondary,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Download local database'), findsOneWidget);
+    expect(find.text('Restore local database'), findsOneWidget);
   });
 }

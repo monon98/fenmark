@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fenmark/shared/tokens/app_spacing.dart';
 
+import '../../support/text_scale.dart';
+
 void main() {
   testWidgets('401 展示「检查 API Key」入口，点击触发回调', (tester) async {
     var opened = false;
@@ -157,5 +159,48 @@ void main() {
     expect(find.text('内容'), findsOneWidget);
     expect(find.byIcon(Icons.expand_more_rounded), findsNothing);
     expect(find.byIcon(Icons.expand_less_rounded), findsNothing);
+  });
+
+  testWidgets('英文大字号下卡片标题行与右侧操作换行不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(960, 1800);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionCard(
+                  title: 'Full local thscode index',
+                  trailing: SectionActionButton(
+                    label: 'Rebuild index',
+                    onPressed: () {},
+                  ),
+                  child: const SizedBox(height: 24),
+                ),
+                const SizedBox(height: 12),
+                CollapsibleCard(
+                  title: 'Account & connection',
+                  trailing: const Text('128 items'),
+                  onToggle: () {},
+                  child: const Text('Content'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Full local thscode index'), findsOneWidget);
+    expect(find.text('Rebuild index'), findsOneWidget);
+    expect(find.text('Account & connection'), findsOneWidget);
+    expect(find.text('128 items'), findsOneWidget);
   });
 }

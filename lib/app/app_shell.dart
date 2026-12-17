@@ -68,6 +68,8 @@ class AppShell extends StatelessWidget {
                 selectedIndex: navigationShell.currentIndex,
                 onDestinationSelected: _goBranch,
                 labelType: NavigationRailLabelType.all,
+                // 英文标签比两字中文宽：给 Rail 足够的标签宽度，避免裁切。
+                minWidth: 88,
                 indicatorColor: palette.brand.withValues(alpha: 0.14),
                 destinations: [
                   for (var i = 0; i < _destinations.length; i++)

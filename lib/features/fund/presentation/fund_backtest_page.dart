@@ -257,31 +257,25 @@ class _FundBacktestPageState extends ConsumerState<FundBacktestPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (drafts.length > 1)
-              AppButton(
-                l10n.fundBacktestClear,
-                variant: AppButtonVariant.text,
-                onPressed: () {
-                  setState(() {
-                    for (final draft in drafts.skip(1)) {
-                      draft.dispose();
-                    }
-                    drafts.removeRange(1, drafts.length);
-                  });
-                },
-              ),
-          ],
+        AppTitleRow(
+          title: Text(
+            title,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          trailing: drafts.length > 1
+              ? AppButton(
+                  l10n.fundBacktestClear,
+                  variant: AppButtonVariant.text,
+                  onPressed: () {
+                    setState(() {
+                      for (final draft in drafts.skip(1)) {
+                        draft.dispose();
+                      }
+                      drafts.removeRange(1, drafts.length);
+                    });
+                  },
+                )
+              : null,
         ),
         const SizedBox(height: AppSpacing.xs),
         for (var index = 0; index < drafts.length; index++)

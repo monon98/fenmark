@@ -393,8 +393,10 @@ class _Header extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               Text(
                 price == null ? '--' : Fmt.price(price),
@@ -412,7 +414,6 @@ class _Header extends ConsumerWidget {
                 ),
               ),
               if (snapshot != null) ...[
-                const SizedBox(width: AppSpacing.sm),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: ChangeBadge(
@@ -543,8 +544,11 @@ class _ReturnsCard extends StatelessWidget {
       value == null ? '--' : Fmt.percent(value);
 }
 
-/// 首列冻结、其余列可左右滑动的表格（行高固定，保证两列对齐）。
-class _FrozenColumnTable extends StatelessWidget {
+/// 首列冻结、其余列可左右滑动的表格。
+///
+/// 每行把冻结首列与滚动单元格放在同一个 [Row] 里，行高由内容自动撑开；
+/// 不再依赖固定行高，英文长标签换行时首列与数值行仍保持对齐。
+class _FrozenColumnTable extends StatefulWidget {
   const _FrozenColumnTable({
     required this.header,
     required this.rows,
@@ -557,108 +561,155 @@ class _FrozenColumnTable extends StatelessWidget {
   final List<List<double?>> signedValues;
   final AppPalette palette;
 
-  static const _headerHeight = 28.0;
-  static const _rowHeight = 30.0;
-  static const _firstWidth = 84.0;
+  @override
+  State<_FrozenColumnTable> createState() => _FrozenColumnTableState();
+}
+
+class _FrozenColumnTableState extends State<_FrozenColumnTable> {
+  static const _minHeaderHeight = 28.0;
+  static const _minRowHeight = 30.0;
+  static const _firstWidth = 96.0;
   static const _cellWidth = 88.0;
+
+  final ScrollController _scrollController = ScrollController();
+  bool _syncing = false;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 各行共用同一组横向滚动位置：拖动任意一行时同步其余行。
+  bool _syncScroll(ScrollNotification notification) {
+    if (_syncing || notification is! ScrollUpdateNotification) {
+      return false;
+    }
+    final target = notification.metrics.pixels;
+    _syncing = true;
+    for (final position in _scrollController.positions) {
+      if ((position.pixels - target).abs() > 0.5 &&
+          position.hasContentDimensions) {
+        position.jumpTo(
+          target
+              .clamp(position.minScrollExtent, position.maxScrollExtent)
+              .toDouble(),
+        );
+      }
+    }
+    _syncing = false;
+    return false;
+  }
+
+  Widget _scrollableCells(List<Widget> cells) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: _syncScroll,
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: _cellWidth * cells.length,
+          child: Row(children: cells),
+        ),
+      ),
+    );
+  }
+
+  Widget _labelCell(String text, TextStyle style, {required double minHeight}) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(text, style: style),
+      ),
+    );
+  }
+
+  Widget _valueCell(String text, TextStyle style, {required double minHeight}) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(text, style: style, textAlign: TextAlign.right),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final header = widget.header;
+    final rows = widget.rows;
+    final signedValues = widget.signedValues;
+    final palette = widget.palette;
     final headerStyle = TextStyle(
       fontSize: AppTextStyles.microSize,
       color: palette.muted,
     );
-    final scrollableHeader = [
+    final headerCells = [
       for (final label in header.skip(1))
         SizedBox(
           width: _cellWidth,
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Text(label, style: headerStyle),
-          ),
+          child: _valueCell(label, headerStyle, minHeight: _minHeaderHeight),
         ),
     ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final dataLabelStyle = TextStyle(
+      fontSize: AppTextStyles.captionSize,
+      color: palette.text,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: _firstWidth,
-          child: Column(
-            children: [
-              SizedBox(
-                height: _headerHeight,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(header.first, style: headerStyle),
-                ),
-              ),
-              for (final row in rows)
+        _buildRow(
+          label: _labelCell(
+            header.first,
+            headerStyle,
+            minHeight: _minHeaderHeight,
+          ),
+          cells: headerCells,
+        ),
+        for (var r = 0; r < rows.length; r++)
+          _buildRow(
+            label: _labelCell(
+              rows[r].first,
+              dataLabelStyle,
+              minHeight: _minRowHeight,
+            ),
+            cells: [
+              for (var i = 1; i < rows[r].length; i++)
                 SizedBox(
-                  height: _rowHeight,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      row.first,
-                      style: TextStyle(
-                        fontSize: AppTextStyles.captionSize,
-                        color: palette.text,
-                      ),
+                  width: _cellWidth,
+                  child: _valueCell(
+                    rows[r][i],
+                    TextStyle(
+                      fontSize: AppTextStyles.captionSize,
+                      color: _color(signedValues[r][i]),
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
+                    minHeight: _minRowHeight,
                   ),
                 ),
             ],
           ),
-        ),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: _cellWidth * (header.length - 1),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: _headerHeight,
-                    child: Row(children: scrollableHeader),
-                  ),
-                  for (var r = 0; r < rows.length; r++)
-                    SizedBox(
-                      height: _rowHeight,
-                      child: Row(
-                        children: [
-                          for (var i = 1; i < rows[r].length; i++)
-                            SizedBox(
-                              width: _cellWidth,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  rows[r][i],
-                                  style: TextStyle(
-                                    fontSize: AppTextStyles.captionSize,
-                                    color: _color(signedValues[r][i]),
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      ],
+    );
+  }
+
+  Widget _buildRow({required Widget label, required List<Widget> cells}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(width: _firstWidth, child: label),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(child: _scrollableCells(cells)),
       ],
     );
   }
 
   Color _color(double? value) {
     if (value == null || value == 0) {
-      return palette.textSecondary;
+      return widget.palette.textSecondary;
     }
-    return value > 0 ? palette.upText : palette.downText;
+    return value > 0 ? widget.palette.upText : widget.palette.downText;
   }
 }
 
@@ -1176,11 +1227,9 @@ class _IndustryCardState extends ConsumerState<_IndustryCard> {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 72,
+                          width: 88,
                           child: Text(
                             item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: palette.text,
                               fontSize: AppTextStyles.labelSize,

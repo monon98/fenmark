@@ -496,11 +496,15 @@ class _OpportunityRow extends StatelessWidget {
             const SizedBox(height: 2),
             Row(
               children: [
-                Text(
-                  L10n.current.marketSpecialAuctionAmount(
-                    item.bidAmount == null ? '--' : Fmt.compact(item.bidAmount),
+                Flexible(
+                  child: Text(
+                    L10n.current.marketSpecialAuctionAmount(
+                      item.bidAmount == null
+                          ? '--'
+                          : Fmt.compact(item.bidAmount),
+                    ),
+                    style: muted,
                   ),
-                  style: muted,
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(

@@ -3,11 +3,13 @@ import 'package:fenmark/core/models/special_market.dart';
 import 'package:fenmark/features/market/application/dragon_tiger_detail_providers.dart';
 import 'package:fenmark/features/market/application/special_data_providers.dart';
 import 'package:fenmark/features/stock_detail/presentation/stock_special_sections.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_auction_controllers.dart';
+import '../../support/text_scale.dart';
 
 Widget _wrap(Widget child, List<Override> overrides) {
   return ProviderScope(
@@ -25,6 +27,27 @@ Widget _wrap(Widget child, List<Override> overrides) {
 }
 
 void main() {
+  testWidgets('英文大字体（1.3×）窄屏（320dp）热榜卡片筛选不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(960, 1800);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    addTearDown(() => L10n.use(const Locale('zh')));
+    L10n.use(const Locale('en'));
+    const trend = HotStockRankTrend(
+      points: [HotStockRankPoint(date: '2026-12-05', rank: 60)],
+    );
+    await tester.pumpWidget(
+      _wrap(const StockHotRankTrendSection(thscode: '600519.SH'), [
+        hotStockRankTrendProvider.overrideWith((ref, query) async => trend),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('THS Hot List'), findsOneWidget);
+    expect(find.text('1Y'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('详情页龙虎榜机构：一日/三日净买与完整详情入口', (tester) async {
     const detail = DragonTigerInstitution(
       thscode: '600519.SH',

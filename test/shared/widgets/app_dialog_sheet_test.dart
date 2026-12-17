@@ -3,6 +3,8 @@ import 'package:fenmark/shared/widgets/app_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 /// 统一对话框 / 弹层的骨架：确认弹窗的两种结果、弹层标题与返回值。
 void main() {
   Widget host(Widget child) => MaterialApp(home: Scaffold(body: child));
@@ -82,5 +84,38 @@ void main() {
     await tester.tap(find.text('确定'));
     await tester.pumpAndSettle();
     expect(picked, 'ok');
+  });
+
+  testWidgets('英文大字号下确认弹窗按钮换行不溢出', (tester) async {
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(960, 1800);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+    late bool result;
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showAppConfirmDialog(
+                context: context,
+                title: 'Restore local database',
+                message: 'This replaces all local data.',
+                confirmLabel: 'Restore database backup',
+                cancelLabel: 'Keep current data',
+              );
+            },
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Restore database backup'), findsOneWidget);
+    await tester.tap(find.text('Restore database backup'));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
   });
 }

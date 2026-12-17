@@ -168,38 +168,41 @@ class InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final labelStyle = AppTextStyles.label.copyWith(
+      color: palette.textSecondary,
+    );
+    final valueStyle = tabular(
+      AppTextStyles.body.copyWith(
+        color: valueColor ?? palette.text,
+        fontWeight: FontWeight.w500,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 名称限宽 42%、值用 Expanded 撑满剩余宽度并右对齐：
-          // 只用 Flexible 时短值按内容取宽，不会贴到卡片右端。
+          // 窄屏或大字体时标签与值上下排列，避免 42% 标签列里英文折成
+          // 多行后把值挤成一条细缝；常规宽度仍保持左右对齐。
+          final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final stacked = constraints.maxWidth < 280 || textScale > 1.2;
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: labelStyle),
+                const SizedBox(height: AppSpacing.xs),
+                Text(value, textAlign: TextAlign.start, style: valueStyle),
+              ],
+            );
+          }
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth * 0.42,
-                ),
-                child: Text(
-                  label,
-                  style: AppTextStyles.label.copyWith(
-                    color: palette.textSecondary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
+              Expanded(flex: 2, child: Text(label, style: labelStyle)),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: tabular(
-                    AppTextStyles.body.copyWith(
-                      color: valueColor ?? palette.text,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
+                flex: 3,
+                child: Text(value, textAlign: TextAlign.end, style: valueStyle),
               ),
             ],
           );

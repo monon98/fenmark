@@ -38,6 +38,7 @@ import 'widgets/kline_weekly_overview.dart';
 import 'widgets/kline_compare_chart.dart';
 import 'widgets/kline_indicator_sheet.dart';
 import 'widgets/kline_benchmark_sheet.dart';
+import 'widgets/kline_options_layout.dart';
 import '../application/kline_indicator_prefs.dart';
 import '../application/kline_compare_prefs.dart';
 import 'kline_fullscreen_page.dart';
@@ -1238,10 +1239,12 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            L10n.current.stockKlineBarCount(allBars.length),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: palette.muted),
+          Flexible(
+            child: Text(
+              L10n.current.stockKlineBarCount(allBars.length),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: palette.muted),
+            ),
           ),
           if (widget.compact)
             IconButton(
@@ -1258,65 +1261,53 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 选项优先横排（一行两个），窄屏也不降级成一行一个：
-          // 周期 → 周期范围，图形 → 复权；指数只有 周期范围 → 图形。
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const gap = AppSpacing.sm;
-              final fieldWidth = (constraints.maxWidth - gap) / 2;
-              final fields = <Widget>[
-                if (!widget.isIndex && !widget.compact)
-                  OptionField<KlineInterval>(
-                    label: L10n.current.stockKlineInterval,
-                    valueLabel: _interval.label,
-                    selected: _interval,
-                    items: [
-                      for (final value in KlineInterval.values)
-                        OptionItem(value: value, label: value.label),
-                    ],
-                    onChanged: _selectInterval,
-                  ),
-                OptionField<KlineRange>(
-                  label: L10n.current.stockKlinePeriodRange,
-                  valueLabel: preset?.label ?? L10n.current.stockKlineFreeZoom,
-                  selected: preset,
+          // 中文优先横排（一行两个）：周期 → 周期范围，图形 → 复权；
+          // 指数只有 周期范围 → 图形。英文改为每行一个。
+          KlineOptionsLayout(
+            fields: [
+              if (!widget.isIndex && !widget.compact)
+                OptionField<KlineInterval>(
+                  label: L10n.current.stockKlineInterval,
+                  valueLabel: _interval.label,
+                  selected: _interval,
                   items: [
-                    for (final value in presets)
+                    for (final value in KlineInterval.values)
                       OptionItem(value: value, label: value.label),
                   ],
-                  onChanged: _selectPreset,
+                  onChanged: _selectInterval,
                 ),
-                OptionField<KlineViewMode>(
-                  label: L10n.current.stockKlineViewMode,
-                  valueLabel: _viewMode.label,
-                  selected: _viewMode,
-                  items: [
-                    for (final mode in KlineViewMode.values)
-                      OptionItem(value: mode, label: mode.label),
-                  ],
-                  onChanged: (value) => setState(() => _viewMode = value),
-                ),
-                if (!widget.compact && _viewMode == KlineViewMode.candle)
-                  OptionField<KlineSubchart>(
-                    label: L10n.current.stockKlineSubchart,
-                    valueLabel: _subchart.label,
-                    selected: _subchart,
-                    items: [
-                      for (final value in KlineSubchart.values)
-                        OptionItem(value: value, label: value.label),
-                    ],
-                    onChanged: (value) => setState(() => _subchart = value),
-                  ),
-              ];
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final field in fields)
-                    SizedBox(width: fieldWidth, child: field),
+              OptionField<KlineRange>(
+                label: L10n.current.stockKlinePeriodRange,
+                valueLabel: preset?.label ?? L10n.current.stockKlineFreeZoom,
+                selected: preset,
+                items: [
+                  for (final value in presets)
+                    OptionItem(value: value, label: value.label),
                 ],
-              );
-            },
+                onChanged: _selectPreset,
+              ),
+              OptionField<KlineViewMode>(
+                label: L10n.current.stockKlineViewMode,
+                valueLabel: _viewMode.label,
+                selected: _viewMode,
+                items: [
+                  for (final mode in KlineViewMode.values)
+                    OptionItem(value: mode, label: mode.label),
+                ],
+                onChanged: (value) => setState(() => _viewMode = value),
+              ),
+              if (!widget.compact && _viewMode == KlineViewMode.candle)
+                OptionField<KlineSubchart>(
+                  label: L10n.current.stockKlineSubchart,
+                  valueLabel: _subchart.label,
+                  selected: _subchart,
+                  items: [
+                    for (final value in KlineSubchart.values)
+                      OptionItem(value: value, label: value.label),
+                  ],
+                  onChanged: (value) => setState(() => _subchart = value),
+                ),
+            ],
           ),
           if (!widget.compact && _viewMode == KlineViewMode.candle) ...[
             const SizedBox(height: AppSpacing.sm),

@@ -99,8 +99,12 @@ class _FakeWatchlist extends WatchlistController {
 }
 
 class _FakeAppLanguage extends AppLanguageController {
+  _FakeAppLanguage([this.initial = AppLanguage.system]);
+
+  final AppLanguage initial;
+
   @override
-  Future<AppLanguage> build() async => AppLanguage.system;
+  Future<AppLanguage> build() async => initial;
 
   @override
   Future<void> setLanguage(AppLanguage language) async {
@@ -138,6 +142,7 @@ void main() {
     Size size = const Size(1236, 2748),
     double dpr = 3.0,
     bool settle = true,
+    AppLanguage initialLanguage = AppLanguage.system,
     InstrumentIndexState index = const InstrumentIndexState(
       enabled: true,
       builtAtMs: 1734000000000,
@@ -158,7 +163,9 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           apiTokenControllerProvider.overrideWith(_FakeApiToken.new),
           themeModeProvider.overrideWith(_FakeThemeMode.new),
-          appLanguageProvider.overrideWith(_FakeAppLanguage.new),
+          appLanguageProvider.overrideWith(
+            () => _FakeAppLanguage(initialLanguage),
+          ),
           themeAccentProvider.overrideWith(_FakeThemeAccent.new),
           riseFallInvertedProvider.overrideWith(_FakeRiseFall.new),
           wifiOnlyRefreshProvider.overrideWith(_FakeWifiOnly.new),
@@ -191,6 +198,32 @@ void main() {
     expect(tester.takeException(), isNull);
     final title = tester.widget<Text>(find.text('账户与连接'));
     expect(title.style?.fontSize, 18);
+  });
+
+  testWidgets('英文 320dp × 1.3 倍字号长列表滚动到底不溢出', (tester) async {
+    useTextScale13(tester);
+    addTearDown(() => L10n.use(const Locale('zh')));
+    await pumpSettings(
+      tester,
+      initialLanguage: AppLanguage.en,
+      size: const Size(960, 9000),
+      dpr: 3.0,
+    );
+    expect(find.text('Settings'), findsWidgets);
+    for (final title in const [
+      'Account & connection',
+      'Display & appearance',
+      'Network & refresh',
+      'Local cache',
+      'Full local thscode index',
+      'Data management',
+      'Clear & reset',
+      'About',
+    ]) {
+      await tester.scrollUntilVisible(find.text(title), 200);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: title);
+    }
   });
 
   testWidgets('八个区块按顺序排列', (tester) async {

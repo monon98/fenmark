@@ -93,14 +93,11 @@ class AppDialog extends StatelessWidget {
                   AppSpacing.xl,
                   AppSpacing.lg,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: AppSpacing.sm),
-                      actions[i],
-                    ],
-                  ],
+                child: AppButtonWrap(
+                  alignment: WrapAlignment.end,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: actions,
                 ),
               ),
             ],

@@ -109,16 +109,18 @@
 | 组件 | 位置 | 约定 |
 | --- | --- | --- |
 | `TabAppBar` | `lib/app/app_shell.dart:52` | 标题 + 可选搜索入口；高 `AppLayout.appBarHeight`(44)；禁止再放「更多」 |
-| `SectionCard` / `SectionActionButton` | `state_views.dart:244` / `:306` | 卡片统一：`panel` 底 + `lgAll` 圆角 + `panel` 内 padding `lg`；标题行 trailing 只放文字按钮 |
+| `SectionCard` / `SectionActionButton` | `state_views.dart` | 卡片统一：`panel` 底 + `lgAll` 圆角 + `panel` 内 padding `lg`；标题行走 `AppTitleRow`，trailing 只放文字按钮或受约束的小控件 |
+| `AppTitleRow` | `state_views.dart` | 标题 + 可选右侧操作；右侧最多占可用宽度 42%，标题占剩余宽度可换行；trailing 为 `Row` 时内部文字需 `Flexible`，避免窄屏溢出 |
+| `AppButtonWrap` | `app_button.dart` | 按钮组横向 `Wrap`，间距 `AppSpacing.sm`、行距 `AppSpacing.sm`；用于弹窗操作与数据管理按钮，避免固定 `Row` 在窄屏/大字号下溢出 |
 | `SectionLabel` | `lib/shared/widgets/section_label.dart` | 分组小标题：14/w600、`textSecondary`、上 `AppSpacing.lg` / 下 `AppSpacing.xs`；用于「更多市场数据」三组标题 |
 | `AppTextStyles` | `lib/shared/tokens/app_text_styles.dart` | 字号/字重/尺寸 Token 唯一来源（§2.6）；新代码禁止写 fontSize 字面量 |
 | `CollapsibleCard` | `lib/shared/widgets/state_views.dart` | `SectionCard` 的可折叠版：点击标题行收起/展开，收起时隐藏 trailing 与内容并显示 chevron；`onToggle == null` 时等同普通 `SectionCard`；点击区 ≥ `AppSpacing.tapTarget`（48） |
 | `StaggeredEntry` | `lib/shared/widgets/staggered_entry.dart` | 列表项进入动效：淡入 + 轻微上移，按 `index` 以 `AppMotion.stagger`（40ms）错峰、最多累计 8 项；`disableAnimations` 时直接呈现；用于资讯列表、搜索结果与市场入口 |
 | `AutoRefreshMixin` | `lib/shared/widgets/auto_refresh.dart` | 页面级定时刷新混入：交易时段按 `AppConfig.quoteAutoRefreshInterval`（10 秒）调用 `onAutoRefresh`，仅 `TickerMode` 可见且应用前台时运行，后台/不可见停表；可用 `autoRefreshNow` 注入时间源供测试 |
-| `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框 |
+| `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框且可换行，不单行截断 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
 | `QuoteRow` / `ChangeBadge` | `quote_widgets.dart` | 行情行固定布局：名称/代码 + 价 + 涨跌胶囊 |
-| `AppButton` | `app_button.dart` | 三级：primary 每屏≤1、secondary 行内、text 卡头；`loading` 时禁用并显示 `AppSpinner`；主题统一 `tapTargetSize: padded` + `VisualDensity.standard`，视觉高度 44/40/32、点击区 ≥48×48 |
+| `AppButton` | `app_button.dart` | 三级：primary 每屏≤1、secondary 行内、text 卡头；`loading` 时禁用并显示 `AppSpinner`；主题统一 `tapTargetSize: padded` + `VisualDensity.standard`，视觉高度 44/40/32、点击区 ≥48×48；有界宽度下标签可收缩换行 |
 | `AppTabBar` | `shared/widgets/app_tab_bar.dart` | 页面级 TabBar 唯一封装：≤4 项等分铺满；5–6 项铺满并收紧左右内边距（320 宽不溢出）；>6 项左对齐可滚动；标签 `FittedBox` 缩放不省略、不淡出 |
 | `AppFilterChip` | `app_filter_chip.dart` | 筛选/分段唯一胶囊实现（标签+选中态），禁止 `FilterChip/ActionChip`；标签文字保持居中（等宽铺满拉伸胶囊时仍居中） |
 | `MaxContentWidth` | `shared/widgets/max_content_width.dart` | 宽屏正文限宽（`AppLayout.maxContentWidth = 720`），包在滚动区外层 |
@@ -311,11 +313,12 @@
 
 - 手机基准 390；**320 宽回归**是硬门槛（设置、详情、龙虎榜、自选、涨跌停、对比、持仓均有 320 盲测）。
 - 窄屏优先级：先换行（标题/指标胶囊），再缩放（`FittedBox` 只用于数值），最后省略（仅路径类文本）。
-- 表格类（财务报表）：冻结首列 + 横向滚动；表头两层（分组/指标）。
+- 表格类（财务报表 / 基金收益表）：冻结首列 + 横向滚动；同一表多行横向滚动同步；英文长文案下首列与单元格设最小宽度，表头可换行。
 - Tab 规则：所有页面 TabBar 统一用 `AppTabBar`（`lib/shared/widgets/app_tab_bar.dart`）：≤4 项等分铺满；5–6 项铺满并收紧左右内边距（`sm` 外距 / `xs` 标签距，320 宽不溢出）；>6 项 `isScrollable` + 左对齐滚动；标签最多 6 字，超出自动缩字号（`FittedBox.scaleDown`），不省略成「…」、不淡出；页面不再单独覆盖 `labelPadding` / `padding` / `isScrollable`。
 - 宽屏（桌面/平板）：页面正文统一按 `AppLayout.maxContentWidth`（720）居中封顶（`MaxContentWidth` 包在各页面 `Scaffold.body`，AppBar 保持满宽；例外：`kline_fullscreen_page.dart`、`splash_page.dart`、`app_shell.dart`），图表高度可提升；不新增第五 Tab。
 - 宽屏壳层与双栏：宽度 ≥840（`AppLayout.railBreakpoint`）时主导航由底部 `NavigationBar` 切为左侧 `NavigationRail`（四项标签常显、品牌淡底选中指示）；自选页 ≥1024（`AppLayout.dualPaneBreakpoint`）为左列表 360 + 右详情双栏（§4.3）；其余页面仍按 `MaxContentWidth` 限宽。
 - 字体缩放：关键行（报价、选项卡）用 `maxLines: 1 + FittedBox` 或固定行高 + 换行；禁止在 `OptionField`/`InfoRow` 内用省略号截断名称。
+- 英文界面：320dp / 1.3× 长文案不溢出——`InfoRow`、基金经理风格行在宽 <280 或字体 >1.2× 时上下排；`AppButton` 有界宽度时标签可收缩换行，Row 内无界场景不强制 flex；`OptionField` 取值区可收缩换行；`AppTitleRow` 统一卡片/区块标题行并限制右侧操作宽度，`CollapsibleCard` trailing 的 `Row` 内部文字用 `Flexible`，`AppButtonWrap` 让弹窗与数据管理按钮组换行；市场卡片文案、集合竞价金额、基金详情进度标签、涨跌停池加载提示、热榜筛选/排名行可换行；`AppTabBar` 按标签测量宽度，最小缩至 0.85 后改为滚动；设置说明行高 1.6；宽屏 `NavigationRail` minWidth 88。
 
 ---
 
@@ -337,8 +340,9 @@
 - [x] 弹窗/弹层/轻提示三统一（`AppDialog` / `showAppSheet` / `showAppNotice`）
 - [x] 全站 `showAppSheet` 头部统一 `AppSheetTitle`（18/w600），管理分组、加自选、基金/K 线/竞价/涨跌停/批量对比弹层及回归断言（2026-12-16）
 - [x] 全部异步区块具备加载/空/错三态（320 盲测覆盖主要页面）
-- [x] 全量测试 603 例通过、`flutter analyze` 0 issue（覆盖率 75.8%，不含生成的 `lib/l10n/generated`）
+- [x] 全量测试 625 例通过、`flutter analyze` 0 issue（覆盖率 75.9%，不含生成的 `lib/l10n/generated`）
 - [x] 国际化 i18n：zh/en 两套 ARB、设置页应用语言切换（跟随系统 / 简体中文 / English）与自选默认分组名 / 搜索热门类型标签本地化（2026-12-17）
+- [x] 英文窄屏布局：320dp / 1.3× 下设置、财报、基金详情与经理页、搜索、市场、热榜卡片、详情页 K 线选项（每行一个）、快讯栏目筛选（横向滚动）、共享按钮/选项/信息行/标签栏/卡片标题行/确认弹窗不溢出；日期按语言格式化（2026-12-18，新增 21 例英文布局与格式回归）
 - [x] 资讯页 280/320 窄屏胶囊换行、390 等宽铺满与交互回归（2026-12-15，11 例）
 - [x] 自选页刷新失败保留、分组管理入口、删除撤销恢复回归（2026-12-16，9 例）
 - [x] 自选页改为可折叠分组的长列表 + 分组排序模式（2026-12-16）

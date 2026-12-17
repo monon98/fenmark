@@ -1,4 +1,6 @@
 import 'package:fenmark/core/utils/formatters.dart';
+import 'package:fenmark/l10n/l10n.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -30,6 +32,19 @@ void main() {
       expect(Fmt.compact(1234), '1,234');
       expect(Fmt.compact(15000), '1.50万');
       expect(Fmt.compact(250000000), '2.50亿');
+    });
+
+    test('日期时间按语言本地化', () {
+      final at = DateTime(2026, 12, 3, 15, 0, 5);
+      addTearDown(() => L10n.use(const Locale('zh')));
+      expect(Fmt.date(at), '2026-12-03');
+      expect(Fmt.dateTime(at), '12-03 15:00');
+      expect(Fmt.fullDateTime(at), '2026-12-03 15:00:05');
+      L10n.use(const Locale('en'));
+      expect(Fmt.date(at), 'Dec 3, 2026');
+      expect(Fmt.dateTime(at), 'Dec 3, 15:00');
+      expect(Fmt.fullDateTime(at), 'Dec 3, 2026 15:00:05');
+      expect(Fmt.msDateTime(at.millisecondsSinceEpoch), 'Dec 3, 15:00');
     });
   });
 }

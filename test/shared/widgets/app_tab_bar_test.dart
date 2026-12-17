@@ -71,4 +71,18 @@ void main() {
       expect(text.overflow, isNot(TextOverflow.ellipsis));
     }
   });
+
+  testWidgets('英文 5 项 320 宽：超出可读缩放范围后改为横向滚动', (tester) async {
+    await _pump(tester, const [
+      'Statistics',
+      'Limit-Up Ladder',
+      'Limit-Up Pool',
+      'Limit-Down Pool',
+      'Failed Seals',
+    ], width: 320);
+    expect(tester.takeException(), isNull);
+    final bar = tester.widget<TabBar>(find.byType(TabBar));
+    expect(bar.isScrollable, isTrue);
+    expect(find.text('Limit-Up Ladder'), findsOneWidget);
+  });
 }

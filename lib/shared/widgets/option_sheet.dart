@@ -174,8 +174,6 @@ class OptionField<T> extends StatelessWidget {
           Flexible(
             child: Text(
               valueLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.body.copyWith(
                 color: enabled ? palette.text : palette.muted,
                 fontWeight: FontWeight.w500,
@@ -220,7 +218,7 @@ class OptionField<T> extends StatelessWidget {
             children: [
               Expanded(child: labelText),
               const SizedBox(width: AppSpacing.sm),
-              valueBox,
+              Flexible(child: valueBox),
             ],
           );
         },

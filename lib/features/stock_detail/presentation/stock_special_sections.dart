@@ -279,18 +279,16 @@ class _RankTrendCard extends StatelessWidget {
       title: L10n.current.stockHotRankTitle,
       expanded: expanded,
       onToggle: onToggle,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+      trailing: Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
         children: [
-          for (final item in HotRankWindow.values) ...[
-            if (item != HotRankWindow.values.first)
-              const SizedBox(width: AppSpacing.xs),
+          for (final item in HotRankWindow.values)
             AppFilterChip(
               label: item.label,
               selected: item == window,
               onTap: () => onWindowChanged(item),
             ),
-          ],
         ],
       ),
       child: ranks.isEmpty
@@ -301,8 +299,10 @@ class _RankTrendCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     Text(
                       L10n.current.stockHotRankLatest,
@@ -310,7 +310,6 @@ class _RankTrendCard extends StatelessWidget {
                         color: palette.muted,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
                     Text(
                       L10n.current.stockHotRankRank(latest),
                       style: textTheme.titleMedium?.copyWith(
@@ -318,19 +317,10 @@ class _RankTrendCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    // 排名区间随窗口长度变化，窄屏时收缩省略，避免顶破行宽。
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          L10n.current.stockHotRankRange(best, worst),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: palette.muted,
-                          ),
-                        ),
+                    Text(
+                      L10n.current.stockHotRankRange(best, worst),
+                      style: textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
                       ),
                     ),
                   ],
@@ -338,8 +328,10 @@ class _RankTrendCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 _RankSparklineChart(points: trend.points, color: palette.brand),
                 const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     Text(
                       trend.points.first.date,

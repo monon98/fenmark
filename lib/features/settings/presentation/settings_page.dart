@@ -145,16 +145,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: AppTextStyles.sheetTitle.copyWith(color: palette.text),
-            ),
-          ),
-          ?trailing,
-        ],
+      child: AppTitleRow(
+        title: Text(
+          title,
+          style: AppTextStyles.sheetTitle.copyWith(color: palette.text),
+        ),
+        trailing: trailing,
       ),
     );
   }
@@ -212,7 +208,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             l10n.settingsKeyStorageHint,
-            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.5),
+            style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
         ],
       ),
@@ -619,7 +615,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
-          Wrap(
+          AppButtonWrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.sm,
             children: [
@@ -1017,7 +1013,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         else
           Text(l10n.settingsCacheStatsLoading, style: hintStyle),
         const SizedBox(height: AppSpacing.md),
-        Wrap(
+        AppButtonWrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -1180,7 +1176,7 @@ class _SettingSwitch extends StatelessWidget {
                 style: TextStyle(
                   color: palette.muted,
                   fontSize: 12,
-                  height: 1.5,
+                  height: 1.6,
                 ),
               ),
             ],

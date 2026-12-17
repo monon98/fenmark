@@ -51,17 +51,24 @@ class _FinancialStatementsPageState
                   AppSpacing.xl,
                   0,
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final period in StatementPeriod.values) ...[
-                      AppFilterChip(
-                        label: period.label,
-                        selected: _period == period,
-                        onTap: () => setState(() => _period = period),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                    ],
-                    Expanded(
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        for (final period in StatementPeriod.values)
+                          AppFilterChip(
+                            label: period.label,
+                            selected: _period == period,
+                            onTap: () => setState(() => _period = period),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Align(
+                      alignment: Alignment.centerRight,
                       child: Text(
                         L10n.current.stockFinancialsSourceNote,
                         textAlign: TextAlign.right,
@@ -134,95 +141,163 @@ class _StatementView extends ConsumerWidget {
   }
 }
 
-class _StatementTable extends StatelessWidget {
+class _StatementTable extends StatefulWidget {
   const _StatementTable({required this.statement});
 
   final FinancialStatement statement;
 
+  @override
+  State<_StatementTable> createState() => _StatementTableState();
+}
+
+class _StatementTableState extends State<_StatementTable> {
   static const double _labelWidth = 132;
   static const double _cellWidth = 104;
-  static const double _headerHeight = 44;
-  static const double _rowHeight = 44;
+  static const double _minRowHeight = 44;
+
+  final ScrollController _scrollController = ScrollController();
+  bool _syncing = false;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 各数据行共用横向滚动位置，保证表头与所有行同步滑动。
+  bool _syncScroll(ScrollNotification notification) {
+    if (_syncing || notification is! ScrollUpdateNotification) {
+      return false;
+    }
+    final target = notification.metrics.pixels;
+    _syncing = true;
+    for (final position in _scrollController.positions) {
+      if ((position.pixels - target).abs() > 0.5 &&
+          position.hasContentDimensions) {
+        position.jumpTo(
+          target
+              .clamp(position.minScrollExtent, position.maxScrollExtent)
+              .toDouble(),
+        );
+      }
+    }
+    _syncing = false;
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final headerStyle = AppTextStyles.caption.copyWith(color: palette.muted);
+    final statement = widget.statement;
+    final bodyStyle = AppTextStyles.caption.copyWith(color: palette.text);
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.xl,
         vertical: AppSpacing.md,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 固定首列：指标名不随横向滚动。
-          SizedBox(
-            width: _labelWidth,
-            child: Column(
-              children: [
-                _StaticCell(
-                  text: L10n.current.stockStatementMetricCol,
-                  height: _headerHeight,
-                  style: headerStyle,
-                  borderBottom: true,
-                  borderRight: true,
-                ),
-                for (final line in statement.lines)
-                  _StaticCell(
-                    text: line.label,
-                    height: _rowHeight,
-                    style: AppTextStyles.caption.copyWith(color: palette.text),
-                    borderBottom: true,
-                    borderRight: true,
+          _buildRow(
+            palette: palette,
+            label: _cell(
+              L10n.current.stockStatementMetricCol,
+              style: headerStyle,
+              width: _labelWidth,
+            ),
+            cells: [
+              for (final period in statement.periods)
+                _cell(period, style: headerStyle, alignRight: true),
+            ],
+          ),
+          for (final line in statement.lines)
+            _buildRow(
+              palette: palette,
+              label: _cell(line.label, style: bodyStyle, width: _labelWidth),
+              cells: [
+                for (final value in line.values)
+                  _cell(
+                    _format(line, value),
+                    style: tabular(
+                      AppTextStyles.caption.copyWith(
+                        color: value == null ? palette.muted : palette.text,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    alignRight: true,
                   ),
               ],
             ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      for (final period in statement.periods)
-                        _StaticCell(
-                          text: period,
-                          height: _headerHeight,
-                          width: _cellWidth,
-                          style: headerStyle,
-                          alignRight: true,
-                          borderBottom: true,
-                        ),
-                    ],
-                  ),
-                  for (final line in statement.lines)
-                    Row(
-                      children: [
-                        for (final value in line.values)
-                          _StaticCell(
-                            text: _format(line, value),
-                            height: _rowHeight,
-                            width: _cellWidth,
-                            alignRight: true,
-                            style: tabular(
-                              AppTextStyles.caption.copyWith(
-                                color: value == null
-                                    ? palette.muted
-                                    : palette.text,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            borderBottom: true,
-                          ),
-                      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRow({
+    required AppPalette palette,
+    required Widget label,
+    required List<Widget> cells,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.line)),
+      ),
+      child: Stack(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              label,
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _syncScroll,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: _cellWidth * cells.length,
+                      child: Row(children: cells),
                     ),
-                ],
+                  ),
+                ),
               ),
-            ),
+            ],
+          ),
+          Positioned(
+            left: _labelWidth,
+            top: 0,
+            bottom: 0,
+            child: SizedBox(width: 1, child: ColoredBox(color: palette.line)),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _cell(
+    String text, {
+    required TextStyle style,
+    bool alignRight = false,
+    double width = _cellWidth,
+  }) {
+    return SizedBox(
+      width: width,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _minRowHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+          child: Align(
+            alignment: alignRight
+                ? Alignment.centerRight
+                : Alignment.centerLeft,
+            child: Text(text, style: style),
+          ),
+        ),
       ),
     );
   }
@@ -239,52 +314,5 @@ class _StatementTable extends StatelessWidget {
       return value.toStringAsFixed(2);
     }
     return Fmt.compact(value);
-  }
-}
-
-class _StaticCell extends StatelessWidget {
-  const _StaticCell({
-    required this.text,
-    required this.height,
-    this.width,
-    this.style,
-    this.alignRight = false,
-    this.borderBottom = false,
-    this.borderRight = false,
-  });
-
-  final String text;
-  final double height;
-  final double? width;
-  final TextStyle? style;
-  final bool alignRight;
-  final bool borderBottom;
-  final bool borderRight;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return Container(
-      width: width,
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-      alignment: alignRight ? Alignment.centerRight : Alignment.centerLeft,
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: borderBottom
-              ? BorderSide(color: palette.line)
-              : BorderSide.none,
-          right: borderRight
-              ? BorderSide(color: palette.line)
-              : BorderSide.none,
-        ),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: style,
-      ),
-    );
   }
 }

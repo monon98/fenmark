@@ -10,6 +10,12 @@ abstract final class Fmt {
   static final DateFormat _dateTime = DateFormat('MM-dd HH:mm');
   static final DateFormat _fullDateTime = DateFormat('yyyy-MM-dd HH:mm:ss');
   static final DateFormat _date = DateFormat('yyyy-MM-dd');
+  static final DateFormat _dateTimeEn = DateFormat('MMM d, HH:mm');
+  static final DateFormat _fullDateTimeEn = DateFormat('MMM d, yyyy HH:mm:ss');
+  static final DateFormat _dateEn = DateFormat('MMM d, yyyy');
+
+  static bool get _isEnglish =>
+      L10n.current.localeName.toLowerCase().startsWith('en');
 
   /// 价格：`1,234.56`；空值显示 `--`。
   static String price(double? value, {bool highPrecision = false}) {
@@ -64,22 +70,23 @@ abstract final class Fmt {
   /// 成交额（元）→ 亿/万。
   static String amount(double? value) => compact(value);
 
-  /// `MM-dd HH:mm`。
-  static String dateTime(DateTime? value) =>
-      value == null ? '--' : _dateTime.format(value);
-
-  /// `yyyy-MM-dd HH:mm:ss`。
-  static String fullDateTime(DateTime? value) =>
-      value == null ? '--' : _fullDateTime.format(value);
-
-  /// `yyyy-MM-dd`。
-  static String date(DateTime? value) =>
-      value == null ? '--' : _date.format(value);
-
-  /// 毫秒时间戳 → `MM-dd HH:mm`。
-  static String msDateTime(int? ms) => ms == null
+  /// 中文 `MM-dd HH:mm`，英文 `MMM d, HH:mm`。
+  static String dateTime(DateTime? value) => value == null
       ? '--'
-      : _dateTime.format(DateTime.fromMillisecondsSinceEpoch(ms));
+      : (_isEnglish ? _dateTimeEn : _dateTime).format(value);
+
+  /// 中文 `yyyy-MM-dd HH:mm:ss`，英文 `MMM d, yyyy HH:mm:ss`。
+  static String fullDateTime(DateTime? value) => value == null
+      ? '--'
+      : (_isEnglish ? _fullDateTimeEn : _fullDateTime).format(value);
+
+  /// 中文 `yyyy-MM-dd`，英文 `MMM d, yyyy`。
+  static String date(DateTime? value) =>
+      value == null ? '--' : (_isEnglish ? _dateEn : _date).format(value);
+
+  /// 毫秒时间戳 → 本地化日期时间。
+  static String msDateTime(int? ms) =>
+      ms == null ? '--' : dateTime(DateTime.fromMillisecondsSinceEpoch(ms));
 
   /// 交易所代码中文化：`SH` → 上交所，`SZ` → 深交所，`BJ` → 北交所；其余原样。
   static String exchange(String? code) {

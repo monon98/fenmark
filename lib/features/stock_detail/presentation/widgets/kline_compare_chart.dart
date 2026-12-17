@@ -464,7 +464,9 @@ class _LegendItem extends StatelessWidget {
           decoration: BoxDecoration(color: line.color, shape: BoxShape.circle),
         ),
         const SizedBox(width: AppSpacing.xs),
-        Text(line.label, style: Theme.of(context).textTheme.bodySmall),
+        Flexible(
+          child: Text(line.label, style: Theme.of(context).textTheme.bodySmall),
+        ),
         if (value != null) ...[
           const SizedBox(width: AppSpacing.xs),
           Text(

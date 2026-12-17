@@ -272,11 +272,14 @@ class _ExperienceCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            '${career.start ?? '--'} ~ ${career.end ?? '--'}',
-                            style: TextStyle(
-                              fontSize: AppTextStyles.microSize,
-                              color: palette.muted,
+                          Flexible(
+                            child: Text(
+                              '${career.start ?? '--'} ~ ${career.end ?? '--'}',
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontSize: AppTextStyles.microSize,
+                                color: palette.muted,
+                              ),
                             ),
                           ),
                         ],
@@ -341,10 +344,12 @@ class _ManagerSubtitle extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text(
-            text,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: palette.text, fontWeight: FontWeight.w600),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: palette.text, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -362,23 +367,38 @@ class _StyleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 88,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: AppTextStyles.captionSize,
-              fontWeight: FontWeight.w600,
-              color: palette.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: child),
-      ],
+    final labelWidget = Text(
+      label,
+      style: TextStyle(
+        fontSize: AppTextStyles.captionSize,
+        fontWeight: FontWeight.w600,
+        color: palette.textSecondary,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final stacked = constraints.maxWidth < 280 || textScale > 1.2;
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              labelWidget,
+              const SizedBox(height: AppSpacing.xs),
+              child,
+            ],
+          );
+        }
+        final labelWidth = (constraints.maxWidth * 0.32).clamp(88.0, 132.0);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: labelWidth, child: labelWidget),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: child),
+          ],
+        );
+      },
     );
   }
 }

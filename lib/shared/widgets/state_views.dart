@@ -345,23 +345,64 @@ class SectionCard extends StatelessWidget {
           if (title != null)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title!,
-                      style: AppTextStyles.section.copyWith(
-                        color: palette.text,
-                      ),
-                    ),
-                  ),
-                  ?trailing,
-                ],
+              child: AppTitleRow(
+                title: Text(
+                  title!,
+                  style: AppTextStyles.section.copyWith(color: palette.text),
+                ),
+                trailing: trailing,
               ),
             ),
           child,
         ],
       ),
+    );
+  }
+}
+
+/// 标题 + 可选右侧操作的自适应行。
+///
+/// 右侧操作最多占可用宽度的 [trailingWidthFactor]，给标题保留空间；操作
+/// 本身拿到有界宽度后，按钮文案或文字可在自身区域内换行，避免窄屏/大字号
+/// 下把标题挤没或让整行横向溢出。
+class AppTitleRow extends StatelessWidget {
+  const AppTitleRow({
+    super.key,
+    required this.title,
+    this.trailing,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
+    this.trailingGap = AppSpacing.sm,
+    this.trailingWidthFactor = 0.42,
+  });
+
+  final Widget title;
+  final Widget? trailing;
+  final CrossAxisAlignment crossAxisAlignment;
+  final double trailingGap;
+  final double trailingWidthFactor;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = trailing;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxTrailingWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth * trailingWidthFactor
+            : double.infinity;
+        return Row(
+          crossAxisAlignment: crossAxisAlignment,
+          children: [
+            Expanded(child: title),
+            if (action != null) ...[
+              SizedBox(width: trailingGap),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxTrailingWidth),
+                child: action,
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -395,24 +436,32 @@ class CollapsibleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final collapsible = onToggle != null;
-    Widget header = Row(
-      children: [
-        Expanded(
-          child: Text(
-            title!,
-            style: AppTextStyles.section.copyWith(color: palette.text),
-          ),
-        ),
-        if (expanded || !collapsible) ?trailing,
-        if (collapsible) ...[
-          const SizedBox(width: AppSpacing.xs),
-          Icon(
-            expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-            size: 20,
-            color: palette.muted,
-          ),
-        ],
-      ],
+    final headerTrailing = (expanded || !collapsible) ? trailing : null;
+    Widget header = AppTitleRow(
+      title: Text(
+        title!,
+        style: AppTextStyles.section.copyWith(color: palette.text),
+      ),
+      trailing: collapsible || headerTrailing != null
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (headerTrailing != null) Flexible(child: headerTrailing),
+                if (collapsible) ...[
+                  if (headerTrailing != null)
+                    const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 20,
+                    color: palette.muted,
+                  ),
+                ],
+              ],
+            )
+          : null,
     );
     if (collapsible) {
       header = Semantics(

@@ -128,14 +128,15 @@ class _FundNavSectionState extends ConsumerState<FundNavSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               AppFilterChip(
                 label: l10n.fundProfileUnitNav,
                 selected: _navType == 'unit',
                 onTap: () => setState(() => _navType = 'unit'),
               ),
-              const SizedBox(width: AppSpacing.sm),
               AppFilterChip(
                 label: l10n.fundNavTypeAdjusted,
                 selected: _navType == 'adj',

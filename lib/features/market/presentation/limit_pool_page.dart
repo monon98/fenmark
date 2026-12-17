@@ -245,8 +245,8 @@ class _LoadMoreFooter extends StatelessWidget {
         ),
       );
     }
-    return SizedBox(
-      height: 44,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
       child: Center(
         child: loading
             ? const AppSpinner(size: 18)

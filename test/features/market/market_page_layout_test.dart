@@ -5,6 +5,7 @@ import 'package:fenmark/core/models/quote.dart';
 import 'package:fenmark/features/market/application/market_controller.dart';
 import 'package:fenmark/features/market/data/market_index_prefs.dart';
 import 'package:fenmark/features/market/presentation/market_page.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,7 +52,10 @@ void main() {
     WidgetTester tester, {
     required Size size,
     int columns = 2,
+    Locale locale = const Locale('zh'),
   }) async {
+    L10n.use(locale);
+    addTearDown(() => L10n.use(const Locale('zh')));
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -208,5 +212,29 @@ void main() {
     useTextScale13(tester);
     await pumpMarket(tester, size: const Size(1080, 2340));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英文大字体（1.3×）窄屏（320dp）市场页不溢出', (tester) async {
+    useTextScale13(tester);
+    await pumpMarket(
+      tester,
+      size: const Size(960, 2080),
+      locale: const Locale('en'),
+    );
+    expect(find.text('Major Indices'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英文大字体（1.3×）窄屏（320dp）市场入口卡片换行不溢出', (tester) async {
+    useTextScale13(tester);
+    await pumpMarket(
+      tester,
+      size: const Size(960, 2600),
+      locale: const Locale('en'),
+    );
+    await scrollTo(tester, find.text('Limit-Up & Limit-Down'));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Limit-Up & Limit-Down'), findsOneWidget);
+    expect(find.text('Call Auction'), findsOneWidget);
   });
 }

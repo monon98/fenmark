@@ -3,6 +3,7 @@ import 'package:fenmark/core/models/instrument.dart';
 import 'package:fenmark/features/search/application/search_providers.dart';
 import 'package:fenmark/features/settings/application/instrument_index_controller.dart';
 import 'package:fenmark/features/search/presentation/search_page.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:fenmark/shared/widgets/app_search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -291,6 +292,31 @@ void main() {
       closeTo(13, 0.01),
       reason: '1.3× 文字缩放应生效',
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英文大字体（1.3×）搜索页窄屏筛选行不溢出', (tester) async {
+    useTextScale13(tester);
+    L10n.use(const Locale('en'));
+    addTearDown(() => L10n.use(const Locale('zh')));
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          searchQueryProvider.overrideWith((ref) => '600519'),
+          instrumentIndexReadyProvider.overrideWithValue(false),
+          searchResultsProvider.overrideWith(
+            (ref, query) async => const <Instrument>[maotai],
+          ),
+        ],
+        child: MaterialApp(theme: AppTheme.dark(), home: const SearchPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('SSE'), findsOneWidget);
+    expect(find.text('A-shares'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

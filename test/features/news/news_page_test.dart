@@ -8,6 +8,7 @@ import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:fenmark/features/news/application/news_providers.dart';
 import 'package:fenmark/features/news/data/news_marks_store.dart';
 import 'package:fenmark/features/news/presentation/news_page.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:fenmark/shared/widgets/app_filter_chip.dart';
 import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
@@ -254,6 +255,38 @@ void main() {
       final text = tester.getRect(find.text(label));
       expect(text.center.dx, closeTo(chip.center.dx, 0.6), reason: label);
     }
+    await _dispose(tester);
+  });
+
+  testWidgets('英文：快讯栏目筛选可横向滑动', (tester) async {
+    L10n.use(const Locale('en'));
+    addTearDown(() => L10n.use(const Locale('zh')));
+    final client = _FakeNewsClient()
+      ..flash = (tagId, seq) async => [_flashItem('f1', '1')];
+    await _pump(tester, client, size: const Size(320, 640));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final scrollView = find.byKey(const Key('news-flash-filter-scroll'));
+    expect(scrollView, findsOneWidget);
+    expect(
+      tester.widget<SingleChildScrollView>(scrollView).scrollDirection,
+      Axis.horizontal,
+    );
+    final scrollable = find.descendant(
+      of: scrollView,
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.maxScrollExtent, greaterThan(0));
+    expect(
+      find.byKey(const ValueKey('news-flash-filter-34843')),
+      findsOneWidget,
+    );
+
+    await tester.drag(scrollView, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(position.pixels, greaterThan(0));
     await _dispose(tester);
   });
 

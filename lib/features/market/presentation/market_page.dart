@@ -194,8 +194,8 @@ class _MarketPageState extends ConsumerState<MarketPage>
                       const SizedBox(height: AppSpacing.xs),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             _TextLink(
                               label: L10n.current.marketAllIndices,
@@ -384,6 +384,8 @@ class _SectionHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final titleText = Text(
       title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: AppTextStyles.title.copyWith(color: palette.text),
     );
     final statusText = subtitle == null
@@ -402,17 +404,29 @@ class _SectionHeader extends StatelessWidget {
             icon: Icon(Icons.tune, size: 18, color: palette.muted),
           );
 
-    // 标题 → 弹性空白 → 数据时间（紧挨配置图标）。窄屏时间放不下时
-    // 用 FittedBox 轻微缩放，而不是换行或省略号，保证日期完整。
     return Row(
       // 标题、日期与编辑图标按垂直居中对齐，避免 18px 图标把整行拉偏。
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        titleText,
         Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(fit: BoxFit.scaleDown, child: statusText),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // 英文标题变长时优先省略标题；状态行仍保留完整时间，
+              // 空间不足时在自身一半宽度内轻微缩放。
+              Flexible(flex: 1, child: titleText),
+              if (statusText != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  flex: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: statusText,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         if (editButton != null) ...[
@@ -492,20 +506,20 @@ class _IndexCard extends StatelessWidget {
               children: [
                 Text(
                   index.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall?.copyWith(
                     color: palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  Fmt.price(quote.lastPrice),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tabular(
-                    (compact ? textTheme.titleMedium : textTheme.titleLarge)
-                        ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    Fmt.price(quote.lastPrice),
+                    style: tabular(
+                      (compact ? textTheme.titleMedium : textTheme.titleLarge)
+                          ?.copyWith(color: color, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -711,8 +725,6 @@ class _MarketEntryGrid extends StatelessWidget {
                               const SizedBox(height: AppSpacing.sm),
                               Text(
                                 entry.$2,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       color: palette.text,
@@ -722,8 +734,6 @@ class _MarketEntryGrid extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 entry.$3,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: palette.muted),
                               ),
@@ -767,19 +777,26 @@ class _MoreToggle extends StatelessWidget {
           children: [
             Icon(Icons.grid_view_rounded, size: 16, color: palette.muted),
             const SizedBox(width: AppSpacing.sm),
-            Text(
-              L10n.current.marketMoreData,
-              style: textTheme.bodyMedium?.copyWith(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
+            Expanded(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    L10n.current.marketMoreData,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: palette.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    '· $count',
+                    style: textTheme.bodySmall?.copyWith(color: palette.muted),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
-            Text(
-              '· $count',
-              style: textTheme.bodySmall?.copyWith(color: palette.muted),
-            ),
-            const Spacer(),
             AnimatedRotation(
               turns: expanded ? 0.5 : 0,
               duration: AppMotion.short,

@@ -500,8 +500,8 @@ class _SearchFilterBar extends StatelessWidget {
     required String? selected,
     required ValueChanged<String?> onChanged,
   }) {
-    return SizedBox(
-      height: 26,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 26),
       child: Row(
         children: [
           Padding(
@@ -513,26 +513,28 @@ class _SearchFilterBar extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: ListView(
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.only(right: AppSpacing.page),
-              children: [
-                AppFilterChip(
-                  label: L10n.current.commonAll,
-                  selected: selected == null,
-                  fontSize: 11,
-                  onTap: () => onChanged(null),
-                ),
-                for (final (value, label) in options) ...[
-                  const SizedBox(width: AppSpacing.xs),
+              child: Row(
+                children: [
                   AppFilterChip(
-                    label: label,
-                    selected: selected == value,
+                    label: L10n.current.commonAll,
+                    selected: selected == null,
                     fontSize: 11,
-                    onTap: () => onChanged(selected == value ? null : value),
+                    onTap: () => onChanged(null),
                   ),
+                  for (final (value, label) in options) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    AppFilterChip(
+                      label: label,
+                      selected: selected == value,
+                      fontSize: 11,
+                      onTap: () => onChanged(selected == value ? null : value),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],

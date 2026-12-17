@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../tokens/tokens.dart';
+import 'state_views.dart';
 
 /// 统一底部弹层（`docs/ui-design-spec.md` §5「弹层」）。
 ///
@@ -61,29 +62,25 @@ class AppSheetTitle extends StatelessWidget {
     final palette = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Row(
+      child: AppTitleRow(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTextStyles.sheetTitle.copyWith(color: palette.text),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle!,
-                    style: AppTextStyles.caption.copyWith(color: palette.muted),
-                  ),
-                ],
-              ],
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: AppTextStyles.sheetTitle.copyWith(color: palette.text),
             ),
-          ),
-          ?trailing,
-        ],
+            if (subtitle != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                subtitle!,
+                style: AppTextStyles.caption.copyWith(color: palette.muted),
+              ),
+            ],
+          ],
+        ),
+        trailing: trailing,
       ),
     );
   }

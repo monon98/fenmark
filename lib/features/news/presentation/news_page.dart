@@ -766,6 +766,7 @@ class _FlashTagBar extends ConsumerWidget {
     final chips = <Widget>[
       for (final (tagId, label) in tags)
         AppFilterChip(
+          key: ValueKey('news-flash-filter-$tagId'),
           label: label,
           fontSize: 13,
           horizontalPadding: AppSpacing.sm,
@@ -839,6 +840,24 @@ class _FilterPillBar extends StatelessWidget {
         builder: (context, constraints) {
           if (!justify || children.isEmpty) {
             return SizedBox(width: double.infinity, child: wrap);
+          }
+          final isEnglish = L10n.current.localeName.toLowerCase().startsWith(
+            'en',
+          );
+          if (isEnglish) {
+            return SingleChildScrollView(
+              key: const Key('news-flash-filter-scroll'),
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0) const SizedBox(width: AppSpacing.xs),
+                    children[i],
+                  ],
+                ],
+              ),
+            );
           }
           final count = children.length;
           final perChip =
