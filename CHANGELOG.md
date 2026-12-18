@@ -2,6 +2,10 @@
 
 本文件记录面向使用者的变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循语义化版本。
 
+## [Unreleased]
+
+- 界面截图工具：改为两阶段真实接口快照回放。`tool/screenshots/capture_screenshot_data_test.dart` 读取本机 `tmp/hithink_key.txt` 抓取行情、K 线、基金档案/收益/净值、搜索、快讯与热榜响应到已忽略的 `tmp/screenshots/snapshot.json`；`tool/screenshots/app_screenshot_test.dart` 回放快照（不联网、不需要 Key），覆盖市场、自选、快讯、热榜、搜索、个股详情、基金详情与设置页，每页生成深色 / 浅色 390×844 @3x 截图；`tool/screenshots/export_to_docs.ps1` 同步 `docs/screenshots/`，README 界面预览使用真实快照数据并说明两阶段流程。
+
 ## [0.1.0] - 2026-12-18
 
 首个版本：覆盖 A 股 / 指数 / 基金行情与自选、资讯、特色数据、本地全量标的索引、数据导入导出与备份、简体中文 / English 双语界面；纯本地缓存优先、离线可读。数据来自同花顺 `hithink-finance` REST API，仅供参考，不构成投资建议。

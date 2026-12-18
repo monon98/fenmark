@@ -30,7 +30,7 @@ docs/
 ├── release.md                       正式版构建（签名、R8、AAB/分 ABI APK）与发布检查清单
 ├── push-probe.md                    实时数据探针方案与实测记录
 ├── debug-records.md                 开发调试与实测记录（Key 探针、错误码定位等过程留档）
-├── screenshots/                     README 界面示例截图（Widget 截图测试生成）
+├── screenshots/                     README 界面示例截图（真实接口快照离线回放生成）
 ├── llms.txt                         同花顺官方 API 文档（精简版，随接口更新；外部副本不手改）
 └── llms-full.txt                    同花顺官方 API 文档（完整版，随接口更新；外部副本不手改）
 ```

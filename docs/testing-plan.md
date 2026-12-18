@@ -237,6 +237,7 @@
 - integration_test
 - golden_toolkit（可选，暂未引入）
 - `tool/api_contract_check.dart`：真实 Key 契约冒烟（读 `HITHINK_API_KEY`，直连上游），需网络与有效 Key，手动按需运行；CI 只跑离线单测/覆盖率门禁，不接入该脚本。
+- `tool/screenshots/capture_screenshot_data_test.dart` + `tool/screenshots/app_screenshot_test.dart`：两阶段 Widget 截图工具（不参与默认 `flutter test`）。阶段 1 读取本机 `tmp/hithink_key.txt` 抓取真实接口响应到 `tmp/screenshots/snapshot.json`（两者均被忽略）；阶段 2 回放快照离线生成市场、自选、快讯、热榜、搜索、个股、基金与设置页截图（不请求网络、不需要 API Key），输出 `build/screenshots/<page>-zh-{dark,light}.png`；`tool/screenshots/export_to_docs.ps1` 将图片同步到 `docs/screenshots/`。截图测试只是金样/视觉辅助，不断言固定文案。
 
 ---
 

@@ -33,11 +33,18 @@ Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Window
 
 ## 界面预览
 
-以下为 Widget 截图测试生成的界面示例（测试假数据，390×844 @3x）；当前先展示市场页，后续再补充其他页面。
+以下截图由 Widget 截图工具 `tool/screenshots/app_screenshot_test.dart` 生成（390×844 @3x），覆盖市场、自选、快讯、热榜、搜索、个股详情、基金详情与设置页。工具分两步：阶段 1 用 `tool/screenshots/capture_screenshot_data_test.dart` 从本机 `tmp/hithink_key.txt` 抓取真实接口响应到已忽略的 `tmp/screenshots/snapshot.json`；阶段 2 回放该快照离线生成截图，不访问网络、不需要 Key。行情、K 线、基金档案/收益/净值、搜索、快讯与热榜均来自真实接口快照，自选分组名与异动解读为演示文案；`tool/screenshots/export_to_docs.ps1` 同步到 [`docs/screenshots`](docs/screenshots)。
 
-| 深色主题 | 浅色主题 |
-| --- | --- |
-| <img src="docs/screenshots/market-zh-dark.png" width="320" alt="市场页（深色主题）"> | <img src="docs/screenshots/market-zh-light.png" width="320" alt="市场页（浅色主题）"> |
+| 页面 | 深色主题 | 浅色主题 |
+| --- | --- | --- |
+| 市场 | <img src="docs/screenshots/market-zh-dark.png" width="220" alt="市场页（深色主题）"> | <img src="docs/screenshots/market-zh-light.png" width="220" alt="市场页（浅色主题）"> |
+| 自选 | <img src="docs/screenshots/watchlist-zh-dark.png" width="220" alt="自选页（深色主题）"> | <img src="docs/screenshots/watchlist-zh-light.png" width="220" alt="自选页（浅色主题）"> |
+| 快讯 | <img src="docs/screenshots/news-flash-zh-dark.png" width="220" alt="快讯页（深色主题）"> | <img src="docs/screenshots/news-flash-zh-light.png" width="220" alt="快讯页（浅色主题）"> |
+| 热榜 | <img src="docs/screenshots/news-hot-zh-dark.png" width="220" alt="热榜页（深色主题）"> | <img src="docs/screenshots/news-hot-zh-light.png" width="220" alt="热榜页（浅色主题）"> |
+| 搜索 | <img src="docs/screenshots/search-zh-dark.png" width="220" alt="搜索页（深色主题）"> | <img src="docs/screenshots/search-zh-light.png" width="220" alt="搜索页（浅色主题）"> |
+| 个股详情 | <img src="docs/screenshots/stock-detail-zh-dark.png" width="220" alt="个股详情（深色主题）"> | <img src="docs/screenshots/stock-detail-zh-light.png" width="220" alt="个股详情（浅色主题）"> |
+| 基金详情 | <img src="docs/screenshots/fund-detail-zh-dark.png" width="220" alt="基金详情（深色主题）"> | <img src="docs/screenshots/fund-detail-zh-light.png" width="220" alt="基金详情（浅色主题）"> |
+| 设置 | <img src="docs/screenshots/settings-zh-dark.png" width="220" alt="设置页（深色主题）"> | <img src="docs/screenshots/settings-zh-light.png" width="220" alt="设置页（浅色主题）"> |
 
 ## 快速开始
 
