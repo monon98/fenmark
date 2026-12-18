@@ -2,7 +2,9 @@
 
 本文件记录面向使用者的变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循语义化版本。
 
-## [Unreleased]
+## [0.1.0] - 2026-12-18
+
+首个版本：覆盖 A 股 / 指数 / 基金行情与自选、资讯、特色数据、本地全量标的索引、数据导入导出与备份、简体中文 / English 双语界面；纯本地缓存优先、离线可读。数据来自同花顺 `hithink-finance` REST API，仅供参考，不构成投资建议。
 
 - 新增 GitHub Actions 自动发布 workflow（`.github/workflows/release.yml`）：推送 `vX.Y.Z` 标签后自动执行格式检查、静态分析、全量测试，使用仓库 Secrets 注入正式 Android keystore，构建 AAB / 分 ABI APK、混淆符号表、R8 mapping 与 SHA256SUMS，并创建 GitHub Release；版本名取标签，Android 构建号取 `GITHUB_RUN_NUMBER`。
 - 英文 K 线与快讯筛选适配：详情页 K 线图选项在英文下改为每行一个（新增 `KlineOptionsLayout`，中文保持一行两个）；快讯栏目筛选在英文下改为横向滚动（`SingleChildScrollView`，中文保持等宽/换行）；新增 K 线选项中英文布局与英文快讯筛选滑动回归 3 例，全量 625 例、行覆盖率 75.9%（不含生成；含生成 70.7%）；同步 README、AGENTS、feature-catalog、testing-plan、architecture、ui-design-spec、brand 与 development-plan；英文界面适配标记为初步完成，基金详情、财报、K 线、资讯等详细页面待真机逐页实测后继续改进。
@@ -237,7 +239,3 @@
 ### 文档
 - 新增 `docs/feature-catalog.md`：按接口实测梳理可实现的 P0/P1/P2 功能与受限清单。
 - 指数 K 线 `adjust` 参数实测无效果（U-0）；指数/行情接口边界与 V1 端点参数备忘。
-
-## [0.1.0] - 2026-12-04
-
-首个可用版本：A 股行情快照 + K 线 + 自选股，**纯本地缓存优先、离线可读**。数据来自同花顺 `hithink-finance` REST API，仅供参考，不构成投资建议。
