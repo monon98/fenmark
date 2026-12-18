@@ -10,10 +10,10 @@
 
 ### 1.1 分层
 
-- **单元 + Widget（主体）**：`test/` 129 个文件、625 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
+- **单元 + Widget（主体）**：`test/` 129 个文件、629 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
   格式化与安全存储，以及页面/组件的状态与交互；单元与 Widget 同文件混排，按域拆分文件，不再区分百分比。
 - **集成测试（真机/模拟器）**：`integration_test/` 2 个文件，验证沙箱里跑不了的真实插件通道
-  （导出落点 MediaStore、启动与安全存储 / sqflite），不进入默认 `flutter test` 套件。
+  （系统保存框导出、启动与安全存储 / sqflite），不进入默认 `flutter test` 套件。
 - **平台 Smoke（手动）**：见 §5，设备矩阵尚未验收。
 - **契约冒烟（手动）**：`tool/api_contract_check.dart`，真实 Key 直连上游，不入 CI（见 §13）。
 
@@ -99,12 +99,12 @@
 
 ## 4. 集成测试（Integration，真机/模拟器）
 
-### 4.1 导出落点（`integration_test/export_saver_test.dart`）
+### 4.1 系统保存框导出（`integration_test/export_saver_test.dart`）
 
 1. 设置 → 数据管理 → 导出（自选 CSV / 整库 SQLite）
-2. 生成到临时目录 → Android 10+ 走 MediaStore 写系统「下载」，桌面写 Downloads，iOS 写文件 App
-3. 重名自动追加序号，SnackBar 展示落点
-4. 读回断言文件存在且内容正确
+2. 弹出系统保存框；Android 走 `ACTION_CREATE_DOCUMENT`，iOS 走系统导出，Windows/macOS 走原生另存为
+3. 取消保存框静默返回；选目录/文件名后 SnackBar 展示「你选择的位置」
+4. 按选择的位置读回断言文件存在且内容正确（Android 文档 URI 需人工确认）
 
 ### 4.2 启动冒烟（`integration_test/app_smoke_test.dart`）
 
@@ -129,7 +129,7 @@
 
 - 冷启动 < 2s、列表滚动 60fps、K 线交互 60fps
 - 深色模式、系统大字体、窄屏（320dp）
-- 导出落点（`export_saver_test`）、错误 Key 的 401 引导、离线降级
+- 系统保存框导出（`export_saver_test` / `share_sheet_test`）、错误 Key 的 401 引导、离线降级
 
 > 状态：未执行；完成后更新本节与 `docs/release.md` 的验收清单（todo §3）。
 
@@ -184,7 +184,7 @@
   1. `flutter pub get`
   2. `dart format --output=none --set-exit-if-changed lib test`
   3. `flutter analyze`（0 issue，失败以 annotation 标注）
-  4. `flutter test --coverage`（当前 625 例）
+  4. `flutter test --coverage`（当前 629 例）
   5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 75.9%，不含生成的 `lib/l10n/generated`；含生成 70.7%）
 - **build-android**（needs quality）：Flutter 3.47.6 + JDK 17 → `flutter build apk --release`
   （CI 无 upload keystore，走 debug 签名，只验证可构建）→ 上传 artifact `fenmark-release-apk`
@@ -208,12 +208,12 @@
 
 - 搜索 → 详情 → K 线可用
 - 自选股增删改查、跨分组读取
-- 离线读取缓存、导出落点
+- 离线读取缓存、系统保存框导出
 
 ### 11.2 质量（已达成）
 
 - `flutter analyze` 0 issue、`dart format` 无变更
-- 625 例全绿、CI quality 与 build-android 绿
+- 629 例全绿、CI quality 与 build-android 绿
 
 ### 11.3 性能与真机（未验收）
 
@@ -261,7 +261,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 单测 / Widget | 625 例全绿（`test/` 129 个文件，按域拆分；含英文布局、按钮卡片、K 线选项与快讯筛选回归） |
+| 单测 / Widget | 629 例全绿（`test/` 129 个文件，按域拆分；含英文布局、按钮卡片、K 线选项、快讯筛选与系统保存框导出回归） |
 | 行覆盖率 | 75.9%（14950/19690 行，不含生成的 `lib/l10n/generated`；含生成 70.7%，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` 通过 |
 | 集成测试 | `integration_test/app_smoke_test.dart`、`integration_test/export_saver_test.dart`（真机手动） |
@@ -276,7 +276,7 @@
 flowchart LR
     A["改动代码"] --> B["dart format --set-exit-if-changed lib test"]
     B --> C["flutter analyze（0 issue）"]
-    C --> D["flutter test --coverage（625 例）"]
+     C --> D["flutter test --coverage（629 例）"]
     D --> E{"全绿 & 覆盖率 ≥ 60%?"}
     E -- "否" --> A
     E -- "是" --> F["本地真机：integration_test 两个用例"]

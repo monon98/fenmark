@@ -1,94 +1,102 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../../l10n/l10n.dart';
 
-/// 导出文件的最终落点：给用户看的位置描述 + 实际路径。
+/// 导出文件的最终落点：给用户看的位置描述 + 保存后的路径。
 ///
-/// Android 通过 MediaStore 写入系统「下载」，返回的是 `content://` URI；
-/// 桌面/iOS 是普通文件路径。
+/// Android 的 `ACTION_CREATE_DOCUMENT` 返回的是文档树 path（如
+/// `/document/primary:Download/xxx.csv`），不是可再次打开的本地路径，
+/// 因此展示时只保留文件名；桌面/iOS 返回绝对路径。
 class SavedExport {
   const SavedExport({required this.location, this.path});
 
-  /// 展示给用户的位置，如「系统「下载」目录」。
+  /// 展示给用户的位置，如「你选择的位置」。
   final String location;
 
-  /// 实际路径：Android 为 content URI，其余平台为绝对路径。
+  /// 保存后的路径；Android 文档路径退化为保存的文件名。
   final String? path;
 }
 
-/// 与 MainActivity 约定的导出通道（Android 专用）。
-const exportChannel = MethodChannel('com.monon98.fenmark/exports');
+/// 用户取消系统保存框。
+class ExportCanceledException implements Exception {
+  const ExportCanceledException();
 
-/// 把生成好的导出文件搬到「用户可见」的位置。
+  @override
+  String toString() => 'ExportCanceledException';
+}
+
+/// 系统保存框：返回用户选择的保存路径，取消时返回 `null`。
+typedef ExportSaveDialog = Future<String?> Function({
+  String? dialogTitle,
+  required String fileName,
+  required FileType type,
+  List<String>? allowedExtensions,
+  required Uint8List bytes,
+});
+
+/// 默认实现：Android / iOS 弹系统保存（创建文档）界面，
+/// Windows / macOS / Linux 弹原生「另存为」对话框。
+Future<String?> systemExportSaveDialog({
+  String? dialogTitle,
+  required String fileName,
+  required FileType type,
+  List<String>? allowedExtensions,
+  required Uint8List bytes,
+}) {
+  return FilePicker.saveFile(
+    dialogTitle: dialogTitle,
+    fileName: fileName,
+    type: type,
+    allowedExtensions: allowedExtensions,
+    bytes: bytes,
+  );
+}
+
+/// 每次导出让用户选择保存位置，再写入所选文件。
 ///
-/// - Android：系统「下载」目录（API 29+ MediaStore，旧版本应用外部下载目录）；
-/// - Windows / macOS / Linux：系统下载目录，取不到时退回文档目录；
-/// - iOS：应用文档目录（Info.plist 已开启 Files App 共享）。
+/// - Android：`ACTION_CREATE_DOCUMENT`，无需存储权限；
+/// - iOS：写入应用文档副本后弹系统导出界面；
+/// - Windows / macOS / Linux：原生保存框；Web 不支持。
 ///
-/// 调用前 `sourcePath` 已生成在临时目录，函数只负责复制/搬运。
-Future<SavedExport> saveExportToUserFolder({
+/// 调用前 `sourcePath` 已生成在临时目录。取消保存框抛
+/// [ExportCanceledException]，调用方据此静默返回，不提示失败。
+Future<SavedExport> saveExportAs({
   required String sourcePath,
   required String fileName,
-  String mimeType = 'application/octet-stream',
+  ExportSaveDialog? saveDialog,
 }) async {
   if (kIsWeb) {
     throw UnsupportedError(L10n.current.settingsExportUnsupported);
   }
-  if (Platform.isAndroid) {
-    try {
-      final saved = await exportChannel.invokeMethod<String>('saveDownload', {
-        'sourcePath': sourcePath,
-        'fileName': fileName,
-        'mimeType': mimeType,
-      });
-      if (saved != null) {
-        return SavedExport(
-          location: L10n.current.settingsExportDownloadsDir,
-          path: saved,
-        );
-      }
-    } on PlatformException catch (error) {
-      debugPrint('[export] MediaStore 保存失败，退回应用下载目录: $error');
-    } on MissingPluginException catch (error) {
-      debugPrint('[export] 导出通道未注册，退回应用下载目录: $error');
-    }
+  final bytes = await File(sourcePath).readAsBytes();
+  final dot = fileName.lastIndexOf('.');
+  final extension = dot > 0 && dot < fileName.length - 1
+      ? fileName.substring(dot + 1).toLowerCase()
+      : '';
+  final type = extension.isEmpty ? FileType.any : FileType.custom;
+  final allowedExtensions = extension.isEmpty ? null : <String>[extension];
+  final selected = await (saveDialog ?? systemExportSaveDialog)(
+    dialogTitle: L10n.current.settingsExportDialogTitle,
+    fileName: fileName,
+    type: type,
+    allowedExtensions: allowedExtensions,
+    bytes: bytes,
+  );
+  if (selected == null) {
+    throw const ExportCanceledException();
   }
-  final directory = await _fallbackDirectory();
-  final target = await _uniqueTarget(directory, fileName);
-  await File(sourcePath).copy(target.path);
   return SavedExport(
-    location: Platform.isIOS
-        ? L10n.current.settingsExportFilesDir
-        : L10n.current.settingsExportDownloadsDir,
-    path: target.path,
+    location: L10n.current.settingsExportChosenLocation,
+    path: _displayPath(selected, fileName),
   );
 }
 
-/// 目标目录已有同名文件时追加序号，避免静默覆盖上次导出。
-Future<File> _uniqueTarget(Directory directory, String fileName) async {
-  final stem = p.basenameWithoutExtension(fileName);
-  final extension = p.extension(fileName);
-  var candidate = File(p.join(directory.path, fileName));
-  var index = 1;
-  while (await candidate.exists()) {
-    candidate = File(p.join(directory.path, '$stem ($index)$extension'));
-    index++;
+String _displayPath(String selected, String fileName) {
+  if (selected.startsWith('/document/') || selected.startsWith('/tree/')) {
+    return fileName;
   }
-  return candidate;
-}
-
-Future<Directory> _fallbackDirectory() async {
-  if (Platform.isIOS) {
-    return getApplicationDocumentsDirectory();
-  }
-  final downloads = await getDownloadsDirectory();
-  if (downloads != null) {
-    return downloads;
-  }
-  return getApplicationDocumentsDirectory();
+  return selected;
 }

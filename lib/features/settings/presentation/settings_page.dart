@@ -698,10 +698,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     try {
       final temp = await getTemporaryDirectory();
       final tempPath = await ref.read(appDatabaseProvider).exportTo(temp.path);
-      final saved = await saveExportToUserFolder(
+      final saved = await saveExportAs(
         sourcePath: tempPath,
         fileName: p.basename(tempPath),
-        mimeType: 'application/x-sqlite3',
+        saveDialog: ref.read(exportSaveDialogProvider),
       );
       messenger
         ..hideCurrentSnackBar()
@@ -713,6 +713,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             duration: const Duration(seconds: 6),
           ),
         );
+    } on ExportCanceledException {
+      return;
     } catch (e) {
       debugPrint('[settings] export database failed: $e');
       if (!mounted) return;
@@ -739,7 +741,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         }
         return;
       }
-      final saved = await writeWatchlistCsv(entries);
+      final saved = await writeWatchlistCsv(
+        entries,
+        saveDialog: ref.read(exportSaveDialogProvider),
+      );
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -754,6 +759,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             duration: const Duration(seconds: 6),
           ),
         );
+    } on ExportCanceledException {
+      return;
     } catch (e) {
       debugPrint('[settings] export csv failed: $e');
       if (!mounted) return;

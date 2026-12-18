@@ -801,7 +801,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('分享'), findsOneWidget);
     expect(find.text('复制基金摘要'), findsOneWidget);
-    expect(find.text('保存截图到「下载」'), findsOneWidget);
+    expect(find.text('保存截图…'), findsOneWidget);
   });
 }
 

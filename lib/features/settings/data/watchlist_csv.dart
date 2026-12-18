@@ -244,19 +244,22 @@ List<List<String>> _parseCsvRows(String input) {
   return rows;
 }
 
-/// 生成 CSV 后写到用户可见的「下载」目录，返回保存结果供 UI 展示。
+/// 生成 CSV 后弹系统保存框让用户选择位置，返回保存结果供 UI 展示。
 ///
-/// 临时文件先落在系统临时目录，再由 [saveExportToUserFolder] 搬到用户目录，
-/// 避免直接把半截文件暴露在下载目录里。
-Future<SavedExport> writeWatchlistCsv(List<WatchlistEntry> entries) async {
+/// 临时文件先落在系统临时目录，再由 [saveExportAs] 写入用户选择的位置，
+/// 避免直接把半截文件暴露在目标目录里。
+Future<SavedExport> writeWatchlistCsv(
+  List<WatchlistEntry> entries, {
+  ExportSaveDialog? saveDialog,
+}) async {
   final temp = await getTemporaryDirectory();
   final fileName = watchlistCsvFileName(DateTime.now());
   final tempFile = File(p.join(temp.path, fileName));
   await tempFile.writeAsString(buildWatchlistCsv(entries), encoding: utf8);
-  return saveExportToUserFolder(
+  return saveExportAs(
     sourcePath: tempFile.path,
     fileName: fileName,
-    mimeType: 'text/csv',
+    saveDialog: saveDialog,
   );
 }
 

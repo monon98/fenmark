@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 导出与截图保存改为系统保存框：设置 → 数据管理的自选 CSV / 整库 SQLite 导出与分享弹层的行情头 PNG 截图保存，均先写临时文件再由 `file_picker.saveFile` 每次弹出系统保存框让用户选择目录与文件名（Android `ACTION_CREATE_DOCUMENT`、iOS 系统导出、Windows / macOS / Linux 原生另存为），取消静默返回；移除 `MainActivity.saveDownload` 通道与固定落点逻辑，macOS 不再需要 Downloads entitlement、声明 `user-selected.read-write`；新增/重写 `export_saver_test` 5 例与 `share_sheet_test` 3 例，全量 629 例、行覆盖率 75.9%（不含生成；含生成 70.6%），系统保存框真机验收仍需 Android / iOS 手工确认；同步 README、AGENTS、feature-catalog、testing-plan、ui-design-spec、release、debug-records、api-contract、data-model-and-storage 与 development-plan。
 - 界面截图工具：改为两阶段真实接口快照回放。`tool/screenshots/capture_screenshot_data_test.dart` 读取本机 `tmp/hithink_key.txt` 抓取行情、K 线、基金档案/收益/净值、搜索、快讯与热榜响应到已忽略的 `tmp/screenshots/snapshot.json`；`tool/screenshots/app_screenshot_test.dart` 回放快照（不联网、不需要 Key），覆盖市场、自选、快讯、热榜、搜索、个股详情、基金详情与设置页，每页生成深色 / 浅色 390×844 @3x 截图；`tool/screenshots/export_to_docs.ps1` 同步 `docs/screenshots/`，README 界面预览使用真实快照数据并说明两阶段流程。
 
 ## [0.1.0] - 2026-12-18

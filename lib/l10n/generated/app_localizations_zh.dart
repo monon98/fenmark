@@ -318,7 +318,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsDataHint =>
-      '导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。';
+      '导出 CSV / 数据库时会弹出系统保存框，可自选保存位置；CSV 含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。';
 
   @override
   String get settingsExporting => '导出中…';
@@ -342,13 +342,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsExportCsvEmptyTooltip => '自选为空，暂无导出的数据';
 
   @override
-  String get settingsExportCsvTooltip => '导出自选股行情';
+  String get settingsExportCsvTooltip => '选择保存位置并导出自选股行情';
 
   @override
   String get settingsImportCsvTooltip => '从 CSV 导入自选代码到当前分组';
 
   @override
-  String get settingsExportDbTooltip => '把本机 SQLite 数据库（自选/行情缓存/settings）整库导出';
+  String get settingsExportDbTooltip => '选择保存位置并导出整库（自选/行情缓存/settings）';
 
   @override
   String get settingsImportDbTooltip => '用本应用导出的数据库备份覆盖本机数据';
@@ -527,10 +527,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsExportUnsupported => '当前平台不支持导出文件';
 
   @override
-  String get settingsExportDownloadsDir => '系统「下载」目录';
+  String get settingsExportDialogTitle => '选择保存位置';
 
   @override
-  String get settingsExportFilesDir => '应用「文件」目录';
+  String get settingsExportChosenLocation => '你选择的位置';
 
   @override
   String get settingsImportUnsupported => '当前平台不支持导入文件';
@@ -1041,7 +1041,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get sharedSaveScreenshotToDownloads => '保存截图到「下载」';
+  String get sharedSaveScreenshot => '保存截图…';
 
   @override
   String sharedShareCopiedNotice(String label) {

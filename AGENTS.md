@@ -18,7 +18,7 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 | `lib/l10n/` | `app_zh.arb` / `app_en.arb` 文案、`app_language.dart`、生成的 `generated/`（勿手改） |
 | `lib/features/<模块>/` | `application/`（providers）、`data/`、`presentation/`（页面 / 组件） |
 | `test/` | 单测与 widget 测试（镜像 `lib/` 结构） |
-| `integration_test/` | 真机集成测试（导出落点等） |
+| `integration_test/` | 真机集成测试（系统保存框导出、启动冒烟等） |
 | `docs/` | 全部设计与契约文档，入口 `docs/README.md` |
 | `tool/` | 一次性脚本（如 `tool/api_contract_check.dart`） |
 | `scripts/` | 构建 / 发布脚本（正式版 keystore、AAB/APK 打包） |
@@ -32,7 +32,7 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 flutter pub get
 flutter analyze                      # 必须 0 issue
 dart format --set-exit-if-changed lib test
-flutter test                         # 必须全绿（当前 625 例）
+flutter test                         # 必须全绿（当前 629 例）
 flutter test --coverage              # 行覆盖率基线 75.9%（不含生成的 lib/l10n/generated）
 flutter run -d windows|chrome|<android-device>
 ```
@@ -87,8 +87,10 @@ flutter run -d windows|chrome|<android-device>
 - 游资榜机构字段多为 null，常见仅 `org_net_value`（U-17），展示前判空。
 - 异动监控接口忽略日期参数，页面只做「监控中 / 历史」两态（U-14）。
 - 场外基金（`.OF`）无行情快照/历史日线：基金行情端点 `3004`、A 股端点 `1002`，详情页以净值兜底、不请求场内价格（U-21）。
-- 导出落点：Android 10+ 系统「下载」（MediaStore）、Android<10 应用外部目录、桌面 Downloads、iOS「文件」App；
-  macOS 需 `com.apple.security.files.downloads.read-write` entitlement（已声明）；暂无系统分享面板。
+- 导出与截图保存：每次弹系统保存框（`file_picker.saveFile`）由用户选择目录与文件名（Android
+  `ACTION_CREATE_DOCUMENT`、iOS 系统导出、Windows/macOS/Linux 原生另存为）；取消视为静默取消；
+  Web 不支持导出；不再固定写 MediaStore / Downloads / 文件 App；macOS 沙盒声明
+  `com.apple.security.files.user-selected.read-write`（file_picker 保存所需），无需 Downloads entitlement；暂无系统分享面板。
 - 国际化目前仅简体中文 / English 两套界面文案；行情、公司/基金名称、公告原文、CSV 表头等上游或交换数据保持原文。
 
 ## 7. 提交约定

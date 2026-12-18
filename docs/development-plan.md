@@ -24,7 +24,7 @@
 | Riverpod 依赖注入 | `lib/core/di/providers.dart` | ✅ |
 | 路由 + 底部四 Tab 壳 | `lib/app/router.dart`、`lib/app/app_shell.dart` | ✅ 已联调跳转逻辑 |
 | 页面骨架 | `lib/features/*/presentation/` | ✅ 全部页面已落地（清单见 README 能力矩阵） |
-| 测试 | `test/`、`integration_test/` | ✅ 625 例（129 个文件）+ 2 个真机集成用例 |
+| 测试 | `test/`、`integration_test/` | ✅ 629 例（129 个文件）+ 2 个真机集成用例 |
 
 **自检命令**：
 
@@ -34,7 +34,7 @@ DART="D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe"
 TOOLS="D:/Software/flutter/bin/cache/flutter_tools.snapshot"
 $DART $TOOLS pub get
 $DART $TOOLS analyze              # 必须 0 issue
-$DART $TOOLS test                 # 当前 625 例
+$DART $TOOLS test                 # 当前 629 例
 $DART $TOOLS build apk --debug    # 需 Android SDK；CI 里跑 release APK
 $DART $TOOLS run -d windows
 ```
@@ -159,7 +159,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 
 ### C-2 · 缓存治理 + 隐私导出（约 2 天）
 - [x] 自选 CSV 导出落地（`features/settings/data/watchlist_csv.dart`）：RFC 4180 转义、UTF-8 BOM、
-  经 `export_saver.dart` 写入系统「下载」目录（Android MediaStore / 桌面 Downloads）；
+  经 `export_saver.dart` 弹系统保存框由用户选择目录与文件名（2026-12-19 起）；
   未引入 `share_plus`（系统分享面板留到需要时再加）。
 - [x] 缓存概览（行情快照条数、K 线根数、最近写入时间）+ 分表清理（仅清行情 / 仅清 K 线 / 全部）。
 - [x] 到期缓存自动清理：`QuoteRepository.pruneExpired()` 按 `cached_at` 裁剪超过 30 天的行情快照与 K 线，
@@ -219,7 +219,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 本机 Windows + DSH：`dart` / `flutter` 垫片不可靠，统一用
   `D:/Software/flutter/bin/cache/dart-sdk/bin/dart.exe D:/Software/flutter/bin/cache/flutter_tools.snapshot <cmd>`；
   需要写 SDK cache 的权限（本会话为 danger-full-access，`format` / `analyze` / `test` / `build` 均可跑）。
-- 当前实测基线：`flutter analyze` 0 issue、`dart format` 无变更、625 例全绿、覆盖率 75.9%（不含生成的 `lib/l10n/generated`）、`flutter build apk` 通过
+- 当前实测基线：`flutter analyze` 0 issue、`dart format` 无变更、629 例全绿、覆盖率 75.9%（不含生成的 `lib/l10n/generated`）、`flutter build apk` 通过
   （基线见 `docs/testing-plan.md` §16）。
 - 仓库部分文件是 CRLF（如 `special_market.dart`、`router.dart`、`docs/api-contract.md`）；脚本改文件须按字节读写并保留原行尾，
   `dart format` 会保留各文件原行尾，避免整文件 diff。
@@ -261,16 +261,16 @@ Wave 3  串行收口（1 人主导，其余 review）
 - 龙虎榜三榜与行详情：`916ace1` / `18c26c2` / `f4884c0` / `7f003b1`；热榜三块与排名走势：`916ace1` / `81e98d2` / `07646a7`。
 - 异动监控/解读：`6215761` / `07d8cc9`；集合竞价：`2a2f4d7` / `0fa56c1` / `3329589` / `333f817` / `11e43e7`。
 - A 股新股更名与港股新股：`13a4624`；导出到系统下载 + macOS 权限：`c582673` / `1a803c9`。
-- 质量基线：`flutter analyze` 0 issue、625 例单测全绿、行覆盖率 75.9%（不含生成的 `lib/l10n/generated`）。
+- 质量基线：`flutter analyze` 0 issue、629 例单测全绿、行覆盖率 75.9%（不含生成的 `lib/l10n/generated`）。
 
 ### 2026-12-09 – 12-14 追加
 
 - 能力扩展：基金全链路（档案/经理/多期财务/持有人/持仓多报告期/回测/日线/场内基金对比）、资讯多频道与正文/公告、
   集合竞价（快照/基准/机会）、异动（监控/解读）、龙虎榜（三榜/机构/营业部）、热榜与排名走势、新股与募资、
-  QDII 额度、批量对比、K 线 2.0（均线/MACD/区间统计/全屏/周线概览）、主题色六档与导出落点（MediaStore）。
+QDII 额度、批量对比、K 线 2.0（均线/MACD/区间统计/全屏/周线概览）、主题色六档与系统保存框导出。
 - 品牌与文档：Fenmark 全量更名（`eb18ed4` / `a45beea` / `a9ba33c`）；文档收敛为 23 篇（`9b4caab` 等）；
   README 与 MIT LICENSE 刷新（`36d47cd`）；主分支统一 master（`74ecc06`）。
 - CI：固定 Flutter 3.47.6、失败注解与会话摘要、UTC+8 取日修复（`a679246` / `90b67b9` / `8c24e29` / `e11b0e4`）；
   无 Key 构建 release APK artifact（`d9178b0` / `5086cd3`）。
-- 文档口径：测试计划重写（当时 499 例 / 77.5% / CI 两步；2026-12-18 已更新为 625 例 / 75.9%）与待办收敛（已完成项迁入 `debug-records` /
+- 文档口径：测试计划重写（当时 499 例 / 77.5% / CI 两步；2026-12-19 已更新为 629 例 / 75.9%）与待办收敛（已完成项迁入 `debug-records` /
   `ui-design-spec` / `testing-plan`）。

@@ -329,7 +329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDataHint =>
-      'Export CSV saves to the system Downloads folder with BOM so Excel opens it correctly. Import CSV reads only the Code column (Name optional) and adds entries to the current watchlist group. Export database backs up the whole database (watchlist, quote cache and settings, no API Key). Import database overwrites all local data.';
+      'Export CSV/database opens the system save dialog so you can choose where to save. CSV includes a BOM so Excel opens it correctly; importing CSV reads only the Code column (Name optional) and adds entries to the current watchlist group. Export database backs up the whole database (watchlist, quote cache and settings, no API Key); importing database overwrites all local data.';
 
   @override
   String get settingsExporting => 'Exporting…';
@@ -354,7 +354,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Watchlist is empty; nothing to export';
 
   @override
-  String get settingsExportCsvTooltip => 'Export watchlist quotes';
+  String get settingsExportCsvTooltip =>
+      'Choose a location and export watchlist quotes';
 
   @override
   String get settingsImportCsvTooltip =>
@@ -362,7 +363,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsExportDbTooltip =>
-      'Export the whole local SQLite database (watchlist / quote cache / settings)';
+      'Choose a location and export the whole database (watchlist / quote cache / settings)';
 
   @override
   String get settingsImportDbTooltip =>
@@ -550,10 +551,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'File export is not supported on this platform';
 
   @override
-  String get settingsExportDownloadsDir => 'System Downloads folder';
+  String get settingsExportDialogTitle => 'Choose save location';
 
   @override
-  String get settingsExportFilesDir => 'App Files folder';
+  String get settingsExportChosenLocation => 'the location you chose';
 
   @override
   String get settingsImportUnsupported =>
@@ -1078,7 +1079,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sharedSaveScreenshotToDownloads => 'Save screenshot to Downloads';
+  String get sharedSaveScreenshot => 'Save screenshot...';
 
   @override
   String sharedShareCopiedNotice(String label) {

@@ -8,7 +8,7 @@ import 'package:fenmark/shared/widgets/top_toast.dart';
 
 import '../../l10n/l10n.dart';
 
-/// 展示分享弹层：复制摘要，以及可选的「保存截图到下载」。
+/// 展示分享弹层：复制摘要，以及可选的「保存截图」。
 ///
 /// [onSaveScreenshot] 为空时不显示截图项（如资讯详情只复制标题+链接）。
 /// [label] 为空时使用默认的「摘要」。
@@ -42,7 +42,7 @@ Future<void> showShareSheet({
               if (onSaveScreenshot != null)
                 ListTile(
                   leading: const Icon(Icons.download_rounded),
-                  title: Text(L10n.current.sharedSaveScreenshotToDownloads),
+                  title: Text(L10n.current.sharedSaveScreenshot),
                   onTap: () => Navigator.of(sheetContext).pop('screenshot'),
                 ),
               ListTile(
@@ -85,6 +85,8 @@ Future<void> showShareSheet({
           L10n.current.sharedScreenshotSavedTo(saved.location),
         );
       }
+    } on ExportCanceledException {
+      return;
     } on Object {
       if (context.mounted) {
         showAppNotice(

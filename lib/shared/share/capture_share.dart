@@ -7,12 +7,13 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../features/settings/data/export_saver.dart';
 
-/// 把指定 [RepaintBoundary] 渲染成 PNG，并保存到用户可见的「下载」目录。
+/// 把指定 [RepaintBoundary] 渲染成 PNG，并弹系统保存框让用户选择保存位置。
 ///
-/// 无系统分享面板（U-19）时的分享替代；导出落点复用 [saveExportToUserFolder]。
+/// 无系统分享面板（U-19）时的分享替代；导出落点复用 [saveExportAs]。
 Future<SavedExport?> saveWidgetScreenshot(
   GlobalKey boundaryKey, {
   required String fileBase,
+  ExportSaveDialog? saveDialog,
 }) async {
   final boundary = boundaryKey.currentContext?.findRenderObject();
   if (boundary is! RenderRepaintBoundary) {
@@ -28,9 +29,9 @@ Future<SavedExport?> saveWidgetScreenshot(
   final safeBase = fileBase.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '_');
   final temp = File('${tempDir.path}/$safeBase.png');
   await temp.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
-  return saveExportToUserFolder(
+  return saveExportAs(
     sourcePath: temp.path,
     fileName: '$safeBase.png',
-    mimeType: 'image/png',
+    saveDialog: saveDialog,
   );
 }

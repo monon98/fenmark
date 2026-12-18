@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fenmark/shared/share/capture_share.dart';
 import 'package:fenmark/shared/share/share_sheet.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,19 +10,39 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 class _FakePathProvider extends PathProviderPlatform {
-  _FakePathProvider({required this.temp, required this.downloads});
+  _FakePathProvider({required this.temp});
 
   final Directory temp;
-  final Directory downloads;
 
   @override
   Future<String?> getTemporaryPath() async => temp.path;
+}
 
-  @override
-  Future<String?> getDownloadsPath() async => downloads.path;
+/// 模拟系统保存框，记录截图 PNG 字节与文件名。
+class _FakeSaveDialog {
+  _FakeSaveDialog(this.selectedPath);
 
-  @override
-  Future<String?> getApplicationDocumentsPath() async => downloads.path;
+  final String? selectedPath;
+  int calls = 0;
+  String? fileName;
+  FileType? type;
+  List<String>? allowedExtensions;
+  Uint8List? bytes;
+
+  Future<String?> call({
+    String? dialogTitle,
+    required String fileName,
+    required FileType type,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async {
+    calls++;
+    this.fileName = fileName;
+    this.type = type;
+    this.allowedExtensions = allowedExtensions;
+    this.bytes = bytes;
+    return selectedPath;
+  }
 }
 
 void main() {
@@ -29,16 +50,11 @@ void main() {
 
   late Directory root;
   late Directory temp;
-  late Directory downloads;
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('fenmark_share_');
     temp = Directory(p.join(root.path, 'temp'))..createSync();
-    downloads = Directory(p.join(root.path, 'downloads'))..createSync();
-    PathProviderPlatform.instance = _FakePathProvider(
-      temp: temp,
-      downloads: downloads,
-    );
+    PathProviderPlatform.instance = _FakePathProvider(temp: temp);
   });
 
   tearDown(() {
@@ -113,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('分享'), findsOneWidget);
     expect(find.text('复制行情摘要'), findsOneWidget);
-    expect(find.text('保存截图到「下载」'), findsNothing);
+    expect(find.text('保存截图…'), findsNothing);
 
     await tester.tap(find.text('复制行情摘要'));
     await tester.pump();
@@ -122,33 +138,41 @@ void main() {
     expect(find.text('已复制行情摘要，可粘贴分享'), findsOneWidget);
   });
 
-  testWidgets('分享弹层：保存截图写入下载目录并提示', (tester) async {
+  testWidgets('分享弹层：保存截图弹保存框并回传 PNG 字节', (tester) async {
     mockClipboard();
     final key = GlobalKey();
+    final dialog = _FakeSaveDialog(
+      p.join(root.path, 'picked', 'fenmark_shot.png'),
+    );
     await tester.pumpWidget(
       page(
         shotKey: key,
         summary: '摘要',
-        onSaveScreenshot: () =>
-            saveWidgetScreenshot(key, fileBase: 'fenmark_shot'),
+        onSaveScreenshot: () => saveWidgetScreenshot(
+          key,
+          fileBase: 'fenmark_shot',
+          saveDialog: dialog.call,
+        ),
       ),
     );
     await tester.tap(find.byTooltip('打开分享'));
     await tester.pumpAndSettle();
-    expect(find.text('保存截图到「下载」'), findsOneWidget);
-    await tester.tap(find.text('保存截图到「下载」'));
+    expect(find.text('保存截图…'), findsOneWidget);
+    await tester.tap(find.text('保存截图…'));
     await tester.pumpAndSettle();
-    for (var i = 0; i < 15 && downloads.listSync().isEmpty; i++) {
+    for (var i = 0; i < 15 && dialog.calls == 0; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
       );
       await tester.pump();
     }
     await tester.pump(const Duration(milliseconds: 100));
-    final files = downloads.listSync().whereType<File>().toList();
-    expect(files, isNotEmpty);
-    expect(files.first.path, endsWith('fenmark_shot.png'));
-    expect(files.first.readAsBytesSync().take(4), [0x89, 0x50, 0x4E, 0x47]);
+    expect(dialog.calls, 1);
+    expect(dialog.fileName, 'fenmark_shot.png');
+    expect(dialog.type, FileType.custom);
+    expect(dialog.allowedExtensions, ['png']);
+    expect(dialog.bytes, isNotNull);
+    expect(dialog.bytes!.take(4), [0x89, 0x50, 0x4E, 0x47]);
     // 全量并发跑测试时保存回调可能稍晚于落盘，轮询等待轻提示出现。
     for (
       var i = 0;
@@ -162,5 +186,39 @@ void main() {
     }
     await tester.pump();
     expect(find.textContaining('截图已保存到'), findsOneWidget);
+  });
+
+  testWidgets('分享弹层：取消保存截图不提示失败', (tester) async {
+    mockClipboard();
+    final key = GlobalKey();
+    final dialog = _FakeSaveDialog(null);
+    await tester.pumpWidget(
+      page(
+        shotKey: key,
+        summary: '摘要',
+        onSaveScreenshot: () => saveWidgetScreenshot(
+          key,
+          fileBase: 'fenmark_shot',
+          saveDialog: dialog.call,
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('打开分享'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存截图…'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 15 && dialog.calls == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(dialog.calls, 1);
+    expect(find.textContaining('截图已保存到'), findsNothing);
+    expect(find.text('截图保存失败，请重试'), findsNothing);
   });
 }

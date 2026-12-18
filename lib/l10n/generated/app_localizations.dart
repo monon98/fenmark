@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDataHint.
   ///
   /// In zh, this message translates to:
-  /// **'导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。'**
+  /// **'导出 CSV / 数据库时会弹出系统保存框，可自选保存位置；CSV 含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。'**
   String get settingsDataHint;
 
   /// No description provided for @settingsExporting.
@@ -743,7 +743,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsExportCsvTooltip.
   ///
   /// In zh, this message translates to:
-  /// **'导出自选股行情'**
+  /// **'选择保存位置并导出自选股行情'**
   String get settingsExportCsvTooltip;
 
   /// No description provided for @settingsImportCsvTooltip.
@@ -755,7 +755,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsExportDbTooltip.
   ///
   /// In zh, this message translates to:
-  /// **'把本机 SQLite 数据库（自选/行情缓存/settings）整库导出'**
+  /// **'选择保存位置并导出整库（自选/行情缓存/settings）'**
   String get settingsExportDbTooltip;
 
   /// No description provided for @settingsImportDbTooltip.
@@ -1058,17 +1058,17 @@ abstract class AppLocalizations {
   /// **'当前平台不支持导出文件'**
   String get settingsExportUnsupported;
 
-  /// No description provided for @settingsExportDownloadsDir.
+  /// No description provided for @settingsExportDialogTitle.
   ///
   /// In zh, this message translates to:
-  /// **'系统「下载」目录'**
-  String get settingsExportDownloadsDir;
+  /// **'选择保存位置'**
+  String get settingsExportDialogTitle;
 
-  /// No description provided for @settingsExportFilesDir.
+  /// No description provided for @settingsExportChosenLocation.
   ///
   /// In zh, this message translates to:
-  /// **'应用「文件」目录'**
-  String get settingsExportFilesDir;
+  /// **'你选择的位置'**
+  String get settingsExportChosenLocation;
 
   /// No description provided for @settingsImportUnsupported.
   ///
@@ -2018,11 +2018,11 @@ abstract class AppLocalizations {
   /// **'复制{label}'**
   String sharedShareCopyLabel(String label);
 
-  /// No description provided for @sharedSaveScreenshotToDownloads.
+  /// No description provided for @sharedSaveScreenshot.
   ///
   /// In zh, this message translates to:
-  /// **'保存截图到「下载」'**
-  String get sharedSaveScreenshotToDownloads;
+  /// **'保存截图…'**
+  String get sharedSaveScreenshot;
 
   /// No description provided for @sharedShareCopiedNotice.
   ///

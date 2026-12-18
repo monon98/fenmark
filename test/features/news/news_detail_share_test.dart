@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('分享'), findsOneWidget);
     expect(find.text('复制资讯摘要'), findsOneWidget);
-    expect(find.text('保存截图到「下载」'), findsNothing);
+    expect(find.text('保存截图…'), findsNothing);
 
     await tester.tap(find.text('复制资讯摘要'));
     await tester.pump();

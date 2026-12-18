@@ -31,6 +31,15 @@
 | 结论 | 平台差异属系统沙盒规则，不是接口限制；导出统一走保存器，位置随平台变化 |
 | 落点 | Android `saveDownload`（29+ MediaStore、<29 应用外部目录）、桌面 Downloads、iOS 文件 App；macOS 已声明 `security.files.downloads.read-write`；重名自动编号（产品口径见 `feature-catalog.md` 与 README） |
 
+## 2026-12-19 导出改为系统保存框（自定义目录）
+
+| 项 | 内容 |
+| --- | --- |
+| 需求 | 导出数据支持自定义目录；截图保存跟随同一流程；Android / iOS / macOS / Windows 一次完成 |
+| 方案 | `saveExportAs` 读取临时文件字节后调用 `file_picker.saveFile`：Android `ACTION_CREATE_DOCUMENT`（`ACTION_CREATE_DOCUMENT` 保存到用户所选文档位置，无需存储权限）、iOS 先写应用文档临时文件再弹系统导出界面、Windows/macOS/Linux 原生另存为；取消保存框抛 `ExportCanceledException` 并静默返回 |
+| 变更 | 移除 `MainActivity` 自定义 `saveDownload` 通道与 `path_provider` 下载目录搬运；删除 macOS 两个 entitlements 中的 `com.apple.security.files.downloads.read-write`，并声明 `com.apple.security.files.user-selected.read-write`（file_picker 保存所需）；分享弹层截图保存复用 `saveExportAs` |
+| 验证 | `test/features/settings/export_saver_test.dart` 5 例（参数/字节/扩展名过滤、取消、无扩展名 any、Android 文档路径展示、CSV BOM 与复用保存框）+ `test/shared/share/share_sheet_test.dart` 3 例；`flutter analyze` 0 issue；真机系统保存框仍需 Android/iOS 手工验收 |
+
 ## 2026-12-14 一次性补丁脚本清理
 
 - 现象：多轮批量改写（路由迁移、改名、文档合并、字段补齐）都用了自定义 python 补丁脚本，散落仓库容易和长期工具混淆。

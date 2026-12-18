@@ -150,9 +150,10 @@
 
 ## 6. 导出
 
-- 支持导出自选/缓存为 CSV 与 SQLite 文件。
-- 导出落点为用户可见目录：Android 系统「下载」（MediaStore），桌面 Downloads，iOS「文件」App。
-- 导出前校验磁盘空间。
+- 支持导出自选为 CSV 与整库 SQLite 备份。
+- 每次导出弹系统保存框（`file_picker.saveFile`）由用户选择目录与文件名：Android `ACTION_CREATE_DOCUMENT`、iOS 系统导出界面、Windows/macOS/Linux 原生另存为；取消静默返回。
+- 临时文件先生成在系统临时目录，再读取字节经保存框写入所选位置；Android 文档树路径对外只展示文件名，桌面/iOS 展示路径；Web 不支持导出。
+- 截图保存（分享替代）复用同一保存框，PNG 字节经临时文件写入用户选择的位置；macOS 不再需要 Downloads entitlement，保留 `com.apple.security.files.user-selected.read-write` 供系统保存框写入。
 
 ---
 

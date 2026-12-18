@@ -3,7 +3,7 @@
 > 本文由 `release-build.md` 与 `release-checklist.md` 合并（2026-12-13）。环境准备与日常运行见 `project-init-run-build.md`。
 
 > 适用：Android 优先（Play AAB + 国内分 ABI APK）。iOS / 桌面走 `flutter build <platform> --release`，签名沿用各自平台配置。
-> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 625 例）。
+> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 629 例）。
 
 ## 1. 组成
 
@@ -184,8 +184,8 @@ git push origin v0.1.0
 - [ ] ☐ 清单仅含 `INTERNET`、`ACCESS_NETWORK_STATE`（无存储/定位/通讯录权限）
 - [ ] ☐ 隐私说明：仅请求公开行情数据，不做账号体系，不采集个人信息
 - [ ] ☐ Token 只存 `flutter_secure_storage`；日志/设置页展示走 `Redact`
-- [ ] ☐ 导出 CSV 仅含自选行情，无个人数据；落点为系统「下载」目录（Android MediaStore）
-- [ ] ☐ macOS 构建确认 `macos/Runner/DebugProfile.entitlements` / `Release.entitlements` 含 `com.apple.security.files.downloads.read-write`（否则导出写 `~/Downloads` 失败）
+- [ ] ☐ 导出 CSV 仅含自选行情，无个人数据；每次通过系统保存框由用户选择落点（Android `ACTION_CREATE_DOCUMENT` / iOS 系统导出 / 桌面原生另存为）
+- [ ] ☐ 确认 macOS 沙盒无需 Downloads entitlement，但两个 entitlements 文件均含 `com.apple.security.files.user-selected.read-write`（导出与截图保存通过系统保存框写入用户选择的位置）；Android 无存储权限
 - [ ] ☐ 应用名称、图标、启动图、包名与商店登记一致
 
 ### 4. 真机验收矩阵（Android 12+）

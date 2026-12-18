@@ -126,7 +126,7 @@
   "settingsIndexBuildingLabel": "构建中…",
   "settingsIndexBuild": "立即构建",
   "settingsIndexRebuild": "重新构建",
-  "settingsDataHint": "导出 CSV 会保存到系统「下载」目录，含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。",
+  "settingsDataHint": "导出 CSV / 数据库时会弹出系统保存框，可自选保存位置；CSV 含 BOM，Excel 直接打开不乱码；导入 CSV 只读取「代码」列（名称列可选），会加入当前自选分组；导出数据库为整库备份（自选、行情缓存与设置，不含 API Key），导入数据库会覆盖本机全部数据。",
   "settingsExporting": "导出中…",
   "settingsExportCsv": "导出 CSV",
   "settingsImporting": "导入中…",
@@ -134,9 +134,9 @@
   "settingsExportDb": "导出数据库",
   "settingsImportDb": "导入数据库",
   "settingsExportCsvEmptyTooltip": "自选为空，暂无导出的数据",
-  "settingsExportCsvTooltip": "导出自选股行情",
+  "settingsExportCsvTooltip": "选择保存位置并导出自选股行情",
   "settingsImportCsvTooltip": "从 CSV 导入自选代码到当前分组",
-  "settingsExportDbTooltip": "把本机 SQLite 数据库（自选/行情缓存/settings）整库导出",
+  "settingsExportDbTooltip": "选择保存位置并导出整库（自选/行情缓存/settings）",
   "settingsImportDbTooltip": "用本应用导出的数据库备份覆盖本机数据",
   "settingsResetHint": "清空自选会删除本机全部自选记录（不影响行情缓存与设置），需二次确认。",
   "settingsClearWatchlist": "清空自选",
@@ -287,8 +287,8 @@
     }
   },
   "settingsExportUnsupported": "当前平台不支持导出文件",
-  "settingsExportDownloadsDir": "系统「下载」目录",
-  "settingsExportFilesDir": "应用「文件」目录",
+  "settingsExportDialogTitle": "选择保存位置",
+  "settingsExportChosenLocation": "你选择的位置",
   "settingsImportUnsupported": "当前平台不支持导入文件",
   "settingsImportNoLocalPath": "无法获取所选文件的本地路径",
   "settingsCsvEmpty": "CSV 为空或缺少表头",
@@ -590,7 +590,7 @@
       }
     }
   },
-  "sharedSaveScreenshotToDownloads": "保存截图到「下载」",
+  "sharedSaveScreenshot": "保存截图…",
   "sharedShareCopiedNotice": "已复制{label}，可粘贴分享",
   "@sharedShareCopiedNotice": {
     "placeholders": {
