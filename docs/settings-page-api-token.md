@@ -1,32 +1,26 @@
 # 设置页与 API Token 管理规格
 
-> 适用范围：Flutter App 设置页，用户自备同花顺 hithink-finance API Token。
+> 适用范围：Flutter App 设置页与同花顺 hithink-finance API Token 管理。
+> 当前设置页共九组，页面信息架构以 [`ui-design-spec.md`](ui-design-spec.md) §4.10 与 `lib/features/settings/presentation/settings_page.dart` 为准；本文的 Token 校验、保存、脱敏与安全要求仍为现行约定。
 > 存储：`flutter_secure_storage`（Key：`hithink_api_key`）。
 
 ---
 
 ## 1. 页面信息架构
 
-路由：`/settings`（或底部 Tab「我的」→ 设置）。
+路由：`/settings`（底部 Tab「设置」）。
 
 ### 1.1 分组
 
-1. **API 与数据**
-   - API Token（输入/校验/测试/清除）
-   - 数据缓存（大小、清理、上次同步）
-   - 导出数据（CSV/SQLite）— MVP 可选
-2. **显示**
-   - 主题模式（系统/浅色/深色）
-   - 字号缩放
-   - K 线默认复权方式
-3. **关于**
-   - 版本号、构建号
-   - 开源许可证
-   - 隐私政策
-   - 反馈与帮助
-4. **危险操作**
-   - 清除全部缓存
-   - 重置应用（需二次确认）
+1. **账户与连接**：API Key（设置/更换/测试连接/最近测试时间）
+2. **显示与外观**：应用语言、主题模式、主题色、国际配色
+3. **网络与刷新**：仅 Wi-Fi 刷新、节流模式
+4. **本地缓存**：缓存概览、分表清理与过期清理
+5. **本地全量 thscode 索引**：闲时自动构建、立即构建/重建
+6. **数据管理**：自选 CSV 导入/导出、SQLite 整库备份/恢复
+7. **软件更新**：自动检查、手动检查、下载与安装
+8. **清空与重置**：清空自选（需二次确认）
+9. **关于**：版本信息、开源许可、隐私与免责声明
 
 ---
 
@@ -106,7 +100,7 @@
 ## 4. 状态管理（Riverpod）
 
 ```dart
-// 本项目零代码生成：手写 AsyncNotifier + Provider（无 @riverpod 注解）。
+// 本项目不使用业务代码生成：手写 AsyncNotifier + Provider（无 @riverpod 注解）；仅 l10n 由 flutter gen-l10n 生成。
 final apiTokenControllerProvider =
     AsyncNotifierProvider<ApiTokenController, String?>(ApiTokenController.new);
 
@@ -156,9 +150,9 @@ class ApiTokenController extends AsyncNotifier<String?> {
 
 ---
 
-## 8. 日志与可观测性（设置页相关）
+## 7. 日志与可观测性（设置页相关）
 
-### 8.1 日志分级
+### 7.1 日志分级
 
 | 级别 | 用途 | 示例 |
 |---|---|---|
@@ -167,20 +161,20 @@ class ApiTokenController extends AsyncNotifier<String?> {
 | WARN | 可恢复异常 | 缓存过期、重试 |
 | ERROR | 失败 | Token 无效、网络错误、解析失败 |
 
-### 8.2 必须记录的字段
+### 7.2 必须记录的字段
 
 - `request_id`（服务端返回）
 - 接口路径、耗时、HTTP 状态码、业务 `code`
 - 错误类型（`NetworkException` / `ApiBusinessException` 等）
 - 设备/应用版本（崩溃上报）
 
-### 8.3 严禁记录的内容
+### 7.3 严禁记录的内容
 
 - API Token 明文或末 4 位以外的任何部分
 - 用户本地文件路径中的用户名（可脱敏）
 - 完整请求体中的敏感字段
 
-### 8.4 崩溃与性能上报
+### 7.4 崩溃与性能上报
 
 - 使用 `flutter` 官方或第三方崩溃上报（如 Sentry/Crashlytics）。
 - 上报前移除 Token 与 PII。
@@ -188,19 +182,19 @@ class ApiTokenController extends AsyncNotifier<String?> {
 
 ---
 
-## 9. 联调与测试流程
+## 8. 联调与测试流程
 
-### 9.1 本地 Mock 服务
+### 8.1 本地 Mock 服务
 
 - 使用 `mocktail` 的 `MockDio` 模拟 `ApiResponse`（或本地 mock server）。
 - Fixture 存放于 `test/fixtures/api/settings/`。
 
-### 9.2 契约测试
+### 8.2 契约测试
 
 - Token 保存 → secure storage 读取一致。
 - 测试连接：模拟 `code=0` / `code=401` / 超时，断言 UI 状态。
 
-### 9.3 集成测试（真机/模拟器）
+### 8.3 集成测试（真机/模拟器）
 
 | 场景 | 步骤 | 预期 |
 |---|---|---|
@@ -210,7 +204,7 @@ class ApiTokenController extends AsyncNotifier<String?> {
 | 清除 Token | 设置页清除 → 确认 | 回到 Onboarding |
 | 离线 | 关闭网络 → 打开设置 | 缓存状态正常，测试连接失败提示 |
 
-### 9.4 设备矩阵（MVP）
+### 8.4 设备矩阵（MVP）
 
 - Android 12/13/14
 - 分辨率：720p / 1080p / 1440p
@@ -218,7 +212,7 @@ class ApiTokenController extends AsyncNotifier<String?> {
 
 ---
 
-## 10. 调试工具
+## 9. 调试工具
 
 - **Dio 日志拦截器**：开发环境开启，生产关闭；输出请求 URL、耗时、状态码、request_id。
 - **Secure Storage Inspector**：仅 Debug 构建提供「查看已存储 Key 列表」（不显示值）。
@@ -226,7 +220,7 @@ class ApiTokenController extends AsyncNotifier<String?> {
 
 ---
 
-## 11. QA 检查清单
+## 10. QA 检查清单
 
 - [ ] Token 输入框默认遮蔽，可切换显示
 - [ ] 保存/测试/清除按钮状态正确
@@ -239,10 +233,11 @@ class ApiTokenController extends AsyncNotifier<String?> {
 
 ---
 
-## 13. 更新检查（预留）
+## 11. 软件更新
 
-- 设置页新增「检查更新」入口（显示当前版本号）。
-- 支持「自动检查更新」「仅 Wi-Fi 自动检查」「更新渠道」配置。
-- 设计要点见 `docs/todo.md`「自动更新检查」（未实现）。
-- MVP 仅实现手动检查 + 跳转下载；应用内下载/安装后续迭代。
+设置页「软件更新」区块由 `AppUpdateSection` / `AppUpdatePanel` 实现：
 
+- 启动后 3 秒自动检查（默认开启、24 小时冷却、失败静默）；设置页可手动检查、重新检查并显示当前版本。
+- 设置 → 软件更新提供「自动检查更新」开关；发现新版本可下载、跳过该版本或取消下载。
+- 仅 Android 支持应用内 APK 下载与安装：显示下载进度，校验 SHA-256 后请求「安装未知应用」权限，原生复核包名、版本与签名后唤起系统安装器；其他平台只展示当前版本。
+- 清单格式、GitHub Release 发布步骤与真机验收项见 [`release.md`](release.md) §3.2–§3.3 与 [`todo.md`](todo.md) §3。

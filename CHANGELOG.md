@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 文档：清理 `docs/todo.md` 中已完成的 UI 优化历史（UI-01…UI-19 等），完成记录归档于 `docs/ui-design-spec.md` §9 与 `CHANGELOG.md`；todo 现仅保留未完成、待优化与待支持事项，原「运维与一次性」「维护约定」顺延为 §5、§6。
 - 修复 429 限流状态在更换 API Key 后未重置：热门话题控制器显式依赖客户端，换 Key 后自动重取并清除旧 Key 的日限额错误；设置页换 Key 时清空旧 Key 的连接测试结果；新增 2 例回归，全量 668 例、行覆盖率 76.0%（15576/20485，不含生成；含生成 70.8%）；同步测试基线文档。
 - 上游 API 限流策略适配：按官方 `HTTP 429 + code=4001` 契约区分 `message=rate_limited`（秒限额，自动退避重试最多 2 次）与 `daily_limited`（今日额度已尽，停止自动重试、错误页隐藏重试按钮并提示明日再试）；业务信封 `code=4001` 映射为 `RateLimitError`，HTTP 429 响应体解析 `message`；新增 6 例网络层、拦截器、客户端与错误页回归测试，全量 666 例、行覆盖率 75.8%（15532/20480，不含生成；含生成 70.6%）；同步 API 契约与架构文档。上游 `futures/options` 端内 `time_period` 移除 `min_10`、期权日线新增 `open_interest`，客户端未接入这两类行情，无代码影响。
 - Android 应用内更新：新增 `lib/core/update/`（清单解析与白名单校验、`Dio` 流式下载 + SHA-256 校验、原生安装通道）与设置页「软件更新」区块（运行时版本、自动检查开关、手动检查、更新说明、下载进度/取消/重试、未知来源权限引导与安装）；启动首帧后 3 秒自动检查，默认开启、24 小时冷却、失败静默，支持跳过此版本；清单固定读 GitHub Release 的 `latest.json`，release workflow 在收集 AAB/分 ABI APK 后由 `tool/gen_update_manifest.dart` 生成（三个 ABI 的 URL/大小/SHA-256 与 CHANGELOG 纯文本说明），APK 安装前由原生复核包名、版本、签名与校验和；Android 原生新增 `REQUEST_INSTALL_PACKAGES`、FileProvider 与更新 MethodChannel；非 Android 仅展示版本；新增清单/生成器/控制器/下载服务/安装桥接/Widget 与启动弹窗测试 31 例，全量 660 例、行覆盖率 75.8%（15510/20458，不含生成；含生成 70.6%）；同步 README、AGENTS、feature-catalog、testing-plan、release、architecture、todo 与 UI 文案（zh / en）；真机下载与系统安装器流程待发布带 `latest.json` 的版本后验收。

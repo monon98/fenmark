@@ -141,5 +141,5 @@
 ## 3. 与其它文档的关系
 
 - 接口事实：`docs/api-contract.md`（含附录 A）
-- 排期：`docs/development-plan.md`（D-1 待办与 Wave 3 收口）
+- 排期与未完成项：[`todo.md`](todo.md)；历史开发计划见 [`development-plan.md`](development-plan.md)（仅作过程记录）
 - 已知限制的用户口径：`README.md`「已知限制」段

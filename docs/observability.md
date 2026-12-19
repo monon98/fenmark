@@ -148,7 +148,7 @@
 ## 8. 实现建议（Riverpod + Dio）
 
 ```dart
-// 本项目零代码生成：provider 手写（无 @riverpod 注解）。
+// 本项目不使用业务代码生成：provider 手写（无 @riverpod 注解）；仅 l10n 由 flutter gen-l10n 生成。
 final loggerProvider = Provider<Logger>((ref) => Logger(
       printer: PrettyPrinter(),
       output: MultiOutput([ConsoleOutput(), FileOutput()]),
@@ -213,7 +213,7 @@ flowchart LR
 
 ---
 
-### 1. 目标
+### 12.1 目标
 
 - 量化用户体验：启动、渲染、滚动、内存、网络。
 - 建立性能基线与回归检测。
@@ -221,7 +221,7 @@ flowchart LR
 
 ---
 
-### 2. 关键指标与目标（MVP）
+### 12.2 关键指标与目标（MVP）
 
 | 指标 | 目标 | 测量 |
 |---|---|---|
@@ -238,27 +238,27 @@ flowchart LR
 
 ---
 
-### 3. 指标采集方案
+### 12.3 指标采集方案
 
-### 3.1 Flutter 内置
+#### 12.3.1 Flutter 内置
 
 - `SchedulerBinding.instance.addTimingsCallback`：帧耗时。
 - `WidgetsBinding.instance.addPostFrameCallback`：首帧时间。
 - `dart:developer` Timeline：自定义事件。
 
-### 3.2 平台原生
+#### 12.3.2 平台原生
 
 - Android：`ApplicationStartInfo`（API 24+）、`ActivityManager` 内存。
-- 使用 `device_info_plus`、`package_info_plus`。
+- 当前版本号由原生通道获取（`lib/core/update/app_version.dart`）；如需设备信息再引入 `device_info_plus`。
 
-### 3.3 第三方 APM（可选）
+#### 12.3.3 第三方 APM（可选）
 
 - Firebase Performance Monitoring / Sentry Performance。
 - 自建：上报到后端聚合。
 
 ---
 
-### 4. 埋点事件
+### 12.4 埋点事件
 
 | 事件名 | 字段 | 说明 |
 |---|---|---|
@@ -270,7 +270,7 @@ flowchart LR
 
 ---
 
-### 5. 采集频率与采样
+### 12.5 采集频率与采样
 
 - 性能事件采样率：生产 10%，Debug 100%。
 - 内存快照：每 30s 一次（前台）。
@@ -278,7 +278,7 @@ flowchart LR
 
 ---
 
-### 6. 本地性能面板（Debug）
+### 12.6 本地性能面板（Debug）
 
 - 设置页「性能」入口（仅 Debug）：
   - 实时帧率
@@ -289,7 +289,7 @@ flowchart LR
 
 ---
 
-### 7. CI 性能门禁
+### 12.7 CI 性能门禁
 
 - 集成测试中测量启动时间与首屏渲染，超阈值失败。
 - 包体积检查：`flutter build apk` 后检查产物大小。
@@ -298,7 +298,7 @@ flowchart LR
 
 ---
 
-### 8. 告警与仪表盘
+### 12.8 告警与仪表盘
 
 - 告警阈值：冷启动 P95 > 2.5s；帧率 < 50fps；内存 > 250MB；崩溃率 > 1%。
 - 仪表盘：版本维度、设备维度、网络类型维度。
@@ -306,7 +306,7 @@ flowchart LR
 
 ---
 
-### 9. 优化策略（预留）
+### 12.9 优化策略（预留）
 
 - 启动优化：延迟初始化非关键服务、预加载缓存。
 - 渲染优化：`const` 构造、`ListView.builder`、图片缓存。
@@ -315,7 +315,7 @@ flowchart LR
 
 ---
 
-### 10. 测试
+### 12.10 测试
 
 - 单元：指标计算、采样逻辑。
 - 集成：启动时间测量、滚动帧率。
@@ -323,7 +323,7 @@ flowchart LR
 
 ---
 
-### 11. 隐私
+### 12.11 隐私
 
 - 不上报 PII；设备信息仅用于聚合分析。
 - 提供开关，默认开启，用户可关闭。

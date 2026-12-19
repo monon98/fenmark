@@ -176,4 +176,4 @@
 - 设置页 Token 管理：`docs/settings-page-api-token.md`
 - 可观测性：`docs/observability.md`
 - 性能监控：`docs/observability.md` §12
-- 更新检查：`docs/todo.md`「自动更新检查」（未实现）
+- 更新检查：应用内更新已实现（Android，见 [`release.md`](release.md) §3.2–§3.3 与 [`observability.md`](observability.md) §12 性能监控的区分）；真机验收项见 [`todo.md`](todo.md) §3。

@@ -1,7 +1,7 @@
 # 项目初始化、运行与打包构建流程
 
-> 适用范围：Flutter 跨端金融 App（MVP：Android 优先），数据源为同花顺 hithink-finance REST API。
-> 仓库根目录：`D:\Code\Financial-APP`（当前仅有文档；初始化后将生成 Flutter 工程文件）。
+> 适用范围：Flutter 跨端金融 App（Android 优先），数据源为同花顺 hithink-finance REST API。
+> 仓库根目录：`D:\Code\Financial-APP`（工程已初始化；本文保留环境准备、构建与打包步骤；当前包名、依赖与版本以仓库实际文件为准）。
 
 ---
 
@@ -11,11 +11,11 @@
 
 | 工具 | 版本建议 | 说明 |
 |---|---|---|
-| Flutter SDK | stable（建议 3.22+） | `flutter --version` |
-| Dart SDK | 随 Flutter | — |
+| Flutter SDK | 3.47（当前工程基线，以 `flutter --version` 为准） | `flutter --version` |
+| Dart SDK | 3.13（随 Flutter） | — |
 | Java (JDK) | 17 | Android Gradle Plugin 要求 |
 | Android Studio | 最新稳定版 | SDK / 模拟器 / Gradle |
-| Android SDK | API 31+（MVP 目标 Android 12） | `sdkmanager` |
+| Android SDK | `minSdk = flutter.minSdkVersion`（当前 24 / Android 7.0，真机验收建议 Android 12+） | `sdkmanager` |
 | Git | 任意稳定版 | 版本管理 |
 
 ### 1.2 环境变量（Windows）
@@ -49,12 +49,12 @@ flutter doctor --android-licenses   # 全部接受
 ```bash
 cd D:\Code\Financial-APP
 flutter create . \
-  --org com.yourcompany \
-  --project-name financial_app \
-  --platforms android
+  --org com.monon98 \
+  --project-name fenmark \
+  --platforms android,ios,macos,windows,web
 ```
 
-> 说明：使用 `.` 在现有目录初始化，不会覆盖已有 `docs/`；如需 iOS/macOS/Web 后续再 `flutter create --platforms ios,macos,web .`。
+> 说明：当前工程已初始化，勿重复运行上述命令；以上为当初的等价创建参数记录（包名 `fenmark`、applicationId/bundle id `com.monon98.fenmark.fenmark`）。
 
 ### 2.2 目录结构约定（与架构规格一致）
 
@@ -75,38 +75,9 @@ test/
   fixtures/api/        # Golden JSON
 ```
 
-### 2.3 pubspec.yaml 依赖（MVP）
+### 2.3 pubspec.yaml 依赖
 
-```yaml
-name: financial_app
-description: Cross-platform finance app powered by hithink-finance.
-publish_to: 'none'
-version: 0.1.0
-
-environment:
-  sdk: '>=3.3.0 <4.0.0'
-
-# 以仓库根目录 pubspec.yaml 为准（版本随 flutter pub get 解析）。
-# 本项目零代码生成：无 freezed / json_serializable / build_runner / riverpod_generator。
-dependencies:
-  flutter:
-    sdk: flutter
-  dio: ^5.7.0            # 网络
-  sqflite: ^2.4.1        # 本地缓存
-  flutter_secure_storage: ^9.2.2  # API Key
-  shared_preferences: ^2.3.3
-  fl_chart: ^1.0.0       # 图表
-  intl: ^0.20.0
-  logger: ^2.4.0
-  webview_flutter: ^4.14.1
-
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  mocktail: ^1.0.4
-  sqflite_common_ffi: ^2.3.4
-  flutter_lints: ^6.0.0
-```
+依赖清单、版本约束与脚本以仓库根 [`pubspec.yaml`](../pubspec.yaml) 为准，本文不重复维护（避免文档随依赖升级漂移）。当前工程 `name: fenmark`、`version: 0.1.0`；业务代码不使用 `build_runner` / freezed / json_serializable / riverpod_generator，界面文案由 `flutter gen-l10n` 生成。
 
 ### 2.4 安装依赖
 
@@ -114,7 +85,7 @@ dev_dependencies:
 flutter pub get
 ```
 
-本项目零代码生成（无 `build_runner` / freezed / json_serializable），不需要生成步骤。
+业务模型与 provider 手写，无需 `build_runner`；修改 `lib/l10n/*.arb` 后运行 `flutter gen-l10n` 更新 `lib/l10n/generated/`（生成目录勿手改）。
 
 ---
 
@@ -251,13 +222,7 @@ jarsigner -verify -verbose -certs build/app/outputs/flutter-apk/app-release.apk
 
 ### 5.5 版本号管理
 
-`pubspec.yaml`：
-
-```yaml
-version: 1.2.3+45   # 1.2.3 为 versionName，45 为 versionCode
-```
-
-发布前递增 `versionCode`；建议由 CI 基于 tag 自动生成。
+`pubspec.yaml` 当前为 `version: 0.1.0`（`+build` 可选，作为默认 versionCode）；本地发布前递增版本号，GitHub Actions 发布时由 tag 提供 versionName、运行号提供 versionCode，详见 [`release.md`](release.md) §3.2 与 §5。
 
 ---
 
@@ -278,7 +243,9 @@ flutter build apk --flavor prod -t lib/main_prod.dart --release
 
 ---
 
-## 7. CI/CD（GitHub Actions 示例）
+## 7. CI/CD（历史简化示例）
+
+> 现行工作流以 `.github/workflows/ci.yml`（质量门禁与免 Key 构建）和 `.github/workflows/release.yml`（tag 自动发布）为准；下方仅保留最小示例。
 
 ```yaml
 name: build
@@ -293,7 +260,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.22.0'
+          flutter-version: '3.47.6'
           channel: stable
       - run: flutter pub get
       - run: flutter analyze

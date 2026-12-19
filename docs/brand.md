@@ -1,7 +1,7 @@
-# Fenmark 品牌设计（第一轮）
+# Fenmark 品牌设计
 
 > 状态：已落地（2026-12-14）。显示名、图标、启动页、关于页与导出前缀已切换；包名 / bundle id / 数据库名 / 导出通道 / keystore alias 已全部切换，旧安装与旧数据不再兼容（全新应用身份）。
-> 本文只定义品牌，不改代码；落地清单见 §8，待确认后执行。
+> 本文定义品牌规范与落地状态。显示名、包名、Android 图标与导出前缀已落地（2026-12-19 核验）；上架前的名称占用与商标检索仍是待办。
 
 ## 1. 定位
 
@@ -87,14 +87,14 @@ Fenmark 是一个**全市场数据终端**：A 股 / 指数 / 基金 / 资讯 / 
 - 分享页脚：`via Fenmark`
 - 禁止出现：同花顺 / 官方 / 授权 / 荐股 / 稳赚
 
-## 8. 落地清单（待确认后执行）
+## 8. 落地清单（已落地 / 待办）
 
-1. 显示名：`android:label="Fenmark"`、iOS `CFBundleDisplayName=Fenmark`、桌面窗口标题。
-2. 代码内文案：README 标题与简介、`docs/` 品牌、关于页、启动页 wordmark、导出文件名前缀。
-3. 图标：用 `fenmark-icon.svg` 出 1024 PNG；Android adaptive（前景 mark、背景 Ink）、iOS AppIcon、Windows `.ico`、macOS `.icns`。
+1. 已落地显示名：`android:label="Fenmark"`、iOS `CFBundleDisplayName=Fenmark`、Windows 窗口标题、macOS `PRODUCT_NAME=Fenmark`。
+2. 已落地代码内文案：README 标题与简介、`docs/` 品牌、关于页、启动页 wordmark、导出文件名前缀（`fenmark_watchlist_`）。
+3. 图标：Android `mipmap-*/ic_launcher.png` 已为 Ink/Gold 品牌图标（2026-12-19 抽查）；其他平台图标资源随各自工程目录维护。
 4. 已切换：包名 fenmark、applicationId / bundle id com.monon98.fenmark.fenmark、数据库名 fenmark.db、导出通道与 keystore alias 均为 fenmark；旧版安装、旧本地库与旧签名不再兼容，属于全新应用身份。
-5. 测试：grep `Fenmark` 全量替换后跑 `flutter analyze` + 668 例全测；关于页断言补品牌名。
-6. 上架前：App Store / Play 同名检索、CNIPA 第 9/42 类、`fenmark.com/.app` whois；本文 §4 配色做对比度复核（Paper 上 Ink 建议 ≥ 7:1）。
+5. 测试：品牌名全量替换已通过 `flutter analyze` + 668 例全测；关于页断言已覆盖品牌名。
+6. 待办（上架前）：App Store / Play 同名检索、CNIPA 第 9/42 类、`fenmark.com/.app` whois；§4 配色的对比度由 `test/shared/palette_contrast_test.dart` 自动校验（正文 7:1 / 次级 4.5:1 / 强调 3:1）。
 
 ## 9. 风险
 

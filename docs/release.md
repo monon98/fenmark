@@ -156,7 +156,7 @@ dart run tool/gen_update_manifest.dart \
 ## 4. 发布前校验
 
 1. `flutter analyze` 0 issue；`flutter test` 全绿；`dart format --set-exit-if-changed lib test` 无输出。
-2. 安装 APK 核对「设置 → 软件更新」的当前版本与 `version: x.y.z+build` 一致；AAB 用 `bundletool build-apks --local-testing` 或 Play Console 内部测试轨道验证。
+2. 安装 APK 核对「设置 → 软件更新」的当前版本与 `pubspec.yaml`（本地构建）或待发布 tag（CI 发布）一致；AAB 用 `bundletool build-apks --local-testing` 或 Play Console 内部测试轨道验证。
 3. 确认签名：`keytool -printcert -jarfile <apk>` 证书指纹与上传密钥一致。
 4. 归档 `mapping.txt`、`symbols/`、`SHA256SUMS.txt`；崩溃还原依赖它们。
 5. `git status` 干净；不提交 `dist/`、`build/`、`key.properties`、`*.jks`。
@@ -164,8 +164,8 @@ dart run tool/gen_update_manifest.dart \
 
 ## 5. 版本与渠道
 
-- 版本号唯一来源：`pubspec.yaml` 的 `version: x.y.z+build`（Gradle 用 `flutter.versionCode/versionName`）。
-- GitHub Release 由 `vX.Y.Z` 标签触发：构建时 `versionName` 取标签版本，`versionCode` 取 `GITHUB_RUN_NUMBER`。
+- 本地构建的版本号来源：`pubspec.yaml` 的 `version: x.y.z`（`+build` 可选，作为默认 versionCode；Gradle 用 `flutter.versionCode/versionName`）。
+- GitHub Release 由 `vX.Y.Z` 标签触发：构建时 `versionName` 取标签版本（`--build-name` 覆盖），`versionCode` 取 `GITHUB_RUN_NUMBER`；只通过 CI 发版时无需修改 pubspec 展示版本。
 - `lib/core/config/app_config.dart` 的 `appVersion` 目前仍是手写常量（`0.1.0`），用于 User-Agent/回退；应用内展示/更新判断以已安装 APK 的运行时版本为准，新版本发布时仍需同步该常量。
 - 分 ABI 构建会自动给 versionCode 加 ABI 偏移（Flutter 行为）；需要 Play 统一 versionCode 时用 AAB，不要用分 ABI APK 提审。
 - Play 用 AAB；国内应用市场/官网用对应 ABI 的 APK。
@@ -183,14 +183,14 @@ dart run tool/gen_update_manifest.dart \
 
 ## 7. 发布检查清单
 
-> 适用版本：MVP（A 股行情 + K 线 + 自选），目标 `minSdk 31`。
+> 适用：当前正式版（行情/K 线/自选、基金、资讯、特色数据、设置与应用内更新）；Flutter 默认 `minSdk 24`（Android 7.0），真机验收优先覆盖 Android 12+。
 > 带 ☐ 的项需要在真机/正式签名环境完成；带 ✅ 的项由 CI 或本地脚本自动覆盖。
 
 ### 1. 提交前（每次发版）
 
 - [x] ✅ `dart format --set-exit-if-changed lib test tool`
 - [x] ✅ `dart analyze --fatal-warnings`（0 error / 0 warning）
-- [x] ✅ `flutter test --no-pub`（当前 420 例）
+- [x] ✅ `flutter test --no-pub`（当前 668 例）
 - [x] ✅ `tool/check_imports.sh`（相对导入全部可解析）
 - [x] ✅ `flutter build bundle --debug --no-pub`（资源装配无缺）
 - [ ] ☐ `git status` 干净、无调试 `print`、无 `local.properties`/`.env` 入库
@@ -202,10 +202,10 @@ dart run tool/gen_update_manifest.dart \
 - [x] ✅ `android/app/build.gradle.kts` 读取 key.properties；缺失时回退 debug 签名（仅本地验证）
 - [x] ✅ R8 混淆 + 资源收缩：`isMinifyEnabled` / `isShrinkResources` + `android/app/proguard-rules.pro`
 - [x] ✅ 一键构建：`scripts/release_build.ps1`（AAB + 分 ABI APK + mapping + symbols + SHA256 → `dist/`）
-- [ ] ☐ 首次发版前运行 `scripts/gen_keystore.ps1` 并备份 keystore / 密码
+- [x] ✅ 首次发版前运行 `scripts/gen_keystore.ps1` 并备份 keystore / 密码（2026-12-18 本机已完成；keystore/密码不入库，换机器需重新生成）
 - [ ] ☐ `flutter build appbundle --release` 成功，`bundletool` 或 Play Console 校验
 - [ ] ☐ 分 ABI APK 安装后核对版本号与签名指纹（`keytool -printcert -jarfile`）
-- [ ] ☐ 版本号 `version: x.y.z+build` 递增，`appId` 未误改
+- [ ] ☐ 版本号 `version: x.y.z` 递增（需要固定 versionCode 时追加 `+build`；CI 发布使用 run number），`appId` 未误改
 
 ### 3. 权限与合规
 
@@ -239,23 +239,17 @@ dart run tool/gen_update_manifest.dart \
 - 估值展示 5 个比率，接口不含总市值/流通市值。
 - 「盘中/已收盘」按时间判断，未接入节假日日历。
 - 行情与 K 线按 TTL 缓存，跨交易日首刷可能命中旧缓存再后台刷新。
-- 不提供模拟交易、Level-2、新闻资讯。
+- 不提供模拟交易、Level-2 行情；资讯为上游开放的快讯、热门专题、个股公告与基金资讯，不含全量 7×24 新闻流。
 
 ### 6. 回滚预案
 
 - 版本回滚：保留上一版 AAB 与 keystore，Google Play 用「暂停发布」+ 重新上传旧版。
 - 配置回滚：Token 校验失败时应用保持旧 Key，不清空用户配置。
-- 数据回滚：schema 使用 `onUpgrade` 增量迁移（v1→v2 加列），降级安装会触发系统卸载数据提示，需在商店说明。
+- 数据回滚：schema 使用 `onUpgrade` 增量迁移（v1→v2 起多次演进，当前 v5），降级安装会触发系统卸载数据提示，需在商店说明。
 
-### 7. 待补（Wave 3 未完成项）
+### 7. 待补与验收
 
-- [x] 集成测试骨架（`integration_test/app_smoke_test.dart`，需 `flutter test integration_test -d DEVICE_ID`）
-- [ ] 在至少一台 Android 12+ 真机上跑通上面的冒烟用例
-- [ ] 数据导入（CSV / SQLite，`file_picker`）在 Android / iOS 真机验证文件选择、权限、覆盖与失败回滚
-- [x] 调色板对比度自动化断言（`test/shared/palette_contrast_test.dart`，正文 7:1 / 次级 4.5:1 / 强调 3:1）
-- [ ] 真机截图走查（暗色下的阴影层次、纯黑背景 OLED 观感）
-- [x] 空态插画（`EmptyIllustration` 已覆盖市场 / 自选 / 详情，搜索空态保留图标）
-- [ ] 性能剖析（按 `testing-plan.md` §6.2–§6.6 用 profile 真机 + DevTools 抓 > 8ms build、列表滚动掉帧与启动基线）
+真机验收项（Android 12+ 冒烟、数据导入、系统保存框、应用内更新、暗色走查、性能基线、TalkBack）统一登记在 [`todo.md`](todo.md) §3–§4，本文件不再重复维护旧 Wave 3 清单。
 
 ## 8. 构建流水线（Mermaid）
 

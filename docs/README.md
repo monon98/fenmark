@@ -2,6 +2,7 @@
 
 本目录是 Fenmark（A 股行情 · K 线 · 自选 · 基金）的设计与实现文档。
 2026-12-13 做过一次合并：同一主题只保留一份，过时草稿删除，未完成事项集中到 [`todo.md`](todo.md)。
+2026-12-19 做了一次过时信息清理：设置页结构、发布检查、品牌落地、历史规划与未验证项均按当前代码/文档收敛；当前能力以本索引「当前状态」与根 [`README.md`](../README.md) 为准。
 
 ## 目录树
 
@@ -14,19 +15,19 @@ docs/
 ├── unsupported-features.md          不支持/受限能力登记（U-x：现象、证据、绕过）；未完成项见 todo.md
 ├── todo.md                          待办与未完成事项（功能/上游受限/平台发布/质量/UI 优化）统一登记
 ├── architecture.md                  架构规格 + Mermaid 架构图（分层、数据域与资产类型、依赖、数据流、导航、构建流程）
-├── product-architecture-spec.md     产品范围、信息架构、页面清单、里程碑与风险
+├── product-architecture-spec.md     产品范围与信息架构基线（2026-12-03 初始规划；现状以本索引与 architecture 为准）
 ├── routing-and-state-management.md  路由表、守卫与 Riverpod 状态管理约定
 ├── data-model-and-storage.md        数据模型、SQLite 表结构、缓存 TTL 与迁移策略
 ├── ui-design-spec.md                UI 规格（2026-12-14 现状对齐版）：设计 Token、组件清单、页面结构与状态、图表、响应式与无障碍
 ├── brand.md                         品牌设计（Fenmark：命名、标志、色板、文案与落地清单）
-├── settings-page-api-token.md       设置页与 API Key 流程（校验、脱敏、存储、引导）
+├── settings-page-api-token.md       设置页九组结构（现状）与 API Key 流程（校验、脱敏、存储、引导）
 ├── security-privacy.md              安全与隐私：Key 存储、脱敏、日志红线、合规
 ├── observability.md                 可观测性：日志分级、错误采集边界、性能监控指标
 ├── testing-plan.md                  测试计划：分层、用例分布、CI 门禁与当前基线
 ├── derived-data.md                  派生数据与手工计算登记（算法、来源、风险、维护约定）
 ├── compat-and-legacy-inventory.md   兼容性代码 / 一次性方案登记（后续统一清理批次）
 ├── development-plan.md              开发计划与 2026-12 落地记录（历史波次仅作参考）
-├── project-init-run-build.md        环境初始化、运行与日常构建命令
+├── project-init-run-build.md        环境、初始化、运行与日常构建（初始化步骤为历史参考；现行命令见根 README / AGENTS）
 ├── release.md                       正式版构建（签名、R8、AAB/分 ABI APK）与发布检查清单
 ├── push-probe.md                    实时数据探针方案与实测记录
 ├── debug-records.md                 开发调试与实测记录（Key 探针、错误码定位等过程留档）
@@ -51,6 +52,7 @@ AI agent 请先读根目录 [`AGENTS.md`](../AGENTS.md)：目录速查、命令�
 ## 维护约定
 
 - 同一主题只保留一份；合并时在文件头写「由 X 与 Y 合并（日期）」，并清理旧链接。
+- 历史规划/调研文档（`product-architecture-spec.md`、`development-plan.md`、`feature-catalog.md`、`project-init-run-build.md`）只保留决策与调研记录，正文注明「现状以当前文档为准」；维护时优先更新本索引「当前状态」、根 README、architecture、ui-design-spec、testing-plan 与 todo，避免多处口径分叉。
 - 流程类内容优先用 Mermaid 流程图（` ```mermaid ` 代码块），与正文结论同处一节。
 - 新增/改名文档时同步本文件目录树；`llms*.txt` 为外部文档副本，不手改。
 
@@ -104,7 +106,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 | 龙虎榜 | ✅ `/dragon-tiger` 三 Tab（全部 / 机构榜 / 游资榜），行详情弹层 + 股票名/代码跳转；个股机构买卖 `/dragon-tiger/:thscode`（一日/三日）；营业部战绩/历史 `/department/:id` |
 | 同花顺热榜 | ✅ `/hot-stocks` 三 Tab（飙升榜 / 热股榜 / 历史排行），日榜/小时榜；个股详情新增「排名走势」卡（30 天 / 1 年切换） |
 | 异动 | ✅ `/anomaly` 三 Tab（监控中 / 当日解读 / 历史回顾）；自选页与个股详情就地展开解读，详情卡支持标签过滤；`/abnormal`、`/anomaly-insight` 重定向 |
-| 集合竞价 | ✅ `/auction` 三 Tab（基准 / 竞价机会 / 自选快照）；基准可按交易日筛选，与机会列表共用日期；快照支持自选/手动代码；基准与快照交易时段每 10 秒自动刷新（仅当前 Tab，09:25 后快照切终态补刷一次，机会不刷新）；`data_status=final` 判就绪 |
+| 集合竞价 | ✅ `/auction` 三 Tab（基准 / 竞价机会 / 自选快照）；基准可按交易日筛选，与机会列表共用日期；快照支持自选/手动代码；基准与快照交易时段每 10 秒自动刷新（仅当前 Tab，09:25 后快照切终态补刷一次，机会不刷新）；`data_status` 为 `final/live/ready/''` 均判就绪（U-18） |
 | 新股与募资 | ✅ `/new-shares` 三 Tab（A 股申购 / 港股新股 / 基金募集）；基金募集按「当前募集（`active`）/ 即将募集（`upcoming`）」切换；`/fund/offerings`、`/fund/managers/:managerId` 保留独立页 |
 | 基金在线回测 | ✅ 市场数据 → 工具 → 基金回测 `/fund-backtest`（选基金后进入 `/fund/:thscode/backtest`；指标 + 阈值 + WEEKLY/MONTHLY，展示指标/曲线/交易） |
 | 批量对比 | ✅ 市场数据 → 工具 → 批量对比 `/compare`（A 股 / 指数 / 场内基金三类 Tab，各最多 10 只（接口上限）；A 股 10 年 + 日/周/月线，指数与场内基金 5 年 + 日线；预设区间 + 自定义区间；搜索与全部分组自选添加；归一化走势 + 区间涨跌幅；图例 >6 条折叠为前 6 条，可展开/收起） |
@@ -130,7 +132,7 @@ Flutter 3.47 · Dart 3.13 · Riverpod 2.x · go_router · fl_chart · sqflite
 
 - 指数只有日 K、无复权（U-1/U-2）；分时图不可用（U-3）；公告列表按个股维度开放（`news/notice/list`）；资讯正文：新版密文站内解析，旧版/专题用 WebView 或浏览器打开。
 - 异动解读历史区间上游 `5003` 不稳定（U-13），客户端按单日/≤30 天查询。
-- 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日）；热榜排名走势最多近一年；集合竞价盘前无数据，`data_status=final` 才算就绪。
+- 龙虎榜只有最近交易日（盘后发布，盘前回退最近交易日）；热榜排名走势最多近一年；集合竞价盘前无数据，`data_status` 为 `final/live/ready/''` 才算就绪（U-18）。
 - 游资榜机构字段多为 null（常见仅 `org_net_value`），展示前判空；异动监控接口忽略日期参数（U-14）。
 - 无系统分享面板（U-19）：详情页「分享」弹层提供复制摘要与行情头截图保存（系统保存框选择位置）；导出与截图保存不再固定落点；Web 不支持导出与截图保存；macOS 已声明 `user-selected.read-write`，无需 Downloads entitlement。
 - 数据仅供参考，不构成投资建议。

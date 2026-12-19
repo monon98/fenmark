@@ -2,6 +2,7 @@
 
 > §3–§5 的波次是 2026-12 初的历史计划，实际落地见 §9；未完成事项统一在 `todo.md`。
 > 本文 §0–§5 是 2026-12-03 的起点计划与波次划分，保留作决策/过程记录；当前能力以 `README.md` 能力矩阵与 `docs/architecture.md` 为准，落地提交见 §9，未完成项见 `todo.md`。
+> §3–§5 的 `- [ ]` 是初始计划原文，未逐项回填，不代表当前仍未完成；如需确认状态请回源码或 `README.md` 能力矩阵。
 
 > 状态：**Wave 0 已完成**（脚手架 + 网络/存储/状态/路由骨架已落地）。
 > 目标：用 4 条互相不重叠的工作流把 MVP（A 股行情 + K 线 + 自选股）推到可发布。
@@ -41,7 +42,7 @@ $DART $TOOLS run -d windows
 
 > 提交前还要跑 `dart format --set-exit-if-changed lib test`；CI 门禁与基线见 `docs/testing-plan.md` §9/§16。
 
-> 本仓库**零代码生成**：无 `*.g.dart` / `*.freezed.dart` / `build_runner`，克隆后 `flutter pub get` 即可编译。
+> 本仓库不使用 `build_runner` 代码生成（无 `*.freezed.dart` / `*.g.dart`）；仅界面文案通过 `flutter gen-l10n` 生成 `lib/l10n/generated/`。
 
 ---
 
@@ -228,8 +229,8 @@ Wave 3  串行收口（1 人主导，其余 review）
   用 job summary 与 annotation 定位（排障记录见 `docs/debug-records.md`）。
 - `curl` 因 schannel 证书问题不可用，抓接口数据用 **PowerShell `Invoke-RestMethod`** 或 Dart HttpClient
   （`tool/api_contract_check.dart` 可作样板）。
-- 本项目仍**放弃代码生成**（无 `build_runner` / freezed / json_serializable），模型与 provider 手写，
-  容错解析集中在 `lib/core/models/json_utils.dart`。
+- 本项目仍**放弃业务代码生成**（无 `build_runner` / freezed / json_serializable / riverpod_generator），模型与 provider 手写，
+  容错解析集中在 `lib/core/models/json_utils.dart`；仅 l10n 使用 `flutter gen-l10n`。
 
 **已知遗留（Wave 1 顺手修）**：
 
@@ -240,7 +241,7 @@ Wave 3  串行收口（1 人主导，其余 review）
 **已解决**：相对导入深度错误（已全量校验可解析）、`market_page`/`search_page` 缺 `app_error` 导入、
 `DioExceptionType.transformTimeout` 未覆盖导致 switch 非穷尽。
 **决策**：**放弃 freezed / json_serializable / riverpod_generator**，模型与 provider 全部手写
-（`lib/core/models/json_utils.dart` 提供容错解析）。理由：手写模型换来「零生成物、克隆即
+（`lib/core/models/json_utils.dart` 提供容错解析），仅保留 `flutter gen-l10n` 生成的界面文案代码。理由：手写业务模型换来「无业务生成物、克隆即
 `pub get` 即编译」，也免去生成物随 SDK/插件版本漂移的维护成本。
 
 ---

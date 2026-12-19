@@ -1,4 +1,5 @@
-> 产品范围/信息架构的唯一文档；原 `financial-app-design.md` 已并入本文与 `architecture.md`（2026-12-13）。
+> 产品范围/信息架构的基线与决策记录；原 `financial-app-design.md` 已并入本文与 `architecture.md`（2026-12-13）。
+> 状态说明（2026-12-19）：本文是 2026-12-03 的初始规划，保留作产品范围与决策记录；当前功能状态、测试基线、页面实现与已知限制以 [`README.md`](README.md)、[`architecture.md`](architecture.md)、[`ui-design-spec.md`](ui-design-spec.md) 为准。
 
 # Android-First 跨端金融数据应用：产品功能与架构详细规划
 
@@ -19,6 +20,8 @@
 | UI 风格 | Material 3 + 自定义 Token |
 | 状态管理 | Riverpod 2.x |
 | K 线图表 | fl_chart |
+
+> 2026-12-19 核对：实际工程沿用 Flutter 默认 `minSdk 24`（Android 7.0），与上表 2026-12-03 的初始目标 Android 12 (API 31) 不一致；最低版本以工程配置为准。
 
 ## 0.1 文档使用方式
 
@@ -715,12 +718,8 @@ class HithinkFinanceClient {
 
 ---
 
-## 23. 下一步
+## 23. 后续迭代
 
-1. 确认开放问题
-2. 初始化 Flutter 项目
-3. 实现 Client 与缓存
-4. 实现搜索 + 行情 + K 线
-5. 建立 CI
+初始规划中的项目初始化、Client 与缓存、搜索/行情/K 线、CI 等步骤均已完成并在持续迭代；当前能力与入口见 [`README.md`](README.md) 与 [`docs/README.md`](README.md)，未完成事项统一登记在 [`todo.md`](todo.md)，上游能力限制见 [`unsupported-features.md`](unsupported-features.md)。
 
 > 本规划基于 hithink-finance 公开契约；线上可用性需授权验证。

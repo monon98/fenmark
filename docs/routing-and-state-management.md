@@ -117,7 +117,7 @@ UI (ConsumerWidget)
 
 ## 4. 代码生成（已放弃）
 
-- 本仓库零代码生成：无 `*.g.dart` / `*.freezed.dart` / `build_runner`。
+- 本仓库业务代码不使用代码生成：无 `*.g.dart` / `*.freezed.dart` / `build_runner`；界面文案由 `flutter gen-l10n` 生成到 `lib/l10n/generated/`，不要手改。
 - Riverpod provider 手写（多数字段可空、`autoDispose`）；模型手写 `fromJson`（`json_utils.dart`）。
 - 路由使用 `go_router` 的声明式配置，不生成代码。
 
