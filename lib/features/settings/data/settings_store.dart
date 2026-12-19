@@ -31,6 +31,15 @@ class SettingsStore {
   /// 涨跌配色：`true` = 国际惯例（绿涨红跌），默认 A 股（红涨绿跌）。
   static const String riseFallInvertedKey = 'rise_fall_inverted';
 
+  /// 自动检查更新（默认开启）。
+  static const String autoUpdateCheckKey = 'auto_update_check';
+
+  /// 最近一次检查更新的时间（毫秒时间戳，无论成功失败都记录）。
+  static const String lastUpdateCheckAtKey = 'last_update_check_at';
+
+  /// 用户选择「跳过此版本」的版本号（只影响自动检查）。
+  static const String skippedUpdateVersionKey = 'skipped_update_version';
+
   final AppDatabase _database;
 
   /// 读取最后校验时间；无记录或数据损坏时返回 `null`（页面展示「暂无记录」）。

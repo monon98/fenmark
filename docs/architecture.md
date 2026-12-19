@@ -1,5 +1,6 @@
 # 架构规格与架构图
 
+> 2026-12-19 更新：新增 Android 应用内更新（`core/update`、原生安装通道与启动/设置入口）。
 > 2026-12-14 更新：补齐数据域与资产类型、K 线 2.0、基金模块、本地全量索引与 CI 双 job。
 > 2026-12-13 重写：以 `lib/` 实际实现为准，合并原 `architecture-spec.md` 与 `architecture-diagrams.md`。
 > 产品范围见 [`product-architecture-spec.md`](product-architecture-spec.md)，接口边界见 [`api-contract.md`](api-contract.md)。
@@ -8,7 +9,7 @@
 
 ```text
 lib/
-├── app/                 # router.dart（全部路由 + 启动门控 redirect）、app_shell.dart（四 Tab Shell）
+├── app/                 # router.dart（全部路由 + 启动门控 redirect）、app_shell.dart（四 Tab Shell）、navigation_keys.dart（根 Navigator key）
 ├── core/
 │   ├── calendar/        # 交易日历、MarketClock（取数日期统一规则）
 │   ├── config/          # AppConfig（版本/DB/端点开关）、市场默认指数、格式化配置
@@ -20,6 +21,7 @@ lib/
 │   ├── models/          # 手写 fromJson（json_utils.dart 安全取数），标的分 10 个 wire 类型
 │   ├── network/         # HithinkFinanceClient、鉴权/头/重试拦截器、信封解析
 │   ├── security/        # Token 安全存储
+│   ├── update/          # 应用内更新：运行时版本、清单校验、Dio 下载/校验、原生安装通道
 │   └── utils/           # 数字/日期格式化、A 股/指数代码判断
 ├── features/<模块>/     # application（providers）/ data / presentation
 │   ├── market/          # 市场 Hub、指数/板块、全部特色数据族、对比、K 线工具页
@@ -28,7 +30,7 @@ lib/
 │   ├── watchlist/       # 自选（分组、行情分桶、删除撤销）
 │   ├── news/            # 快讯 / 热门深度专题（公告在个股维度）
 │   ├── search/          # 搜索（本地索引优先 + 远端兜底）
-│   ├── settings/        # 设置（Key、外观、刷新、节流、索引、数据管理）
+│   ├── settings/        # 设置（Key、外观、刷新、节流、索引、数据管理、软件更新）
 │   └── onboarding/      # 首次配置引导
 ├── shared/              # tokens（Palette/Spacing/Radius/Shadow/Motion）与通用 widgets
 └── scripts/ tool/ integration_test/   # 发布脚本、一次性工具、真机集成测试
@@ -72,6 +74,7 @@ UI 不直接发 HTTP，application 不拼 SQL；跨模块复用走 `core` 或 `s
 - 展示与外观：`ThemeModeProvider` / `AppAccent` 持久化在 `app_settings`；市场页「展示设置」与「指数总览」可编辑项同样落库。
 - 国际化：`lib/l10n` 维护 zh / en 两套 ARB，`AppLanguageController` 持久化 `app_settings.app_language`（`system` / `zh` / `en`）；`FenmarkApp` 监听系统语言变化并驱动 `L10n` 与 `MaterialApp.locale`，默认跟随系统、系统非 en 回退 zh；无 context 的模型标签用 `L10n.current`。
 - 本地全量索引：`localIndexController` 后台分批拉 `/api/meta/tickers/list` 写入 `instruments`（v5 带 `source_asset_type`），搜索优先走本地索引。
+- 应用内更新：`appUpdateController` 管理检查/下载/校验/安装状态；`autoCheck` 受 `app_update_check`（默认开）与 24 小时冷却约束，`AppUpdateStartup` 在首帧后 3 秒检查；清单只接受 `monon98/fenmark` 的 GitHub Release 地址，安装前由 `MainActivity` 的 `com.monon98.fenmark/updater` 通道复核包名/版本/签名/SHA-256；设置页「软件更新」与启动弹窗共用同一状态（`AppUpdatePanel` / `showAppUpdateDialog`）。运行时版本与 Android 安装包版本经同一通道读取，避免与 `AppConfig.appVersion`（User-Agent/回退）漂移。
 
 ## 5. 数据流（以 K 线为例）
 
@@ -127,12 +130,13 @@ flowchart TD
 ## 9. 测试与质量
 
 - 分层：模型/工具/解析（单测）→ provider/Repository（单测，sqflite_common_ffi）→ 页面（widget）→ 导出落点（`integration_test/`，真机）。
-- 基线：**629 例全绿**、行覆盖率 **75.9%**（14932/19686，不含生成的 `lib/l10n/generated`；含生成 70.6%）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与系统保存框导出（真机）。
+- 基线：**660 例全绿**、行覆盖率 **75.8%**（15510/20458，不含生成的 `lib/l10n/generated`；含生成 70.6%，16891/23923）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与系统保存框导出（真机）。
 - CI：GitHub Actions 两个 job——`quality`（format/analyze/全量测试 + 核心层覆盖率门槛 60%）、`build-android`（release APK artifact，不依赖 API Key）；详见 [`testing-plan.md`](testing-plan.md)。
 
 ## 10. 构建与发布
 
 - 正式版：`scripts/gen_keystore.ps1`（首次）→ `scripts/release_build.ps1`（AAB + 分 ABI APK、R8 混淆、mapping）→ `dist/`。
+- 自动发布：`vX.Y.Z` 标签触发 `.github/workflows/release.yml`，收集 AAB/分 ABI APK 后由 `tool/gen_update_manifest.dart` 读取 CHANGELOG 对应章节生成 `latest.json`，与产物一起上传并发布；`scripts/release_build.ps1` 目前不生成更新清单（本地发布如需应用内更新需手动运行生成器并同目录托管）。
 - CI 产物：`fenmark-release-apk`（release APK，用仓库 secret 签名；无 secret 时回退 debug 签名仅用于构建烟测）。
 - 发布检查与回滚：[`release.md`](release.md)；日常运行见 [`project-init-run-build.md`](project-init-run-build.md)。
 

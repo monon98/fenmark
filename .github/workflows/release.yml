@@ -119,6 +119,20 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           ls -lh
 
+      - name: 生成应用内更新清单
+        shell: bash
+        run: |
+          set -euo pipefail
+          dart run tool/gen_update_manifest.dart \
+            --version "$VERSION" \
+            --tag "$GITHUB_REF_NAME" \
+            --build "$GITHUB_RUN_NUMBER" \
+            --dist dist/release \
+            --changelog CHANGELOG.md \
+            --output dist/release/latest.json
+          test -s dist/release/latest.json
+          cat dist/release/latest.json
+
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:

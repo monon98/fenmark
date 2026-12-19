@@ -39,6 +39,7 @@ import '../features/stock_detail/presentation/widgets/stock_notices_section.dart
 import '../features/watchlist/presentation/watchlist_page.dart';
 import '../shared/tokens/tokens.dart';
 import 'app_shell.dart';
+import 'navigation_keys.dart';
 
 /// 路由表（`docs/routing-and-state-management.md` §2）：
 ///
@@ -96,6 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
 
   return GoRouter(
+    navigatorKey: ref.watch(rootNavigatorKeyProvider),
     initialLocation: '/market',
     refreshListenable: refresh,
     redirect: (context, state) {

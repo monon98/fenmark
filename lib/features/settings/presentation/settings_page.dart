@@ -31,6 +31,7 @@ import '../application/settings_providers.dart';
 import '../application/throttle_prefs.dart';
 import '../application/theme_accent_controller.dart';
 import '../application/theme_mode_controller.dart';
+import 'app_update_panel.dart';
 import '../application/instrument_index_controller.dart';
 import '../data/settings_store.dart';
 import '../data/export_saver.dart';
@@ -128,6 +129,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             const SizedBox(height: AppSpacing.lg),
             _sectionHeader(l10n.settingsDataSection),
             _buildDataManagementCard(palette),
+            const SizedBox(height: AppSpacing.lg),
+            _sectionHeader(l10n.settingsUpdateSection),
+            const AppUpdateSection(),
             const SizedBox(height: AppSpacing.lg),
             _sectionHeader(l10n.settingsResetSection),
             _buildResetCard(palette),
@@ -232,10 +236,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             value: l10n.settingsProviderValue,
           ),
           const InfoRow(label: 'App', value: 'Fenmark · Market Data Terminal'),
-          InfoRow(
-            label: l10n.settingsVersion,
-            value: '${AppConfig.appVersion} (MVP)',
-          ),
           InfoRow(
             label: l10n.settingsDataDisclaimer,
             value: l10n.settingsDataDisclaimerValue,

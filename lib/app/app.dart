@@ -5,6 +5,7 @@ import '../features/settings/application/app_language_controller.dart';
 import '../features/settings/application/color_prefs.dart';
 import '../features/settings/application/theme_accent_controller.dart';
 import '../features/settings/application/theme_mode_controller.dart';
+import '../features/settings/presentation/app_update_panel.dart';
 import '../l10n/app_language.dart';
 import '../l10n/l10n.dart';
 import '../shared/tokens/tokens.dart';
@@ -62,8 +63,9 @@ class _FenmarkAppState extends ConsumerState<FenmarkApp>
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      builder: (context, child) =>
-          KeyedSubtree(key: ValueKey(locale), child: child!),
+      builder: (context, child) => AppUpdateStartup(
+        child: KeyedSubtree(key: ValueKey(locale), child: child!),
+      ),
       debugShowCheckedModeBanner: false,
       theme: themeOf(
         AppTheme.light(accent: accent),

@@ -3,7 +3,7 @@
 > 本文由 `release-build.md` 与 `release-checklist.md` 合并（2026-12-13）。环境准备与日常运行见 `project-init-run-build.md`。
 
 > 适用：Android 优先（Play AAB + 国内分 ABI APK）。iOS / 桌面走 `flutter build <platform> --release`，签名沿用各自平台配置。
-> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 629 例）。
+> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 660 例）。
 
 ## 1. 组成
 
@@ -13,7 +13,8 @@
 | Gradle 配置 | `android/app/build.gradle.kts` | 读 `key.properties`；`isMinifyEnabled` / `isShrinkResources` 开启 |
 | R8 规则 | `android/app/proguard-rules.pro` | Flutter 引擎与插件入口；接入反射型 SDK 时在此追加 |
 | 构建脚本 | `scripts/release_build.ps1` | AAB / 分 ABI APK + mapping + symbols + SHA256，产物收集到 `dist/` |
-| 自动发布 | `.github/workflows/release.yml` | 推送 `vX.Y.Z` 标签后校验、正式签名构建并创建 GitHub Release |
+| 自动发布 | `.github/workflows/release.yml` | 推送 `vX.Y.Z` 标签后校验、正式签名构建、生成更新清单并创建 GitHub Release |
+| 更新清单 | `tool/gen_update_manifest.dart` → `latest.json` | 从 CHANGELOG 对应版本章节生成应用内更新说明，并收集三个 ABI APK 的 URL / 大小 / SHA-256 |
 | 发布清单 | 本文 §7 | 每次发版逐项勾选 |
 
 ## 2. 一次性准备（首次）
@@ -82,7 +83,7 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 
 ## 3.2 GitHub Actions 自动发布（tag 触发）
 
-`.github/workflows/release.yml` 在推送 `vX.Y.Z` 标签时自动执行：格式检查、`flutter analyze`、全量 `flutter test` → 还原 Android keystore → `flutter build appbundle --release` 与 `flutter build apk --release --split-per-abi`（开启混淆与符号表）→ 收集 AAB、分 ABI APK、`mapping-*.txt`、`symbols.zip`、`SHA256SUMS.txt` → 上传 Actions Artifact → 创建 GitHub Release。
+`.github/workflows/release.yml` 在推送 `vX.Y.Z` 标签时自动执行：格式检查、`flutter analyze`、全量 `flutter test` → 还原 Android keystore → `flutter build appbundle --release` 与 `flutter build apk --release --split-per-abi`（开启混淆与符号表）→ 收集 AAB、分 ABI APK、`mapping-*.txt`、`symbols.zip`、`SHA256SUMS.txt` → 生成 `latest.json` 更新清单 → 上传 Actions Artifact → 创建 GitHub Release。
 
 ### 一次性配置
 
@@ -119,28 +120,53 @@ git push origin v0.1.0
 - `mapping-aab.txt` / `mapping-apk.txt`（R8）
 - `Fenmark_<version>_symbols.zip`（Flutter 混淆符号）
 - `SHA256SUMS.txt`
+- `latest.json`（应用内更新清单，见 §3.3）
 
 版本规则：
 
 - 标签必须为 `vX.Y.Z`；`versionName` 取标签去掉 `v` 的部分，**无需手动改 `pubspec.yaml` 的展示版本**（workflow 通过 `--build-name` 传入）。
 - Android `versionCode` 取 `GITHUB_RUN_NUMBER`；只通过 CI 发版时自动递增。
 - 若同时使用本地 `scripts/release_build.ps1` 发布，必须在 `pubspec.yaml` 写入高于已发布 CI 包的 `+build`，避免 `versionCode` 回退。
-- `lib/core/config/app_config.dart` 的 `appVersion` 是展示/User-Agent 常量；升级到新版本（如 `0.2.0`）时需同步更新，或后续改为运行时读取应用版本。
+- `lib/core/config/app_config.dart` 的 `appVersion` 仍用于 User-Agent 与平台通道不可用时的回退；设置页展示与更新判断使用已安装 APK 的运行时版本（Android 经 `MainActivity` 的 `getAppVersion` 读取 versionName / versionCode），发版时建议同步更新该常量。
 - 标签提交仍需满足 `ci.yml` 的质量门槛；Release workflow 自身也会重新执行 format / analyze / test，任一失败都会阻止发布。
+
+### 3.3 应用内更新清单 `latest.json`
+
+应用内检查固定请求稳定地址：
+
+```text
+https://github.com/monon98/fenmark/releases/latest/download/latest.json
+```
+
+Release workflow 在收集 APK 后执行（也可本地手动运行）：
+
+```bash
+dart run tool/gen_update_manifest.dart \
+  --version 0.1.1 --tag v0.1.1 --build 12 \
+  --dist dist/release --changelog CHANGELOG.md \
+  --output dist/release/latest.json
+```
+
+- 生成器要求 `dist` 内同时存在 `Fenmark_<version>_app-arm64-v8a-release.apk`、`app-armeabi-v7a-release.apk`、`app-x86_64-release.apk`，缺任一 ABI 即失败。
+- `notes` 取 `CHANGELOG.md` 中 `## [<version>]` 章节并转纯文本（链接保留文字、列表转 `• `）；发版标签前必须先补该章节，否则 workflow 在生成清单步骤失败。
+- 清单 `schemaVersion` 为 1，含 `version`、`tag`、`build`、`publishedAt`、`notes`、`releaseUrl`、`apks`（每个 ABI 的 `name`、`url`、`size`、`sha256`）。客户端只允许 `https://github.com/monon98/fenmark/...` 且 tag/文件名一致的地址。
+- 客户端行为：启动首帧后 3 秒自动检查（默认开启，24 小时冷却，失败静默），设置 → 软件更新可手动检查（绕过冷却/跳过版本）；仅比较 `major.minor.patch`，按设备 ABI 顺序选包；`Dio` 前台下载显示进度、可取消/重试，落盘校验 SHA-256；安装前请求未知来源权限，原生复核缓存路径、SHA-256、包名、versionName 与签名证书，随后通过 FileProvider 唤起系统安装器。
+- `scripts/release_build.ps1` 不生成 `latest.json`；本地发布如需应用内更新，请手动运行生成器，并把清单与 APK 放到同一 Release/tag 对应下载路径。旧版本 `v0.1.0` Release 没有 `latest.json`，应用内更新只对后续新发布生效。
 
 ## 4. 发布前校验
 
 1. `flutter analyze` 0 issue；`flutter test` 全绿；`dart format --set-exit-if-changed lib test` 无输出。
-2. 安装 APK 核对「关于」版本号与 `version: x.y.z+build` 一致；AAB 用 `bundletool build-apks --local-testing` 或 Play Console 内部测试轨道验证。
+2. 安装 APK 核对「设置 → 软件更新」的当前版本与 `version: x.y.z+build` 一致；AAB 用 `bundletool build-apks --local-testing` 或 Play Console 内部测试轨道验证。
 3. 确认签名：`keytool -printcert -jarfile <apk>` 证书指纹与上传密钥一致。
 4. 归档 `mapping.txt`、`symbols/`、`SHA256SUMS.txt`；崩溃还原依赖它们。
 5. `git status` 干净；不提交 `dist/`、`build/`、`key.properties`、`*.jks`。
+6. Release 资产包含 `latest.json`；用上一个已发布版本真机验证自动检查弹窗、下载进度/取消、未知来源权限引导与同签名覆盖安装（真机验收前先确认清单 URL 可访问）。
 
 ## 5. 版本与渠道
 
 - 版本号唯一来源：`pubspec.yaml` 的 `version: x.y.z+build`（Gradle 用 `flutter.versionCode/versionName`）。
 - GitHub Release 由 `vX.Y.Z` 标签触发：构建时 `versionName` 取标签版本，`versionCode` 取 `GITHUB_RUN_NUMBER`。
-- `lib/core/config/app_config.dart` 的 `appVersion` 目前是手写常量（`0.1.0`），新版本发布时需同步修改。
+- `lib/core/config/app_config.dart` 的 `appVersion` 目前仍是手写常量（`0.1.0`），用于 User-Agent/回退；应用内展示/更新判断以已安装 APK 的运行时版本为准，新版本发布时仍需同步该常量。
 - 分 ABI 构建会自动给 versionCode 加 ABI 偏移（Flutter 行为）；需要 Play 统一 versionCode 时用 AAB，不要用分 ABI APK 提审。
 - Play 用 AAB；国内应用市场/官网用对应 ABI 的 APK。
 
@@ -152,6 +178,8 @@ git push origin v0.1.0
 | R8 报 missing class | 在 `android/app/proguard-rules.pro` 追加 `-dontwarn` / `-keep`，重新构建 |
 | 构建时间过长 / OOM | `android/gradle.properties` 的 `org.gradle.jvmargs` 已给 8G；关闭并行调试进程后重试 |
 | 脚本报 `flutter` 不可用 | 用 `-Flutter D:/Software/flutter/bin/flutter.bat` 显式指定 |
+| 应用内检查更新 404 / 无法解析清单 | 确认该 tag 的 Release 资产含 `latest.json` 且 `notes` 来自 CHANGELOG 对应版本；旧 `v0.1.0` 无清单，仅后续 CI 发布自动生成 |
+| 应用内安装提示签名不一致 | 下载的 APK 与已安装应用必须使用同一签名；debug 签名应用无法覆盖安装正式版，反之亦然 |
 
 ## 7. 发布检查清单
 

@@ -8885,6 +8885,252 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'量比'**
   String get marketSpecialVolumeRatio;
+
+  /// No description provided for @settingsUpdateAutoCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动检查更新'**
+  String get settingsUpdateAutoCheck;
+
+  /// No description provided for @settingsUpdateAutoCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存开关失败，请稍后重试'**
+  String get settingsUpdateAutoCheckFailed;
+
+  /// No description provided for @settingsUpdateAutoCheckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动后自动检查，每 24 小时最多一次；有新版本时弹窗提示。'**
+  String get settingsUpdateAutoCheckHint;
+
+  /// No description provided for @settingsUpdateCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消下载'**
+  String get settingsUpdateCancel;
+
+  /// No description provided for @settingsUpdateCheckAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新检查'**
+  String get settingsUpdateCheckAgain;
+
+  /// No description provided for @settingsUpdateCheckFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新失败，请稍后重试。'**
+  String get settingsUpdateCheckFailed;
+
+  /// No description provided for @settingsUpdateCheckNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get settingsUpdateCheckNow;
+
+  /// No description provided for @settingsUpdateChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查更新…'**
+  String get settingsUpdateChecking;
+
+  /// No description provided for @settingsUpdateChecksumFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装包校验失败，请重新下载。'**
+  String get settingsUpdateChecksumFailed;
+
+  /// No description provided for @settingsUpdateContinueInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续安装'**
+  String get settingsUpdateContinueInstall;
+
+  /// No description provided for @settingsUpdateCurrentVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本'**
+  String get settingsUpdateCurrentVersion;
+
+  /// No description provided for @settingsUpdateDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载并更新'**
+  String get settingsUpdateDownload;
+
+  /// No description provided for @settingsUpdateDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败，请重试。'**
+  String get settingsUpdateDownloadFailed;
+
+  /// No description provided for @settingsUpdateDownloadRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试下载'**
+  String get settingsUpdateDownloadRetry;
+
+  /// No description provided for @settingsUpdateDownloadingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载更新'**
+  String get settingsUpdateDownloadingTitle;
+
+  /// No description provided for @settingsUpdateFailedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新未完成'**
+  String get settingsUpdateFailedTitle;
+
+  /// No description provided for @settingsUpdateInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装更新'**
+  String get settingsUpdateInstall;
+
+  /// No description provided for @settingsUpdateInstallFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法启动安装，请重试。'**
+  String get settingsUpdateInstallFailed;
+
+  /// No description provided for @settingsUpdateInstallerOpened.
+  ///
+  /// In zh, this message translates to:
+  /// **'已打开系统安装器，请按系统提示完成安装。'**
+  String get settingsUpdateInstallerOpened;
+
+  /// No description provided for @settingsUpdateLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后'**
+  String get settingsUpdateLater;
+
+  /// No description provided for @settingsUpdateNewVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本 v{version}'**
+  String settingsUpdateNewVersion(String version);
+
+  /// No description provided for @settingsUpdateNoCompatibleApk.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前设备架构没有可用的安装包。'**
+  String get settingsUpdateNoCompatibleApk;
+
+  /// No description provided for @settingsUpdateNotes.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新说明'**
+  String get settingsUpdateNotes;
+
+  /// No description provided for @settingsUpdateOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开系统设置，请手动开启权限。'**
+  String get settingsUpdateOpenFailed;
+
+  /// No description provided for @settingsUpdateOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'去开启权限'**
+  String get settingsUpdateOpenSettings;
+
+  /// No description provided for @settingsUpdatePackageInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装包信息异常，无法安装。'**
+  String get settingsUpdatePackageInvalid;
+
+  /// No description provided for @settingsUpdatePermissionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在系统设置中允许本应用安装未知应用，返回后点击“继续安装”。'**
+  String get settingsUpdatePermissionHint;
+
+  /// No description provided for @settingsUpdatePermissionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许安装未知应用'**
+  String get settingsUpdatePermissionTitle;
+
+  /// No description provided for @settingsUpdatePlatformHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前平台仅展示运行时版本；应用内更新目前只支持 Android。'**
+  String get settingsUpdatePlatformHint;
+
+  /// No description provided for @settingsUpdateProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载 {received} / {total}（{percent}%）'**
+  String settingsUpdateProgress(String received, String total, int percent);
+
+  /// No description provided for @settingsUpdatePromptHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新将在应用内下载并校验，随后打开系统安装器。'**
+  String get settingsUpdatePromptHint;
+
+  /// No description provided for @settingsUpdatePromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本'**
+  String get settingsUpdatePromptTitle;
+
+  /// No description provided for @settingsUpdateReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载完成，校验通过，可以安装。'**
+  String get settingsUpdateReady;
+
+  /// No description provided for @settingsUpdateSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'软件更新'**
+  String get settingsUpdateSection;
+
+  /// No description provided for @settingsUpdateSignatureFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装包签名校验失败，已取消安装。'**
+  String get settingsUpdateSignatureFailed;
+
+  /// No description provided for @settingsUpdateSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装包大小：{size}'**
+  String settingsUpdateSize(String size);
+
+  /// No description provided for @settingsUpdateSkip.
+  ///
+  /// In zh, this message translates to:
+  /// **'跳过此版本'**
+  String get settingsUpdateSkip;
+
+  /// No description provided for @settingsUpdateSkipped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已跳过 v{version}，自动检查不再提示此版本。'**
+  String settingsUpdateSkipped(String version);
+
+  /// No description provided for @settingsUpdateUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'已是最新版本'**
+  String get settingsUpdateUpToDate;
+
+  /// No description provided for @settingsUpdateVerifying.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在校验安装包…'**
+  String get settingsUpdateVerifying;
+
+  /// No description provided for @settingsUpdateVerifyingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在校验安装包'**
+  String get settingsUpdateVerifyingTitle;
 }
 
 class _AppLocalizationsDelegate

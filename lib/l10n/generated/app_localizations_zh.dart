@@ -4865,4 +4865,135 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get marketSpecialVolumeRatio => '量比';
+
+  @override
+  String get settingsUpdateAutoCheck => '自动检查更新';
+
+  @override
+  String get settingsUpdateAutoCheckFailed => '保存开关失败，请稍后重试';
+
+  @override
+  String get settingsUpdateAutoCheckHint => '启动后自动检查，每 24 小时最多一次；有新版本时弹窗提示。';
+
+  @override
+  String get settingsUpdateCancel => '取消下载';
+
+  @override
+  String get settingsUpdateCheckAgain => '重新检查';
+
+  @override
+  String get settingsUpdateCheckFailed => '检查更新失败，请稍后重试。';
+
+  @override
+  String get settingsUpdateCheckNow => '检查更新';
+
+  @override
+  String get settingsUpdateChecking => '正在检查更新…';
+
+  @override
+  String get settingsUpdateChecksumFailed => '安装包校验失败，请重新下载。';
+
+  @override
+  String get settingsUpdateContinueInstall => '继续安装';
+
+  @override
+  String get settingsUpdateCurrentVersion => '当前版本';
+
+  @override
+  String get settingsUpdateDownload => '下载并更新';
+
+  @override
+  String get settingsUpdateDownloadFailed => '下载失败，请重试。';
+
+  @override
+  String get settingsUpdateDownloadRetry => '重试下载';
+
+  @override
+  String get settingsUpdateDownloadingTitle => '正在下载更新';
+
+  @override
+  String get settingsUpdateFailedTitle => '更新未完成';
+
+  @override
+  String get settingsUpdateInstall => '安装更新';
+
+  @override
+  String get settingsUpdateInstallFailed => '无法启动安装，请重试。';
+
+  @override
+  String get settingsUpdateInstallerOpened => '已打开系统安装器，请按系统提示完成安装。';
+
+  @override
+  String get settingsUpdateLater => '稍后';
+
+  @override
+  String settingsUpdateNewVersion(String version) {
+    return '发现新版本 v$version';
+  }
+
+  @override
+  String get settingsUpdateNoCompatibleApk => '当前设备架构没有可用的安装包。';
+
+  @override
+  String get settingsUpdateNotes => '更新说明';
+
+  @override
+  String get settingsUpdateOpenFailed => '无法打开系统设置，请手动开启权限。';
+
+  @override
+  String get settingsUpdateOpenSettings => '去开启权限';
+
+  @override
+  String get settingsUpdatePackageInvalid => '安装包信息异常，无法安装。';
+
+  @override
+  String get settingsUpdatePermissionHint => '请在系统设置中允许本应用安装未知应用，返回后点击“继续安装”。';
+
+  @override
+  String get settingsUpdatePermissionTitle => '允许安装未知应用';
+
+  @override
+  String get settingsUpdatePlatformHint => '当前平台仅展示运行时版本；应用内更新目前只支持 Android。';
+
+  @override
+  String settingsUpdateProgress(String received, String total, int percent) {
+    return '正在下载 $received / $total（$percent%）';
+  }
+
+  @override
+  String get settingsUpdatePromptHint => '更新将在应用内下载并校验，随后打开系统安装器。';
+
+  @override
+  String get settingsUpdatePromptTitle => '发现新版本';
+
+  @override
+  String get settingsUpdateReady => '下载完成，校验通过，可以安装。';
+
+  @override
+  String get settingsUpdateSection => '软件更新';
+
+  @override
+  String get settingsUpdateSignatureFailed => '安装包签名校验失败，已取消安装。';
+
+  @override
+  String settingsUpdateSize(String size) {
+    return '安装包大小：$size';
+  }
+
+  @override
+  String get settingsUpdateSkip => '跳过此版本';
+
+  @override
+  String settingsUpdateSkipped(String version) {
+    return '已跳过 v$version，自动检查不再提示此版本。';
+  }
+
+  @override
+  String get settingsUpdateUpToDate => '已是最新版本';
+
+  @override
+  String get settingsUpdateVerifying => '正在校验安装包…';
+
+  @override
+  String get settingsUpdateVerifyingTitle => '正在校验安装包';
 }

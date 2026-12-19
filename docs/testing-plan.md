@@ -10,7 +10,7 @@
 
 ### 1.1 分层
 
-- **单元 + Widget（主体）**：`test/` 129 个文件、629 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
+- **单元 + Widget（主体）**：`test/` 135 个文件、660 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
   格式化与安全存储，以及页面/组件的状态与交互；单元与 Widget 同文件混排，按域拆分文件，不再区分百分比。
 - **集成测试（真机/模拟器）**：`integration_test/` 2 个文件，验证沙箱里跑不了的真实插件通道
   （系统保存框导出、启动与安全存储 / sqflite），不进入默认 `flutter test` 套件。
@@ -184,8 +184,8 @@
   1. `flutter pub get`
   2. `dart format --output=none --set-exit-if-changed lib test`
   3. `flutter analyze`（0 issue，失败以 annotation 标注）
-  4. `flutter test --coverage`（当前 629 例）
-  5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 75.9%，不含生成的 `lib/l10n/generated`；含生成 70.7%）
+  4. `flutter test --coverage`（当前 660 例）
+  5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 75.8%，不含生成的 `lib/l10n/generated`；含生成 70.6%）
 - **build-android**（needs quality）：Flutter 3.47.6 + JDK 17 → `flutter build apk --release`
   （CI 无 upload keystore，走 debug 签名，只验证可构建）→ 上传 artifact `fenmark-release-apk`
 - 无 Nightly / 定时性能任务（未实现）。
@@ -197,7 +197,7 @@
 - 不测上游 API 可用性 / SLA（只测契约与错误码映射；真实 Key 冒烟手动跑）
 - 不测 Flutter 框架本身
 - 不测 UI 像素级（未引入 Golden）
-- 不测尚未实现的能力（系统分享面板、自动更新）
+- 不测尚未实现的能力（系统分享面板）；应用内更新的真实网络下载、未知来源权限页与系统安装器/覆盖安装需真机手工验收（清单解析、Dio 流式下载与校验、原生桥接有单测/mock，启动弹窗与设置页流程有 Widget 回归）
 - 不测第三方网页正文解析（WebView 兜底）
 
 ---
@@ -213,7 +213,7 @@
 ### 11.2 质量（已达成）
 
 - `flutter analyze` 0 issue、`dart format` 无变更
-- 629 例全绿、CI quality 与 build-android 绿
+- 660 例全绿、CI quality 与 build-android 绿
 
 ### 11.3 性能与真机（未验收）
 
@@ -251,18 +251,18 @@
 
 ## 15. 已决议问题（原「开放问题」）
 
-1. 覆盖率目标：**75%**（当前 75.9%，不含生成的 `lib/l10n/generated`；CI 门槛 60%）。
+1. 覆盖率目标：**75%**（当前 75.8%，不含生成的 `lib/l10n/generated`；CI 门槛 60%）。
 2. 是否引入 Golden：**暂缓**。
 3. 是否真机云测：**暂不做**，采用手动设备矩阵（§5）。
 
 ---
 
-## 16. 当前基线（2026-12-17）
+## 16. 当前基线（2026-12-19）
 
 | 项 | 值 |
 | --- | --- |
-| 单测 / Widget | 629 例全绿（`test/` 129 个文件，按域拆分；含英文布局、按钮卡片、K 线选项、快讯筛选与系统保存框导出回归） |
-| 行覆盖率 | 75.9%（14950/19690 行，不含生成的 `lib/l10n/generated`；含生成 70.7%，CI 门槛 60%） |
+| 单测 / Widget | 660 例全绿（`test/` 135 个文件，按域拆分；含英文布局、按钮卡片、K 线选项、快讯筛选、系统保存框导出、真实快照截图与应用内更新回归） |
+| 行覆盖率 | 75.8%（15510/20458 行，不含生成的 `lib/l10n/generated`；含生成 70.6%，16891/23923，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` 通过 |
 | 集成测试 | `integration_test/app_smoke_test.dart`、`integration_test/export_saver_test.dart`（真机手动） |
 | 对比度 | `test/shared/palette_contrast_test.dart`（主文本 7:1 / 次级 4.5:1）与 `test/shared/tokens/palette_contrast_test.dart`（语义色 ≥4.5:1、图形色 ≥3:1） |
@@ -276,7 +276,7 @@
 flowchart LR
     A["改动代码"] --> B["dart format --set-exit-if-changed lib test"]
     B --> C["flutter analyze（0 issue）"]
-     C --> D["flutter test --coverage（629 例）"]
+     C --> D["flutter test --coverage（660 例）"]
     D --> E{"全绿 & 覆盖率 ≥ 60%?"}
     E -- "否" --> A
     E -- "是" --> F["本地真机：integration_test 两个用例"]

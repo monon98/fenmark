@@ -3159,5 +3159,80 @@
   "marketSpecialUnmatchedVolume": "未匹配量",
   "marketSpecialUpdatedAfterClose": "交易日盘后更新",
   "marketSpecialUpdatesAfterCloseOnTradingDays": "交易日盘后会更新",
-  "marketSpecialVolumeRatio": "量比"
+  "marketSpecialVolumeRatio": "量比",
+  "settingsUpdateAutoCheck": "自动检查更新",
+  "settingsUpdateAutoCheckFailed": "保存开关失败，请稍后重试",
+  "settingsUpdateAutoCheckHint": "启动后自动检查，每 24 小时最多一次；有新版本时弹窗提示。",
+  "settingsUpdateCancel": "取消下载",
+  "settingsUpdateCheckAgain": "重新检查",
+  "settingsUpdateCheckFailed": "检查更新失败，请稍后重试。",
+  "settingsUpdateCheckNow": "检查更新",
+  "settingsUpdateChecking": "正在检查更新…",
+  "settingsUpdateChecksumFailed": "安装包校验失败，请重新下载。",
+  "settingsUpdateContinueInstall": "继续安装",
+  "settingsUpdateCurrentVersion": "当前版本",
+  "settingsUpdateDownload": "下载并更新",
+  "settingsUpdateDownloadFailed": "下载失败，请重试。",
+  "settingsUpdateDownloadRetry": "重试下载",
+  "settingsUpdateDownloadingTitle": "正在下载更新",
+  "settingsUpdateFailedTitle": "更新未完成",
+  "settingsUpdateInstall": "安装更新",
+  "settingsUpdateInstallFailed": "无法启动安装，请重试。",
+  "settingsUpdateInstallerOpened": "已打开系统安装器，请按系统提示完成安装。",
+  "settingsUpdateLater": "稍后",
+  "settingsUpdateNewVersion": "发现新版本 v{version}",
+  "@settingsUpdateNewVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUpdateNoCompatibleApk": "当前设备架构没有可用的安装包。",
+  "settingsUpdateNotes": "更新说明",
+  "settingsUpdateOpenFailed": "无法打开系统设置，请手动开启权限。",
+  "settingsUpdateOpenSettings": "去开启权限",
+  "settingsUpdatePackageInvalid": "安装包信息异常，无法安装。",
+  "settingsUpdatePermissionHint": "请在系统设置中允许本应用安装未知应用，返回后点击“继续安装”。",
+  "settingsUpdatePermissionTitle": "允许安装未知应用",
+  "settingsUpdatePlatformHint": "当前平台仅展示运行时版本；应用内更新目前只支持 Android。",
+  "settingsUpdateProgress": "正在下载 {received} / {total}（{percent}%）",
+  "@settingsUpdateProgress": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsUpdatePromptHint": "更新将在应用内下载并校验，随后打开系统安装器。",
+  "settingsUpdatePromptTitle": "发现新版本",
+  "settingsUpdateReady": "下载完成，校验通过，可以安装。",
+  "settingsUpdateSection": "软件更新",
+  "settingsUpdateSignatureFailed": "安装包签名校验失败，已取消安装。",
+  "settingsUpdateSize": "安装包大小：{size}",
+  "@settingsUpdateSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUpdateSkip": "跳过此版本",
+  "settingsUpdateSkipped": "已跳过 v{version}，自动检查不再提示此版本。",
+  "@settingsUpdateSkipped": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUpdateUpToDate": "已是最新版本",
+  "settingsUpdateVerifying": "正在校验安装包…",
+  "settingsUpdateVerifyingTitle": "正在校验安装包"
 }

@@ -32,8 +32,8 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 flutter pub get
 flutter analyze                      # 必须 0 issue
 dart format --set-exit-if-changed lib test
-flutter test                         # 必须全绿（当前 629 例）
-flutter test --coverage              # 行覆盖率基线 75.9%（不含生成的 lib/l10n/generated）
+flutter test                         # 必须全绿（当前 660 例）
+flutter test --coverage              # 行覆盖率基线 75.8%（不含生成的 lib/l10n/generated）
 flutter run -d windows|chrome|<android-device>
 ```
 
@@ -92,6 +92,7 @@ flutter run -d windows|chrome|<android-device>
   Web 不支持导出；不再固定写 MediaStore / Downloads / 文件 App；macOS 沙盒声明
   `com.apple.security.files.user-selected.read-write`（file_picker 保存所需），无需 Downloads entitlement；暂无系统分享面板。
 - 国际化目前仅简体中文 / English 两套界面文案；行情、公司/基金名称、公告原文、CSV 表头等上游或交换数据保持原文。
+- 应用内更新目前只支持 Android：清单固定读 GitHub Release 的 `latest.json`（`vX.Y.Z` 自动发布生成，需 CHANGELOG 含对应版本章节）；启动后 3 秒检查，默认开启、24 小时冷却、失败静默；真正的 APK 下载/未知来源权限/同签名覆盖安装需真机验收。
 
 ## 7. 提交约定
 

@@ -5052,4 +5052,150 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get marketSpecialVolumeRatio => 'Volume Ratio';
+
+  @override
+  String get settingsUpdateAutoCheck => 'Check for updates automatically';
+
+  @override
+  String get settingsUpdateAutoCheckFailed =>
+      'Couldn\'t save the setting. Please try again.';
+
+  @override
+  String get settingsUpdateAutoCheckHint =>
+      'Checks on startup at most once every 24 hours and prompts when an update is available.';
+
+  @override
+  String get settingsUpdateCancel => 'Cancel download';
+
+  @override
+  String get settingsUpdateCheckAgain => 'Check again';
+
+  @override
+  String get settingsUpdateCheckFailed =>
+      'Couldn\'t check for updates. Please try again.';
+
+  @override
+  String get settingsUpdateCheckNow => 'Check for updates';
+
+  @override
+  String get settingsUpdateChecking => 'Checking for updates…';
+
+  @override
+  String get settingsUpdateChecksumFailed =>
+      'Package verification failed. Please download it again.';
+
+  @override
+  String get settingsUpdateContinueInstall => 'Continue';
+
+  @override
+  String get settingsUpdateCurrentVersion => 'Current version';
+
+  @override
+  String get settingsUpdateDownload => 'Download & update';
+
+  @override
+  String get settingsUpdateDownloadFailed =>
+      'Download failed. Please try again.';
+
+  @override
+  String get settingsUpdateDownloadRetry => 'Retry download';
+
+  @override
+  String get settingsUpdateDownloadingTitle => 'Downloading update';
+
+  @override
+  String get settingsUpdateFailedTitle => 'Update not completed';
+
+  @override
+  String get settingsUpdateInstall => 'Install update';
+
+  @override
+  String get settingsUpdateInstallFailed =>
+      'Couldn\'t start installation. Please try again.';
+
+  @override
+  String get settingsUpdateInstallerOpened =>
+      'System installer opened. Follow the prompts to finish.';
+
+  @override
+  String get settingsUpdateLater => 'Later';
+
+  @override
+  String settingsUpdateNewVersion(String version) {
+    return 'Version v$version available';
+  }
+
+  @override
+  String get settingsUpdateNoCompatibleApk =>
+      'No package matches this device\'s architecture.';
+
+  @override
+  String get settingsUpdateNotes => 'Release notes';
+
+  @override
+  String get settingsUpdateOpenFailed =>
+      'Couldn\'t open system settings. Enable the permission manually.';
+
+  @override
+  String get settingsUpdateOpenSettings => 'Open settings';
+
+  @override
+  String get settingsUpdatePackageInvalid =>
+      'The package information is invalid and can\'t be installed.';
+
+  @override
+  String get settingsUpdatePermissionHint =>
+      'Allow this app to install unknown apps in system settings, then return and tap Continue.';
+
+  @override
+  String get settingsUpdatePermissionTitle => 'Allow installing unknown apps';
+
+  @override
+  String get settingsUpdatePlatformHint =>
+      'This platform shows version information only. In-app updates are currently available on Android.';
+
+  @override
+  String settingsUpdateProgress(String received, String total, int percent) {
+    return 'Downloading $received / $total ($percent%)';
+  }
+
+  @override
+  String get settingsUpdatePromptHint =>
+      'The update downloads and verifies in-app, then opens the system installer.';
+
+  @override
+  String get settingsUpdatePromptTitle => 'Update available';
+
+  @override
+  String get settingsUpdateReady =>
+      'Downloaded and verified. Ready to install.';
+
+  @override
+  String get settingsUpdateSection => 'Software Update';
+
+  @override
+  String get settingsUpdateSignatureFailed =>
+      'Package signature verification failed. Installation was cancelled.';
+
+  @override
+  String settingsUpdateSize(String size) {
+    return 'Package size: $size';
+  }
+
+  @override
+  String get settingsUpdateSkip => 'Skip this version';
+
+  @override
+  String settingsUpdateSkipped(String version) {
+    return 'Skipped v$version. Automatic checks won\'t prompt for it again.';
+  }
+
+  @override
+  String get settingsUpdateUpToDate => 'You\'re on the latest version';
+
+  @override
+  String get settingsUpdateVerifying => 'Verifying package…';
+
+  @override
+  String get settingsUpdateVerifyingTitle => 'Verifying update';
 }

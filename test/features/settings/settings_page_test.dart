@@ -217,6 +217,7 @@ void main() {
       'Local cache',
       'Full local thscode index',
       'Data management',
+      'Software Update',
       'Clear & reset',
       'About',
     ]) {
@@ -226,7 +227,7 @@ void main() {
     }
   });
 
-  testWidgets('八个区块按顺序排列', (tester) async {
+  testWidgets('九个区块按顺序排列', (tester) async {
     await pumpSettings(tester, size: const Size(800, 3600), dpr: 1.0);
     const titles = <String>[
       '账户与连接',
@@ -235,6 +236,7 @@ void main() {
       '本地缓存',
       '本地全量 thscode 索引',
       '数据管理',
+      '软件更新',
       '清空与重置',
       '关于',
     ];
