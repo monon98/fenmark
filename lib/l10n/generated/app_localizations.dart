@@ -2750,6 +2750,12 @@ abstract class AppLocalizations {
   /// **'退出全屏'**
   String get stockExitFullscreen;
 
+  /// No description provided for @stockKlineConfigTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置'**
+  String get stockKlineConfigTitle;
+
   /// No description provided for @stockCompareBenchmark.
   ///
   /// In zh, this message translates to:

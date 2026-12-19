@@ -7,11 +7,14 @@ import 'package:fenmark/features/stock_detail/application/stock_detail_provider.
 import 'package:fenmark/features/stock_detail/presentation/kline_fullscreen_page.dart';
 import 'package:fenmark/features/stock_detail/presentation/widgets/kline_chart.dart';
 import 'package:fenmark/features/stock_detail/presentation/widgets/kline_weekly_overview.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/text_scale.dart';
 
 class _FakeIndicatorPrefs extends KlineIndicatorPrefs {
   @override
@@ -25,6 +28,8 @@ class _FakeIndicatorPrefs extends KlineIndicatorPrefs {
 }
 
 void main() {
+  tearDown(() => L10n.use(const Locale('zh')));
+
   List<Quote> bars(int count) => [
     for (var i = 0; i < count; i++)
       Quote(
@@ -258,51 +263,110 @@ void main() {
     expect(orientations.last, contains('DeviceOrientation.portraitUp'));
   });
 
-  testWidgets('窄屏与矮屏：顶部横条保留，左侧栏始终不出现', (tester) async {
+  testWidgets('窄屏与矮屏：左侧配置栏始终存在，可纵向滚动访问全部选项', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(
-      find.byKey(const ValueKey('klineFullscreenLeftColumn')),
-      findsNothing,
-    );
-    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
-    for (final label in ['周期', '范围', '副图', '成交量', 'MACD', '均线', 'MA5', '复权']) {
+    final sidebar = find.byKey(const ValueKey('klineFullscreenLeftColumn'));
+    final topBar = find.byKey(const ValueKey('klineFullscreenTopBar'));
+    expect(sidebar, findsOneWidget);
+    expect(topBar, findsNothing);
+    for (final label in [
+      '配置',
+      '周期',
+      '范围',
+      '副图',
+      '成交量',
+      'MACD',
+      '均线',
+      'MA5',
+      '复权',
+    ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.byTooltip('退出全屏'), findsOneWidget);
     expect(find.byType(PannableKlineChart), findsOneWidget);
+    final sidebarRect = tester.getRect(sidebar);
+    final chartRect = tester.getRect(find.byType(PannableKlineChart));
+    expect(sidebarRect.left, 0);
+    expect(sidebarRect.width, closeTo(klineFullscreenSidebarWidth(320), 0.01));
+    expect(chartRect.left, greaterThanOrEqualTo(sidebarRect.right));
+    expect(chartRect.right, lessThanOrEqualTo(320));
+    expect(chartRect.width, greaterThan(0));
 
-    // 矮屏同样使用顶部横条，不占用图表宽度。
+    // 矮屏同样保留左栏，栏内纵向滚动即可触达底部的复权选项。
     tester.view.physicalSize = const Size(800, 330);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(
-      find.byKey(const ValueKey('klineFullscreenLeftColumn')),
-      findsNothing,
+    expect(sidebar, findsOneWidget);
+    expect(topBar, findsNothing);
+    final scrollable = find.descendant(
+      of: sidebar,
+      matching: find.byType(SingleChildScrollView),
     );
-    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
+    expect(scrollable, findsOneWidget);
+    await tester.ensureVisible(find.text('复权'));
+    await tester.pumpAndSettle();
+    final adjustRect = tester.getRect(find.text('复权'));
+    expect(adjustRect.top, greaterThanOrEqualTo(0));
+    expect(adjustRect.bottom, lessThanOrEqualTo(330));
     expect(find.text('周期'), findsOneWidget);
+    expect(find.byType(PannableKlineChart), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('常规横屏选项位于顶部，周全宽显示并点选聚焦', (tester) async {
+  testWidgets('常规横屏：右侧图表显示周线概览并点选聚焦，左栏选项竖向排列', (tester) async {
     tester.view.physicalSize = const Size(800, 500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    final sidebar = find.byKey(const ValueKey('klineFullscreenLeftColumn'));
+    final topBar = find.byKey(const ValueKey('klineFullscreenTopBar'));
+    expect(sidebar, findsOneWidget);
+    expect(topBar, findsNothing);
+    final sidebarRect = tester.getRect(sidebar);
+    final chartRect = tester.getRect(find.byType(PannableKlineChart));
+    expect(sidebarRect.left, 0);
+    expect(sidebarRect.width, closeTo(klineFullscreenSidebarWidth(800), 0.01));
+    expect(chartRect.left, greaterThanOrEqualTo(sidebarRect.right));
+    expect(chartRect.width, greaterThan(600));
+    expect(find.text('配置'), findsOneWidget);
+
+    // 左栏内各配置自上而下一条一条排列，均在左栏边界内。
+    const labels = [
+      '周期',
+      '范围',
+      '副图',
+      '成交量',
+      'MACD',
+      '均线',
+      'MA5',
+      'MA10',
+      'MA20',
+      '复权',
+    ];
+    double? previousBottom;
+    for (final label in labels) {
+      final rect = tester.getRect(find.text(label));
+      expect(rect.left, greaterThanOrEqualTo(sidebarRect.left), reason: label);
+      expect(rect.right, lessThanOrEqualTo(sidebarRect.right), reason: label);
+      if (previousBottom != null) {
+        expect(
+          rect.top,
+          greaterThanOrEqualTo(previousBottom),
+          reason: '$label 应在上一项下方',
+        );
+      }
+      previousBottom = rect.bottom;
+    }
     expect(
-      find.byKey(const ValueKey('klineFullscreenLeftColumn')),
-      findsNothing,
-    );
-    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
-    expect(
-      tester.getSize(find.byType(PannableKlineChart)).width,
-      greaterThan(700),
+      tester.getCenter(find.text('MACD')).dx,
+      lessThan(tester.getCenter(find.byType(PannableKlineChart)).dx),
     );
     expect(find.byType(KlineWeeklyOverview), findsOneWidget);
 
@@ -322,12 +386,53 @@ void main() {
     );
     expect(overview.selectedWeekStart, 0);
 
-    // 高度不足 420 时隐藏周线概览（顶部横条仍在）。
+    // 高度不足 420 时隐藏周线概览；左侧配置栏与已选区间统计保留。
     tester.view.physicalSize = const Size(800, 400);
     await tester.pumpAndSettle();
     expect(find.byType(KlineWeeklyOverview), findsNothing);
-    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
+    expect(sidebar, findsOneWidget);
+    expect(topBar, findsNothing);
     expect(find.byType(KlineRangeStatsBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('英文 1.3× 矮屏：左侧配置栏不溢出，滚动后可切换复权', (tester) async {
+    L10n.use(const Locale('en'));
+    useTextScale13(tester);
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final sidebar = find.byKey(const ValueKey('klineFullscreenLeftColumn'));
+    expect(sidebar, findsOneWidget);
+    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
+    for (final label in [
+      'Interval',
+      'Range',
+      'Subchart',
+      'Volume',
+      'MACD',
+      'Moving Averages',
+      'MA5',
+      'Adjustment',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+
+    await tester.ensureVisible(find.text('Forward-adjusted'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Forward-adjusted'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unadjusted'), findsOneWidget);
+    await tester.tap(find.text('Unadjusted'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unadjusted'), findsOneWidget);
+    expect(find.text('贵州茅台 · Daily · Unadjusted'), findsOneWidget);
+    expect(find.byType(PannableKlineChart), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

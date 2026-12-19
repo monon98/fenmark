@@ -1479,6 +1479,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockExitFullscreen => 'Exit Full Screen';
 
   @override
+  String get stockKlineConfigTitle => 'Settings';
+
+  @override
   String get stockCompareBenchmark => 'Benchmarks';
 
   @override

@@ -20,12 +20,28 @@ import 'widgets/kline_weekly_overview.dart';
 /// 高度不小于该值时才在图表下方显示周线概览。
 const double kKlineFullscreenWeeklyMinHeight = 420;
 
+/// 左侧配置栏最小宽度。
+const double kKlineFullscreenSidebarMinWidth = 128;
+
+/// 左侧配置栏最大宽度。
+const double kKlineFullscreenSidebarMaxWidth = 184;
+
+/// 左侧配置栏宽度占视口宽度的比例。
+const double kKlineFullscreenSidebarWidthRatio = 0.22;
+
+/// 按视口宽度计算左侧配置栏宽度：随视口伸缩并限制在最小/最大宽度之间。
+double klineFullscreenSidebarWidth(double viewportWidth) =>
+    (viewportWidth * kKlineFullscreenSidebarWidthRatio)
+        .clamp(kKlineFullscreenSidebarMinWidth, kKlineFullscreenSidebarMaxWidth)
+        .toDouble();
+
 /// 横屏全屏 K 线页：双击图表进入（详情页内），退出时先转回竖屏再关闭。
 ///
-/// 全屏承担全部操作与配置：
-/// - 顶部横排设置：周期 / 范围 / 副图 / 均线逐条 / 复权，统一按钮样式，
+/// 全屏承担全部操作与配置，左侧为竖向配置栏、右侧为 K 线图：
+/// - 配置栏自上而下：退出与标题 / 周期 / 范围 / 副图（成交量、MACD）/
+///   均线逐条（MA5、MA10…）/ 复权；高度不足时栏内纵向滚动；
 ///   周期·范围·复权点开中间弹框切换；长按 MA / MACD 只编辑该指标参数；
-/// - 图表占满剩余高度，主图:副图固定 4:1，底部区间统计保持单行；
+/// - 右侧图表占满剩余宽高，主图:副图固定 4:1，底部区间统计保持单行；
 /// - 进入隐藏系统状态栏/导航栏，退出先转竖屏再关闭。
 class KlineFullscreenPage extends ConsumerStatefulWidget {
   const KlineFullscreenPage({
@@ -419,54 +435,103 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       );
     }
 
-    Widget topControls() {
-      return SingleChildScrollView(
-        key: const ValueKey('klineFullscreenTopBar'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+    Widget sidebar(double width) {
+      final divider = BorderSide(color: palette.line);
+      return Container(
+        key: const ValueKey('klineFullscreenLeftColumn'),
+        width: width,
+        decoration: BoxDecoration(
+          color: palette.panel,
+          border: Border(right: divider),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!_isIndexMode)
-              _SettingButton(
-                label: L10n.current.stockKlineInterval,
-                value: _interval.label,
-                onTap: _pickInterval,
+            Container(
+              height: AppSpacing.tapTarget,
+              padding: const EdgeInsets.only(left: AppSpacing.sm),
+              decoration: BoxDecoration(border: Border(bottom: divider)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      L10n.current.stockKlineConfigTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.section.copyWith(
+                        color: palette.text,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: L10n.current.stockExitFullscreen,
+                    onPressed: _exit,
+                    icon: Icon(Icons.close, color: palette.muted),
+                  ),
+                ],
               ),
-            _SettingButton(
-              label: L10n.current.stockKlineRangeShort,
-              value: _preset?.label ?? L10n.current.stockKlineFreeZoom,
-              onTap: _pickRange,
             ),
-            _TopLabel(L10n.current.stockKlineSubchart),
-            _ToggleButton(
-              label: KlineSubchart.volume.label,
-              selected: _subchart == KlineSubchart.volume,
-              onTap: () => _onSubchartTap(KlineSubchart.volume),
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            _ToggleButton(
-              label: KlineSubchart.macd.label,
-              selected: _subchart == KlineSubchart.macd,
-              onTap: () => _onSubchartTap(KlineSubchart.macd),
-              onLongPress: _editMacd,
-            ),
-            _TopLabel(L10n.current.stockKlineMovingAverage),
-            for (final (index, period) in settings.maPeriods.indexed) ...[
-              _ToggleButton(
-                label: 'MA$period',
-                selected: visibleMa.contains(period),
-                onTap: () => _toggleMa(period, settings.maPeriods),
-                onLongPress: () => _editMaPeriod(index),
+            Expanded(
+              child: SingleChildScrollView(
+                key: const ValueKey('klineFullscreenSidebarScroll'),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!_isIndexMode) ...[
+                      _SettingSelect(
+                        label: L10n.current.stockKlineInterval,
+                        value: _interval.label,
+                        onTap: _pickInterval,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
+                    _SettingSelect(
+                      label: L10n.current.stockKlineRangeShort,
+                      value: _preset?.label ?? L10n.current.stockKlineFreeZoom,
+                      onTap: _pickRange,
+                    ),
+                    _SidebarSectionLabel(L10n.current.stockKlineSubchart),
+                    _SidebarToggle(
+                      label: KlineSubchart.volume.label,
+                      selected: _subchart == KlineSubchart.volume,
+                      onTap: () => _onSubchartTap(KlineSubchart.volume),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    _SidebarToggle(
+                      label: KlineSubchart.macd.label,
+                      selected: _subchart == KlineSubchart.macd,
+                      onTap: () => _onSubchartTap(KlineSubchart.macd),
+                      onLongPress: _editMacd,
+                    ),
+                    _SidebarSectionLabel(L10n.current.stockKlineMovingAverage),
+                    for (final (index, period)
+                        in settings.maPeriods.indexed) ...[
+                      if (index > 0) const SizedBox(height: AppSpacing.xs),
+                      _SidebarToggle(
+                        label: 'MA$period',
+                        selected: visibleMa.contains(period),
+                        onTap: () => _toggleMa(period, settings.maPeriods),
+                        onLongPress: () => _editMaPeriod(index),
+                      ),
+                    ],
+                    if (!_isIndexMode) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      _SettingSelect(
+                        label: L10n.current.stockKlineAdjust,
+                        value: _adjust.label,
+                        onTap: _pickAdjust,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(width: AppSpacing.xs),
-            ],
-            if (!_isIndexMode)
-              _SettingButton(
-                label: L10n.current.stockKlineAdjust,
-                value: _adjust.label,
-                onTap: _pickAdjust,
-              ),
+            ),
           ],
         ),
       );
@@ -486,27 +551,10 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
             builder: (context, constraints) {
               final showWeekly =
                   constraints.maxHeight >= kKlineFullscreenWeeklyMinHeight;
-              return Column(
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.xs,
-                      AppSpacing.xs,
-                      AppSpacing.sm,
-                      0,
-                    ),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: L10n.current.stockExitFullscreen,
-                          onPressed: _exit,
-                          icon: Icon(Icons.close, color: palette.muted),
-                        ),
-                        Expanded(child: topControls()),
-                      ],
-                    ),
-                  ),
+                  sidebar(klineFullscreenSidebarWidth(constraints.maxWidth)),
                   Expanded(child: chartPanel(showWeekly: showWeekly)),
                 ],
               );
@@ -518,9 +566,9 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
   }
 }
 
-/// 顶部横条行内分组标签。
-class _TopLabel extends StatelessWidget {
-  const _TopLabel(this.text);
+/// 左侧配置栏的分组小标题（副图 / 均线）。
+class _SidebarSectionLabel extends StatelessWidget {
+  const _SidebarSectionLabel(this.text);
 
   final String text;
 
@@ -528,19 +576,21 @@ class _TopLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.sm, right: AppSpacing.xs),
+      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: palette.muted, fontWeight: FontWeight.w600),
+        style: AppTextStyles.caption.copyWith(
+          color: palette.muted,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
 }
 
-/// 顶部取值按钮（周期/范围/复权）：小标签 + 当前值 + 收起箭头。
-class _SettingButton extends StatelessWidget {
-  const _SettingButton({
+/// 左侧取值项（周期/范围/复权）：上方小标签 + 下方全宽取值框与展开箭头。
+class _SettingSelect extends StatelessWidget {
+  const _SettingSelect({
     required this.label,
     required this.value,
     required this.onTap,
@@ -553,8 +603,9 @@ class _SettingButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.xs),
+    return Material(
+      color: Colors.transparent,
+      borderRadius: AppRadius.mdAll,
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.mdAll,
@@ -562,13 +613,18 @@ class _SettingButton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: TextStyle(color: palette.muted, fontSize: 10)),
-            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption.copyWith(color: palette.muted),
+            ),
+            const SizedBox(height: AppSpacing.xs),
             Container(
               padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
                 AppSpacing.xs,
                 AppSpacing.xs,
-                0,
                 AppSpacing.xs,
               ),
               decoration: BoxDecoration(
@@ -577,21 +633,21 @@ class _SettingButton extends StatelessWidget {
                 border: Border.all(color: palette.line),
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.brand,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(
+                        color: palette.brand,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Icon(
                     Icons.expand_more_rounded,
-                    size: 14,
+                    size: 16,
                     color: palette.muted,
                   ),
                 ],
@@ -604,9 +660,10 @@ class _SettingButton extends StatelessWidget {
   }
 }
 
-/// 指标开关按钮（副图/均线）：选中时主题色浅底；[onLongPress] 用于单项配置。
-class _ToggleButton extends StatelessWidget {
-  const _ToggleButton({
+/// 左侧配置栏开关（副图/均线）：全宽竖排，选中时主题色浅底并显示勾选；
+/// [onLongPress] 用于单项指标参数配置。
+class _SidebarToggle extends StatelessWidget {
+  const _SidebarToggle({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -621,32 +678,49 @@ class _ToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return InkWell(
-      onTap: onTap,
-      onLongPress: onLongPress,
+    return Material(
+      color: selected ? palette.brandSoft : palette.panel2,
       borderRadius: AppRadius.mdAll,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? palette.brandSoft : palette.panel,
-          borderRadius: AppRadius.mdAll,
-          border: Border.all(
-            color: selected
-                ? palette.brand.withValues(alpha: 0.45)
-                : palette.line,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: AppRadius.mdAll,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
           ),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: selected ? palette.brand : palette.muted,
-            fontSize: 11,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(
+              color: selected
+                  ? palette.brand.withValues(alpha: 0.45)
+                  : palette.line,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 16,
+                color: selected ? palette.brand : palette.muted,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.label.copyWith(
+                    color: selected ? palette.brand : palette.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

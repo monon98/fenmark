@@ -1423,6 +1423,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stockExitFullscreen => '退出全屏';
 
   @override
+  String get stockKlineConfigTitle => '配置';
+
+  @override
   String get stockCompareBenchmark => '对比基准';
 
   @override

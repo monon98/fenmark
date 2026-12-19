@@ -441,6 +441,7 @@
   "stockKlineMacd": "MACD",
   "stockKlineCurrentOptionHint": "The current selection is highlighted",
   "stockExitFullscreen": "Exit Full Screen",
+  "stockKlineConfigTitle": "Settings",
   "stockCompareBenchmark": "Benchmarks",
   "stockCompareBenchmarkTitle": "Benchmark Indices",
   "stockCompareBenchmarkSubtitle": "Select up to {max}; with none selected, only the stock trend is shown. Your selection is saved globally.",

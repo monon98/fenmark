@@ -761,6 +761,7 @@
   "stockKlineMacd": "MACD",
   "stockKlineCurrentOptionHint": "当前选项高亮显示",
   "stockExitFullscreen": "退出全屏",
+  "stockKlineConfigTitle": "配置",
   "stockCompareBenchmark": "对比基准",
   "stockCompareBenchmarkTitle": "对比基准",
   "stockCompareBenchmarkSubtitle": "最多选 {max} 个；不选则只显示个股走势。选择会全局保存。",
