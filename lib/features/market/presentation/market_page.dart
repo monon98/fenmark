@@ -253,45 +253,38 @@ class _MarketPageState extends ConsumerState<MarketPage>
           return AppDialog(
             title: L10n.current.marketDisplaySettings,
             content: SizedBox(
-              width: 340,
               height: 460,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          L10n.current.marketPerRowLabel,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppPalette.of(context).muted),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        for (final value in const <int>[2, 3])
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: AppSpacing.xs,
-                            ),
-                            child: AppFilterChip(
-                              label: L10n.current.marketPerRowCount(value),
-                              selected: chosenColumns == value,
-                              onTap: () =>
-                                  setState(() => chosenColumns = value),
-                            ),
+                  Row(
+                    children: [
+                      Text(
+                        L10n.current.marketPerRowLabel,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppPalette.of(context).muted),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      for (final value in const <int>[2, 3])
+                        Padding(
+                          padding: const EdgeInsets.only(right: AppSpacing.xs),
+                          child: AppFilterChip(
+                            label: L10n.current.marketPerRowCount(value),
+                            selected: chosenColumns == value,
+                            onTap: () => setState(() => chosenColumns = value),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Expanded(
                     child: ListView(
+                      padding: EdgeInsets.zero,
                       children: [
                         for (final index in kMarketIndices)
                           CheckboxListTile(
                             dense: true,
+                            contentPadding: EdgeInsets.zero,
                             value: picked.contains(index.code),
                             title: Text(index.name),
                             subtitle: Text(

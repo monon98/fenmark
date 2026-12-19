@@ -103,6 +103,19 @@ void main() {
     );
   });
 
+  testWidgets('展示设置弹窗正文与标题左对齐、无额外缩进', (tester) async {
+    await pumpMarket(tester, size: const Size(1080, 2340));
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('展示设置'), findsOneWidget);
+    final titleLeft = tester.getTopLeft(find.text('展示设置')).dx;
+    final perRowLeft = tester.getTopLeft(find.text('每行展示')).dx;
+    final tile = find.byType(CheckboxListTile).first;
+    expect(perRowLeft, closeTo(titleLeft, 0.5));
+    expect(tester.getTopLeft(tile).dx, closeTo(titleLeft, 0.5));
+  });
+
   testWidgets('三列：前三张卡片排在同一行且不溢出', (tester) async {
     await pumpMarket(tester, size: const Size(1236, 2748), columns: 3);
     expect(tester.takeException(), isNull);

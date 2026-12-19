@@ -369,23 +369,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             style: TextStyle(color: palette.muted, fontSize: 12, height: 1.6),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.settingsAccentTitle,
-            style: TextStyle(color: palette.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
+          OptionField<AppAccent>(
+            label: l10n.settingsAccentTitle,
+            valueLabel: accent.label,
+            selected: accent,
+            enabled: !accentAsync.isLoading,
+            items: [
               for (final item in AppAccent.values)
-                _AccentOption(
-                  accent: item,
-                  selected: item == accent,
-                  enabled: !accentAsync.isLoading,
-                  onTap: () => _setAccent(item),
-                ),
+                OptionItem(value: item, label: item.label, color: item.seed),
             ],
+            onChanged: _setAccent,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -1202,72 +1195,6 @@ class _SettingSwitch extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Switch(value: value, onChanged: onChanged),
       ],
-    );
-  }
-}
-
-/// 主题色行内色点：色块 + 名称，选中态用 brandSoft 底 + brand 边框。
-class _AccentOption extends StatelessWidget {
-  const _AccentOption({
-    required this.accent,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final AppAccent accent;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final fg = selected ? palette.brand : palette.textSecondary;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: L10n.current.settingsAccentSemantics(accent.label),
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: AppRadius.pillAll,
-        child: AnimatedContainer(
-          duration: AppMotion.short,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm - 2,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? palette.brandSoft : palette.panel2,
-            borderRadius: AppRadius.pillAll,
-            border: Border.all(color: selected ? palette.brand : palette.line),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: accent.seed,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: palette.line),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs + 2),
-              Text(
-                accent.label,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 13,
-                  height: 1.2,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

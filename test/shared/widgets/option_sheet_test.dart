@@ -106,4 +106,38 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Use English for all interface text'), findsOneWidget);
   });
+
+  testWidgets('OptionField：中文窄格保持标签与取值同一行并贴右对齐', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 142,
+              child: OptionField<ThemeMode>(
+                label: '周期范围',
+                valueLabel: '近1月',
+                selected: ThemeMode.system,
+                items: const [
+                  OptionItem(value: ThemeMode.system, label: '近1月'),
+                  OptionItem(value: ThemeMode.dark, label: '近3月'),
+                ],
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final label = tester.getRect(find.text('周期范围'));
+    final value = tester.getRect(find.text('近1月'));
+    expect(label.height, lessThan(24), reason: '标签不应换行');
+    expect(value.height, lessThan(24), reason: '取值不应换行');
+    expect((label.center.dy - value.center.dy).abs(), lessThan(4));
+    final arrow = tester.getRect(find.byIcon(Icons.expand_more_rounded));
+    expect(arrow.right, closeTo(142 - 4, 2), reason: '取值框应贴紧行尾');
+  });
 }

@@ -8,7 +8,7 @@
 
 - 记号：✅ 现状、🧭 规划、⚠️ 例外。
 - 引用：`文件:行`；尺寸单位默认逻辑像素（dp）。
-- 修订记录：2026-12-15 资讯页：内容限宽、保留旧列表细进度条、回顶、错误重试、置顶标签；2026-12-15 同步设置页 8 组布局、行内主题色点、dangerText token；2026-12-14 v3 按代码重写（4 Tab、真实页面、真实组件清单）；2026-12-11 v2 增补选项/信息行与三统一组件；2026-12-16 UI-13 全站页面正文接入 MaxContentWidth（宽屏 720 居中、AppBar 满宽）。
+- 修订记录：2026-12-19 中文选项单行与两端对齐、设置主题色改弹窗、市场展示设置去多余缩进、全屏 K 线选项顶部横排、指标长按单项配置；2026-12-15 资讯页：内容限宽、保留旧列表细进度条、回顶、错误重试、置顶标签；2026-12-15 同步设置页 8 组布局、行内主题色点、dangerText token；2026-12-14 v3 按代码重写（4 Tab、真实页面、真实组件清单）；2026-12-11 v2 增补选项/信息行与三统一组件；2026-12-16 UI-13 全站页面正文接入 MaxContentWidth（宽屏 720 居中、AppBar 满宽）。
 
 ---
 
@@ -16,7 +16,7 @@
 
 1. **四个 Tab**：市场 / 自选 / 资讯 / 设置（[app_shell.dart:28](../lib/app/app_shell.dart#L28)）。无底部第五 Tab，无「首页」「我的」；账号与 Key 配置在「设置」内。
 2. **信息密度优先**：行情类页面优先展示数值，不放大留白；列表行高固定、数值右对齐。
-3. **图表优先**：K 线、净值、业绩曲线是详情页主内容，控制项收进弹层/全屏左列。
+3. **图表优先**：K 线、净值、业绩曲线是详情页主内容，控制项收进弹层/全屏顶部横条。
 4. **状态明确**：每个异步区块必须有加载 / 空 / 错误三态（§6），不允许静默空白。
 5. **暗色优先**：所有颜色取自 Token，浅/深两套主题同一结构；默认 `ThemeMode.system`（[app.dart:39](../lib/app/app.dart#L39)）。
 6. **涨跌语义**：红涨绿跌（A 股口径）；涨跌色只用于涨跌/收益率，回撤等中性指标用 `muted/text`；颜色之外必须有符号或文案（无障碍）。
@@ -45,7 +45,7 @@
 规则：
 - 业务代码禁止 `Colors.*` 调色板色与硬编码 hex；`lib/` 内现仅 3 处 `Colors` 白/黑/透明例外。
 - 涨跌统一走 `signColor`（`lib/shared/`），回撤列保持中性色（`palette.text/muted`）。
-- 主题色六档 `AppAccent`（在 `app_palette.dart`），设置页「主题色」用行内色点 + 名称选择（点选即生效，无弹框）。
+- 主题色六档 `AppAccent`（在 `app_palette.dart`），设置页「主题色」用 `OptionField` 居中弹窗选择（带色点，选中即生效）。
 
 **对比度（浅色面板，已测）**：`text` 10.9、`textSecondary` 7.7、`muted` 5.6、`brand` 5.1、`up` 4.3、`down` 3.0 ⚠️、`warning` 4.0 ⚠️。深色全部 ≥ 5.3。
 ⚠️ 例外：浅色 `down` 3.0 仅用于 ≥14sp、`w600` 的涨跌数字或带底色胶囊；小字号正文禁用，改用 `up/down` 的加深 Text 变体。守护测试：[palette_contrast_test.dart](../test/shared/tokens/palette_contrast_test.dart)；图表对比度守护：[chart_contrast_test.dart](../test/shared/tokens/chart_contrast_test.dart)（暗色/浅色）：轴标签 `muted` 在 `panel`/`bg` ≥4.5、`chartGrid` ≥1.5 且对比度弱于 `muted`、`chartSeries` 与 `up/down` 图形色 ≥3.0。
@@ -117,7 +117,7 @@
 | `CollapsibleCard` | `lib/shared/widgets/state_views.dart` | `SectionCard` 的可折叠版：点击标题行收起/展开，收起时隐藏 trailing 与内容并显示 chevron；`onToggle == null` 时等同普通 `SectionCard`；点击区 ≥ `AppSpacing.tapTarget`（48） |
 | `StaggeredEntry` | `lib/shared/widgets/staggered_entry.dart` | 列表项进入动效：淡入 + 轻微上移，按 `index` 以 `AppMotion.stagger`（40ms）错峰、最多累计 8 项；`disableAnimations` 时直接呈现；用于资讯列表、搜索结果与市场入口 |
 | `AutoRefreshMixin` | `lib/shared/widgets/auto_refresh.dart` | 页面级定时刷新混入：交易时段按 `AppConfig.quoteAutoRefreshInterval`（10 秒）调用 `onAutoRefresh`，仅 `TickerMode` 可见且应用前台时运行，后台/不可见停表；可用 `autoRefreshNow` 注入时间源供测试 |
-| `OptionField` | `option_sheet.dart` | 名称与内容分离：宽格左右布局，窄格（<150dp）上下布局；值必须带描边框且可换行，不单行截断 |
+| `OptionField` | `option_sheet.dart` | 名称与内容分离：始终左右布局并两端对齐（值框贴行尾）；值必须带描边框且可换行，不单行截断；取值最多占行宽 62%，保证中文标签与取值同一行 |
 | `InfoRow` | `quote_widgets.dart` | 标签左、值右对齐并按内容自适应；长文本换行不省略 |
 | `QuoteRow` / `ChangeBadge` | `quote_widgets.dart` | 行情行固定布局：名称/代码 + 价 + 涨跌胶囊 |
 | `AppButton` | `app_button.dart` | 三级：primary 每屏≤1、secondary 行内、text 卡头；`loading` 时禁用并显示 `AppSpinner`；主题统一 `tapTargetSize: padded` + `VisualDensity.standard`，视觉高度 44/40/32、点击区 ≥48×48；有界宽度下标签可收缩换行 |
@@ -233,7 +233,7 @@
 - 分组顺序（9 组）：**账户与连接** → **显示与外观** → **网络与刷新** → **本地缓存** → **本地全量 thscode 索引** → **数据管理** → **软件更新** → **清空与重置** → **关于**。
 - 区块头统一 18 号标题（与市场页一致），重点操作放标题行右侧（如「更换 / 去配置」）；设置页不再出现按钮组式设置项。
 - 账户与连接：API Key 掩码展示（`Redact.apiKey`：前 3 位 + `****` + 后 4 位）；token 读取中显示「读取中…」并禁用按钮；「测试连接」为行内按钮 + 最近校验时间（持久化 `last_token_check_at`）。
-- 显示与外观：主题模式用 `OptionField` 弹框（跟随系统 / 浅色 / 深色）；应用语言用 `OptionField` 弹框（跟随系统 / 简体中文 / English，默认跟随系统、系统非 en 回退 zh，仅影响界面文案）；主题色六档用行内 `_AccentOption` 色点；「国际配色（绿涨红跌）」用统一开关行 `_SettingSwitch`。
+- 显示与外观：主题模式用 `OptionField` 弹框（跟随系统 / 浅色 / 深色）；应用语言用 `OptionField` 弹框（跟随系统 / 简体中文 / English，默认跟随系统、系统非 en 回退 zh，仅影响界面文案）；主题色六档用 `OptionField` 弹框（金融蓝 / 深海青 / 稳健紫 / 暖金 / 石墨 / 玫红，带色点，选中即生效）；三项设置行内标签与取值两端对齐；「国际配色（绿涨红跌）」用统一开关行 `_SettingSwitch`。
 - 网络与刷新：仅 Wi-Fi 刷新与网络节流合并一张卡，开关行统一 `_SettingSwitch`。
 - 本地缓存：`InfoRow` 展示行情快照条数、K 线根数、数据库占用（SQLite 文件大小）与最近写入；「清除缓存」统一 `showAppNotice` 反馈，分表清除按钮无数据时禁用并带 tooltip。
 - 本地全量索引：构建中显示 `LinearProgressIndicator` 进度与「构建中 N% · M 条」；开关行与构建按钮（按钮 loading 与进度同源）同行保留。
@@ -246,10 +246,11 @@
 ### 4.11 全屏 K 线（`/stock/:thscode/kline`）
 
 - 进入即横屏（`SystemChrome.setPreferredOrientations`），退出先恢复竖屏再 pop（避免列表页先渲染）。
-- 自适应布局：视口宽或高 < 360（`kKlineFullscreenCompactThreshold`）时启用紧凑模式——隐藏左侧列，退出按钮与周期 / 范围 / 副图 / 均线 / 复权收进顶部横向滚动条；常规横屏左列固定 120 宽（`kKlineFullscreenLeftWidth`）。主图自适应高度；底部区间统计单行横向滚动。
+- 自适应布局：所有视口统一使用顶部横向滚动条（退出按钮 + 周期 / 范围 / 副图 / 均线逐条 / 复权），不再渲染左侧竖列，图表占满整行宽度。主图自适应高度；底部区间统计单行横向滚动。
 - 周线概览：日 K 且 ≥10 根、视口高度 ≥ 420（`kKlineFullscreenWeeklyMinHeight`）时显示在图表下方；点选/拖动某周聚焦主图窗口并高亮该周，捏合缩放清除高亮。
 - tooltip：日期、OHLC、涨跌幅、成交量/额；十字线长按拖动；双击返回。
 - 全局设置持久化（MA 周期、MACD 参数），与列表页共享。
+- 指标交互：成交量 / MACD / 各 MA 按钮保留选中态；单击只切换副图或开关该 MA；长按 MA 只编辑这一条 MA 周期（2–250 且不重复），长按 MACD 只编辑快线 / 慢线 / 信号，不再从全屏打开全部指标配置面板。
 
 ---
 
@@ -276,7 +277,7 @@
 
 ### 6.1 选项与信息行
 
-- 选项字段：名称与内容分离；内容加描边框；宽度随内容但不省略（窄格换上下布局）。全屏左列上下布局，其余页面左右布局。
+- 选项字段：名称与内容分离；内容加描边框；宽度随内容但不省略；标签左、取值贴右两端对齐。K 线中文选项宽屏一行两个，窄屏（每格不足 132dp）或大字体（>1.2×）时单列，英文始终单列，避免标签 / 取值换行。
 - 信息行：标签左、值右，值按内容自适应并可换行；数字列右对齐。
 - 提示条：说明与弱告警统一 `InfoBanner`（`neutral` / `warning` 两档；`warning` 只用于背景与描边，文字用 `warningText`）；不再自绘 `_HintCard` / `_Hint` / `_StaleHint` / `_TruncatedHint`。
 
@@ -341,7 +342,7 @@
 - [x] 弹窗/弹层/轻提示三统一（`AppDialog` / `showAppSheet` / `showAppNotice`）
 - [x] 全站 `showAppSheet` 头部统一 `AppSheetTitle`（18/w600），管理分组、加自选、基金/K 线/竞价/涨跌停/批量对比弹层及回归断言（2026-12-16）
 - [x] 全部异步区块具备加载/空/错三态（320 盲测覆盖主要页面）
-- [x] 全量测试 668 例通过、`flutter analyze` 0 issue（覆盖率 76.0%，不含生成的 `lib/l10n/generated`）
+- [x] 全量测试 672 例通过、`flutter analyze` 0 issue（覆盖率 76.2%，不含生成的 `lib/l10n/generated`）
 - [x] 国际化 i18n：zh/en 两套 ARB、设置页应用语言切换（跟随系统 / 简体中文 / English）与自选默认分组名 / 搜索热门类型标签本地化（2026-12-17）
 - [x] 英文窄屏布局：320dp / 1.3× 下设置、财报、基金详情与经理页、搜索、市场、热榜卡片、详情页 K 线选项（每行一个）、快讯栏目筛选（横向滚动）、共享按钮/选项/信息行/标签栏/卡片标题行/确认弹窗不溢出；日期按语言格式化（2026-12-18，新增 21 例英文布局与格式回归）
 - [x] 资讯页 280/320 窄屏胶囊换行、390 等宽铺满与交互回归（2026-12-15，11 例）
@@ -358,7 +359,8 @@
 - [x] 批次 1 UI 基础规范：状态文字 Token 收口（自选星标「已自选」文字 `warningText`、`down/warning` 仅图形/背景）、`AppButton` 48 点击区（含桌面平台）、`AppTabBar` 统一规则并替换全站页面 TabBar、`InfoBanner` 统一提示条并替换自绘提示组件（2026-12-16，新增 7 例回归）
 - [x] 字号 Token 收口：`AppTextStyles` 九级样式与尺寸常量、共享组件/卡片标题/信息行/选项字段/基金与财务表格/近期 K 线替换，新增 `app_text_styles_test.dart`（3 例，2026-12-16）
 - [x] 个股详情行情 Tab 次要区块可折叠：热榜排名 / 龙虎榜机构 / 异动解读在详情页默认收起，点标题行展开再收起并隐藏 trailing；`CollapsibleCard` 无 `onToggle` 退化为 `SectionCard`（2026-12-16，新增 3 例回归）
-- [x] 全屏 K 线窄屏/矮屏紧凑模式（左列收顶部横条，左列常规 120 宽）与周线概览按高度条件显示、点选聚焦（2026-12-16，新增 2 例回归）
+- [x] 全屏 K 线顶部选项横排（所有视口，原 120 宽左列已移除）、周线概览按高度条件显示、点选聚焦（2026-12-16 初版，2026-12-19 调整）与指标长按单项配置（MA 单项 / MACD；2026-12-19，新增 4 例布局 / 指标 / 弹窗 / 选项回归）
+- [x] 设置页外观两端对齐与主题色弹窗、市场展示设置正文无额外缩进（2026-12-19，新增 / 更新 2 例回归）
 - [x] 资讯热门卡已读/收藏：点开记录已读（标题淡化 + 「已读」标签）、卡片收藏切换、「只看收藏」过滤与空收藏提示（2026-12-16，新增 5 例回归）
 - [x] 宽屏正文限宽 720 居中：全站页面 `Scaffold.body` 统一接入 `MaxContentWidth`，AppBar 满宽；例外：全屏 K 线、启动页与壳层（2026-12-16，新增 `max_content_width_test.dart` 3 例与批量对比页宽屏回归）
 - [x] 暗色图表对比守护：新增 `AppPalette.chartGrid`（浅 `#C0C8D5` / 深 `#3A4457`，≥1.5 且弱于 `muted`），K 线网格/零轴、对比图与基金指标图改用 `chartGrid`；新增 `chart_contrast_test.dart` 3 例守护（2026-12-16）

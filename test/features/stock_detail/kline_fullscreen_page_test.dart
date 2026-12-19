@@ -17,6 +17,11 @@ class _FakeIndicatorPrefs extends KlineIndicatorPrefs {
   @override
   Future<KlineIndicatorSettings> build() async =>
       KlineIndicatorSettings.defaults;
+
+  @override
+  Future<void> save(KlineIndicatorSettings next) async {
+    state = AsyncData(next);
+  }
 }
 
 void main() {
@@ -113,7 +118,7 @@ void main() {
     expect(find.text('贵州茅台 · 日K · 不复权'), findsOneWidget);
   });
 
-  testWidgets('全屏页提供副图/区间预设与指标入口', (tester) async {
+  testWidgets('全屏页提供副图/区间预设；长按 MACD 打开单项参数', (tester) async {
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
 
@@ -122,12 +127,15 @@ void main() {
     expect(find.text('MA5'), findsOneWidget);
     expect(find.text('成交量'), findsOneWidget);
 
-    // 单击副图切换，MACD 激活后再次点击进入指标参数。
+    // 单击副图切换；不会弹出全部指标配置。
     await tester.tap(find.text('MACD'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('MACD'));
+    expect(find.text('指标参数'), findsNothing);
+    await tester.longPress(find.text('MACD'));
     await tester.pumpAndSettle();
-    expect(find.text('指标参数'), findsOneWidget);
+    expect(find.text('MACD 参数'), findsOneWidget);
+    expect(find.byKey(const ValueKey('kline-edit-macd-fast')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kline-edit-ma-period')), findsNothing);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
 
@@ -138,6 +146,55 @@ void main() {
     expect(find.text('近3月'), findsOneWidget);
     expect(find.text('共 20 根'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('长按 MA / MACD 只保存当前指标参数', (tester) async {
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(KlineFullscreenPage)),
+    );
+
+    await tester.longPress(find.text('MA5'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('kline-edit-ma-period')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kline-edit-macd-fast')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('kline-edit-ma-period')),
+      '7',
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(klineIndicatorSettingsProvider).valueOrNull?.maPeriods,
+      [7, 10, 20],
+    );
+    expect(find.text('MA7'), findsOneWidget);
+    expect(find.text('MA5'), findsNothing);
+
+    await tester.longPress(find.text('MACD'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('kline-edit-ma-period')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('kline-edit-macd-fast')),
+      '6',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('kline-edit-macd-slow')),
+      '13',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('kline-edit-macd-signal')),
+      '5',
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    final settings = container.read(klineIndicatorSettingsProvider).valueOrNull;
+    expect(settings?.maPeriods, [7, 10, 20]);
+    expect(settings?.macdFast, 6);
+    expect(settings?.macdSlow, 13);
+    expect(settings?.macdSignal, 5);
+    expect(find.text('MACD 参数'), findsNothing);
   });
 
   testWidgets('退出全屏：先转回竖屏并正常关闭（修复 PopScope 拦截）', (tester) async {
@@ -201,7 +258,7 @@ void main() {
     expect(orientations.last, contains('DeviceOrientation.portraitUp'));
   });
 
-  testWidgets('窄屏与矮屏启用紧凑模式：左列收到顶部横条', (tester) async {
+  testWidgets('窄屏与矮屏：顶部横条保留，左侧栏始终不出现', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -219,7 +276,7 @@ void main() {
     expect(find.byTooltip('退出全屏'), findsOneWidget);
     expect(find.byType(PannableKlineChart), findsOneWidget);
 
-    // 矮屏（高度 < 阈值）同样收起左列。
+    // 矮屏同样使用顶部横条，不占用图表宽度。
     tester.view.physicalSize = const Size(800, 330);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -231,17 +288,22 @@ void main() {
     expect(find.text('周期'), findsOneWidget);
   });
 
-  testWidgets('常规横屏左列固定 120 宽，周线概览按高度显示并点选聚焦', (tester) async {
+  testWidgets('常规横屏选项位于顶部，周全宽显示并点选聚焦', (tester) async {
     tester.view.physicalSize = const Size(800, 500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final leftColumn = find.byKey(const ValueKey('klineFullscreenLeftColumn'));
-    expect(leftColumn, findsOneWidget);
-    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsNothing);
-    expect(tester.getSize(leftColumn).width, 120);
+    expect(
+      find.byKey(const ValueKey('klineFullscreenLeftColumn')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(PannableKlineChart)).width,
+      greaterThan(700),
+    );
     expect(find.byType(KlineWeeklyOverview), findsOneWidget);
 
     // 点选最早一周：主图聚焦到该周，底部出现区间统计。
@@ -260,11 +322,11 @@ void main() {
     );
     expect(overview.selectedWeekStart, 0);
 
-    // 高度不足 420 时隐藏周线概览（仍保持常规左列）。
+    // 高度不足 420 时隐藏周线概览（顶部横条仍在）。
     tester.view.physicalSize = const Size(800, 400);
     await tester.pumpAndSettle();
     expect(find.byType(KlineWeeklyOverview), findsNothing);
-    expect(leftColumn, findsOneWidget);
+    expect(find.byKey(const ValueKey('klineFullscreenTopBar')), findsOneWidget);
     expect(find.byType(KlineRangeStatsBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

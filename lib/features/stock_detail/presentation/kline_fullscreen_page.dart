@@ -14,14 +14,8 @@ import '../../../shared/widgets/state_views.dart';
 import '../application/kline_indicator_prefs.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
-import 'widgets/kline_indicator_sheet.dart';
+import 'widgets/kline_indicator_edit_dialog.dart';
 import 'widgets/kline_weekly_overview.dart';
-
-/// 全屏左列固定宽度（规范 §4.11）。
-const double kKlineFullscreenLeftWidth = 120;
-
-/// 紧凑模式阈值：视口宽或高小于该值时左列收到顶部横条。
-const double kKlineFullscreenCompactThreshold = 360;
 
 /// 高度不小于该值时才在图表下方显示周线概览。
 const double kKlineFullscreenWeeklyMinHeight = 420;
@@ -29,8 +23,8 @@ const double kKlineFullscreenWeeklyMinHeight = 420;
 /// 横屏全屏 K 线页：双击图表进入（详情页内），退出时先转回竖屏再关闭。
 ///
 /// 全屏承担全部操作与配置：
-/// - 左侧单列设置：周期 / 范围 / 副图 / 均线逐条 / 复权，统一按钮样式，
-///   周期·范围·复权点开中间弹框切换，MACD 激活后再次点击进入指标配置；
+/// - 顶部横排设置：周期 / 范围 / 副图 / 均线逐条 / 复权，统一按钮样式，
+///   周期·范围·复权点开中间弹框切换；长按 MA / MACD 只编辑该指标参数；
 /// - 图表占满剩余高度，主图:副图固定 4:1，底部区间统计保持单行；
 /// - 进入隐藏系统状态栏/导航栏，退出先转竖屏再关闭。
 class KlineFullscreenPage extends ConsumerStatefulWidget {
@@ -165,24 +159,24 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     });
   }
 
-  void _openIndicatorSheet() {
-    showKlineIndicatorSheet(context, ref).then((_) {
-      if (mounted) {
-        // 参数可能改动了均线周期：回到「全部展示」。
-        setState(() => _visibleMa = null);
-      }
-    });
-  }
-
-  /// 副图按钮：成交量直接切换；MACD 未激活时激活，已激活时进入参数配置。
+  /// 副图按钮：单击切换成交量 / MACD；长按 MACD 才进入单项参数配置。
   void _onSubchartTap(KlineSubchart value) {
     if (value == _subchart) {
-      if (value == KlineSubchart.macd) {
-        _openIndicatorSheet();
-      }
       return;
     }
     setState(() => _subchart = value);
+  }
+
+  Future<void> _editMaPeriod(int index) async {
+    final saved = await showKlineMaPeriodDialog(context, ref, index: index);
+    if (saved && mounted) {
+      // 周期可能改动了，回到「全部展示」避免原选中集合失效。
+      setState(() => _visibleMa = null);
+    }
+  }
+
+  Future<void> _editMacd() async {
+    await showKlineMacdDialog(context, ref);
   }
 
   void _toggleMa(int period, List<int> periods) {
@@ -425,74 +419,11 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       );
     }
 
-    Widget controlsColumn() {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.sm,
-          0,
-          AppSpacing.sm,
-          AppSpacing.sm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!_isIndexMode)
-              _SettingButton(
-                label: L10n.current.stockKlineInterval,
-                value: _interval.label,
-                onTap: _pickInterval,
-              ),
-            _SettingButton(
-              label: L10n.current.stockKlineRangeShort,
-              value: _preset?.label ?? L10n.current.stockKlineFreeZoom,
-              onTap: _pickRange,
-            ),
-            _LeftLabel(L10n.current.stockKlineSubchart),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _ToggleButton(
-                label: KlineSubchart.volume.label,
-                selected: _subchart == KlineSubchart.volume,
-                onTap: () => _onSubchartTap(KlineSubchart.volume),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _ToggleButton(
-                label: KlineSubchart.macd.label,
-                selected: _subchart == KlineSubchart.macd,
-                onTap: () => _onSubchartTap(KlineSubchart.macd),
-              ),
-            ),
-            _LeftLabel(L10n.current.stockKlineMovingAverage),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final period in settings.maPeriods)
-                  _ToggleButton(
-                    label: 'MA$period',
-                    selected: visibleMa.contains(period),
-                    onTap: () => _toggleMa(period, settings.maPeriods),
-                  ),
-              ],
-            ),
-            if (!_isIndexMode)
-              _SettingButton(
-                label: L10n.current.stockKlineAdjust,
-                value: _adjust.label,
-                onTap: _pickAdjust,
-              ),
-          ],
-        ),
-      );
-    }
-
-    Widget compactControls() {
+    Widget topControls() {
       return SingleChildScrollView(
         key: const ValueKey('klineFullscreenTopBar'),
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -518,13 +449,15 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
               label: KlineSubchart.macd.label,
               selected: _subchart == KlineSubchart.macd,
               onTap: () => _onSubchartTap(KlineSubchart.macd),
+              onLongPress: _editMacd,
             ),
             _TopLabel(L10n.current.stockKlineMovingAverage),
-            for (final period in settings.maPeriods) ...[
+            for (final (index, period) in settings.maPeriods.indexed) ...[
               _ToggleButton(
                 label: 'MA$period',
                 selected: visibleMa.contains(period),
                 onTap: () => _toggleMa(period, settings.maPeriods),
+                onLongPress: () => _editMaPeriod(index),
               ),
               const SizedBox(width: AppSpacing.xs),
             ],
@@ -551,59 +484,29 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final compact =
-                  constraints.maxWidth < kKlineFullscreenCompactThreshold ||
-                  constraints.maxHeight < kKlineFullscreenCompactThreshold;
               final showWeekly =
                   constraints.maxHeight >= kKlineFullscreenWeeklyMinHeight;
-              if (compact) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.xs,
-                        AppSpacing.xs,
-                        AppSpacing.sm,
-                        0,
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            tooltip: L10n.current.stockExitFullscreen,
-                            onPressed: _exit,
-                            icon: Icon(Icons.close, color: palette.muted),
-                          ),
-                          Expanded(child: compactControls()),
-                        ],
-                      ),
-                    ),
-                    Expanded(child: chartPanel(showWeekly: showWeekly)),
-                  ],
-                );
-              }
-              return Row(
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    key: const ValueKey('klineFullscreenLeftColumn'),
-                    width: kKlineFullscreenLeftWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xs,
+                      AppSpacing.xs,
+                      AppSpacing.sm,
+                      0,
+                    ),
+                    child: Row(
                       children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: IconButton(
-                            tooltip: L10n.current.stockExitFullscreen,
-                            onPressed: _exit,
-                            icon: Icon(Icons.close, color: palette.muted),
-                          ),
+                        IconButton(
+                          tooltip: L10n.current.stockExitFullscreen,
+                          onPressed: _exit,
+                          icon: Icon(Icons.close, color: palette.muted),
                         ),
-                        Expanded(child: controlsColumn()),
+                        Expanded(child: topControls()),
                       ],
                     ),
                   ),
-                  Container(width: 1, color: palette.line),
                   Expanded(child: chartPanel(showWeekly: showWeekly)),
                 ],
               );
@@ -635,37 +538,13 @@ class _TopLabel extends StatelessWidget {
   }
 }
 
-/// 左列标签。
-class _LeftLabel extends StatelessWidget {
-  const _LeftLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: palette.muted, fontWeight: FontWeight.w600),
-      ),
-    );
-  }
-}
-
-/// 左列取值按钮（周期/范围/复权）：图标 + 当前值 + 收起箭头。
-///
-/// 宽度固定为 4 个字的文字宽度，不随文字长短或列宽变化。
+/// 顶部取值按钮（周期/范围/复权）：小标签 + 当前值 + 收起箭头。
 class _SettingButton extends StatelessWidget {
   const _SettingButton({
     required this.label,
     required this.value,
     required this.onTap,
   });
-
-  /// 值区固定 4 个汉字宽（12 号字）。
 
   final String label;
   final String value;
@@ -675,7 +554,7 @@ class _SettingButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      padding: const EdgeInsets.only(right: AppSpacing.xs),
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.mdAll,
@@ -725,23 +604,26 @@ class _SettingButton extends StatelessWidget {
   }
 }
 
-/// 左列开关按钮（副图/均线）：与取值按钮同一外形，选中时主题色浅底。
+/// 指标开关按钮（副图/均线）：选中时主题色浅底；[onLongPress] 用于单项配置。
 class _ToggleButton extends StatelessWidget {
   const _ToggleButton({
     required this.label,
     required this.selected,
     required this.onTap,
+    this.onLongPress,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: AppRadius.mdAll,
       child: Container(
         padding: const EdgeInsets.symmetric(

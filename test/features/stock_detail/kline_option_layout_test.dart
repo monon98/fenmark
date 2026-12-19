@@ -3,17 +3,19 @@ import 'package:fenmark/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/text_scale.dart';
+
 void main() {
   tearDown(() => L10n.use(const Locale('zh')));
 
-  Future<void> pumpLayout(WidgetTester tester) async {
+  Future<void> pumpLayout(WidgetTester tester, {double width = 320}) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: 320,
+              width: width,
               child: KlineOptionsLayout(
                 fields: const [
                   SizedBox(key: Key('field-0'), height: 40),
@@ -55,5 +57,22 @@ void main() {
     expect(first.width, closeTo((320 - 8) / 2, 0.01));
     expect(first.top, second.top);
     expect(third.top, greaterThan(first.bottom));
+  });
+
+  testWidgets('中文窄屏（256）或大字体（1.3×）改为一列，避免选项文字换行', (tester) async {
+    L10n.use(const Locale('zh'));
+    await pumpLayout(tester, width: 256);
+
+    final first = tester.getRect(find.byKey(const Key('field-0')));
+    final second = tester.getRect(find.byKey(const Key('field-1')));
+    expect(first.width, closeTo(256, 0.01));
+    expect(second.top, greaterThan(first.bottom));
+
+    useTextScale13(tester);
+    await pumpLayout(tester, width: 320);
+    final wideFirst = tester.getRect(find.byKey(const Key('field-0')));
+    final wideSecond = tester.getRect(find.byKey(const Key('field-1')));
+    expect(wideFirst.width, closeTo(320, 0.01));
+    expect(wideSecond.top, greaterThan(wideFirst.bottom));
   });
 }

@@ -5,8 +5,8 @@ import '../../../../shared/tokens/tokens.dart';
 
 /// K 线图选项布局。
 ///
-/// 中文宽屏保持一行两个；英文选项文案更长，改为每行一个，避免标签和取值
-/// 在窄屏或大字号下互相挤压。
+/// 中文宽屏保持一行两个；英文选项文案更长，改为每行一个。中文窄屏
+/// （如 320dp）也改为每行一个，避免「周期范围 + 近1月」这类标签/取值换行。
 class KlineOptionsLayout extends StatelessWidget {
   const KlineOptionsLayout({super.key, required this.fields});
 
@@ -18,7 +18,14 @@ class KlineOptionsLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = AppSpacing.sm;
-        if (singleColumn) {
+        // 一行两个时每格至少要放得下 4 个汉字标签 + 取值框。
+        const minFieldWidth = 132.0;
+        final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.2;
+        final useSingleColumn =
+            singleColumn ||
+            largeText ||
+            constraints.maxWidth < minFieldWidth * 2 + gap;
+        if (useSingleColumn) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

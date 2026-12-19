@@ -279,11 +279,17 @@ void main() {
     }
   });
 
-  testWidgets('主题色改为行内色点，点选后立即生效', (tester) async {
+  testWidgets('主题色改为弹窗选择，选中后立即生效', (tester) async {
     final container = await pumpSettings(tester);
     expect(container.read(themeAccentProvider).valueOrNull, AppAccent.blue);
+    final field = find.text('主题色');
+    await tester.scrollUntilVisible(field, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(field);
+    await tester.pumpAndSettle();
     final option = find.text('深海青');
-    await tester.scrollUntilVisible(option, 200);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(option, findsOneWidget);
     await tester.tap(option);
     await tester.pumpAndSettle();
     expect(container.read(themeAccentProvider).valueOrNull, AppAccent.teal);

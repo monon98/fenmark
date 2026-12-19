@@ -93,7 +93,7 @@ Fenmark 是一个**全市场数据终端**：A 股 / 指数 / 基金 / 资讯 / 
 2. 已落地代码内文案：README 标题与简介、`docs/` 品牌、关于页、启动页 wordmark、导出文件名前缀（`fenmark_watchlist_`）。
 3. 图标：Android `mipmap-*/ic_launcher.png` 已为 Ink/Gold 品牌图标（2026-12-19 抽查）；其他平台图标资源随各自工程目录维护。
 4. 已切换：包名 fenmark、applicationId / bundle id com.monon98.fenmark.fenmark、数据库名 fenmark.db、导出通道与 keystore alias 均为 fenmark；旧版安装、旧本地库与旧签名不再兼容，属于全新应用身份。
-5. 测试：品牌名全量替换已通过 `flutter analyze` + 668 例全测；关于页断言已覆盖品牌名。
+5. 测试：品牌名全量替换已通过 `flutter analyze` + 672 例全测；关于页断言已覆盖品牌名。
 6. 待办（上架前）：App Store / Play 同名检索、CNIPA 第 9/42 类、`fenmark.com/.app` whois；§4 配色的对比度由 `test/shared/palette_contrast_test.dart` 自动校验（正文 7:1 / 次级 4.5:1 / 强调 3:1）。
 
 ## 9. 风险

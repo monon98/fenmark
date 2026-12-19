@@ -202,23 +202,19 @@ class OptionField<T> extends StatelessWidget {
           : null,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 窄格（详情页 4 列选项）自动改为上下布局，宽行保持左右布局。
-          if (constraints.maxWidth < 150) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(alignment: Alignment.centerLeft, child: labelText),
-                const SizedBox(height: 2),
-                valueBox,
-              ],
-            );
-          }
+          // 标签在左、取值在右，取值框贴紧行尾（两端对齐）；取值最多占行宽
+          // 的 62%，长文案（尤其英文）在框内换行，短中文不会把标签挤到下一行。
+          final valueMaxWidth = constraints.hasBoundedWidth
+              ? constraints.maxWidth * 0.62
+              : double.infinity;
           return Row(
             children: [
               Expanded(child: labelText),
               const SizedBox(width: AppSpacing.sm),
-              Flexible(child: valueBox),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: valueMaxWidth),
+                child: valueBox,
+              ),
             ],
           );
         },
