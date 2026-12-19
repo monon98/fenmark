@@ -89,6 +89,50 @@ void main() {
       await expectLater(dio.get<Object?>('/x'), throwsA(isA<DioException>()));
       expect(calls, 1);
     });
+
+    test('429 rate_limited 退避重试后成功', () async {
+      var calls = 0;
+      final adapter = StubAdapter((_) async {
+        calls++;
+        return ResponseBody.fromString(
+          calls == 1
+              ? '{"code":4001,"message":"rate_limited"}'
+              : '{"code":0,"message":"ok","data":{}}',
+          calls == 1 ? 429 : 200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+            if (calls == 1) 'retry-after': ['0'],
+          },
+        );
+      });
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+        ..httpClientAdapter = adapter;
+      dio.interceptors.add(RetryInterceptor(dio, random: Random(1)));
+
+      final response = await dio.get<Object?>('/x');
+      expect(calls, 2);
+      expect(response.statusCode, 200);
+    });
+
+    test('429 daily_limited 停止自动重试', () async {
+      var calls = 0;
+      final adapter = StubAdapter((_) async {
+        calls++;
+        return ResponseBody.fromString(
+          '{"code":4001,"message":"daily_limited"}',
+          429,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      });
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+        ..httpClientAdapter = adapter;
+      dio.interceptors.add(RetryInterceptor(dio, random: Random(1)));
+
+      await expectLater(dio.get<Object?>('/x'), throwsA(isA<DioException>()));
+      expect(calls, 1);
+    });
   });
 }
 

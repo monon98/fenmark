@@ -256,6 +256,29 @@ void main() {
     );
   });
 
+  test('HTTP 429 daily_limited 映射为不可重试的日限额错误', () async {
+    client = build(
+      (options) async => _status(429, <String, Object?>{
+        'code': 4001,
+        'message': 'daily_limited',
+        'request_id': 'req-daily',
+      }),
+    );
+
+    await expectLater(
+      client.fetchQuotes(<String>['600519.SH']),
+      throwsA(
+        isA<AppException>().having(
+          (e) => e.error,
+          'error',
+          isA<RateLimitError>()
+              .having((e) => e.dailyLimited, 'dailyLimited', isTrue)
+              .having((e) => e.retryable, 'retryable', isFalse),
+        ),
+      ),
+    );
+  });
+
   test('HTTP 500 映射为可重试的 NetworkError', () async {
     client = build(
       (options) async => _status(500, <String, Object?>{'code': 500}),

@@ -1,5 +1,6 @@
 import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/core/error/app_error.dart';
+import 'package:fenmark/l10n/l10n.dart';
 import 'package:fenmark/shared/tokens/app_palette.dart';
 import 'package:fenmark/shared/widgets/state_views.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,22 @@ void main() {
 
     await tester.tap(find.text('重试'));
     expect(retried, isTrue);
+  });
+
+  testWidgets('日限额错误提示明日再试且不展示重试', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ErrorView(
+            error: const RateLimitError(dailyLimited: true),
+            onRetry: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(L10n.current.coreInfraErrorDailyLimit), findsOneWidget);
+    expect(find.text('重试'), findsNothing);
   });
 
   testWidgets('区块标题的查看全部按钮压到 32 高，标题与按钮同行居中', (tester) async {

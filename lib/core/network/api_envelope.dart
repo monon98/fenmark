@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../error/app_error.dart';
 import '../../l10n/l10n.dart';
+import 'rate_limit.dart';
 
 /// 已知业务错误码（`docs/api-contract.md` §1.2）。
 abstract final class ApiErrorCodes {
@@ -20,7 +21,7 @@ abstract final class ApiErrorCodes {
 
 /// 响应信封：`{code, message, request_id, data}`。
 ///
-/// HTTP 状态码恒为 200，业务成败由 [code] 表达（`docs/api-contract.md` §1.1）。
+/// 业务错误通常返回 HTTP 200，但秒/日限额触发时上游返回 HTTP 429 + `code=4001`。
 class ApiEnvelope<T> {
   const ApiEnvelope({
     required this.code,
@@ -40,7 +41,7 @@ class ApiEnvelope<T> {
   ///
   /// 失败时抛出 [AppException]：
   /// - JSON 结构非法 → [NetworkError]
-  /// - `code != 0` → [BusinessError]（限流码映射为 [RateLimitError]）
+  /// - `code != 0` → [BusinessError]（`4001`/历史 `429` 映射为 [RateLimitError]）
   static ApiEnvelope<T> parse<T>(
     Object? payload,
     T Function(Object? data) decode, {
@@ -65,10 +66,14 @@ class ApiEnvelope<T> {
     if (code != 0) {
       // 2003 = 服务端判定 Key 无效/被吊销（HTTP 仍 200，见 2026-12-04 探针记录）。
       // 必须映射成 AuthError，UI 才会给「检查 API Key」入口，而不是当成普通业务错误。
+      final isRateLimited = code == 4001 || code == 429;
       final error = code == 2003
           ? AuthError(requestId: requestId, code: code)
-          : code == 429
-          ? RateLimitError(requestId: requestId)
+          : isRateLimited
+          ? RateLimitError(
+              requestId: requestId,
+              dailyLimited: isDailyLimitedMessage(message),
+            )
           : BusinessError(
               code: code,
               message: message,

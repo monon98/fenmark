@@ -98,14 +98,14 @@
 | 影响 | 客户端曾只认 `ready`，出现「竞价数据未就绪」误报 |
 | 绕过 | `final/live/ready/''` 均视为就绪；`total=0` 展示空态 |
 
-### U-20 热门话题 `hot-list` 的 `tab_id` 已废弃（2026-12-08 实测）
+### U-20 热门话题 `hot-list` 的 `tab_id` 已废弃（2026-12-08 实测；官方文档已移除该参数）
 
 | 项 | 内容 |
 | --- | --- |
 | 接口 | `GET /api/news/topic/hot-list` |
-| 现象 | 文档写 `tab_id` 必填（1–9），实测 2026-12-08 起**传任何 `tab_id`（含 `1`）都返回 `{"code":1002,"message":"Invalid parameter format"}`**；不带参数 `code=0`，`limit` 最大 10 且服务端多返 1 条探测 `has_more`，`next_cursor` 可用 |
-| 影响 | 客户端按 10 个栏目并发拉取全部失败，热门话题列表显示「发生未知错误」 |
-| 绕过 | 改为单流 + `cursor` 翻页（`NewsFeedController`）；栏目过滤不可用，等上游恢复后再评估 |
+| 现象 | 旧文档写 `tab_id` 必填（1–9），实测 2026-12-08 起**传任何 `tab_id`（含 `1`）都返回 `{"code":1002,"message":"Invalid parameter format"}`**；当前官方文档已移除 `tab_id`，仅保留 `cursor`、`limit` 1–10、`important_only`，`limit` 只约束普通条目、置顶条目额外返回，`next_cursor` / `has_more` 显式给出 |
+| 影响 | 栏目过滤能力已下线，无法按栏目筛选；客户端单流列表与翻页正常 |
+| 绕过 | 客户端不再传 `tab_id`，改用单流 + `cursor` 翻页（`NewsFeedController`），按 `has_more` / `next_cursor` 继续；栏目过滤无替代参数 |
 
 ### U-21 基金行情覆盖范围（2026-12-08 / 2026-12-10 实测）
 

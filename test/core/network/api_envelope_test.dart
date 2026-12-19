@@ -53,6 +53,44 @@ void main() {
         ),
       );
     });
+    test('code=4001 rate_limited 映射为可重试的 RateLimitError', () {
+      expect(
+        () => ApiEnvelope.parse<Map<String, dynamic>>({
+          'code': 4001,
+          'message': 'rate_limited',
+          'request_id': 'req-3',
+          'data': null,
+        }, (raw) => Map<String, dynamic>.from(raw as Map)),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.error,
+            'error',
+            isA<RateLimitError>()
+                .having((e) => e.dailyLimited, 'dailyLimited', isFalse)
+                .having((e) => e.retryable, 'retryable', isTrue),
+          ),
+        ),
+      );
+    });
+    test('code=4001 daily_limited 映射为不可重试的日限额错误', () {
+      expect(
+        () => ApiEnvelope.parse<Map<String, dynamic>>({
+          'code': 4001,
+          'message': 'daily_limited',
+          'request_id': 'req-4',
+          'data': null,
+        }, (raw) => Map<String, dynamic>.from(raw as Map)),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.error,
+            'error',
+            isA<RateLimitError>()
+                .having((e) => e.dailyLimited, 'dailyLimited', isTrue)
+                .having((e) => e.retryable, 'retryable', isFalse),
+          ),
+        ),
+      );
+    });
     test('空 data 且未允许时抛 EmptyDataError', () {
       expect(
         () => ApiEnvelope.parse<List<dynamic>>({

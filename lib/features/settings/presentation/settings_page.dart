@@ -84,6 +84,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final palette = AppPalette.of(context);
     final l10n = L10n.current;
     final tokenAsync = ref.watch(apiTokenControllerProvider);
+    ref.listen<AsyncValue<String?>>(apiTokenControllerProvider, (
+      previous,
+      next,
+    ) {
+      // 连接测试结果只对当时的 Key 有效；换 Key 后清掉旧 Key 的 429 等旧结果。
+      final nextToken = next.valueOrNull;
+      if (next.hasValue && nextToken != previous?.valueOrNull) {
+        setState(() => _probe = null);
+      }
+    });
     final token = tokenAsync.valueOrNull;
     final tokenLoading = tokenAsync.isLoading && !tokenAsync.hasValue;
     final masked = tokenLoading

@@ -3,7 +3,7 @@
 > 本文由 `release-build.md` 与 `release-checklist.md` 合并（2026-12-13）。环境准备与日常运行见 `project-init-run-build.md`。
 
 > 适用：Android 优先（Play AAB + 国内分 ABI APK）。iOS / 桌面走 `flutter build <platform> --release`，签名沿用各自平台配置。
-> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 660 例）。
+> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 668 例）。
 
 ## 1. 组成
 
@@ -255,7 +255,7 @@ dart run tool/gen_update_manifest.dart \
 - [x] 调色板对比度自动化断言（`test/shared/palette_contrast_test.dart`，正文 7:1 / 次级 4.5:1 / 强调 3:1）
 - [ ] 真机截图走查（暗色下的阴影层次、纯黑背景 OLED 观感）
 - [x] 空态插画（`EmptyIllustration` 已覆盖市场 / 自选 / 详情，搜索空态保留图标）
-- [ ] 性能剖析（DevTools 抓 > 8ms build、列表滚动掉帧）
+- [ ] 性能剖析（按 `testing-plan.md` §6.2–§6.6 用 profile 真机 + DevTools 抓 > 8ms build、列表滚动掉帧与启动基线）
 
 ## 8. 构建流水线（Mermaid）
 

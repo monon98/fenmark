@@ -2,8 +2,8 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)](https://dart.dev)
-[![Tests](https://img.shields.io/badge/tests-660%20passed-brightgreen)](test/)
-[![Coverage](https://img.shields.io/badge/coverage-75.8%25-yellowgreen)](coverage/lcov.info)
+[![Tests](https://img.shields.io/badge/tests-668%20passed-brightgreen)](test/)
+[![Coverage](https://img.shields.io/badge/coverage-76.0%25-yellowgreen)](coverage/lcov.info)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Windows / macOS / iOS / Web），
@@ -66,7 +66,7 @@ dart format --set-exit-if-changed lib test
 flutter test
 ```
 
-- 660 例单测 / Widget 测试，行覆盖率 75.8%（不含生成代码；CI 门槛 60%），`flutter analyze` 0 issue。
+- 668 例单测 / Widget 测试，行覆盖率 76.0%（不含生成代码；CI 门槛 60%），`flutter analyze` 0 issue。
 - 本地正式构建：`scripts/release_build.ps1`（AAB / 分 ABI APK / mapping / SHA256）。
 - 自动发布：推送 `vX.Y.Z` 标签触发 GitHub Actions，校验后构建并创建 GitHub Release（含应用内更新清单 `latest.json`）。
 

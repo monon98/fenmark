@@ -99,7 +99,7 @@ K 线 2.0 的交互层：列表页 `KlineChart` 默认日 K（只做快速浏览
 - 基址 `https://fuyao.aicubes.cn`，Header `X-api-key`；Key 仅存安全存储，不落日志、不进代码。
 - 信封统一：`{code, message, data}`；`code != 0` 抛 `ApiException`，按错误码映射 `AppError`（1001 参数、1003 时间范围/参数越界、2004 不支持等）。
 - 时间：毫秒时间戳；「用户可选交易日」统一走 `MarketClock.tradeDate()`（09:00 前取上一交易日，非交易日取最近交易日），见 [`api-contract.md`](api-contract.md) §0。
-- 限流/重试：Dio 拦截器做退避；批量接口按 URL 长度分块（快照 100、历史批量 50）。
+- 限流/重试：Dio 拦截器对网络错误、5xx 与 `rate_limited` 退避重试；`daily_limited`（HTTP 429 + `code=4001`）停止自动重试且错误页不显示重试；批量接口按 URL 长度分块（快照 100、历史批量 50）。
 - 资产类型：检索/代码表按 10 个叶子 `asset_type` 返回，无「大类」字段；客户端 `AssetType.fromWire` 映射 10 值，`Instrument.typeLabel` 负责展示细分标签。
 - 已知返回码语义：`3004` 基金行情/日线不可用（场外基金，U-21）、`1002` A 股端点无该标的、`5003` 区间统计不稳定（U-13，按单日/≤30 天查询）。
 
@@ -130,7 +130,7 @@ flowchart TD
 ## 9. 测试与质量
 
 - 分层：模型/工具/解析（单测）→ provider/Repository（单测，sqflite_common_ffi）→ 页面（widget）→ 导出落点（`integration_test/`，真机）。
-- 基线：**660 例全绿**、行覆盖率 **75.8%**（15510/20458，不含生成的 `lib/l10n/generated`；含生成 70.6%，16891/23923）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与系统保存框导出（真机）。
+- 基线：**668 例全绿**、行覆盖率 **76.0%**（15576/20485，不含生成的 `lib/l10n/generated`；含生成 70.8%，16959/23952）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与系统保存框导出（真机）。
 - CI：GitHub Actions 两个 job——`quality`（format/analyze/全量测试 + 核心层覆盖率门槛 60%）、`build-android`（release APK artifact，不依赖 API Key）；详见 [`testing-plan.md`](testing-plan.md)。
 
 ## 10. 构建与发布

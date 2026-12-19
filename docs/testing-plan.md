@@ -10,7 +10,7 @@
 
 ### 1.1 分层
 
-- **单元 + Widget（主体）**：`test/` 135 个文件、660 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
+- **单元 + Widget（主体）**：`test/` 135 个文件、668 例，覆盖模型解析、client 信封与错误码、repository / 缓存、
   格式化与安全存储，以及页面/组件的状态与交互；单元与 Widget 同文件混排，按域拆分文件，不再区分百分比。
 - **集成测试（真机/模拟器）**：`integration_test/` 2 个文件，验证沙箱里跑不了的真实插件通道
   （系统保存框导出、启动与安全存储 / sqflite），不进入默认 `flutter test` 套件。
@@ -144,12 +144,86 @@
 - K 线交互 60fps
 - 内存 < 200MB
 
-### 6.2 方法
+### 6.2 采样环境
 
-- Flutter DevTools（Performance / Memory）
-- Profile mode + 真机采样
+- 使用 Android 真机（iOS 同理），开启开发者选项与 USB 调试；`flutter devices` / `adb devices` 确认设备已授权。
+- 必须使用 `flutter run --profile`（profile mode），不要用 debug 结果作为基线；release 可用于对比总冷启动，但 DevTools 性能采样以 profile 为准。
+- 固定变量：同一设备、刷新率（60/120Hz）、屏幕亮度、网络类型、真实 Key / 缓存与数据状态、系统版本；采样前关闭省电模式、避免边充电边测和温度过高降频。
+- 以下命令在仓库根目录执行；Windows 本机 `flutter` 垫片不可用时，按 `AGENTS.md` §3 用 SDK 直跑。
 
-> 状态：未采样基线（todo §4「性能基线」）。
+```bash
+flutter devices
+flutter run --profile -d <android-device-id>
+```
+
+终端会打印 DevTools 地址（形如 `http://127.0.0.1:9100?uri=...`），在浏览器打开后进入 **Performance** 页面。
+
+### 6.3 帧率采样（DevTools Performance）
+
+1. 打开 DevTools → **Performance**，确认已连接当前 profile 应用。
+2. 点击 **Start recording**，在真机上按固定脚本操作 **10–20 秒**：
+   - 市场首页 / 自选列表 / 资讯热门连续上下滑动；
+   - 个股详情 K 线横拖、缩放；
+   - 基金详情收益表横向滚动、净值切换；
+   - 资讯热门翻页，或快讯切换栏目。
+3. 点击 **Stop**，记录 `UI` / `Raster` 线程帧时间线：平均 FPS、最差帧、超过帧预算的帧数与占比。60Hz 设备的帧预算约 16.7ms，120Hz 约 8.3ms；超过预算的帧为待优化帧。
+4. 点击慢帧查看 build / layout / paint 事件；只有定位掉帧原因时才开启 `Track widget builds`、`Track layouts`、`Track paints`，基线采样保持关闭，避免额外开销。
+5. 每个场景重复 3–5 次取中位数；同时记录操作步骤和异常帧截图/导出的 trace。
+
+### 6.4 启动采样
+
+启动阶段发生在 DevTools 连接之前，无法由 DevTools 的 Performance 页面从进程启动开始录制；启动基线使用 Flutter 的启动 trace，并在 trace 文件中查看分阶段耗时。
+
+**A. 引擎启动到首帧（profile）**
+
+```bash
+flutter run --profile -d <android-device-id> --trace-startup
+```
+
+命令采集完成后自动退出，终端打印 `Time to first frame`，并生成：
+
+- `build/start_up_info.json`：启动耗时指标；
+- `build/start_up_timeline.json`：启动时间线（可用 Perfetto / Chrome tracing 打开）。
+
+`build/start_up_info.json` 关注字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `timeToFrameworkInitMicros` | 引擎启动到 Flutter framework 初始化 |
+| `timeToFirstFrameMicros` | 引擎启动到第一帧构建完成 |
+| `timeToFirstFrameRasterizedMicros` | 引擎启动到第一帧实际光栅化（首帧基线优先看此项） |
+| `timeAfterFrameworkInitMicros` | framework 初始化完成到第一帧构建 |
+
+该指标从**引擎启动**开始，不含 Android 创建进程；每次采样前执行 `adb shell am force-stop com.monon98.fenmark.fenmark`，连续采 5 次，丢弃首次安装/构建影响后取中位数。需要启动阶段 CPU 剖析时可临时加 `--cache-startup-profile`，基线对比保持默认参数。
+
+**B. 用户感知冷启动总耗时**
+
+```bash
+adb shell am force-stop com.monon98.fenmark.fenmark
+adb shell am start -W -n com.monon98.fenmark.fenmark/.MainActivity
+```
+
+记录 `TotalTime`（冷启动总耗时）与 `WaitTime`；重复 5 次取中位数。不要把 A 组的引擎启动指标与 B 组的系统启动指标混为同一口径。热启动对比时不执行 `force-stop`，并在记录中明确标注“冷启动 / 热启动”和 profile/release。
+
+### 6.5 内存采样（可选补充）
+
+DevTools → **Memory**：打开 `Profile memory`，在目标页面滚动并截图/取快照；记录启动后稳态 RSS/PSS 与滚动峰值，对照 §6.1 的内存目标。排查泄漏时连续采样并观察是否持续增长。
+
+### 6.6 基线记录模板与判定
+
+采样结果至少记录以下字段，避免数字脱离环境：
+
+| 字段 | 示例 |
+| --- | --- |
+| 日期 / 版本 / commit | 2026-12-19 / 0.1.0 / `auto` |
+| 设备 / Android / 刷新率 | Pixel 8 / Android 15 / 120Hz |
+| 模式 / 数据状态 | profile / 真实 Key + 已缓存行情 |
+| 场景与步骤 | 自选列表连续滚动 15s；K 线横拖 15s |
+| 启动 | 5 次 `timeToFirstFrameRasterizedMicros`、5 次 `am start -W` `TotalTime`，取中位数 |
+| 帧率 | 平均 FPS、最差帧 ms、超预算帧占比（按场景分开） |
+| 内存 | 稳态 / 峰值 MB |
+
+判定口径：§6.1 目标用于验收，§11.3 在真机采样并回填前保持“未验收”；同一设备、同一模式、同一操作脚本下，启动或帧耗时较上次劣化超过 10% 时记录为性能回归并排查。当前状态：**采样方案已记录，尚未生成基线数据**（todo §4「性能基线」，待 Android 真机执行）。
 
 ---
 
@@ -184,8 +258,8 @@
   1. `flutter pub get`
   2. `dart format --output=none --set-exit-if-changed lib test`
   3. `flutter analyze`（0 issue，失败以 annotation 标注）
-  4. `flutter test --coverage`（当前 660 例）
-  5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 75.8%，不含生成的 `lib/l10n/generated`；含生成 70.6%）
+4. `flutter test --coverage`（当前 668 例）
+5. 覆盖率门槛：解析 `coverage/lcov.info` 的 `DA` 行，**≥ 60%**（当前 76.0%，不含生成的 `lib/l10n/generated`；含生成 70.8%）
 - **build-android**（needs quality）：Flutter 3.47.6 + JDK 17 → `flutter build apk --release`
   （CI 无 upload keystore，走 debug 签名，只验证可构建）→ 上传 artifact `fenmark-release-apk`
 - 无 Nightly / 定时性能任务（未实现）。
@@ -213,11 +287,11 @@
 ### 11.2 质量（已达成）
 
 - `flutter analyze` 0 issue、`dart format` 无变更
-- 660 例全绿、CI quality 与 build-android 绿
+- 668 例全绿、CI quality 与 build-android 绿
 
 ### 11.3 性能与真机（未验收）
 
-- 首屏 / 帧率 / 内存：待 DevTools 采样
+- 首屏 / 帧率 / 内存：采样步骤与记录模板见 §6.2–§6.6，待 Android 真机采样并回填基线
 - Android 设备矩阵：待执行（todo §3）
 
 ---
@@ -251,7 +325,7 @@
 
 ## 15. 已决议问题（原「开放问题」）
 
-1. 覆盖率目标：**75%**（当前 75.8%，不含生成的 `lib/l10n/generated`；CI 门槛 60%）。
+1. 覆盖率目标：**75%**（当前 76.0%，不含生成的 `lib/l10n/generated`；CI 门槛 60%）。
 2. 是否引入 Golden：**暂缓**。
 3. 是否真机云测：**暂不做**，采用手动设备矩阵（§5）。
 
@@ -261,8 +335,8 @@
 
 | 项 | 值 |
 | --- | --- |
-| 单测 / Widget | 660 例全绿（`test/` 135 个文件，按域拆分；含英文布局、按钮卡片、K 线选项、快讯筛选、系统保存框导出、真实快照截图与应用内更新回归） |
-| 行覆盖率 | 75.8%（15510/20458 行，不含生成的 `lib/l10n/generated`；含生成 70.6%，16891/23923，CI 门槛 60%） |
+| 单测 / Widget | 668 例全绿（`test/` 135 个文件，按域拆分；含英文布局、按钮卡片、K 线选项、快讯筛选、系统保存框导出、真实快照截图、应用内更新、限流秒/日限额与换 Key 重置回归） |
+| 行覆盖率 | 76.0%（15576/20485 行，不含生成的 `lib/l10n/generated`；含生成 70.8%，16959/23952，CI 门槛 60%） |
 | 静态检查 | `flutter analyze` 0 issue；`dart format --set-exit-if-changed lib test` 通过 |
 | 集成测试 | `integration_test/app_smoke_test.dart`、`integration_test/export_saver_test.dart`（真机手动） |
 | 对比度 | `test/shared/palette_contrast_test.dart`（主文本 7:1 / 次级 4.5:1）与 `test/shared/tokens/palette_contrast_test.dart`（语义色 ≥4.5:1、图形色 ≥3:1） |
@@ -276,7 +350,7 @@
 flowchart LR
     A["改动代码"] --> B["dart format --set-exit-if-changed lib test"]
     B --> C["flutter analyze（0 issue）"]
-     C --> D["flutter test --coverage（660 例）"]
+C --> D["flutter test --coverage（668 例）"]
     D --> E{"全绿 & 覆盖率 ≥ 60%?"}
     E -- "否" --> A
     E -- "是" --> F["本地真机：integration_test 两个用例"]

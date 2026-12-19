@@ -20,6 +20,7 @@ import '../models/kline.dart';
 import '../models/quote.dart';
 import '../models/special_market.dart';
 import 'api_envelope.dart';
+import 'rate_limit.dart';
 
 /// 同花顺金融数据服务端点（`docs/api-contract.md` §3）。
 abstract final class ApiEndpoints {
@@ -1557,7 +1558,10 @@ class HithinkFinanceClient {
           return AuthError(code: status);
         }
         if (status == 429) {
-          return RateLimitError(retryAfter: _retryAfter(e.response));
+          return RateLimitError(
+            retryAfter: _retryAfter(e.response),
+            dailyLimited: isDailyLimitedPayload(e.response?.data),
+          );
         }
         if (status >= 500) {
           return const NetworkError();

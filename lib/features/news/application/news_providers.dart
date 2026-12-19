@@ -133,7 +133,12 @@ class NewsFeedState {
 /// 2026-12 起 `hot-list` 拒绝 `tab_id`（传即 `1002`），栏目过滤不可用（U-20）。
 class NewsFeedController extends AutoDisposeAsyncNotifier<NewsFeedState> {
   @override
-  Future<NewsFeedState> build() => _fetchFirst();
+  Future<NewsFeedState> build() {
+    // 更换 API Key 会重建 Dio 和客户端；显式依赖客户端，旧 Key 下的 429
+    // 错误态才能随新 Key 自动重置并重新请求。
+    ref.watch(hithinkClientProvider);
+    return _fetchFirst();
+  }
 
   Future<NewsFeedState> _fetchFirst() async {
     final importantOnly = ref.watch(hotImportantOnlyProvider);

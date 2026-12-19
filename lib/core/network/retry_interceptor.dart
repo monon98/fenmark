@@ -3,10 +3,12 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import 'rate_limit.dart';
 
 /// 指数退避重试拦截器（`docs/api-contract.md` §1.5）。
 ///
-/// - 仅重试网络类错误（超时 / 连接失败 / 5xx）与 429。
+/// - 仅重试网络类错误（超时 / 连接失败 / 5xx）与秒限流（429 `rate_limited`）。
+/// - 429 `daily_limited` 不重试；其他 429 提示按限流退避重试。
 /// - 业务错误（HTTP 200 + code != 0）不重试，交由 [ApiEnvelope.parse] 处理。
 class RetryInterceptor extends Interceptor {
   RetryInterceptor(this._dio, {Random? random}) : _random = random ?? Random();
@@ -58,7 +60,11 @@ class RetryInterceptor extends Interceptor {
         return true;
       case DioExceptionType.badResponse:
         final status = err.response?.statusCode ?? 0;
-        return status == 429 || status >= 500;
+        if (status == 429) {
+          // rate_limited：退避重试；daily_limited：今日额度已尽，停止自动重试。
+          return !isDailyLimitedPayload(err.response?.data);
+        }
+        return status >= 500;
       case DioExceptionType.cancel:
       case DioExceptionType.badCertificate:
       case DioExceptionType.unknown:

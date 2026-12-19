@@ -66,15 +66,25 @@ final class AuthError extends AppError {
 
 /// 限流（HTTP 429 或服务端限流码）。
 final class RateLimitError extends AppError {
-  const RateLimitError({super.cause, super.requestId, this.retryAfter});
+  const RateLimitError({
+    super.cause,
+    super.requestId,
+    this.retryAfter,
+    this.dailyLimited = false,
+  });
 
   final Duration? retryAfter;
 
-  @override
-  String get userMessage => L10n.current.coreInfraErrorRateLimit;
+  /// 上游 `message=daily_limited`：今日额度已用完，次日再试，不自动重试。
+  final bool dailyLimited;
 
   @override
-  bool get retryable => true;
+  String get userMessage => dailyLimited
+      ? L10n.current.coreInfraErrorDailyLimit
+      : L10n.current.coreInfraErrorRateLimit;
+
+  @override
+  bool get retryable => !dailyLimited;
 }
 
 /// 服务端业务错误信封（`code != 0`）。

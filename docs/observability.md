@@ -97,6 +97,8 @@
 | 内存占用 | ≤ 200MB | `ProcessInfo` / 平台 API |
 | 包体积（APK） | ≤ 30MB | 构建产物 |
 
+> 真机 DevTools 采样步骤、启动 trace 字段与结果记录模板见 [testing-plan.md §6.2–§6.6](testing-plan.md)。
+
 ### 4.2 埋点事件
 
 - `app_start`、`first_frame`、`screen_view`、`api_call`、`cache_hit`

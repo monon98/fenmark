@@ -803,6 +803,7 @@
   "coreInfraErrorOffline": "You are offline. Showing cached data.",
   "coreInfraErrorAuth": "API Key is invalid or missing. Re-enter it in Settings.",
   "coreInfraErrorRateLimit": "Too many requests. Please try again later.",
+  "coreInfraErrorDailyLimit": "Today's API quota has been reached. Please try again tomorrow.",
   "coreInfraErrorServer": "Server returned an error ({code})",
   "coreInfraErrorStorage": "Failed to read or write local data: {message}",
   "coreInfraErrorUnknown": "An unexpected error occurred. Please try again later.",

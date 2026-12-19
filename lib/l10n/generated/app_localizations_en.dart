@@ -2730,6 +2730,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests. Please try again later.';
 
   @override
+  String get coreInfraErrorDailyLimit =>
+      'Today\'s API quota has been reached. Please try again tomorrow.';
+
+  @override
   String coreInfraErrorServer(int code) {
     return 'Server returned an error ($code)';
   }

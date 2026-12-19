@@ -11,8 +11,8 @@
 |---|---|
 | Base URL | `https://fuyao.aicubes.cn` |
 | 认证 Header | `X-api-key: <HITHINK_FINANCE_API_KEY>` |
-| 响应信封 | `ApiResponse`，HTTP 状态码恒为 `200` |
-| 业务错误 | 通过响应体 `code` 字段表达 |
+| 响应信封 | `ApiResponse`；业务错误通常 HTTP `200`，账户秒/日限额触发时 HTTP `429` |
+| 业务错误 | 通过响应体 `code` 字段表达；`4001` 表示触发限流 |
 | 价格币种 | A 股恒为 `CNY`（原始货币计价） |
 | 时间戳 | 毫秒 Unix 时间戳（`long`） |
 | 日期字符串 | `yyyy-MM-dd` |
@@ -41,8 +41,9 @@
 | `data` | object \| array \| null | 成功时为业务数据；失败时为 `null` |
 
 **客户端处理规则**：
-- HTTP 非 2xx 或解析失败 → `NetworkException`
-- `code != 0` → 解析为 `ApiBusinessException(code, message, requestId)`
+- HTTP 非 2xx（429 限流除外）或解析失败 → `NetworkException`；HTTP 429 → `RateLimitError` 并按 `message` 区分秒/日限额
+- `code != 0` → 解析为 `ApiBusinessException(code, message, requestId)`；`4001`（兼容历史 `429`）→ `RateLimitError`
+- HTTP 429 / `code=4001` 时读取 `message`：`rate_limited` 表示秒限额，退避重试；`daily_limited` 表示今日额度已尽，不自动重试，提示明日再试
 - `data == null` 且 `code == 0` → 视为 `EmptyDataException`（仅在明确允许空结果的接口）
 
 ### 1.2 已知错误码
@@ -53,6 +54,7 @@
 | `1003` | 时间窗口超过 10 年；或 `asset_type` 非法 | 前端校验 + 明确提示 |
 | `3001` | 批量接口所有目标均无有效数据 | 显示“无数据”，不视为失败 |
 | `3004` | 批量接口去重后仅一个目标且类型不支持 | 前端避免单代码走批量接口 |
+| `4001` | 触发限流（秒限额或日限额，HTTP 429） | 读 `message`：`rate_limited` 退避重试，最多 2 次；`daily_limited` 停止自动重试并提示明日再试 |
 | 非零其他 | 上游/协议错误 | 重试 + 错误页 + requestId |
 
 ### 1.3 分页
@@ -97,7 +99,9 @@
 
 - 网络错误 / 5xx / 超时：最多 3 次，指数退避（200ms, 400ms, 800ms）+ 抖动。
 - `code != 0` 业务错误：不自动重试（除明确可重试的上游错误）。
-- 429/限流：按 `Retry-After`（若无则 1s）重试，最多 2 次。
+- `rate_limited`（HTTP 429 + `code=4001`）：按 `Retry-After` 重试；无此头时从 200ms 起指数退避 + 抖动，最多 2 次。
+- `daily_limited`（HTTP 429 + `code=4001`）：当日额度已尽，不自动重试；错误页不显示重试按钮，提示明日再试。
+- 其他 429 限流提示：降低并发与频率后退避重试，最多 2 次。
 - 所有请求记录 `request_id`、耗时、错误码到本地日志（不含 API Key）。
 
 ### 1.6 时间与时区
@@ -345,7 +349,7 @@ class Quote {
 
 | 接口 | 参数 | 返回要点 | 限制 |
 | --- | --- | --- | --- |
-| `GET /api/news/topic/hot-list` | `cursor`、`limit` 1–10（服务端多返 1 条探测 `has_more`）、`important_only`（`true` 只看重要）；`tab_id` 已废弃——**任何值都返回 `1002 Invalid parameter format`**（2026-12 实测，见 U-20） | `items`（`id/title/cover/url/type/propagation_chain/important_flag/pinned_flag/pin_label/source_created_at`）/ `next_cursor / has_more` | 分页靠 `cursor`，不是一次性全量；`cover` 为 `//` 协议相对地址 |
+| `GET /api/news/topic/hot-list` | `cursor`、`limit` 1–10（只约束普通条目，置顶条目额外返回；`has_more` 显式返回）、`important_only`（`true` 只看重要）；`tab_id` 已废弃，官方文档已移除——**传任何值仍返回 `1002 Invalid parameter format`**（2026-12 实测，见 U-20） | `items`（`id/title/cover/url/type/propagation_chain/important_flag/pinned_flag/pin_label/source_created_at`）/ `next_cursor / has_more` | 分页靠 `cursor`，不是一次性全量；`cover` 为 `//` 协议相对地址 |
 | `GET /api/news/article/detail` | `client_type`(WEB/WEB_ENCRYPTED/PC/PC_LIST)、`encoded_seq` | `title/author/summary/content(HTML)/source/publish_time_ms/is_kuaixun` | `encoded_seq` 来自文章 URL 末段（如 `/d99f04512552460424c.shtml`）；纯数字 id → `1002` |
 | `GET /api/news/flash/list` | `tag_id`（六个公开栏目：21103 A股 / 21105 港股 / 21107 美股 / 33775 期货 / 21111 异动 / 34843 公告；其他返回空；2026-12-14 真实 Key 复核六栏目均返回数据）、`seq` | `items`（`seq/id/title/encoded_url/summary/tags/type/create_time_ms/pic_url/important_flag`） | 首屏 `seq='0'`，翻页传上一页最后一条 seq；无 `has_more`；`encoded_url` 末段密文可喂 `article/detail` |
 | `GET /api/news/stock/timeline-list` | `thscode`、`offset`、`size` 1–100 | `items / has_more / offset` | 首屏 `offset='first'`，翻页用返回的 offset；数字 offset → `1002` |
@@ -454,7 +458,8 @@ class Quote {
 | `ApiBusinessException` | `code != 0` | Toast/错误页 + requestId；可重试仅限可重试码 |
 | `ParseException` | JSON 结构不符 | 上报日志 + 友好错误 |
 | `EmptyDataException` | `data == null` 且允许空 | 空态插画 + 引导 |
-| `RateLimitException` | 429 | 自动退避重试；失败后提示稍后重试 |
+| `RateLimitError` | HTTP 429 或 `code=4001`，`message=rate_limited`/其他 | 自动退避重试（最多 2 次）；失败后提示稍后重试 |
+| `RateLimitError(dailyLimited)` | HTTP 429 或 `code=4001`，`message=daily_limited` | 不自动重试、不显示重试按钮；提示今日额度已用完，请明日再试 |
 
 ---
 

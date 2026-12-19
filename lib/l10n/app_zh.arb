@@ -1606,6 +1606,7 @@
   "coreInfraErrorOffline": "当前无网络连接，展示的是本地缓存数据",
   "coreInfraErrorAuth": "API Key 无效或未配置，请到设置页重新填写",
   "coreInfraErrorRateLimit": "请求过于频繁，请稍后再试",
+  "coreInfraErrorDailyLimit": "今日请求额度已用完，请明日再试",
   "coreInfraErrorServer": "服务返回异常（{code}）",
   "@coreInfraErrorServer": {
     "placeholders": {

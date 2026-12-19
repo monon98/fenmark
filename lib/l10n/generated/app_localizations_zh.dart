@@ -2638,6 +2638,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coreInfraErrorRateLimit => '请求过于频繁，请稍后再试';
 
   @override
+  String get coreInfraErrorDailyLimit => '今日请求额度已用完，请明日再试';
+
+  @override
   String coreInfraErrorServer(int code) {
     return '服务返回异常（$code）';
   }

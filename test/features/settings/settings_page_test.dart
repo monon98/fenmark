@@ -1,6 +1,10 @@
+import 'package:dio/dio.dart';
 import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/core/data/watchlist_repository.dart';
 import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/error/app_error.dart';
+import 'package:fenmark/core/models/instrument.dart';
+import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:fenmark/core/storage/app_database.dart';
 import 'package:fenmark/features/settings/application/app_language_controller.dart';
 import 'package:fenmark/features/settings/application/cache_stats_provider.dart';
@@ -45,10 +49,28 @@ class _FakeApiToken extends ApiTokenController {
   Future<String?> build() async => 'sk_test_12345678';
 
   @override
-  Future<void> save(String token) async {}
+  Future<void> save(String token) async {
+    state = AsyncData(token.trim());
+  }
 
   @override
-  Future<void> clear() async {}
+  Future<void> clear() async {
+    state = const AsyncData(null);
+  }
+}
+
+class _RateLimitedProbeClient extends HithinkFinanceClient {
+  _RateLimitedProbeClient() : super(dio: Dio());
+
+  @override
+  Future<List<Instrument>> searchTickers(
+    String keyword, {
+    int limit = 10,
+    List<String>? assetTypes,
+    String? exchange,
+  }) async {
+    throw const AppException(RateLimitError(dailyLimited: true));
+  }
 }
 
 class _FakeThemeMode extends ThemeModeController {
@@ -148,6 +170,7 @@ void main() {
       builtAtMs: 1734000000000,
       count: 79072,
     ),
+    HithinkFinanceClient? client,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = dpr;
@@ -182,6 +205,7 @@ void main() {
           instrumentIndexProvider.overrideWith(
             () => _FakeIndexController(index),
           ),
+          if (client != null) hithinkClientProvider.overrideWithValue(client),
         ],
         child: _SettingsHost(theme: AppTheme.dark()),
       ),
@@ -339,5 +363,22 @@ void main() {
     expect(find.text('Settings'), findsWidgets);
     expect(find.text('Display & appearance'), findsOneWidget);
     expect(find.text('显示与外观'), findsNothing);
+  });
+
+  testWidgets('更换 API Key 后清掉旧 Key 的 429 连接测试结果', (tester) async {
+    final container = await pumpSettings(
+      tester,
+      client: _RateLimitedProbeClient(),
+    );
+    await tester.tap(find.text('测试连接'));
+    await tester.pumpAndSettle();
+    expect(find.text('今日请求额度已用完，请明日再试'), findsOneWidget);
+
+    await container
+        .read(apiTokenControllerProvider.notifier)
+        .save('sk_new_key_9999');
+    await tester.pumpAndSettle();
+    expect(find.text('今日请求额度已用完，请明日再试'), findsNothing);
+    expect(find.text('sk_****9999'), findsOneWidget);
   });
 }

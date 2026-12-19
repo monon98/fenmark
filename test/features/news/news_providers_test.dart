@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:fenmark/core/di/providers.dart';
+import 'package:fenmark/core/error/app_error.dart';
 import 'package:fenmark/core/models/news_article.dart';
 import 'package:fenmark/core/network/hithink_client.dart';
 import 'package:fenmark/features/news/application/news_providers.dart';
@@ -18,6 +19,7 @@ class _FakeNewsClient extends HithinkFinanceClient {
 
   final NewsFeedPage? nextPage;
   final List<bool> importantFlags = <bool>[];
+  int calls = 0;
 
   @override
   Future<NewsFeedPage> fetchHotTopics({
@@ -25,6 +27,7 @@ class _FakeNewsClient extends HithinkFinanceClient {
     int limit = 10,
     bool importantOnly = false,
   }) async {
+    calls++;
     importantFlags.add(importantOnly);
     if (cursor != null) {
       return nextPage ?? const NewsFeedPage(articles: [], hasMore: false);
@@ -177,6 +180,76 @@ void main() {
       throwsA(isA<StateError>()),
     );
   });
+
+  test('更换 API Key 后热门话题重置并清除 429 日限额错误', () async {
+    final oldClient = _DailyLimitedClient();
+    final newClient = _FakeNewsClient();
+    final container = ProviderContainer(
+      overrides: [
+        apiTokenControllerProvider.overrideWith(_SwitchingToken.new),
+        hithinkClientProvider.overrideWith((ref) {
+          final token = ref.watch(apiTokenControllerProvider).valueOrNull;
+          return token == 'old-key' ? oldClient : newClient;
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(apiTokenControllerProvider.future);
+    final subscription = container.listen(
+      newsFeedProvider,
+      (_, _) {},
+      onError: (_, _) {},
+    );
+    addTearDown(subscription.close);
+
+    await expectLater(
+      container.read(newsFeedProvider.future),
+      throwsA(isA<AppException>()),
+    );
+    final failed = container.read(newsFeedProvider).error! as AppException;
+    final error = failed.error;
+    expect(error, isA<RateLimitError>());
+    expect((error as RateLimitError).dailyLimited, isTrue);
+    expect(error.retryable, isFalse);
+
+    await container.read(apiTokenControllerProvider.notifier).save('new-key');
+    final state = await container.read(newsFeedProvider.future);
+
+    expect(state.articles.single.id, 'a');
+    expect(oldClient.calls, 1);
+    expect(newClient.calls, 1);
+  });
+}
+
+class _SwitchingToken extends ApiTokenController {
+  @override
+  Future<String?> build() async => 'old-key';
+
+  @override
+  Future<void> save(String token) async {
+    state = AsyncData(token.trim());
+  }
+
+  @override
+  Future<void> clear() async {
+    state = const AsyncData(null);
+  }
+}
+
+class _DailyLimitedClient extends HithinkFinanceClient {
+  _DailyLimitedClient() : super(dio: Dio());
+
+  int calls = 0;
+
+  @override
+  Future<NewsFeedPage> fetchHotTopics({
+    String? cursor,
+    int limit = 10,
+    bool importantOnly = false,
+  }) async {
+    calls++;
+    throw const AppException(RateLimitError(dailyLimited: true));
+  }
 }
 
 class _FlashClient extends HithinkFinanceClient {

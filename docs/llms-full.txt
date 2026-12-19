@@ -6,7 +6,7 @@
 
 ## 调用频率与限流
 
-本服务当前不限制累计调用次数。为保障服务稳定性，请根据业务场景合理控制请求频率，避免短时间内集中或高并发调用。服务可能依据实时负载动态调整限流策略；HTTP 429 响应或 `code=4001` 均表示触发限流。此时请降低并发量和请求频率，避免立即连续重试，并在稍后重新发起请求。
+账户触发秒限额或日限额时，REST API 返回 HTTP 429 和 `code=4001`。请读取 `message`：`rate_limited` 表示请求过快，请降低请求频率并退避重试；`daily_limited` 表示今日额度已达上限，请停止自动重试，明日再试。遇到其他限流提示时，请降低并发量并稍后重试。
 
 
 ---
@@ -417,7 +417,7 @@ export API_KEY="<your-api-key>"
 
 ### 调用频率与限流
 
-本服务当前不限制累计调用次数。为保障服务稳定性，请根据业务场景合理控制请求频率，避免短时间内集中或高并发调用。服务可能依据实时负载动态调整限流策略；HTTP 429 响应或 `code=4001` 均表示触发限流。此时请降低并发量和请求频率，避免立即连续重试，并在稍后重新发起请求。
+账户触发秒限额或日限额时，REST API 返回 HTTP 429 和 `code=4001`。请读取 `message`：`rate_limited` 表示请求过快，请降低请求频率并退避重试；`daily_limited` 表示今日额度已达上限，请停止自动重试，明日再试。遇到其他限流提示时，请降低并发量并稍后重试。
 
 ## 原生批量查询
 
@@ -475,7 +475,7 @@ ETF/LOF 快照通过原[基金快照接口](./fund-market.mdx#场内基金行情
 | `3001` | 标的不存在 | 找不到目标标的。 |
 | `3002` | 数据未就绪 | 标的存在，但暂无可用业务数据。 |
 | `3004` | 标的类型不支持该能力 | 该标的类型不支持所请求的能力。 |
-| `4001` | 频率超限 | 超过约定 QPS。 |
+| `4001` | 触发限流 | 秒限时降低请求频率，日限时明日重试。 |
 | `5001` | 服务内部错误 | 服务端未知错误。 |
 | `5002` | 上游服务超时 | 数据源响应超时。 |
 | `5003` | 数据源不可用 | 上游服务暂时不可用、返回失败状态，或响应无法按契约解析和映射。 |
@@ -492,7 +492,7 @@ ETF/LOF 快照通过原[基金快照接口](./fund-market.mdx#场内基金行情
 > A 股行情快照与历史 K 线接口
 
 价格数据模块，提供 A 股行情快照与历史 K 线序列。
-所有接口均返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+所有接口均返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -1209,7 +1209,7 @@ curl 'https://fuyao.aicubes.cn/api/meta/tickers/list?asset_type=fund-etf,fund-lo
 
 财务报表模块，提供 A 股整体合并报表（consolidated）多期序列，覆盖利润表、资产负债表、现金流量表。
 三个接口入参契约**完全一致**，仅返回字段不同（见各自小节）。
-所有接口均返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+所有接口均返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -1773,7 +1773,7 @@ curl 'https://fuyao.aicubes.cn/api/a-share/financials/cash-flow-statements-batch
 > A 股交易日序列与指定区间查询
 
 交易日历模块，提供 A 股交易日序列与指定区间查询。
-返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -2341,7 +2341,7 @@ curl 'https://fuyao.aicubes.cn/api/a-share-index/prices/historical-batch?thscode
 > A 股特色数据：涨跌停与炸板数据、同花顺热榜、个股异动原因与龙虎榜
 
 特色数据模块提供 A 股盘面加工类数据，覆盖涨跌停数据、同花顺热榜、个股异动原因和龙虎榜。
-返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -2583,7 +2583,7 @@ curl 'https://fuyao.aicubes.cn/api/a-share/special-data/abnormal-monitor-list?st
 > A 股个股异动原因列表与按股票查询能力
 
 个股异动原因提供当日 A 股异动解读查询能力，支持按异动标签过滤，也支持按股票代码批量查询。
-返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -3576,7 +3576,7 @@ curl 'https://fuyao.aicubes.cn/api/a-share/special-data/chip-shape-stocks?shape=
 龙虎榜数据按交易日返回 A 股龙虎榜首页整体榜单。一个接口覆盖“全部 / 机构榜 / 游资榜”，通过 `board_type` 区分。
 接口固定返回全量数据，不分页。
 
-返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -4166,7 +4166,7 @@ curl 'https://fuyao.aicubes.cn/api/fund/etf-flow/net-inflow-historical'
 > A 股财务指标数据，一次返回成长、盈利、偿债、营运、现金流五类指标
 
 财务指标数据模块返回单只 A 股在指定报告期下的五类指标数据。接口返回统一响应信封
-`ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+`ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -7978,7 +7978,7 @@ MCP Tool：[`get_futures_prices_daily`](/docs/mcp/tools/get_futures_prices_daily
 | `thscode` | string | 是 | — | 期货合约或期货商品指数完整同花顺代码。 |
 | `start` | long | 否 | — | 与 `end` 成对提供的正毫秒时间戳；两者均省略时查询最近 100 根。 |
 | `end` | long | 否 | — | 与 `start` 成对提供，且不早于 `start`。 |
-| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内可使用 `min_1`、`min_10`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
+| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内可使用 `min_1`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
 
 商品指数 K 线同样使用对应 `thscode`，例如 `850002.TI`。
 
@@ -8022,7 +8022,7 @@ curl 'https://fuyao.aicubes.cn/api/futures/prices/daily?thscode=CU2601.SHF' \
 |---|---|---|
 | `timestamp` | long | 响应生成时间，Unix 毫秒时间戳。 |
 | `thscode` | string | 期货合约或期货商品指数代码。 |
-| `interval` | string | 实际返回的 K 线周期：`1m`、`10m`、`1h`、`1d`、`1w`、`1mo`、`3mo`、`1y`；端外调用固定返回 `1d`。 |
+| `interval` | string | 实际返回的 K 线周期：`1m`、`1h`、`1d`、`1w`、`1mo`、`3mo`、`1y`；端外调用固定返回 `1d`。 |
 | `item[]` | array | K 线数据列表；每项对应一个周期。 |
 | `item[].timestamp` | long \| null | 该根 K 线的数据时间，Unix 毫秒时间戳。 |
 | `item[].open_price` | number \| null | 该周期的开盘价。 |
@@ -8881,7 +8881,7 @@ curl 'https://fuyao.aicubes.cn/api/hk-share/ipo/issue-detail?issue_code=HK2636' 
 > A 股热度榜单、历史热股排行与个股排名走势
 
 同花顺热榜提供 A 股热度排名飙升榜、热股榜单、历史热股排行与个股排名走势。
-返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -9349,7 +9349,7 @@ curl 'https://fuyao.aicubes.cn/api/a-share-index/capital-flow/intraday?thscode=0
 > A 股涨停、跌停、炸板股票池与连板天梯
 
 涨跌停与炸板数据提供 A 股涨停、跌停、炸板股票池与连板天梯能力，适合盘面复盘、短线情绪分析和连板梯队观察。
-返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -11309,12 +11309,12 @@ MCP Tool：[`get_options_prices_daily`](/docs/mcp/tools/get_options_prices_daily
 | `thscode` | string | 是 | — | 期权合约完整同花顺代码。 |
 | `start` | long | 否 | — | 与 `end` 成对提供的正毫秒时间戳；两者均省略时查询最近 100 根。 |
 | `end` | long | 否 | — | 与 `start` 成对提供的正毫秒时间戳，且不早于 `start`。 |
-| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内可使用 `min_1`、`min_10`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
+| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内可使用 `min_1`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
 
 ### 请求示例
 
 ```bash
-curl 'https://fuyao.aicubes.cn/api/options/prices/daily?thscode=IO2601-C-4000.CFE' \
+curl 'https://fuyao.aicubes.cn/api/options/prices/daily?thscode=IO2701-C-4000.CFE' \
   -H 'X-api-key: <your-api-key>'
 ```
 
@@ -11326,18 +11326,19 @@ curl 'https://fuyao.aicubes.cn/api/options/prices/daily?thscode=IO2601-C-4000.CF
   "message": "success",
   "request_id": "request-id",
   "data": {
-    "timestamp": 1789036800000,
-    "thscode": "IO2601-C-4000.CFE",
+    "timestamp": 1797419000000,
+    "thscode": "IO2701-C-4000.CFE",
     "interval": "1d",
     "item": [
       {
-        "timestamp": 1788950400000,
-        "open_price": 34.8,
-        "high_price": 36.1,
-        "low_price": 34.2,
-        "close_price": 35.2,
-        "volume": 120,
-        "turnover": 422400
+        "timestamp": 1797350400000,
+        "open_price": 53.2,
+        "high_price": 68.2,
+        "low_price": 49.2,
+        "close_price": 59.4,
+        "volume": 3894,
+        "turnover": 22840260,
+        "open_interest": 4663
       }
     ]
   }
@@ -11350,7 +11351,7 @@ curl 'https://fuyao.aicubes.cn/api/options/prices/daily?thscode=IO2601-C-4000.CF
 |---|---|---|
 | `timestamp` | long | 数据时间，毫秒时间戳。 |
 | `thscode` | string | 期权合约代码。 |
-| `interval` | string | 实际返回的 K 线周期：`1m`、`10m`、`1h`、`1d`、`1w`、`1mo`、`3mo`、`1y`；端外调用固定返回 `1d`。 |
+| `interval` | string | 实际返回的 K 线周期：`1m`、`1h`、`1d`、`1w`、`1mo`、`3mo`、`1y`；端外调用固定返回 `1d`。 |
 | `item[]` | array | K线数据列表；每项对应一个周期。 |
 | `item[].timestamp` | long \| null | 该根K线的数据时间，Unix毫秒时间戳。 |
 | `item[].open_price` | number \| null | 该周期的开盘价。 |
@@ -11359,6 +11360,7 @@ curl 'https://fuyao.aicubes.cn/api/options/prices/daily?thscode=IO2601-C-4000.CF
 | `item[].close_price` | number \| null | 该周期的收盘价。 |
 | `item[].volume` | number \| null | 该周期的成交量。 |
 | `item[].turnover` | number \| null | 该周期的成交额。 |
+| `item[].open_interest` | number \| null | 该周期的持仓量。 |
 
 ## 期权合约基础资料
 
@@ -11769,7 +11771,7 @@ curl 'https://fuyao.aicubes.cn/api/a-share/special-data/turnover-prediction-snap
 这些指标可用于个股基本面分析、同行业公司对比、股票筛选和估值监控。不同指标的适用
 范围存在差异，建议结合公司盈利状态、行业特征、财务质量及其他基本面数据综合判断。
 
-接口返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，HTTP 状态码恒为 200。
+接口返回统一响应信封 `ApiResponse`，业务错误经 `code` 字段表达，账户秒限额或日限额触发时返回 HTTP 429，请按 `message` 提示调整请求。
 
 :::info 通用约定
 - **Base URL**：`https://fuyao.aicubes.cn`。
@@ -11946,7 +11948,7 @@ API Key 与 REST API 共用，可在 [API Key 管理](/admin) 页签发。
 
 ## 调用频率与限流
 
-本服务当前不限制累计调用次数。为保障服务稳定性，请根据业务场景合理控制请求频率，避免短时间内集中或高并发调用。服务可能依据实时负载动态调整限流策略；HTTP 429 响应或 `code=4001` 均表示触发限流。此时请降低并发量和请求频率，避免立即连续重试，并在稍后重新发起请求。
+账户触发秒限额或日限额时，REST API 返回 HTTP 429 和 `code=4001`。请读取 `message`：`rate_limited` 表示请求过快，请降低请求频率并退避重试；`daily_limited` 表示今日额度已达上限，请停止自动重试，明日再试。遇到其他限流提示时，请降低并发量并稍后重试。
 
 ## MCP 服务与访问端点
 
@@ -16036,7 +16038,7 @@ LLM 无法从「白酒概念」「半导体行业」这类口语化标签直接�
 | `thscode` | string | 是 | — | 期货合约或期货商品指数完整同花顺代码，例如 `CU2601.SHF`、`850002.TI`。 |
 | `start` | integer(int64) | 否 | — | 与 end 成对提供的正毫秒时间戳。 |
 | `end` | integer(int64) | 否 | — | 与 start 成对提供且不早于 start。 |
-| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内支持 `min_1`、`min_10`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
+| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内支持 `min_1`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
 
 ## 调用示例
 
@@ -16474,16 +16476,16 @@ LLM 调任何数据工具都需要传 `thscode`，其自身知识对 A 股 6 位
 | `thscode` | string | 是 | — | 期权合约完整同花顺代码。 |
 | `start` | integer(int64) | 否 | — | 与 end 成对提供的正毫秒时间戳。 |
 | `end` | integer(int64) | 否 | — | 与 start 成对提供且不早于 start。 |
-| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内支持 `min_1`、`min_10`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
+| `time_period` | enum | 否 | — | 端外仅允许 `day_1`；AI 客户端内支持 `min_1`、`hour_1`、`day_1`、`week_1`、`month_1`、`quarter_1`、`year_1`。 |
 
 ## 调用示例
 
 ```text
 工具：get_options_prices_daily
 参数：
-  - thscode: "IO2601-C-4000.CFE"
-  - start: "1788307200000"
-  - end: "1789036800000"
+  - thscode: "IO2701-C-4000.CFE"
+  - start: "1792425600000"
+  - end: "1797350400000"
   - time_period: "day_1"
 ```
 
