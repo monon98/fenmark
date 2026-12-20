@@ -131,7 +131,7 @@
 | `AppDialog` / `NameInputDialog` | `app_dialog.dart` / `name_input_dialog.dart` | 确认/输入弹窗唯一实现；按钮宽度跟随文字，底部弹层内例外 |
 | `showAppSheet` / `AppSheetTitle` | `app_sheet.dart` | 底部弹层唯一入口；统一 drag handle、内边距、键盘避让；标题行一律用 `AppSheetTitle`（18/w600，可带 12 号副标题与右侧操作），禁止用 `ListTile` / `Text` 自绘弹层标题 |
 | `showAppNotice` | `top_toast.dart` | 轻提示唯一入口（顶部 toast）；`SnackBar` 仅 Undo/多行错误等 5 处例外 |
-| `showShareSheet` / `shareSummary` | `lib/shared/share/` | 分享唯一入口（无系统分享面板，U-19）：弹层复制摘要（`stockShareSummary` / `fundShareSummary` / `newsShareSummary`）与可选的行情头截图保存（`saveWidgetScreenshot`，PNG，每次弹系统保存框选择位置） |
+| `showShareSheet` / `shareSummary` / `LongScreenshotSurface` | `lib/shared/share/`、`lib/shared/widgets/long_screenshot_surface.dart` | 分享唯一入口（无系统分享面板，U-19）：弹层复制摘要（`stockShareSummary` / `fundShareSummary` / `newsShareSummary`）与可选的长截图保存；`LongScreenshotSurface` 为滚动正文的固定行情头 / 当前页签整页内容提供统一背景与拉伸布局，`saveLongWidgetScreenshot` 按块绘制并纵向拼接为 PNG，默认 2 倍、单边不超过 12000px，每次弹系统保存框选择位置 |
 | `ThrottledImage` | `throttled_image.dart` | 网络图（头像、新闻图）统一缓存与占位 |
 | `TradeDatePicker` | `features/market/presentation/trade_date_picker.dart` | 需要用户选交易日的区块共用（null=自动） |
 | `KlineRangeStatsBar` | `kline_chart.dart:1111` | K 线可见区间统计（单行横向滚动，不换行） |
@@ -198,7 +198,7 @@
 - 除权除息标记：A 股日 K 命中复权事件（`ex_date_ms`，与基本面「复权事件」同源）时在对应蜡烛下方显示「除」胶囊；tooltip 追加「除权除息：每股派息 / 每股送转」说明，图表语义摘要补充事件数；指数不请求复权事件，周/月 K 等非日 K 不对齐。
 - 资讯 Tab：公司新闻 → 公告列表 → 免责提示。\n- 基本面 Tab：资料卡（公司/行业/股本等）→ 估值卡 → 财务指标（按「盈利 / 成长 / 偿债 / 运营」分组，分组标题带品牌色竖条；窄屏单列）。
 - 自动刷新：交易时段每 10 秒仅刷新行情头（`StockDetailController.refreshQuotes` 强制绕过快照 TTL）；估值、K 线、财务与龙虎榜 / 热榜不自动刷新；失败保留旧行情。
-- 分享：顶栏「分享」按钮（刷新 / 自选前）打开 `showShareSheet`：复制行情摘要（名称、代码、现价、涨跌、数据时间，指数标注指数，`stockShareSummary`）或保存行情头截图（`RepaintBoundary` + `saveWidgetScreenshot`，文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`，弹系统保存框选位置，取消静默返回）；行情未加载时提示稍后重试。
+- 分享：顶栏「分享」按钮（刷新 / 自选前）打开 `showShareSheet`：复制行情摘要（名称、代码、现价、涨跌、数据时间，指数标注指数，`stockShareSummary`）或保存当前页签的整页长截图（`LongScreenshotSurface` + `saveLongWidgetScreenshot`，文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`，弹系统保存框选位置，取消静默返回）；行情未加载时提示稍后重试。A 股长图 = 固定行情头 + 当前「行情 / 资讯 / 基本面」页签完整正文，指数长图包含全部正文；均按整页高度绘制（不受当前滚动位置影响），其他页签、顶栏与页签栏导航不入图；默认 2 倍密度，长边超过 12000px 等比缩小，超长正文分段绘制拼接。
 
 ### 4.7 基金详情与经理（`/fund/:thscode`、`/fund/:thscode/manager/:id`）
 
@@ -211,7 +211,7 @@
 - 场内基金（`.SH/.SZ`）有 K 线与行情；场外基金（`.OF`）以净值兜底、不请求场内价格（U-21）。
 - 场外基金最新净值日期超过 3 个自然月时，头部显示警示条「最新净值已超过 3 个月，数据可能过时」；场内基金有实时行情不显示该提示。
 - 自动刷新：场内基金（`.SH/.SZ`）行情头在交易时段每 10 秒刷新（`FundSnapshotController.refreshQuotes`）；场外基金（快照 `null`）不发自动请求；失败保留旧行情。
-- 分享：顶栏「分享」按钮（刷新前）打开 `showShareSheet`：复制基金摘要（名称、代码、场内价或最新单位净值、涨跌、净值日期；超过 3 个月标注过时，`fundShareSummary`）或保存净值头截图（文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`，弹系统保存框选位置，取消静默返回）。
+- 分享：顶栏「分享」按钮（刷新前）打开 `showShareSheet`：复制基金摘要（名称、代码、场内价或最新单位净值、涨跌、净值日期；超过 3 个月标注过时，`fundShareSummary`）或保存当前页签的整页长截图（文件名 `fenmark_<thscode>_<名称>_<毫秒时间戳>.png`，弹系统保存框选位置，取消静默返回）；长图 = 固定净值头 + 当前「概览 / 持仓 / 评价 / 财务 / 资料」页签完整正文，不受当前滚动位置影响，其他页签与顶栏 / 页签栏导航不入图；默认 2 倍密度、长边超过 12000px 等比缩小，超长正文分段绘制拼接。
 
 ### 4.8 批量对比与基金回测
 
@@ -343,7 +343,7 @@
 - [x] 弹窗/弹层/轻提示三统一（`AppDialog` / `showAppSheet` / `showAppNotice`）
 - [x] 全站 `showAppSheet` 头部统一 `AppSheetTitle`（18/w600），管理分组、加自选、基金/K 线/竞价/涨跌停/批量对比弹层及回归断言（2026-12-16）
 - [x] 全部异步区块具备加载/空/错三态（320 盲测覆盖主要页面）
-- [x] 全量测试 709 例通过、`flutter analyze` 0 issue（覆盖率 77.6%，16990/21905，不含生成的 `lib/l10n/generated`；含生成 72.4%，18434/25460）
+- [x] 全量测试 713 例通过、`flutter analyze` 0 issue（覆盖率 77.6%，17076/21993，不含生成的 `lib/l10n/generated`；含生成 72.5%，18520/25548）
 - [x] 国际化 i18n：zh/en 两套 ARB、设置页应用语言切换（跟随系统 / 简体中文 / English）与自选默认分组名 / 搜索热门类型标签本地化（2026-12-17）
 - [x] 英文窄屏布局：320dp / 1.3× 下设置、财报、基金详情与经理页、搜索、市场、热榜卡片、详情页 K 线选项（每行一个）、快讯栏目筛选（横向滚动）、共享按钮/选项/信息行/标签栏/卡片标题行/确认弹窗不溢出；日期按语言格式化（2026-12-18，新增 21 例英文布局与格式回归）
 - [x] 资讯页 280/320 窄屏胶囊换行、390 等宽铺满与交互回归（2026-12-15，11 例）
@@ -370,7 +370,7 @@
 - [x] 大字体（1.3×）全页面回归：主要页面 320–360 宽 1.3× 不溢出（市场/自选/资讯/设置/搜索/基金详情/批量对比/指数总览/涨跌停专题/新股/集合竞价，2026-12-16；`test/support/text_scale.dart` 统一 `useTextScale13`）
 - [x] 平板/桌面双栏布局：宽屏 ≥840 主导航切换为左侧 `NavigationRail`（窄屏仍为底部 `NavigationBar`）；自选 ≥1024 为左列表（360）+ 右详情双栏，点击左侧标的右侧切换详情（未选中显示引导，基金进基金详情，其余进个股/指数详情；窄屏保持路由跳转）（2026-12-17，新增 5 例回归：壳层 3 + 自选双栏 2）
 - [x] 图表 tooltip/区间统计的 widget 断言补全：抽出纯函数 `klineTooltipText` / `compareTooltipData` 供绘制与断言共用，补 K 线 tooltip（日期/涨跌/OHLC/量额与缺字段退化）、区间统计（精确文本/越界夹取/起止相同收窄/涨跌着色/少于 2 根隐藏）与对比图点按选中、tooltip 数据断言（2026-12-17）
-- [x] 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏「分享」弹层——复制摘要（行情 / 基金 / 资讯），个股 / 指数 / 基金可保存行情头截图并弹系统保存框选择位置；无系统分享面板（U-19 登记）。2026-12-19 起导出/截图保存统一走系统保存框
+- [x] 分享替代：个股 / 指数 / 基金详情与资讯详情顶栏「分享」弹层——复制摘要（行情 / 基金 / 资讯），个股 / 指数 / 基金可保存当前页签整页 PNG 长截图并弹系统保存框选择位置；无系统分享面板（U-19 登记）。2026-12-19 起导出/截图保存统一走系统保存框。2026-12-20 长截图升级为固定行情头 + 当前页签完整正文（含视口外内容），默认 2 倍密度、单边 ≤12000px，超长正文分块绘制纵向拼接；摘要仍为独立复制入口
 - [x] K 线除权除息日标记：A 股日 K 命中复权事件显示「除」胶囊，tooltip / 语义摘要含派息送转说明（指数不显示、非日 K 不对齐）（2026-12-17，新增 3 例纯函数/渲染回归）
 
 ---

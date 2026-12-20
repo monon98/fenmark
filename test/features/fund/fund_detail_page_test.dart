@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:fenmark/app/theme/app_theme.dart';
 import 'package:fenmark/core/models/fund.dart';
 import 'package:fenmark/core/models/kline.dart';
@@ -8,9 +11,14 @@ import 'package:fenmark/features/fund/application/fund_providers.dart';
 import 'package:fenmark/features/fund/presentation/fund_detail_page.dart';
 import 'package:fenmark/features/fund/presentation/fund_extra_sections.dart';
 import 'package:fenmark/l10n/l10n.dart';
+import 'package:fenmark/shared/share/capture_share.dart';
+import 'package:fenmark/shared/widgets/long_screenshot_surface.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../support/text_scale.dart';
 
@@ -803,9 +811,87 @@ void main() {
     expect(find.text('复制基金摘要'), findsOneWidget);
     expect(find.text('保存截图…'), findsOneWidget);
   });
+
+  testWidgets('长截图：基金详情包含固定行情头与完整概览正文', (tester) async {
+    await _pumpDetail(tester, height: 700);
+    final header = tester
+        .widgetList<LongScreenshotSurface>(find.byType(LongScreenshotSurface))
+        .first;
+    final body = tester.widget<LongScreenshotSurface>(
+      find.ancestor(
+        of: find.text('区间收益'),
+        matching: find.byType(LongScreenshotSurface),
+      ),
+    );
+    final headerHeight =
+        (header.boundaryKey.currentContext!.findRenderObject()! as RenderBox)
+            .size
+            .height;
+    final bodyHeight =
+        (body.boundaryKey.currentContext!.findRenderObject()! as RenderBox)
+            .size
+            .height;
+    // 默认测试字体下正文长度明显超过 700 高的视口，确认捕获的是整页而非可见段。
+    expect(headerHeight, greaterThan(0));
+    expect(bodyHeight, greaterThan(700));
+
+    final root = Directory.systemTemp.createTempSync('fenmark_fund_capture_');
+    final temp = Directory(p.join(root.path, 'temp'))..createSync();
+    PathProviderPlatform.instance = _CapturePathProvider(temp);
+    addTearDown(() {
+      if (root.existsSync()) {
+        try {
+          root.deleteSync(recursive: true);
+        } on FileSystemException {
+          // Windows 上偶发文件句柄未释放，忽略临时目录清理失败。
+        }
+      }
+    });
+    final dialog = _CaptureSaveDialog();
+    final saved = await tester.runAsync(
+      () => saveLongWidgetScreenshot(
+        [header.boundaryKey, body.boundaryKey],
+        fileBase: 'fenmark_fund_long',
+        saveDialog: dialog.call,
+      ),
+    );
+    expect(saved, isNotNull);
+    expect(dialog.calls, 1);
+    final bytes = dialog.bytes!;
+    final pngHeight =
+        (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+    expect((headerHeight + bodyHeight) * 2, closeTo(pngHeight, 2));
+    expect(pngHeight, greaterThan(1400));
+  });
 }
 
 class _EmptyFundNewsController extends FundNewsController {
   @override
   Future<List<FundNewsItem>> build(String arg) async => const <FundNewsItem>[];
+}
+
+class _CapturePathProvider extends PathProviderPlatform {
+  _CapturePathProvider(this.temp);
+
+  final Directory temp;
+
+  @override
+  Future<String?> getTemporaryPath() async => temp.path;
+}
+
+class _CaptureSaveDialog {
+  int calls = 0;
+  Uint8List? bytes;
+
+  Future<String?> call({
+    String? dialogTitle,
+    required String fileName,
+    required FileType type,
+    List<String>? allowedExtensions,
+    required Uint8List bytes,
+  }) async {
+    calls++;
+    this.bytes = bytes;
+    return p.join(Directory.systemTemp.path, 'fenmark_fund_long.png');
+  }
 }

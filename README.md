@@ -2,7 +2,7 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)](https://dart.dev)
-[![Tests](https://img.shields.io/badge/tests-709%20passed-brightgreen)](test/)
+[![Tests](https://img.shields.io/badge/tests-713%20passed-brightgreen)](test/)
 [![Coverage](https://img.shields.io/badge/coverage-77.6%25-yellowgreen)](coverage/lcov.info)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -29,7 +29,7 @@ Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Window
 - **市场特色数据**：涨跌停专题、龙虎榜、热榜、异动监控与解读、集合竞价、新股与募资、期货仓单、指数总览、基金回测。
 - **基金研究**：净值与行情、持仓与资产配置、持有人结构、五维诊断、历史业绩、基金经理 / 公司、财务指标与三表、基金资讯。
 - **资讯阅读**：快讯六栏目、热门深度专题、个股公告；正文内嵌阅读、已读标记、收藏与「只看收藏」。
-- **体验与设置**：简体中文 / English、浅色 / 深色 / 六档主题色、绿涨红跌、仅 Wi-Fi 刷新、网络节流、缓存清理、本地全量 thscode 索引与 Android 应用内更新。
+- **体验与设置**：个股、指数与基金详情支持复制摘要及保存当前页签的整页长截图（超出视口的正文也完整纳入，长图经系统保存框选择位置）；简体中文 / English、浅色 / 深色 / 六档主题色、绿涨红跌、仅 Wi-Fi 刷新、网络节流、缓存清理、本地全量 thscode 索引与 Android 应用内更新。
 
 ## 界面预览
 
@@ -66,7 +66,7 @@ dart format --set-exit-if-changed lib test
 flutter test
 ```
 
-- 709 例单测 / Widget 测试，行覆盖率 77.6%（16990/21905 行，不含生成代码；含生成 72.4%，18434/25460；CI 门槛 60%），`flutter analyze` 0 issue。
+- 713 例单测 / Widget 测试，行覆盖率 77.6%（17076/21993 行，不含生成代码；含生成 72.5%，18520/25548；CI 门槛 60%），`flutter analyze` 0 issue。
 - 本地正式构建：`scripts/release_build.ps1`（AAB / 分 ABI APK / mapping / SHA256）。
 - 自动发布：推送 `vX.Y.Z` 标签触发 GitHub Actions，校验后构建并创建 GitHub Release（含应用内更新清单 `latest.json`）。
 

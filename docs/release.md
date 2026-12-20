@@ -3,7 +3,7 @@
 > 本文由 `release-build.md` 与 `release-checklist.md` 合并（2026-12-13）。环境准备与日常运行见 `project-init-run-build.md`。
 
 > 适用：Android 优先（Play AAB + 国内分 ABI APK）。iOS / 桌面走 `flutter build <platform> --release`，签名沿用各自平台配置。
-> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 709 例）。
+> 校验基线：`dart format --set-exit-if-changed lib test` + `flutter analyze` + `flutter test`（当前 713 例）。
 
 ## 1. 组成
 
@@ -190,7 +190,7 @@ dart run tool/gen_update_manifest.dart \
 
 - [x] ✅ `dart format --set-exit-if-changed lib test tool`
 - [x] ✅ `dart analyze --fatal-warnings`（0 error / 0 warning）
-- [x] ✅ `flutter test --no-pub`（当前 709 例）
+- [x] ✅ `flutter test --no-pub`（当前 713 例）
 - [x] ✅ `tool/check_imports.sh`（相对导入全部可解析）
 - [x] ✅ `flutter build bundle --debug --no-pub`（资源装配无缺）
 - [ ] ☐ `git status` 干净、无调试 `print`、无 `local.properties`/`.env` 入库

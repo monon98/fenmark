@@ -47,6 +47,7 @@ import '../../../shared/share/capture_share.dart';
 import '../../../shared/share/share_sheet.dart';
 import '../../../shared/share/share_summary.dart';
 import '../../../shared/widgets/top_toast.dart';
+import '../../../shared/widgets/long_screenshot_surface.dart';
 
 /// 价格主视觉字号。设计稿把它单列为 34，其余字号仍走 textTheme，避免样式四处散落。
 const double _priceFontSize = 34;
@@ -98,7 +99,15 @@ class StockDetailPage extends ConsumerStatefulWidget {
 class _StockDetailPageState extends ConsumerState<StockDetailPage>
     with AutoRefreshMixin<StockDetailPage> {
   String get thscode => widget.thscode;
-  final GlobalKey _shareShotKey = GlobalKey();
+
+  /// 指数整页、A 股固定行情头与各页签正文分别捕获，再按视觉顺序拼接。
+  final GlobalKey _shareIndexKey = GlobalKey();
+  final GlobalKey _shareHeaderKey = GlobalKey();
+  final List<GlobalKey> _shareBodyKeys = List<GlobalKey>.generate(
+    3,
+    (_) => GlobalKey(),
+  );
+  int _shareTabIndex = 0;
 
   Future<void> _openShare(StockDetail? detail) async {
     final current =
@@ -126,8 +135,10 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
       context: context,
       summary: summary,
       label: L10n.current.stockShareLabel,
-      onSaveScreenshot: () => saveWidgetScreenshot(
-        _shareShotKey,
+      onSaveScreenshot: () => saveLongWidgetScreenshot(
+        isIndex
+            ? [_shareIndexKey]
+            : [_shareHeaderKey, _shareBodyKeys[_shareTabIndex]],
         fileBase:
             'fenmark_${current.thscode}_${current.displayName}_'
             '${DateTime.now().millisecondsSinceEpoch}',
@@ -237,33 +248,33 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
     final error = detail.error;
 
     if (isIndex) {
-      return ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: StaleNotice(error: error, onRetry: _reload),
+      return SingleChildScrollView(
+        child: LongScreenshotSurface(
+          boundaryKey: _shareIndexKey,
+          padding: const EdgeInsets.all(AppSpacing.page),
+          children: [
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: StaleNotice(error: error, onRetry: _reload),
+              ),
+            _HeaderCard(detail: detail, isIndex: isIndex),
+            const SizedBox(height: AppSpacing.md),
+            _AreaCard(quote: detail.quote),
+            const SizedBox(height: AppSpacing.md),
+            _KlineChartSection(
+              thscode: thscode,
+              isIndex: true,
+              name: detail.displayName,
+              compact: true,
             ),
-          RepaintBoundary(
-            key: _shareShotKey,
-            child: _HeaderCard(detail: detail, isIndex: isIndex),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _AreaCard(quote: detail.quote),
-          const SizedBox(height: AppSpacing.md),
-          _KlineChartSection(
-            thscode: thscode,
-            isIndex: true,
-            name: detail.displayName,
-            compact: true,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _RecentKlineSection(thscode: thscode),
-          const SizedBox(height: AppSpacing.md),
-          // 先看走势与最近日 K，再看成分股构成的「板块」。
-          _ConstituentsCard(thscode: thscode),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            _RecentKlineSection(thscode: thscode),
+            const SizedBox(height: AppSpacing.md),
+            // 先看走势与最近日 K，再看成分股构成的「板块」。
+            _ConstituentsCard(thscode: thscode),
+          ],
+        ),
       );
     }
 
@@ -271,26 +282,22 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
       length: 3,
       child: Column(
         children: [
-          Padding(
+          LongScreenshotSurface(
+            boundaryKey: _shareHeaderKey,
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.page,
               AppSpacing.page,
               AppSpacing.sm,
             ),
-            child: Column(
-              children: [
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: StaleNotice(error: error, onRetry: _reload),
-                  ),
-                RepaintBoundary(
-                  key: _shareShotKey,
-                  child: _HeaderCard(detail: detail, isIndex: isIndex),
+            children: [
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: StaleNotice(error: error, onRetry: _reload),
                 ),
-              ],
-            ),
+              _HeaderCard(detail: detail, isIndex: isIndex),
+            ],
           ),
           AppTabBar(
             labels: [
@@ -298,6 +305,7 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
               L10n.current.stockTabNews,
               L10n.current.stockTabFundamentals,
             ],
+            onTap: (index) => _shareTabIndex = index,
           ),
           Expanded(
             // 行情页内 K 线要吃掉水平拖动（平移图），与 TabBarView 的左右翻页
@@ -305,91 +313,105 @@ class _StockDetailPageState extends ConsumerState<StockDetailPage>
             child: TabBarView(
               physics: const NeverScrollableScrollPhysics(),
               children: [
-                ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.md,
-                    AppSpacing.page,
-                    AppSpacing.page,
-                  ),
-                  children: [
-                    _AreaCard(quote: detail.quote),
-                    // 集合竞价看当次开盘前的价与额；非 A 股没有该数据。
-                    if (isAShare) StockAuctionSection(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
-                    _KlineChartSection(
-                      thscode: thscode,
-                      isIndex: false,
-                      name: detail.displayName,
-                      compact: true,
+                SingleChildScrollView(
+                  child: LongScreenshotSurface(
+                    boundaryKey: _shareBodyKeys[0],
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.md,
+                      AppSpacing.page,
+                      AppSpacing.page,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    _RecentKlineSection(thscode: thscode),
-                    // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
-                    // 三个次要区块在详情页默认折叠，点击标题行展开。
-                    if (isAShare) ...[
-                      StockHotRankTrendSection(
+                    children: [
+                      _AreaCard(quote: detail.quote),
+                      // 集合竞价看当次开盘前的价与额；非 A 股没有该数据。
+                      if (isAShare) StockAuctionSection(thscode: thscode),
+                      const SizedBox(height: AppSpacing.md),
+                      _KlineChartSection(
                         thscode: thscode,
-                        collapsible: true,
+                        isIndex: false,
+                        name: detail.displayName,
+                        compact: true,
                       ),
-                      StockInstitutionSection(
-                        thscode: thscode,
-                        name: instrument?.name ?? '',
-                        collapsible: true,
-                      ),
-                      StockAnomalySection(thscode: thscode, collapsible: true),
+                      const SizedBox(height: AppSpacing.md),
+                      _RecentKlineSection(thscode: thscode),
+                      // 龙虎榜机构与热榜排名是 A 股独有的资金/人气视角。
+                      // 三个次要区块在详情页默认折叠，点击标题行展开。
+                      if (isAShare) ...[
+                        StockHotRankTrendSection(
+                          thscode: thscode,
+                          collapsible: true,
+                        ),
+                        StockInstitutionSection(
+                          thscode: thscode,
+                          name: instrument?.name ?? '',
+                          collapsible: true,
+                        ),
+                        StockAnomalySection(
+                          thscode: thscode,
+                          collapsible: true,
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.md),
+                      // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。
+                      _SectorLinksCard(thscode: thscode),
+                      if (instrument == null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        InfoBanner(
+                          message: L10n.current.stockInstrumentNameMissing,
+                        ),
+                      ],
                     ],
-                    const SizedBox(height: AppSpacing.md),
-                    // 板块与新闻放在 K 线之后：先看价格走势，再看归属与消息。
-                    _SectorLinksCard(thscode: thscode),
-                    if (instrument == null) ...[
+                  ),
+                ),
+                SingleChildScrollView(
+                  child: LongScreenshotSurface(
+                    boundaryKey: _shareBodyKeys[1],
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.md,
+                      AppSpacing.page,
+                      AppSpacing.page,
+                    ),
+                    children: [
+                      StockNewsSection(thscode: thscode),
+                      const SizedBox(height: AppSpacing.md),
+                      StockNoticesSection(thscode: thscode),
                       const SizedBox(height: AppSpacing.md),
                       InfoBanner(
-                        message: L10n.current.stockInstrumentNameMissing,
+                        message: L10n.current.stockNewsNoticeDisclaimer,
                       ),
                     ],
-                  ],
-                ),
-                ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.md,
-                    AppSpacing.page,
-                    AppSpacing.page,
                   ),
-                  children: [
-                    StockNewsSection(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
-                    StockNoticesSection(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
-                    InfoBanner(message: L10n.current.stockNewsNoticeDisclaimer),
-                  ],
                 ),
-                ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.md,
-                    AppSpacing.page,
-                    AppSpacing.page,
-                  ),
-                  children: [
-                    _ProfileCard(thscode: thscode, instrument: instrument),
-                    const SizedBox(height: AppSpacing.md),
-                    if (valuation != null && valuation.hasAnyMetric)
-                      _ValuationCard(valuation: valuation)
-                    else
-                      InfoBanner(
-                        message: L10n.current.stockValuationUnavailable,
-                      ),
-                    const SizedBox(height: AppSpacing.md),
-                    _FinancialsSection(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
-                    _AdjustmentEventsSection(thscode: thscode),
-                    const SizedBox(height: AppSpacing.md),
-                    InfoBanner(
-                      message: L10n.current.stockFundamentalsDisclaimer,
+                SingleChildScrollView(
+                  child: LongScreenshotSurface(
+                    boundaryKey: _shareBodyKeys[2],
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.md,
+                      AppSpacing.page,
+                      AppSpacing.page,
                     ),
-                  ],
+                    children: [
+                      _ProfileCard(thscode: thscode, instrument: instrument),
+                      const SizedBox(height: AppSpacing.md),
+                      if (valuation != null && valuation.hasAnyMetric)
+                        _ValuationCard(valuation: valuation)
+                      else
+                        InfoBanner(
+                          message: L10n.current.stockValuationUnavailable,
+                        ),
+                      const SizedBox(height: AppSpacing.md),
+                      _FinancialsSection(thscode: thscode),
+                      const SizedBox(height: AppSpacing.md),
+                      _AdjustmentEventsSection(thscode: thscode),
+                      const SizedBox(height: AppSpacing.md),
+                      InfoBanner(
+                        message: L10n.current.stockFundamentalsDisclaimer,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

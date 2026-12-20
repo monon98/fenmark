@@ -130,7 +130,7 @@ flowchart TD
 ## 9. 测试与质量
 
 - 分层：模型/工具/解析（单测）→ provider/Repository（单测，sqflite_common_ffi）→ 页面（widget）→ 导出落点（`integration_test/`，真机）。
-- 基线：**709 例全绿**、行覆盖率 **77.6%**（16990/21905，不含生成的 `lib/l10n/generated`；含生成 72.4%，18434/25460）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与系统保存框导出（真机）。
+- 基线：**713 例全绿**、行覆盖率 **77.6%**（17076/21993，不含生成的 `lib/l10n/generated`；含生成 72.5%，18520/25548）、`flutter analyze` 0 issue、`dart format` 无变更；`integration_test/` 覆盖 app 冒烟与系统保存框导出（真机）。
 - CI：GitHub Actions 两个 job——`quality`（format/analyze/全量测试 + 核心层覆盖率门槛 60%）、`build-android`（release APK artifact，不依赖 API Key）；详见 [`testing-plan.md`](testing-plan.md)。
 
 ## 10. 构建与发布

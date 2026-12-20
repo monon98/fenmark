@@ -26,6 +26,7 @@ import '../../../shared/widgets/max_content_width.dart';
 import '../../../shared/share/capture_share.dart';
 import '../../../shared/share/share_sheet.dart';
 import '../../../shared/share/share_summary.dart';
+import '../../../shared/widgets/long_screenshot_surface.dart';
 
 /// 基金详情：快照 + 概览（收益/回撤/净值走势）/ 持仓（十大/资产/行业/持有人）
 /// / 评价（诊断/韧性/指标历史）/ 资料（档案/经理/公司/财务/分红/资讯）。
@@ -50,7 +51,12 @@ class FundDetailPage extends ConsumerStatefulWidget {
 class _FundDetailPageState extends ConsumerState<FundDetailPage>
     with AutoRefreshMixin<FundDetailPage> {
   String get thscode => widget.thscode;
-  final GlobalKey _shareShotKey = GlobalKey();
+  final GlobalKey _shareHeaderKey = GlobalKey();
+  final List<GlobalKey> _shareBodyKeys = List<GlobalKey>.generate(
+    5,
+    (_) => GlobalKey(),
+  );
+  int _shareTabIndex = 0;
 
   @override
   DateTime get autoRefreshNow => widget.clock?.call() ?? DateTime.now();
@@ -101,8 +107,8 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
       context: context,
       summary: summary,
       label: L10n.current.fundShareLabel,
-      onSaveScreenshot: () => saveWidgetScreenshot(
-        _shareShotKey,
+      onSaveScreenshot: () => saveLongWidgetScreenshot(
+        [_shareHeaderKey, _shareBodyKeys[_shareTabIndex]],
         fileBase:
             'fenmark_${thscode}_${displayName}_'
             '${DateTime.now().millisecondsSinceEpoch}',
@@ -145,22 +151,22 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
         body: MaxContentWidth(
           child: Column(
             children: [
-              Padding(
+              LongScreenshotSurface(
+                boundaryKey: _shareHeaderKey,
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
                   AppSpacing.lg,
                   AppSpacing.lg,
                   AppSpacing.sm,
                 ),
-                child: RepaintBoundary(
-                  key: _shareShotKey,
-                  child: _Header(
+                children: [
+                  _Header(
                     name: displayName,
                     thscode: thscode,
                     quote: quote,
                     unitNav: profile.valueOrNull?.unitNav,
                   ),
-                ),
+                ],
               ),
               AppTabBar(
                 labels: [
@@ -170,6 +176,7 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
                   l10n.fundTabFinance,
                   l10n.fundTabInfo,
                 ],
+                onTap: (index) => _shareTabIndex = index,
               ),
               Expanded(
                 child: TabBarView(
@@ -177,11 +184,24 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
                     _OverviewTab(
                       thscode: thscode,
                       onRefresh: () => _invalidateAll(ref),
+                      screenshotKey: _shareBodyKeys[0],
                     ),
-                    _HoldingTab(thscode: thscode),
-                    _RatingTab(thscode: thscode),
-                    _FinanceTab(thscode: thscode),
-                    _InfoTab(thscode: thscode),
+                    _HoldingTab(
+                      thscode: thscode,
+                      screenshotKey: _shareBodyKeys[1],
+                    ),
+                    _RatingTab(
+                      thscode: thscode,
+                      screenshotKey: _shareBodyKeys[2],
+                    ),
+                    _FinanceTab(
+                      thscode: thscode,
+                      screenshotKey: _shareBodyKeys[3],
+                    ),
+                    _InfoTab(
+                      thscode: thscode,
+                      screenshotKey: _shareBodyKeys[4],
+                    ),
                   ],
                 ),
               ),
@@ -194,10 +214,15 @@ class _FundDetailPageState extends ConsumerState<FundDetailPage>
 }
 
 class _OverviewTab extends ConsumerWidget {
-  const _OverviewTab({required this.thscode, required this.onRefresh});
+  const _OverviewTab({
+    required this.thscode,
+    required this.onRefresh,
+    required this.screenshotKey,
+  });
 
   final String thscode;
   final VoidCallback onRefresh;
+  final GlobalKey screenshotKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -210,114 +235,134 @@ class _OverviewTab extends ConsumerWidget {
           // 错误由卡片自身展示。
         }
       },
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+      child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          _ReturnsCard(
-            returns: ref.watch(fundReturnsProvider(thscode)),
-            drawdowns: ref.watch(fundDrawdownsProvider(thscode)),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FundNavSection(thscode: thscode),
-          if (ref.watch(fundSnapshotProvider(thscode)).valueOrNull != null) ...[
+        child: LongScreenshotSurface(
+          boundaryKey: screenshotKey,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            _ReturnsCard(
+              returns: ref.watch(fundReturnsProvider(thscode)),
+              drawdowns: ref.watch(fundDrawdownsProvider(thscode)),
+            ),
             const SizedBox(height: AppSpacing.md),
-            FundDailyKlinesSection(thscode: thscode),
+            FundNavSection(thscode: thscode),
+            if (ref.watch(fundSnapshotProvider(thscode)).valueOrNull !=
+                null) ...[
+              const SizedBox(height: AppSpacing.md),
+              FundDailyKlinesSection(thscode: thscode),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
 class _HoldingTab extends ConsumerWidget {
-  const _HoldingTab({required this.thscode});
+  const _HoldingTab({required this.thscode, required this.screenshotKey});
 
   final String thscode;
+  final GlobalKey screenshotKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        _HoldingsCard(holdings: ref.watch(fundHoldingsProvider(thscode))),
-        const SizedBox(height: AppSpacing.md),
-        _AssetAllocationCard(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        _IndustryCard(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        FundHoldingHistorySection(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        FundHoldersSection(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        FundTopHoldersSection(thscode: thscode),
-      ],
+      child: LongScreenshotSurface(
+        boundaryKey: screenshotKey,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          _HoldingsCard(holdings: ref.watch(fundHoldingsProvider(thscode))),
+          const SizedBox(height: AppSpacing.md),
+          _AssetAllocationCard(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          _IndustryCard(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundHoldingHistorySection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundHoldersSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundTopHoldersSection(thscode: thscode),
+        ],
+      ),
     );
   }
 }
 
 class _RatingTab extends ConsumerWidget {
-  const _RatingTab({required this.thscode});
+  const _RatingTab({required this.thscode, required this.screenshotKey});
 
   final String thscode;
+  final GlobalKey screenshotKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        _DiagnosticsCard(
-          diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        FundIndicatorHistorySection(thscode: thscode),
-      ],
+      child: LongScreenshotSurface(
+        boundaryKey: screenshotKey,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          _DiagnosticsCard(
+            diagnostics: ref.watch(fundDiagnosticsProvider(thscode)),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FundIndicatorHistorySection(thscode: thscode),
+        ],
+      ),
     );
   }
 }
 
 /// 资料：档案、经理、公司、财务、分红、资讯。
 class _InfoTab extends ConsumerWidget {
-  const _InfoTab({required this.thscode});
+  const _InfoTab({required this.thscode, required this.screenshotKey});
 
   final String thscode;
+  final GlobalKey screenshotKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(fundProfileProvider(thscode));
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        _ProfileCard(profile: profile),
-        const SizedBox(height: AppSpacing.md),
-        FundNewsSection(thscode: thscode),
-      ],
+      child: LongScreenshotSurface(
+        boundaryKey: screenshotKey,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          _ProfileCard(profile: profile),
+          const SizedBox(height: AppSpacing.md),
+          FundNewsSection(thscode: thscode),
+        ],
+      ),
     );
   }
 }
 
 class _FinanceTab extends ConsumerWidget {
-  const _FinanceTab({required this.thscode});
+  const _FinanceTab({required this.thscode, required this.screenshotKey});
 
   final String thscode;
+  final GlobalKey screenshotKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        FundFinancialsSection(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        FundIncomeStatementSection(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        FundBalanceSheetSection(thscode: thscode),
-        const SizedBox(height: AppSpacing.md),
-        FundDividendsSection(thscode: thscode),
-      ],
+      child: LongScreenshotSurface(
+        boundaryKey: screenshotKey,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          FundFinancialsSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundIncomeStatementSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundBalanceSheetSection(thscode: thscode),
+          const SizedBox(height: AppSpacing.md),
+          FundDividendsSection(thscode: thscode),
+        ],
+      ),
     );
   }
 }

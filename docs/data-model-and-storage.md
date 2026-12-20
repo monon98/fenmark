@@ -153,7 +153,7 @@
 - 支持导出自选为 CSV 与整库 SQLite 备份。
 - 每次导出弹系统保存框（`file_picker.saveFile`）由用户选择目录与文件名：Android `ACTION_CREATE_DOCUMENT`、iOS 系统导出界面、Windows/macOS/Linux 原生另存为；取消静默返回。
 - 临时文件先生成在系统临时目录，再读取字节经保存框写入所选位置；Android 文档树路径对外只展示文件名，桌面/iOS 展示路径；Web 不支持导出。
-- 截图保存（分享替代）复用同一保存框，PNG 字节经临时文件写入用户选择的位置；macOS 不再需要 Downloads entitlement，保留 `com.apple.security.files.user-selected.read-write` 供系统保存框写入。
+- 截图保存（分享替代）复用同一保存框，PNG 字节经临时文件写入用户选择的位置；个股 / 指数 / 基金详情保存当前页签的整页长图，固定行情头与完整正文在内存中按默认 2 倍密度绘制，长边超过 12000px 时等比缩小，超长正文分段绘制后纵向拼接，单张图不落盘缓存。macOS 不再需要 Downloads entitlement，保留 `com.apple.security.files.user-selected.read-write` 供系统保存框写入。
 
 ---
 
