@@ -109,8 +109,8 @@ dist/release_<version>_<yyyyMMdd_HHmmss>/
 ### 发布操作
 
 ```bash
-git tag -a v0.1.0 -m "Fenmark v0.1.0"
-git push origin v0.1.0
+git tag -a v0.1.1 -m "Fenmark v0.1.1"
+git push origin v0.1.1
 ```
 
 等待 Actions 的 `Release` workflow 完成，GitHub Releases 会生成同名版本与以下资产：
@@ -166,7 +166,7 @@ dart run tool/gen_update_manifest.dart \
 
 - 本地构建的版本号来源：`pubspec.yaml` 的 `version: x.y.z`（`+build` 可选，作为默认 versionCode；Gradle 用 `flutter.versionCode/versionName`）。
 - GitHub Release 由 `vX.Y.Z` 标签触发：构建时 `versionName` 取标签版本（`--build-name` 覆盖），`versionCode` 取 `GITHUB_RUN_NUMBER`；只通过 CI 发版时无需修改 pubspec 展示版本。
-- `lib/core/config/app_config.dart` 的 `appVersion` 目前仍是手写常量（`0.1.0`），用于 User-Agent/回退；应用内展示/更新判断以已安装 APK 的运行时版本为准，新版本发布时仍需同步该常量。
+- `lib/core/config/app_config.dart` 的 `appVersion` 目前仍是手写常量（`0.1.1`），用于 User-Agent/回退；应用内展示/更新判断以已安装 APK 的运行时版本为准，新版本发布时仍需同步该常量。
 - 分 ABI 构建会自动给 versionCode 加 ABI 偏移（Flutter 行为）；需要 Play 统一 versionCode 时用 AAB，不要用分 ABI APK 提审。
 - Play 用 AAB；国内应用市场/官网用对应 ABI 的 APK。
 

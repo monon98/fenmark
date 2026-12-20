@@ -77,7 +77,7 @@ test/
 
 ### 2.3 pubspec.yaml 依赖
 
-依赖清单、版本约束与脚本以仓库根 [`pubspec.yaml`](../pubspec.yaml) 为准，本文不重复维护（避免文档随依赖升级漂移）。当前工程 `name: fenmark`、`version: 0.1.0`；业务代码不使用 `build_runner` / freezed / json_serializable / riverpod_generator，界面文案由 `flutter gen-l10n` 生成。
+依赖清单、版本约束与脚本以仓库根 [`pubspec.yaml`](../pubspec.yaml) 为准，本文不重复维护（避免文档随依赖升级漂移）。当前工程 `name: fenmark`、`version: 0.1.1`；业务代码不使用 `build_runner` / freezed / json_serializable / riverpod_generator，界面文案由 `flutter gen-l10n` 生成。
 
 ### 2.4 安装依赖
 
@@ -222,7 +222,7 @@ jarsigner -verify -verbose -certs build/app/outputs/flutter-apk/app-release.apk
 
 ### 5.5 版本号管理
 
-`pubspec.yaml` 当前为 `version: 0.1.0`（`+build` 可选，作为默认 versionCode）；本地发布前递增版本号，GitHub Actions 发布时由 tag 提供 versionName、运行号提供 versionCode，详见 [`release.md`](release.md) §3.2 与 §5。
+`pubspec.yaml` 当前为 `version: 0.1.1`（`+build` 可选，作为默认 versionCode）；本地发布前递增版本号，GitHub Actions 发布时由 tag 提供 versionName、运行号提供 versionCode，详见 [`release.md`](release.md) §3.2 与 §5。
 
 ---
 

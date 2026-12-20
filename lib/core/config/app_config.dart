@@ -5,7 +5,7 @@
 abstract final class AppConfig {
   /// 应用展示名与版本（与 pubspec.yaml `version` 的 major.minor.patch 对齐）。
   static const String appName = 'Fenmark';
-  static const String appVersion = '0.1.0';
+  static const String appVersion = '0.1.1';
   static const String androidPackageName = 'com.monon98.fenmark.fenmark';
 
   /// 应用内更新：GitHub Release 稳定清单地址与白名单仓库。
