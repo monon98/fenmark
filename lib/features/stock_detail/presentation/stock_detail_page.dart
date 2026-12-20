@@ -1189,8 +1189,6 @@ class _KlineChartSectionState extends ConsumerState<_KlineChartSection> {
           initialInterval: interval,
           initialAdjust: _adjust,
           initialBars: bars,
-          subchart: _subchart,
-          showMovingAverages: _showMovingAverages,
         ),
       ),
     );

@@ -1613,6 +1613,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String stockKlineSemanticsIndicators(
+    String base,
+    String overlay,
+    String panes,
+  ) {
+    return '$base; main $overlay; sub charts $panes';
+  }
+
+  @override
   String get stockKlineExMarker => 'Ex';
 
   @override
@@ -1673,6 +1682,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stockIndicatorRestoreDefaults => 'Restore Defaults';
+
+  @override
+  String get stockIndicatorMainOverlay => 'Main indicator';
+
+  @override
+  String get stockIndicatorSubPanes => 'Sub charts';
+
+  @override
+  String get stockIndicatorAdd => 'Indicators';
+
+  @override
+  String get stockIndicatorManageTitle => 'Indicators';
+
+  @override
+  String get stockIndicatorNone => 'None';
+
+  @override
+  String get stockIndicatorOverlayHint =>
+      'Only one main overlay indicator at a time';
+
+  @override
+  String get stockIndicatorPanesHint =>
+      'Up to 2, ordered from top to bottom as selected';
+
+  @override
+  String get stockIndicatorManageSubtitle =>
+      'Pick one main indicator and up to two sub charts. Changes apply immediately.';
+
+  @override
+  String get stockIndicatorNameMa => 'MA';
+
+  @override
+  String get stockIndicatorNameEma => 'EMA';
+
+  @override
+  String get stockIndicatorNameBoll => 'BOLL';
+
+  @override
+  String get stockIndicatorNameMacd => 'MACD';
+
+  @override
+  String get stockIndicatorNameKdj => 'KDJ';
+
+  @override
+  String get stockIndicatorNameRsi => 'RSI';
+
+  @override
+  String get stockIndicatorNameWr => 'WR';
+
+  @override
+  String get stockIndicatorNameAtr => 'ATR';
+
+  @override
+  String get stockIndicatorNameObv => 'OBV';
+
+  @override
+  String get stockIndicatorNameDmi => 'DMI';
+
+  @override
+  String get stockIndicatorNameCci => 'CCI';
+
+  @override
+  String get stockIndicatorNameBias => 'BIAS';
+
+  @override
+  String get stockIndicatorNameRoc => 'ROC';
+
+  @override
+  String get stockIndicatorNameTrix => 'TRIX';
+
+  @override
+  String get stockIndicatorNamePsy => 'PSY';
+
+  @override
+  String stockIndicatorInsufficientBars(int count) {
+    return 'Needs at least $count bars';
+  }
+
+  @override
+  String get stockIndicatorNoValidData => 'No computable data';
+
+  @override
+  String get stockIndicatorInvalidRow => 'Invalid parameters, check the range';
+
+  @override
+  String get stockIndicatorParamPeriods => 'Periods (comma-separated)';
+
+  @override
+  String get stockIndicatorParamN => 'N';
+
+  @override
+  String get stockIndicatorParamM => 'M';
+
+  @override
+  String get stockIndicatorParamK => 'K smoothing';
+
+  @override
+  String get stockIndicatorParamD => 'D smoothing';
+
+  @override
+  String get stockIndicatorParamFast => 'Fast';
+
+  @override
+  String get stockIndicatorParamSlow => 'Slow';
+
+  @override
+  String get stockIndicatorParamSignal => 'Signal';
+
+  @override
+  String get stockIndicatorParamPeriod => 'Period';
+
+  @override
+  String get stockIndicatorParamMaPeriod => 'MA period';
+
+  @override
+  String get stockIndicatorParamMultiplier => 'Std-dev multiplier';
+
+  @override
+  String get stockIndicatorParamsHint =>
+      'Separate periods with commas; leave empty to hide a line.';
+
+  @override
+  String get stockIndicatorParamsTitle => 'Parameters';
+
+  @override
+  String get stockIndicatorPaneLimit =>
+      'Up to 2 sub charts can be shown at once';
 
   @override
   String get stockRecentDataTitle => 'Recent Data';

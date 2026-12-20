@@ -899,6 +899,20 @@
       }
     }
   },
+  "stockKlineSemanticsIndicators": "{base}；主图 {overlay}，副图 {panes}",
+  "@stockKlineSemanticsIndicators": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "overlay": {
+        "type": "String"
+      },
+      "panes": {
+        "type": "String"
+      }
+    }
+  },
   "stockKlineExMarker": "除",
   "stockStatRangeChange": "区间涨跌",
   "stockStatAmplitude": "振幅",
@@ -925,6 +939,53 @@
   "stockIndicatorMacdSlow": "慢线",
   "stockIndicatorMacdSignal": "信号",
   "stockIndicatorRestoreDefaults": "恢复默认",
+  "stockIndicatorMainOverlay": "主图指标",
+  "stockIndicatorSubPanes": "副图指标",
+  "stockIndicatorAdd": "指标",
+  "stockIndicatorManageTitle": "指标管理",
+  "stockIndicatorNone": "无",
+  "stockIndicatorOverlayHint": "同一时间只显示一个主图叠加指标",
+  "stockIndicatorPanesHint": "最多同时显示 2 个，按选择顺序从上到下排列",
+  "stockIndicatorManageSubtitle": "主图选一个；副图最多选两个。修改立即生效。",
+  "stockIndicatorNameMa": "MA",
+  "stockIndicatorNameEma": "EMA",
+  "stockIndicatorNameBoll": "BOLL",
+  "stockIndicatorNameMacd": "MACD",
+  "stockIndicatorNameKdj": "KDJ",
+  "stockIndicatorNameRsi": "RSI",
+  "stockIndicatorNameWr": "WR",
+  "stockIndicatorNameAtr": "ATR",
+  "stockIndicatorNameObv": "OBV",
+  "stockIndicatorNameDmi": "DMI",
+  "stockIndicatorNameCci": "CCI",
+  "stockIndicatorNameBias": "BIAS",
+  "stockIndicatorNameRoc": "ROC",
+  "stockIndicatorNameTrix": "TRIX",
+  "stockIndicatorNamePsy": "PSY",
+  "stockIndicatorInsufficientBars": "需至少 {count} 根",
+  "@stockIndicatorInsufficientBars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockIndicatorNoValidData": "暂无可计算数据",
+  "stockIndicatorInvalidRow": "参数不合法，请检查范围",
+  "stockIndicatorParamPeriods": "周期（逗号分隔）",
+  "stockIndicatorParamN": "N",
+  "stockIndicatorParamM": "M",
+  "stockIndicatorParamK": "K 平滑",
+  "stockIndicatorParamD": "D 平滑",
+  "stockIndicatorParamFast": "快线",
+  "stockIndicatorParamSlow": "慢线",
+  "stockIndicatorParamSignal": "信号",
+  "stockIndicatorParamPeriod": "周期",
+  "stockIndicatorParamMaPeriod": "MA 周期",
+  "stockIndicatorParamMultiplier": "标准差倍数",
+  "stockIndicatorParamsHint": "多个周期用逗号分隔；留空表示不显示该条。",
+  "stockIndicatorParamsTitle": "参数",
+  "stockIndicatorPaneLimit": "副图最多同时显示 2 个",
   "stockRecentDataTitle": "近期数据",
   "stockDailyKlineLoadFailed": "日K加载失败",
   "stockDailyKlineNoData": "暂无日K数据",

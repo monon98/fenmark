@@ -13,7 +13,11 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/numeric.dart';
+import '../../application/kline_indicator_prefs.dart';
 import '../../application/kline_indicators.dart';
+import 'kline_indicator_legend.dart';
+import 'kline_indicator_pane.dart';
+import 'kline_indicator_style.dart';
 
 /// 详情页 K 线区块的默认高度（含成交量副图）。
 const double kKlineChartHeight = 300;
@@ -23,6 +27,16 @@ const double kKlineChartHeight = 300;
 /// 成交量只用于判断「放量/缩量」，占比过大会挤压价格形态。
 const int kKlinePriceFlex = 4;
 const int kKlineVolumeFlex = 1;
+
+/// 多指标模式下副图绘图区的最小高度。
+///
+/// 横屏手机高度有限，若仍按 4:1:1 比例分配，两个副图会被压到
+/// 只剩二三十像素。这里在比例分配低于该值时给副图保底，主图让出高度；
+/// 空间充足时仍按 4:1（单副图）/ 4:1:1（双副图）分配。
+const double kKlineManagedPaneMinPlotHeight = 72;
+
+/// 双副图保底时允许主图绘图区保留的最小高度，极小高度下优先不溢出。
+const double kKlineManagedPriceMinPlotHeight = 96;
 
 /// K 线副图形态。
 enum KlineSubchart {
@@ -192,6 +206,9 @@ class KlineChart extends StatelessWidget {
     this.macdSeries,
     this.seriesOffset = 0,
     this.adjustmentEvents = const <AdjustmentEvent>[],
+    this.indicatorBundle,
+    this.indicatorSettings,
+    this.indicatorBars,
   });
 
   /// 按时间升序排列的日 K。
@@ -232,9 +249,18 @@ class KlineChart extends StatelessWidget {
   /// 除权除息事件（复用基本面「复权事件」同源数据）；仅日 K 日期能命中。
   final List<AdjustmentEvent> adjustmentEvents;
 
+  /// v2 多指标布局（由 [PannableKlineChart] 基于完整历史计算并缓存）。
+  /// 传入后走通用指标渲染，忽略旧 `subchart` / MA 参数。
+  final IndicatorBundle? indicatorBundle;
+  final KlineIndicatorSettings? indicatorSettings;
+
+  /// 指标坐标对应的完整历史；为空时等于 [bars]（非分页场景）。
+  final List<Quote>? indicatorBars;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final fullBars = indicatorBars ?? bars;
     if (bars.isEmpty) {
       return SizedBox(height: height);
     }
@@ -267,6 +293,28 @@ class KlineChart extends StatelessWidget {
     for (final spot in spots) {
       minY = math.min(minY, spot.low);
       maxY = math.max(maxY, spot.high);
+    }
+    if (indicatorBundle != null && indicatorSettings != null) {
+      final overlay = indicatorBundle!.overlay;
+      if (overlay != null && fullBars.length >= overlay.requiredBars) {
+        final visibleMa = indicatorSettings!.visibleMaPeriods.toSet();
+        for (final series in overlay.series) {
+          if (series.kind != IndicatorSeriesKind.line) continue;
+          if (overlay.id == IndicatorId.ma) {
+            final period =
+                int.tryParse(series.key.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+            if (!visibleMa.contains(period)) continue;
+          }
+          for (var i = 0; i < spots.length; i++) {
+            final absolute = seriesOffset + i;
+            if (absolute < 0 || absolute >= series.values.length) continue;
+            final value = series.values[absolute];
+            if (value == null || !value.isFinite) continue;
+            minY = math.min(minY, value);
+            maxY = math.max(maxY, value);
+          }
+        }
+      }
     }
     if (maxY - minY < 0.01) {
       // 一字板/停牌时区间为 0，撑开 1%，否则 fl_chart 会除以 0。
@@ -307,221 +355,496 @@ class KlineChart extends StatelessWidget {
             bars.length,
             Fmt.price(bars.last.lastPrice),
           );
-    final semanticsLabel = eventIndexes.isEmpty
+    var semanticsLabel = eventIndexes.isEmpty
         ? baseLabel
         : L10n.current.stockKlineSemanticsEvents(
             baseLabel,
             eventIndexes.length,
           );
+    if (indicatorBundle != null && indicatorSettings != null) {
+      final l = L10n.current;
+      final overlay = indicatorBundle!.overlay;
+      final paneNames = indicatorBundle!.panes
+          .map((pane) => indicatorDisplayName(pane.id))
+          .join(l.stockListSeparator);
+      semanticsLabel = l.stockKlineSemanticsIndicators(
+        semanticsLabel,
+        overlay == null
+            ? l.stockIndicatorNone
+            : indicatorDisplayName(overlay.id),
+        paneNames.isEmpty ? l.stockIndicatorNone : paneNames,
+      );
+    }
 
-    return Semantics(
-      container: true,
-      label: semanticsLabel,
-      child: ExcludeSemantics(
-        child: SizedBox(
-          height: height,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // 蜡烛体宽：可视宽度均分后取 55%，夹在 9 px 以内；
-              // 长区间（近 3 年约 700+ 根）允许细到 0.5 px，否则会挤成色块。
-              final slot = constraints.maxWidth / spots.length;
-              final bodyWidth = (slot * 0.55)
-                  .clamp(math.min(2.0, slot * 0.85), 9.0)
-                  .toDouble();
-              final lineWidth = slot < 1.5 ? 0.6 : 1.0;
-              final chart = CandlestickChart(
-                CandlestickChartData(
-                  showingTooltipIndicators: [
-                    if (tooltipIndex != null &&
-                        tooltipIndex! >= 0 &&
-                        tooltipIndex! < bars.length)
-                      tooltipIndex!,
-                  ],
-                  candlestickSpots: spots,
-                  minX: -0.5,
-                  maxX: spots.length - 0.5,
-                  minY: minY,
-                  maxY: maxY,
-                  candlestickPainter: DefaultCandlestickPainter(
-                    candlestickStyleProvider: (spot, _) {
-                      final color = spot.isUp ? palette.up : palette.down;
-                      return CandlestickStyle(
-                        lineColor: color,
-                        lineWidth: lineWidth,
-                        bodyStrokeColor: color,
-                        bodyStrokeWidth: 0,
-                        bodyFillColor: color,
-                        bodyWidth: bodyWidth,
-                        bodyRadius: 1,
+    final managed = indicatorBundle != null && indicatorSettings != null;
+    final content = SizedBox(
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 蜡烛体宽：可视宽度均分后取 55%，夹在 9 px 以内；
+          // 长区间（近 3 年约 700+ 根）允许细到 0.5 px，否则会挤成色块。
+          final slot = constraints.maxWidth / spots.length;
+          final bodyWidth = (slot * 0.55)
+              .clamp(math.min(2.0, slot * 0.85), 9.0)
+              .toDouble();
+          final lineWidth = slot < 1.5 ? 0.6 : 1.0;
+          final chart = CandlestickChart(
+            CandlestickChartData(
+              showingTooltipIndicators: [
+                if (tooltipIndex != null &&
+                    tooltipIndex! >= 0 &&
+                    tooltipIndex! < bars.length)
+                  tooltipIndex!,
+              ],
+              candlestickSpots: spots,
+              minX: -0.5,
+              maxX: spots.length - 0.5,
+              minY: minY,
+              maxY: maxY,
+              candlestickPainter: DefaultCandlestickPainter(
+                candlestickStyleProvider: (spot, _) {
+                  final color = spot.isUp ? palette.up : palette.down;
+                  return CandlestickStyle(
+                    lineColor: color,
+                    lineWidth: lineWidth,
+                    bodyStrokeColor: color,
+                    bodyStrokeWidth: 0,
+                    bodyFillColor: color,
+                    bodyWidth: bodyWidth,
+                    bodyRadius: 1,
+                  );
+                },
+              ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: yInterval,
+                getDrawingHorizontalLine: (_) =>
+                    FlLine(color: palette.chartGrid, strokeWidth: 1),
+              ),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                // 纵轴展示刻度值，但两端（最大值/最小值）不标：
+                // 贴边标签会被裁切，也会把「看形状」的视线挤出去。
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 48,
+                    interval: yInterval,
+                    getTitlesWidget: (value, meta) {
+                      if (!showsAxisLabel(
+                        value,
+                        min: meta.min,
+                        max: meta.max,
+                      )) {
+                        return const SizedBox.shrink();
+                      }
+                      return Text(
+                        Fmt.price(value),
+                        maxLines: 1,
+                        style: tabular(
+                          Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: palette.muted, fontSize: 9),
+                        ),
                       );
                     },
                   ),
-                  gridData: FlGridData(
-                    show: true,
-                    drawVerticalLine: false,
-                    horizontalInterval: yInterval,
-                    getDrawingHorizontalLine: (_) =>
-                        FlLine(color: palette.chartGrid, strokeWidth: 1),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    // 最多 4 个日期标签，避免拥挤。
+                    interval: math
+                        .max(1, (spots.length / 4).floor())
+                        .toDouble(),
+                    getTitlesWidget: (value, meta) {
+                      final index = value.round();
+                      if (value != index.toDouble() ||
+                          index < 0 ||
+                          index >= bars.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final at = bars[index].asOf;
+                      if (at == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${at.month}/${at.day}',
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: palette.muted, fontSize: 10),
+                        ),
+                      );
+                    },
                   ),
-                  borderData: FlBorderData(show: false),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    // 纵轴展示刻度值，但两端（最大值/最小值）不标：
-                    // 贴边标签会被裁切，也会把「看形状」的视线挤出去。
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 48,
-                        interval: yInterval,
-                        getTitlesWidget: (value, meta) {
-                          if (!showsAxisLabel(
-                            value,
-                            min: meta.min,
-                            max: meta.max,
-                          )) {
-                            return const SizedBox.shrink();
-                          }
-                          return Text(
-                            Fmt.price(value),
-                            maxLines: 1,
-                            style: tabular(
-                              Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(color: palette.muted, fontSize: 9),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 24,
-                        // 最多 4 个日期标签，避免拥挤。
-                        interval: math
-                            .max(1, (spots.length / 4).floor())
-                            .toDouble(),
-                        getTitlesWidget: (value, meta) {
-                          final index = value.round();
-                          if (value != index.toDouble() ||
-                              index < 0 ||
-                              index >= bars.length) {
-                            return const SizedBox.shrink();
-                          }
-                          final at = bars[index].asOf;
-                          if (at == null) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              '${at.month}/${at.day}',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(
-                                    color: palette.muted,
-                                    fontSize: 10,
-                                  ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                ),
+              ),
+              candlestickTouchData: CandlestickTouchData(
+                enabled: interactive,
+                touchTooltipData: CandlestickTouchTooltipData(
+                  maxContentWidth: 190,
+                  tooltipBorderRadius: AppRadius.mdAll,
+                  tooltipPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
                   ),
-                  candlestickTouchData: CandlestickTouchData(
-                    enabled: interactive,
-                    touchTooltipData: CandlestickTouchTooltipData(
-                      maxContentWidth: 190,
-                      tooltipBorderRadius: AppRadius.mdAll,
-                      tooltipPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
+                  tooltipBorder: BorderSide(color: palette.line),
+                  getTooltipColor: (_) => palette.panel2,
+                  // 靠边时把 tooltip 拉回图内，避免在窄屏被裁掉。
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipItems: (painter, spot, index) {
+                    final text = klineTooltipText(
+                      bars,
+                      index,
+                      events: adjustmentEvents,
+                    );
+                    if (text == null) {
+                      return null;
+                    }
+                    return CandlestickTooltipItem(
+                      text,
+                      textStyle: tabular(
+                        Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.text, fontSize: 11),
                       ),
-                      tooltipBorder: BorderSide(color: palette.line),
-                      getTooltipColor: (_) => palette.panel2,
-                      // 靠边时把 tooltip 拉回图内，避免在窄屏被裁掉。
-                      fitInsideHorizontally: true,
-                      fitInsideVertically: true,
-                      getTooltipItems: (painter, spot, index) {
-                        final text = klineTooltipText(
-                          bars,
-                          index,
-                          events: adjustmentEvents,
-                        );
-                        if (text == null) {
-                          return null;
-                        }
-                        return CandlestickTooltipItem(
-                          text,
-                          textStyle: tabular(
-                            Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: palette.text, fontSize: 11),
-                          ),
-                        );
-                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+          if (indicatorBundle != null && indicatorSettings != null) {
+            return _buildManaged(
+              context: context,
+              palette: palette,
+              spots: spots,
+              chart: chart,
+              eventIndexes: eventIndexes,
+              constraints: constraints,
+              minY: minY,
+              maxY: maxY,
+              yInterval: yInterval,
+            );
+          }
+          final xStep = bars.isEmpty
+              ? 0.0
+              : (constraints.maxWidth - 48) / bars.length;
+          final price = Stack(
+            children: [
+              for (final index in eventIndexes)
+                Positioned(
+                  left: 48 + (index + 0.5) * xStep - 8,
+                  bottom: 26,
+                  child: IgnorePointer(
+                    child: _KlineEventMarker(
+                      key: ValueKey<String>('kline-event-$index'),
                     ),
                   ),
                 ),
-              );
-              final xStep = bars.isEmpty
-                  ? 0.0
-                  : (constraints.maxWidth - 48) / bars.length;
-              final price = Stack(
-                children: [
-                  for (final index in eventIndexes)
-                    Positioned(
-                      left: 48 + (index + 0.5) * xStep - 8,
-                      bottom: 26,
-                      child: IgnorePointer(
-                        child: _KlineEventMarker(
-                          key: ValueKey<String>('kline-event-$index'),
-                        ),
-                      ),
+              if (showMovingAverages && spots.length >= 2)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: _MaLineOverlay(
+                      ma: ma,
+                      periods: maPeriods,
+                      offset: seriesOffset,
+                      count: spots.length,
+                      minY: minY,
+                      maxY: maxY,
+                      yInterval: yInterval,
+                      palette: palette,
                     ),
-                  if (showMovingAverages && spots.length >= 2)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: _MaLineOverlay(
-                          ma: ma,
-                          periods: maPeriods,
-                          offset: seriesOffset,
-                          count: spots.length,
-                          minY: minY,
-                          maxY: maxY,
-                          yInterval: yInterval,
-                          palette: palette,
-                        ),
-                      ),
-                    ),
-                  Positioned.fill(child: chart),
-                ],
-              );
-              return Column(
-                children: [
-                  Expanded(flex: kKlinePriceFlex, child: price),
-                  const SizedBox(height: 2),
-                  Expanded(
-                    flex: kKlineVolumeFlex,
-                    child: subchart == KlineSubchart.macd
-                        ? KlineMacdBars(
-                            macd: macd,
-                            offset: seriesOffset,
-                            count: spots.length,
-                            bodyWidth: bodyWidth,
-                            palette: palette,
-                          )
-                        : KlineVolumeBars(
-                            bars: bars,
-                            bodyWidth: bodyWidth,
-                            palette: palette,
-                          ),
                   ),
-                ],
-              );
-            },
+                ),
+              Positioned.fill(child: chart),
+            ],
+          );
+          return Column(
+            children: [
+              Expanded(flex: kKlinePriceFlex, child: price),
+              const SizedBox(height: 2),
+              Expanded(
+                flex: kKlineVolumeFlex,
+                child: subchart == KlineSubchart.macd
+                    ? KlineMacdBars(
+                        macd: macd,
+                        offset: seriesOffset,
+                        count: spots.length,
+                        bodyWidth: bodyWidth,
+                        palette: palette,
+                      )
+                    : KlineVolumeBars(
+                        bars: bars,
+                        bodyWidth: bodyWidth,
+                        palette: palette,
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      child: managed ? content : ExcludeSemantics(child: content),
+    );
+  }
+
+  /// v2 多指标布局：主图叠加 + 最多两个有序副图窗格。
+  ///
+  /// 蜡烛图仍然是同一条共享横轴的底层；指标只绘制 [indicatorBundle] 中
+  /// 已按完整历史算好的序列，按 [seriesOffset] 切片，不在手势过程中重算。
+  Widget _buildManaged({
+    required BuildContext context,
+    required AppPalette palette,
+    required List<CandlestickSpot> spots,
+    required Widget chart,
+    required List<int> eventIndexes,
+    required BoxConstraints constraints,
+    required double minY,
+    required double maxY,
+    required double yInterval,
+  }) {
+    final bundle = indicatorBundle!;
+    final settings = indicatorSettings!;
+    final fullBars = indicatorBars ?? bars;
+    final count = spots.length;
+    final maxWidth = constraints.maxWidth;
+    final xStep = count == 0 ? 0.0 : math.max(0.0, (maxWidth - 48) / count);
+    final slot = count == 0 ? 0.0 : math.max(0.0, (maxWidth - 48) / count);
+    final bodyWidth = count == 0
+        ? 1.0
+        : (slot * 0.55).clamp(math.min(2.0, slot * 0.85), 9.0).toDouble();
+    final selectedAbs =
+        seriesOffset +
+        (tooltipIndex != null && tooltipIndex! >= 0 && tooltipIndex! < count
+            ? tooltipIndex!
+            : count - 1);
+    final overlay = bundle.overlay;
+    final paneCount = bundle.panes.length;
+    // 图例、窗格间距是固定开销，其余高度由主图与副图绘图区分配。
+    final fixedHeight =
+        (overlay != null ? 18.0 : 0.0) + paneCount * (18.0 + 2.0);
+    final plotBudget = math.max(0.0, constraints.maxHeight - fixedHeight);
+    final desiredPaneHeight = paneCount == 0
+        ? 0.0
+        : plotBudget / (kKlinePriceFlex + paneCount);
+    final paneFloor = paneCount == 0
+        ? 0.0
+        : math.min(
+            kKlineManagedPaneMinPlotHeight,
+            math.max(
+              0.0,
+              (plotBudget - kKlineManagedPriceMinPlotHeight) / paneCount,
+            ),
+          );
+    final panePlotHeight = paneCount == 0 || !plotBudget.isFinite
+        ? 0.0
+        : math
+              .max(desiredPaneHeight, paneFloor)
+              .clamp(0.0, plotBudget / paneCount)
+              .toDouble();
+    final price = Stack(
+      children: [
+        for (final index in eventIndexes)
+          Positioned(
+            left: 48 + (index + 0.5) * xStep - 8,
+            bottom: 26,
+            child: IgnorePointer(
+              child: _KlineEventMarker(
+                key: ValueKey<String>('kline-event-$index'),
+              ),
+            ),
+          ),
+        Positioned.fill(child: chart),
+        if (overlay != null &&
+            fullBars.length >= overlay.requiredBars &&
+            count >= 2)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: _ManagedOverlay(
+                key: const ValueKey('kline-managed-overlay'),
+                result: overlay,
+                offset: seriesOffset,
+                count: count,
+                visibleMaPeriods: overlay.id == IndicatorId.ma
+                    ? settings.visibleMaPeriods.toSet()
+                    : null,
+                minY: minY,
+                maxY: maxY,
+                yInterval: yInterval,
+                palette: palette,
+              ),
+            ),
+          ),
+      ],
+    );
+    final children = <Widget>[
+      if (overlay != null)
+        SizedBox(
+          height: 18,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 48, right: 4),
+            child: KlineMainIndicatorLegend(
+              result: overlay,
+              params: settings.paramsOf(overlay.id),
+              selectedIndex: selectedAbs,
+              visibleMaPeriods: settings.visibleMaPeriods,
+              palette: palette,
+              totalBars: fullBars.length,
+            ),
+          ),
+        ),
+      Expanded(child: price),
+      for (final result in bundle.panes) ...[
+        const SizedBox(height: 2),
+        SizedBox(
+          height: 18 + panePlotHeight,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 18,
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 48, right: 4),
+                  child: IgnorePointer(
+                    child: KlinePaneLegend(
+                      result: result,
+                      params: settings.paramsOf(result.id),
+                      selectedIndex: selectedAbs,
+                      palette: palette,
+                      totalBars: fullBars.length,
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: KlineIndicatorPane(
+                  result: result,
+                  bars: fullBars,
+                  offset: seriesOffset,
+                  count: count,
+                  bodyWidth: bodyWidth,
+                  palette: palette,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ];
+    return Column(children: children);
+  }
+}
+
+/// 通用主图叠加层：与蜡烛图相同的绘图区留白（左 48 / 底 24）。
+class _ManagedOverlay extends StatelessWidget {
+  const _ManagedOverlay({
+    super.key,
+    required this.result,
+    required this.offset,
+    required this.count,
+    required this.minY,
+    required this.maxY,
+    required this.yInterval,
+    required this.palette,
+    this.visibleMaPeriods,
+  });
+
+  final IndicatorResult result;
+  final int offset;
+  final int count;
+  final double minY;
+  final double maxY;
+  final double yInterval;
+  final AppPalette palette;
+  final Set<int>? visibleMaPeriods;
+
+  int _periodOf(String key) =>
+      int.tryParse(key.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <LineChartBarData>[];
+    for (final series in result.series) {
+      if (series.kind != IndicatorSeriesKind.line) continue;
+      if (visibleMaPeriods != null &&
+          !visibleMaPeriods!.contains(_periodOf(series.key))) {
+        continue;
+      }
+      final spots = <FlSpot>[];
+      void flush() {
+        if (spots.length < 2) {
+          spots.clear();
+          return;
+        }
+        lines.add(
+          LineChartBarData(
+            spots: List<FlSpot>.of(spots),
+            isCurved: false,
+            barWidth: 1.2,
+            color: indicatorSeriesColor(palette, series),
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(show: false),
+          ),
+        );
+        spots.clear();
+      }
+
+      for (var j = 0; j < count; j++) {
+        final absolute = offset + j;
+        if (absolute >= series.values.length) break;
+        final value = series.values[absolute];
+        if (value != null && value.isFinite) {
+          spots.add(FlSpot(j.toDouble(), value));
+        } else {
+          flush();
+        }
+      }
+      flush();
+    }
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return LineChart(
+      LineChartData(
+        minX: -0.5,
+        maxX: count - 0.5,
+        minY: minY,
+        maxY: maxY,
+        lineBarsData: lines,
+        lineTouchData: const LineTouchData(enabled: false),
+        gridData: const FlGridData(show: false),
+        borderData: FlBorderData(show: false),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 48,
+              interval: yInterval,
+              getTitlesWidget: (_, _) => const SizedBox.shrink(),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              getTitlesWidget: (_, _) => const SizedBox.shrink(),
+            ),
           ),
         ),
       ),
@@ -852,20 +1175,7 @@ class KlineMacdBars extends StatelessWidget {
 bool volumeIsUp(Quote bar) => _volumeIsUp(bar);
 
 bool _volumeIsUp(Quote bar) {
-  final change = bar.priceChange;
-  if (change != null && change != 0) {
-    return change > 0;
-  }
-  final price = bar.lastPrice;
-  final prev = bar.prevPrice;
-  if (price != null && prev != null) {
-    return price >= prev;
-  }
-  final open = bar.openPrice;
-  if (price != null && open != null) {
-    return price >= open;
-  }
-  return true;
+  return indicatorVolumeIsUp(bar);
 }
 
 /// 坐标轴刻度是否展示：内部刻度显示，最上/最下的边界值隐藏。
@@ -902,6 +1212,7 @@ class PannableKlineChart extends StatefulWidget {
     this.focusEnd,
     this.focusToken = 0,
     this.adjustmentEvents = const <AdjustmentEvent>[],
+    this.indicatorSettings,
   });
 
   final List<Quote> bars;
@@ -947,6 +1258,10 @@ class PannableKlineChart extends StatefulWidget {
   /// 除权除息事件：传给 [KlineChart] 做日 K 标记与 tooltip 提示。
   final List<AdjustmentEvent> adjustmentEvents;
 
+  /// v2 指标设置。非 null 时启用 MA/EMA/BOLL 主图叠加与最多两个副图，
+  /// 指标基于完整 [bars] 计算并按视窗切片；null 时走旧的内嵌图路径。
+  final KlineIndicatorSettings? indicatorSettings;
+
   /// 均线周期（来自全局指标设置），与图例颜色一一对应。
   final List<int> maPeriods;
   final int macdFast;
@@ -979,6 +1294,32 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
   /// 上一次上报的视窗（避免每帧都向父级 setState）。
   int? _reportedStart;
   int? _reportedEnd;
+
+  /// 指标缓存：仅完整历史或设置变化时重算；平移、缩放、点选只重绘。
+  IndicatorBundle? _indicatorBundle;
+  List<Quote>? _bundleBars;
+  KlineIndicatorSettings? _bundleSettings;
+
+  IndicatorBundle? _resolveIndicatorBundle() {
+    final settings = widget.indicatorSettings;
+    if (settings == null) {
+      _indicatorBundle = null;
+      _bundleBars = null;
+      _bundleSettings = null;
+      return null;
+    }
+    if (!identical(_bundleBars, widget.bars) || _bundleSettings != settings) {
+      _indicatorBundle = computeIndicatorBundle(
+        bars: widget.bars,
+        overlay: settings.selectedOverlay,
+        panes: settings.panes,
+        params: settings.params,
+      );
+      _bundleBars = widget.bars;
+      _bundleSettings = settings;
+    }
+    return _indicatorBundle;
+  }
 
   void _reportWindow(int start, int end) {
     if (_reportedStart == start && _reportedEnd == end) {
@@ -1186,6 +1527,9 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
         final end = (_end ?? total - 1).clamp(visible - 1, total - 1);
         final start = end - visible + 1;
         final windowBars = widget.bars.sublist(start, end + 1);
+        final bundle = _resolveIndicatorBundle();
+        final indicatorSettings = widget.indicatorSettings;
+        final managed = bundle != null && indicatorSettings != null;
         _reportWindow(start, end);
         return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -1226,7 +1570,10 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
               macdSlow: widget.macdSlow,
               macdSignal: widget.macdSignal,
               seriesOffset: start,
-              maSeries: widget.showMovingAverages
+              indicatorBundle: bundle,
+              indicatorSettings: indicatorSettings,
+              indicatorBars: managed ? widget.bars : null,
+              maSeries: !managed && widget.showMovingAverages
                   ? <int, List<double?>>{
                       for (final period in widget.maPeriods)
                         period: KlineIndicators.movingAverage(
@@ -1235,7 +1582,7 @@ class _PannableKlineChartState extends State<PannableKlineChart> {
                         ),
                     }
                   : null,
-              macdSeries: widget.subchart == KlineSubchart.macd
+              macdSeries: !managed && widget.subchart == KlineSubchart.macd
                   ? KlineIndicators.macd(
                       widget.bars,
                       fast: widget.macdFast,

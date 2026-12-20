@@ -118,4 +118,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isTrue);
   });
+
+  testWidgets('showAppSheet：键盘弹起时内容区保持在键盘上方且仍可滚动', (tester) async {
+    tester.view.physicalSize = const Size(800, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      host(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppSheet<void>(
+              context: context,
+              builder: (_) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AppSheetTitle(title: '编辑指标'),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      key: const ValueKey('test-sheet-scroll'),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < 20; i++)
+                            SizedBox(height: 48, child: Text('输入项-$i')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            child: const Text('打开'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+    final scroll = find.byKey(const ValueKey('test-sheet-scroll'));
+    expect(tester.getRect(scroll).height, greaterThan(100));
+
+    // 模拟横屏数字键盘弹起 200 像素。
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final visibleRect = tester.getRect(scroll);
+    expect(visibleRect.top, greaterThanOrEqualTo(0));
+    expect(visibleRect.bottom, lessThanOrEqualTo(160));
+    expect(visibleRect.height, greaterThan(30));
+
+    await tester.ensureVisible(find.text('输入项-19'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final lastRect = tester.getRect(find.text('输入项-19'));
+    expect(lastRect.bottom, lessThanOrEqualTo(160));
+  });
 }

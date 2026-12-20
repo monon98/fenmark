@@ -1555,6 +1555,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String stockKlineSemanticsIndicators(
+    String base,
+    String overlay,
+    String panes,
+  ) {
+    return '$base；主图 $overlay，副图 $panes';
+  }
+
+  @override
   String get stockKlineExMarker => '除';
 
   @override
@@ -1614,6 +1623,128 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stockIndicatorRestoreDefaults => '恢复默认';
+
+  @override
+  String get stockIndicatorMainOverlay => '主图指标';
+
+  @override
+  String get stockIndicatorSubPanes => '副图指标';
+
+  @override
+  String get stockIndicatorAdd => '指标';
+
+  @override
+  String get stockIndicatorManageTitle => '指标管理';
+
+  @override
+  String get stockIndicatorNone => '无';
+
+  @override
+  String get stockIndicatorOverlayHint => '同一时间只显示一个主图叠加指标';
+
+  @override
+  String get stockIndicatorPanesHint => '最多同时显示 2 个，按选择顺序从上到下排列';
+
+  @override
+  String get stockIndicatorManageSubtitle => '主图选一个；副图最多选两个。修改立即生效。';
+
+  @override
+  String get stockIndicatorNameMa => 'MA';
+
+  @override
+  String get stockIndicatorNameEma => 'EMA';
+
+  @override
+  String get stockIndicatorNameBoll => 'BOLL';
+
+  @override
+  String get stockIndicatorNameMacd => 'MACD';
+
+  @override
+  String get stockIndicatorNameKdj => 'KDJ';
+
+  @override
+  String get stockIndicatorNameRsi => 'RSI';
+
+  @override
+  String get stockIndicatorNameWr => 'WR';
+
+  @override
+  String get stockIndicatorNameAtr => 'ATR';
+
+  @override
+  String get stockIndicatorNameObv => 'OBV';
+
+  @override
+  String get stockIndicatorNameDmi => 'DMI';
+
+  @override
+  String get stockIndicatorNameCci => 'CCI';
+
+  @override
+  String get stockIndicatorNameBias => 'BIAS';
+
+  @override
+  String get stockIndicatorNameRoc => 'ROC';
+
+  @override
+  String get stockIndicatorNameTrix => 'TRIX';
+
+  @override
+  String get stockIndicatorNamePsy => 'PSY';
+
+  @override
+  String stockIndicatorInsufficientBars(int count) {
+    return '需至少 $count 根';
+  }
+
+  @override
+  String get stockIndicatorNoValidData => '暂无可计算数据';
+
+  @override
+  String get stockIndicatorInvalidRow => '参数不合法，请检查范围';
+
+  @override
+  String get stockIndicatorParamPeriods => '周期（逗号分隔）';
+
+  @override
+  String get stockIndicatorParamN => 'N';
+
+  @override
+  String get stockIndicatorParamM => 'M';
+
+  @override
+  String get stockIndicatorParamK => 'K 平滑';
+
+  @override
+  String get stockIndicatorParamD => 'D 平滑';
+
+  @override
+  String get stockIndicatorParamFast => '快线';
+
+  @override
+  String get stockIndicatorParamSlow => '慢线';
+
+  @override
+  String get stockIndicatorParamSignal => '信号';
+
+  @override
+  String get stockIndicatorParamPeriod => '周期';
+
+  @override
+  String get stockIndicatorParamMaPeriod => 'MA 周期';
+
+  @override
+  String get stockIndicatorParamMultiplier => '标准差倍数';
+
+  @override
+  String get stockIndicatorParamsHint => '多个周期用逗号分隔；留空表示不显示该条。';
+
+  @override
+  String get stockIndicatorParamsTitle => '参数';
+
+  @override
+  String get stockIndicatorPaneLimit => '副图最多同时显示 2 个';
 
   @override
   String get stockRecentDataTitle => '近期数据';

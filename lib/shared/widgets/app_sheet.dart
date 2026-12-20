@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../tokens/tokens.dart';
@@ -19,6 +21,9 @@ Future<T?> showAppSheet<T>({
   bool useRootNavigator = false,
 }) {
   final palette = AppPalette.of(context);
+  final size = MediaQuery.sizeOf(context);
+  final maxSheetHeight = size.height * maxHeightFactor;
+  final dragHandleHeight = showDragHandle ? kMinInteractiveDimension : 0.0;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
@@ -29,15 +34,25 @@ Future<T?> showAppSheet<T>({
     barrierColor: palette.overlay,
     shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheetTop),
     clipBehavior: Clip.antiAlias,
-    constraints: BoxConstraints(
-      maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
-    ),
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-      ),
-      child: Padding(padding: padding, child: builder(sheetContext)),
-    ),
+    constraints: BoxConstraints(maxHeight: size.height),
+    builder: (sheetContext) {
+      final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
+      // 键盘弹起时，可用高度是「屏幕高度 - 键盘高度」。若仍把外框限制在
+      // 86% 再叠加 bottomInset，键盘较高时内容区会被压到很小甚至溢出。
+      // 因此外框允许占满屏幕，再把内容区限制在 min(86%, 键盘上方可用高度)，
+      // 两者都要扣除顶部拖拽柄占用的交互高度。
+      final contentMaxHeight = math.min(
+        math.max(0.0, maxSheetHeight - dragHandleHeight),
+        math.max(0.0, size.height - bottomInset - dragHandleHeight),
+      );
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: contentMaxHeight),
+          child: Padding(padding: padding, child: builder(sheetContext)),
+        ),
+      );
+    },
   );
 }
 

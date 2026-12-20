@@ -477,6 +477,20 @@
   "stockKlineSemanticsEmpty": "K-line chart, no data",
   "stockKlineSemantics": "K-line chart, {count} bars, latest close {close}",
   "stockKlineSemanticsEvents": "{base}, including {count} ex-rights/ex-dividend dates",
+  "stockKlineSemanticsIndicators": "{base}; main {overlay}; sub charts {panes}",
+  "@stockKlineSemanticsIndicators": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "overlay": {
+        "type": "String"
+      },
+      "panes": {
+        "type": "String"
+      }
+    }
+  },
   "stockKlineExMarker": "Ex",
   "stockStatRangeChange": "Range Change",
   "stockStatAmplitude": "Amplitude",
@@ -496,6 +510,53 @@
   "stockIndicatorMacdSlow": "Slow",
   "stockIndicatorMacdSignal": "Signal",
   "stockIndicatorRestoreDefaults": "Restore Defaults",
+  "stockIndicatorMainOverlay": "Main indicator",
+  "stockIndicatorSubPanes": "Sub charts",
+  "stockIndicatorAdd": "Indicators",
+  "stockIndicatorManageTitle": "Indicators",
+  "stockIndicatorNone": "None",
+  "stockIndicatorOverlayHint": "Only one main overlay indicator at a time",
+  "stockIndicatorPanesHint": "Up to 2, ordered from top to bottom as selected",
+  "stockIndicatorManageSubtitle": "Pick one main indicator and up to two sub charts. Changes apply immediately.",
+  "stockIndicatorNameMa": "MA",
+  "stockIndicatorNameEma": "EMA",
+  "stockIndicatorNameBoll": "BOLL",
+  "stockIndicatorNameMacd": "MACD",
+  "stockIndicatorNameKdj": "KDJ",
+  "stockIndicatorNameRsi": "RSI",
+  "stockIndicatorNameWr": "WR",
+  "stockIndicatorNameAtr": "ATR",
+  "stockIndicatorNameObv": "OBV",
+  "stockIndicatorNameDmi": "DMI",
+  "stockIndicatorNameCci": "CCI",
+  "stockIndicatorNameBias": "BIAS",
+  "stockIndicatorNameRoc": "ROC",
+  "stockIndicatorNameTrix": "TRIX",
+  "stockIndicatorNamePsy": "PSY",
+  "stockIndicatorInsufficientBars": "Needs at least {count} bars",
+  "@stockIndicatorInsufficientBars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stockIndicatorNoValidData": "No computable data",
+  "stockIndicatorInvalidRow": "Invalid parameters, check the range",
+  "stockIndicatorParamPeriods": "Periods (comma-separated)",
+  "stockIndicatorParamN": "N",
+  "stockIndicatorParamM": "M",
+  "stockIndicatorParamK": "K smoothing",
+  "stockIndicatorParamD": "D smoothing",
+  "stockIndicatorParamFast": "Fast",
+  "stockIndicatorParamSlow": "Slow",
+  "stockIndicatorParamSignal": "Signal",
+  "stockIndicatorParamPeriod": "Period",
+  "stockIndicatorParamMaPeriod": "MA period",
+  "stockIndicatorParamMultiplier": "Std-dev multiplier",
+  "stockIndicatorParamsHint": "Separate periods with commas; leave empty to hide a line.",
+  "stockIndicatorParamsTitle": "Parameters",
+  "stockIndicatorPaneLimit": "Up to 2 sub charts can be shown at once",
   "stockRecentDataTitle": "Recent Data",
   "stockDailyKlineLoadFailed": "Failed to load daily K-line",
   "stockDailyKlineNoData": "No daily K-line data",

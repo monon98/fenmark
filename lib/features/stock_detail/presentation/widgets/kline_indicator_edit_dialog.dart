@@ -1,15 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/tokens/tokens.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_dialog.dart';
+import '../../application/kline_indicators.dart';
 import '../../application/kline_indicator_prefs.dart';
+import 'kline_indicator_input.dart';
+import 'kline_indicator_legend.dart';
 
-/// 长按某条 MA 按钮时，只编辑这一条均线的周期。
-///
-/// 返回 `true` 表示保存成功，调用方可重置「全部展示」状态。
+/// 长按指标打开的通用参数弹层；保存成功返回 `true`。
+Future<bool> showKlineIndicatorParamsDialog(
+  BuildContext context,
+  WidgetRef ref,
+  IndicatorId id,
+) async {
+  if (indicatorMeta(id).fields.isEmpty) return false;
+  final initial =
+      ref.read(klineIndicatorSettingsProvider).valueOrNull ??
+      KlineIndicatorSettings.defaults;
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => _KlineIndicatorParamsDialog(initial: initial, id: id),
+  );
+  return saved ?? false;
+}
+
+/// 全屏侧栏长按单条 MA 周期只修改该条；保存成功返回 `true`。
 Future<bool> showKlineMaPeriodDialog(
   BuildContext context,
   WidgetRef ref, {
@@ -18,309 +37,206 @@ Future<bool> showKlineMaPeriodDialog(
   final initial =
       ref.read(klineIndicatorSettingsProvider).valueOrNull ??
       KlineIndicatorSettings.defaults;
-  if (index < 0 || index >= initial.maPeriods.length) {
-    return false;
-  }
+  if (index < 0 || index >= initial.maPeriods.length) return false;
   final saved = await showDialog<bool>(
     context: context,
-    builder: (_) => _KlineMaPeriodDialog(initial: initial, index: index),
+    builder: (_) => _KlineIndicatorParamsDialog(
+      initial: initial,
+      id: IndicatorId.ma,
+      maIndex: index,
+    ),
   );
   return saved ?? false;
 }
 
-/// 长按 MACD 按钮时，只编辑 MACD 的快线/慢线/信号参数。
-Future<bool> showKlineMacdDialog(BuildContext context, WidgetRef ref) async {
-  final initial =
-      ref.read(klineIndicatorSettingsProvider).valueOrNull ??
-      KlineIndicatorSettings.defaults;
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (_) => _KlineMacdDialog(initial: initial),
-  );
-  return saved ?? false;
-}
-
-class _KlineMaPeriodDialog extends ConsumerStatefulWidget {
-  const _KlineMaPeriodDialog({required this.initial, required this.index});
-
-  final KlineIndicatorSettings initial;
-  final int index;
-
-  @override
-  ConsumerState<_KlineMaPeriodDialog> createState() =>
-      _KlineMaPeriodDialogState();
-}
-
-class _KlineMaPeriodDialogState extends ConsumerState<_KlineMaPeriodDialog> {
-  late final TextEditingController _period = TextEditingController(
-    text: '${widget.initial.maPeriods[widget.index]}',
-  );
-  String? _error;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _period.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (_saving) {
-      return;
-    }
-    final value = int.tryParse(_period.text.trim());
-    if (value == null) {
-      setState(() => _error = L10n.current.stockIndicatorMaInteger);
-      return;
-    }
-    final periods = [...widget.initial.maPeriods];
-    final others = [...periods]..removeAt(widget.index);
-    if (others.contains(value)) {
-      setState(() => _error = L10n.current.stockIndicatorMaDuplicate);
-      return;
-    }
-    periods[widget.index] = value;
-    final next = widget.initial.copyWith(maPeriods: periods).normalized();
-    if (!next.isValid) {
-      setState(() => _error = L10n.current.stockIndicatorRangeInvalid);
-      return;
-    }
-    if (next == widget.initial) {
-      Navigator.of(context).pop(false);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref.read(klineIndicatorSettingsProvider.notifier).save(next);
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
-    } on Object {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _error = L10n.current.stockSaveFailed;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return AppDialog(
-      title: L10n.current.stockKlineMovingAverage,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            L10n.current.stockIndicatorMaLabel,
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: palette.muted),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          TextField(
-            key: const ValueKey('kline-edit-ma-period'),
-            controller: _period,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            onSubmitted: (_) => _save(),
-            decoration: const InputDecoration(isDense: true, hintText: 'MA'),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              _error!,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: palette.downText),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        AppButton(
-          L10n.current.commonCancel,
-          variant: AppButtonVariant.secondary,
-          onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
-        ),
-        AppButton(L10n.current.commonSave, loading: _saving, onPressed: _save),
-      ],
-    );
-  }
-}
-
-class _KlineMacdDialog extends ConsumerStatefulWidget {
-  const _KlineMacdDialog({required this.initial});
-
-  final KlineIndicatorSettings initial;
-
-  @override
-  ConsumerState<_KlineMacdDialog> createState() => _KlineMacdDialogState();
-}
-
-class _KlineMacdDialogState extends ConsumerState<_KlineMacdDialog> {
-  late final TextEditingController _fast = TextEditingController(
-    text: '${widget.initial.macdFast}',
-  );
-  late final TextEditingController _slow = TextEditingController(
-    text: '${widget.initial.macdSlow}',
-  );
-  late final TextEditingController _signal = TextEditingController(
-    text: '${widget.initial.macdSignal}',
-  );
-  String? _error;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _fast.dispose();
-    _slow.dispose();
-    _signal.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (_saving) {
-      return;
-    }
-    final fast = int.tryParse(_fast.text.trim());
-    final slow = int.tryParse(_slow.text.trim());
-    final signal = int.tryParse(_signal.text.trim());
-    if (fast == null || slow == null || signal == null) {
-      setState(() => _error = L10n.current.stockIndicatorMacdInteger);
-      return;
-    }
-    final next = widget.initial.copyWith(
-      macdFast: fast,
-      macdSlow: slow,
-      macdSignal: signal,
-    );
-    if (!next.isValid) {
-      setState(() => _error = L10n.current.stockIndicatorRangeInvalid);
-      return;
-    }
-    if (next == widget.initial) {
-      Navigator.of(context).pop(false);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref.read(klineIndicatorSettingsProvider.notifier).save(next);
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
-    } on Object {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _error = L10n.current.stockSaveFailed;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return AppDialog(
-      title: L10n.current.stockIndicatorMacdLabel,
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _MacdEditField(
-                  fieldKey: const ValueKey('kline-edit-macd-fast'),
-                  label: L10n.current.stockIndicatorMacdFast,
-                  controller: _fast,
-                  onSubmitted: (_) => _save(),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _MacdEditField(
-                  fieldKey: const ValueKey('kline-edit-macd-slow'),
-                  label: L10n.current.stockIndicatorMacdSlow,
-                  controller: _slow,
-                  onSubmitted: (_) => _save(),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _MacdEditField(
-                  fieldKey: const ValueKey('kline-edit-macd-signal'),
-                  label: L10n.current.stockIndicatorMacdSignal,
-                  controller: _signal,
-                  onSubmitted: (_) => _save(),
-                ),
-              ),
-            ],
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              _error!,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: palette.downText),
-            ),
-          ],
-        ],
-      ),
-      actions: [
-        AppButton(
-          L10n.current.commonCancel,
-          variant: AppButtonVariant.secondary,
-          onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
-        ),
-        AppButton(L10n.current.commonSave, loading: _saving, onPressed: _save),
-      ],
-    );
-  }
-}
-
-class _MacdEditField extends StatelessWidget {
-  const _MacdEditField({
-    required this.fieldKey,
-    required this.label,
-    required this.controller,
-    required this.onSubmitted,
+class _KlineIndicatorParamsDialog extends ConsumerStatefulWidget {
+  const _KlineIndicatorParamsDialog({
+    required this.initial,
+    required this.id,
+    this.maIndex,
   });
 
-  final Key fieldKey;
-  final String label;
-  final TextEditingController controller;
-  final ValueChanged<String> onSubmitted;
+  final KlineIndicatorSettings initial;
+  final IndicatorId id;
+  final int? maIndex;
+
+  @override
+  ConsumerState<_KlineIndicatorParamsDialog> createState() =>
+      _KlineIndicatorParamsDialogState();
+}
+
+class _KlineIndicatorParamsDialogState
+    extends ConsumerState<_KlineIndicatorParamsDialog> {
+  late final Map<String, TextEditingController> _controllers =
+      widget.maIndex != null
+      ? {
+          'periods': TextEditingController(
+            text: '${widget.initial.maPeriods[widget.maIndex!]}',
+          ),
+        }
+      : {
+          for (final entry in initialIndicatorFieldTexts(
+            widget.id,
+            widget.initial.paramsOf(widget.id),
+          ).entries)
+            entry.key: TextEditingController(text: entry.value),
+        };
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final l = L10n.current;
+    final texts = <String, String>{
+      for (final entry in _controllers.entries) entry.key: entry.value.text,
+    };
+    final current =
+        ref.read(klineIndicatorSettingsProvider).valueOrNull ?? widget.initial;
+    final IndicatorParams? parsed;
+    if (widget.maIndex != null) {
+      final value = int.tryParse((texts['periods'] ?? '').trim());
+      final candidate = List<int>.of(current.maPeriods);
+      if (value == null || widget.maIndex! >= candidate.length) {
+        setState(() => _error = l.stockIndicatorInvalidRow);
+        return;
+      }
+      candidate[widget.maIndex!] = value;
+      final normalized = parseIndicatorFieldTexts(IndicatorId.ma, {
+        'periods': candidate.join(','),
+      });
+      if (normalized == null ||
+          normalized.intsOf('periods').length != candidate.length) {
+        setState(() => _error = l.stockIndicatorInvalidRow);
+        return;
+      }
+      parsed = normalized;
+    } else {
+      parsed = parseIndicatorFieldTexts(widget.id, texts);
+    }
+    if (parsed == null) {
+      setState(() => _error = l.stockIndicatorInvalidRow);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    var next = current.copyWith(params: {...current.params, widget.id: parsed});
+    if (widget.id == IndicatorId.ma) {
+      final oldPeriods = current.maPeriods;
+      final newPeriods = parsed.intsOf('periods');
+      final visible = <int>{
+        for (final period in current.visibleMaPeriods)
+          if (newPeriods.contains(period)) period,
+        for (final period in newPeriods)
+          if (!oldPeriods.contains(period)) period,
+      }.toList()..sort();
+      next = next.copyWith(visibleMaPeriods: visible);
+    }
+    try {
+      await ref.read(klineIndicatorSettingsProvider.notifier).save(next);
+      if (mounted) Navigator.of(context).pop(true);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = l.stockSaveFailed;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: AppPalette.of(context).muted),
+    final palette = AppPalette.of(context);
+    final l = L10n.current;
+    final meta = indicatorMeta(widget.id);
+    final title = widget.maIndex != null
+        ? 'MA${widget.initial.maPeriods[widget.maIndex!]} · ${l.stockIndicatorParamsTitle}'
+        : widget.id == IndicatorId.ma
+        ? l.stockIndicatorMaLabel
+        : widget.id == IndicatorId.macd
+        ? l.stockIndicatorMacdLabel
+        : '${indicatorDisplayName(widget.id)} ${l.stockIndicatorParamsTitle}';
+    return AppDialog(
+      title: title,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final field in meta.fields) ...[
+            TextField(
+              key: ValueKey(
+                'indicator-dialog-field-${widget.id.name}-${field.key}',
+              ),
+              controller: _controllers[field.key],
+              autofocus: meta.fields.first.key == field.key,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: field.type == IndicatorParamType.doubleValue,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(
+                    field.type == IndicatorParamType.intList
+                        ? r'[0-9,，\s]'
+                        : field.type == IndicatorParamType.doubleValue
+                        ? r'[0-9.，]'
+                        : r'[0-9]',
+                  ),
+                ),
+              ],
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: palette.text),
+              decoration: InputDecoration(
+                labelText: indicatorFieldLabel(field),
+                labelStyle: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: palette.muted),
+                helperText: field.type == IndicatorParamType.intList
+                    ? l.stockIndicatorParamsHint
+                    : null,
+                helperMaxLines: 2,
+                helperStyle: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: palette.muted),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppRadius.smAll,
+                  borderSide: BorderSide(color: palette.line),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: AppRadius.smAll,
+                  borderSide: BorderSide(color: palette.brand),
+                ),
+              ),
+            ),
+            if (field != meta.fields.last)
+              const SizedBox(height: AppSpacing.md),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              _error!,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: palette.warningText),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        AppButton(
+          l.commonCancel,
+          variant: AppButtonVariant.text,
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        TextField(
-          key: fieldKey,
-          controller: controller,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.center,
-          onSubmitted: onSubmitted,
-          decoration: const InputDecoration(isDense: true),
+        AppButton(
+          l.commonSave,
+          loading: _saving,
+          onPressed: _saving ? null : _save,
         ),
       ],
     );

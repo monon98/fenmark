@@ -12,22 +12,25 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_dialog.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/kline_indicator_prefs.dart';
+import '../application/kline_indicators.dart';
 import '../application/stock_detail_provider.dart';
 import 'widgets/kline_chart.dart';
 import 'widgets/kline_indicator_edit_dialog.dart';
+import 'widgets/kline_indicator_legend.dart';
+import 'widgets/kline_indicator_sheet.dart';
 import 'widgets/kline_weekly_overview.dart';
 
 /// 高度不小于该值时才在图表下方显示周线概览。
 const double kKlineFullscreenWeeklyMinHeight = 420;
 
-/// 左侧配置栏最小宽度。
-const double kKlineFullscreenSidebarMinWidth = 128;
+/// 左侧配置栏最小宽度（保证配置项名称与勾选图标完整可读）。
+const double kKlineFullscreenSidebarMinWidth = 124;
 
 /// 左侧配置栏最大宽度。
-const double kKlineFullscreenSidebarMaxWidth = 184;
+const double kKlineFullscreenSidebarMaxWidth = 148;
 
 /// 左侧配置栏宽度占视口宽度的比例。
-const double kKlineFullscreenSidebarWidthRatio = 0.22;
+const double kKlineFullscreenSidebarWidthRatio = 0.16;
 
 /// 按视口宽度计算左侧配置栏宽度：随视口伸缩并限制在最小/最大宽度之间。
 double klineFullscreenSidebarWidth(double viewportWidth) =>
@@ -38,10 +41,11 @@ double klineFullscreenSidebarWidth(double viewportWidth) =>
 /// 横屏全屏 K 线页：双击图表进入（详情页内），退出时先转回竖屏再关闭。
 ///
 /// 全屏承担全部操作与配置，左侧为竖向配置栏、右侧为 K 线图：
-/// - 配置栏自上而下：退出与标题 / 周期 / 范围 / 副图（成交量、MACD）/
-///   均线逐条（MA5、MA10…）/ 复权；高度不足时栏内纵向滚动；
-///   周期·范围·复权点开中间弹框切换；长按 MA / MACD 只编辑该指标参数；
-/// - 右侧图表占满剩余宽高，主图:副图固定 4:1，底部区间统计保持单行；
+/// - 配置栏自上而下：退出与标题 / 周期 / 范围 / 主图指标（MA 逐线开关）/
+///   副图指标（按启用顺序）/ ＋ 指标 / 复权；高度不足时栏内纵向滚动；
+///   主图单选、副图最多两个且有序，均来自全局 v2 指标设置；
+/// - 右侧图表占满剩余宽高，主图:每个副图 = 4:1（两个副图为 4:1:1），
+///   底部区间统计保持单行；
 /// - 进入隐藏系统状态栏/导航栏，退出先转竖屏再关闭。
 class KlineFullscreenPage extends ConsumerStatefulWidget {
   const KlineFullscreenPage({
@@ -52,8 +56,6 @@ class KlineFullscreenPage extends ConsumerStatefulWidget {
     required this.initialInterval,
     required this.initialAdjust,
     required this.initialBars,
-    this.subchart = KlineSubchart.volume,
-    this.showMovingAverages = true,
   });
 
   final String thscode;
@@ -62,8 +64,6 @@ class KlineFullscreenPage extends ConsumerStatefulWidget {
   final KlineInterval initialInterval;
   final AdjustType initialAdjust;
   final List<Quote> initialBars;
-  final KlineSubchart subchart;
-  final bool showMovingAverages;
 
   @override
   ConsumerState<KlineFullscreenPage> createState() =>
@@ -73,7 +73,6 @@ class KlineFullscreenPage extends ConsumerStatefulWidget {
 class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
   late KlineInterval _interval = widget.initialInterval;
   late AdjustType _adjust = widget.initialAdjust;
-  late KlineSubchart _subchart = widget.subchart;
   KlineRange? _preset;
   int _zoomToken = 0;
   int? _focusStart;
@@ -84,9 +83,6 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
   int? _visibleEnd;
   bool _exiting = false;
   bool _canPop = false;
-
-  /// 单独开关的均线：null 表示全部展示。切换后只影响展示，不改参数。
-  Set<int>? _visibleMa;
 
   bool get _isIndexMode =>
       widget.isIndex ||
@@ -175,33 +171,77 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     });
   }
 
-  /// 副图按钮：单击切换成交量 / MACD；长按 MACD 才进入单项参数配置。
-  void _onSubchartTap(KlineSubchart value) {
-    if (value == _subchart) {
+  KlineIndicatorSettings get _currentSettings =>
+      ref.read(klineIndicatorSettingsProvider).valueOrNull ??
+      KlineIndicatorSettings.defaults;
+
+  Future<void> _saveIndicatorSettings(KlineIndicatorSettings next) async {
+    try {
+      await ref.read(klineIndicatorSettingsProvider.notifier).save(next);
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(L10n.current.stockSaveFailed)));
+    }
+  }
+
+  /// 主图指标单选；`null` 表示无叠加。切回 MA 且可见集合为空时恢复全部周期。
+  Future<void> _selectOverlay(IndicatorId? id) async {
+    final current = _currentSettings;
+    if (current.selectedOverlay == id) return;
+    await _saveIndicatorSettings(
+      current.copyWith(
+        clearOverlay: id == null,
+        selectedOverlay: id,
+        visibleMaPeriods:
+            id == IndicatorId.ma && current.visibleMaPeriods.isEmpty
+            ? current.maPeriods
+            : null,
+      ),
+    );
+  }
+
+  /// 副图按启用顺序追加，最多两个；已在列表中的再次启用会排到末尾。
+  Future<void> _togglePane(IndicatorId id) async {
+    final current = _currentSettings;
+    final panes = List<IndicatorId>.of(current.panes);
+    if (panes.remove(id)) {
+      await _saveIndicatorSettings(current.copyWith(panes: panes));
       return;
     }
-    setState(() => _subchart = value);
-  }
-
-  Future<void> _editMaPeriod(int index) async {
-    final saved = await showKlineMaPeriodDialog(context, ref, index: index);
-    if (saved && mounted) {
-      // 周期可能改动了，回到「全部展示」避免原选中集合失效。
-      setState(() => _visibleMa = null);
+    if (panes.length >= 2) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(L10n.current.stockIndicatorPaneLimit)),
+      );
+      return;
     }
-  }
-
-  Future<void> _editMacd() async {
-    await showKlineMacdDialog(context, ref);
+    panes.add(id);
+    await _saveIndicatorSettings(current.copyWith(panes: panes));
   }
 
   void _toggleMa(int period, List<int> periods) {
-    setState(() {
-      final current = _visibleMa ??= periods.toSet();
-      if (!current.remove(period)) {
-        current.add(period);
-      }
-    });
+    final current = _currentSettings;
+    final visible = current.visibleMaPeriods.toSet();
+    if (!visible.remove(period)) {
+      visible.add(period);
+    }
+    _saveIndicatorSettings(
+      current.copyWith(
+        visibleMaPeriods: [
+          for (final value in periods)
+            if (visible.contains(value)) value,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editParams(IndicatorId id) async {
+    await showKlineIndicatorParamsDialog(context, ref, id);
+  }
+
+  Future<void> _editMaPeriod(int index) async {
+    await showKlineMaPeriodDialog(context, ref, index: index);
   }
 
   Future<T> _pickOption<T>({
@@ -300,12 +340,6 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
         : ref.watch(adjustmentEventsProvider(widget.thscode)).valueOrNull ??
               const <AdjustmentEvent>[];
     final bars = async.valueOrNull ?? widget.initialBars;
-    final visibleMa = _visibleMa == null
-        ? settings.maPeriods
-        : [
-            for (final period in settings.maPeriods)
-              if (_visibleMa!.contains(period)) period,
-          ];
 
     Widget chartPanel({required bool showWeekly}) {
       return Column(
@@ -373,12 +407,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                       focusStart: _focusStart,
                       focusEnd: _focusEnd,
                       focusToken: _focusToken,
-                      subchart: _subchart,
-                      showMovingAverages: visibleMa.isNotEmpty,
-                      maPeriods: visibleMa,
-                      macdFast: settings.macdFast,
-                      macdSlow: settings.macdSlow,
-                      macdSignal: settings.macdSignal,
+                      indicatorSettings: settings,
                       onWindowChanged: (start, end) {
                         if (start == _visibleStart && end == _visibleEnd) {
                           return;
@@ -496,30 +525,72 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                       value: _preset?.label ?? L10n.current.stockKlineFreeZoom,
                       onTap: _pickRange,
                     ),
-                    _SidebarSectionLabel(L10n.current.stockKlineSubchart),
-                    _SidebarToggle(
-                      label: KlineSubchart.volume.label,
-                      selected: _subchart == KlineSubchart.volume,
-                      onTap: () => _onSubchartTap(KlineSubchart.volume),
+                    _SidebarSectionLabel(
+                      L10n.current.stockIndicatorMainOverlay,
                     ),
+                    if (settings.selectedOverlay == IndicatorId.ma)
+                      for (final (index, period)
+                          in settings.maPeriods.indexed) ...[
+                        if (index > 0) const SizedBox(height: AppSpacing.xs),
+                        _SidebarToggle(
+                          key: ValueKey('indicator-ma-line-$period'),
+                          label: 'MA$period',
+                          selected: settings.visibleMaPeriods.contains(period),
+                          onTap: () => _toggleMa(period, settings.maPeriods),
+                          onLongPress: () => _editMaPeriod(index),
+                        ),
+                      ]
+                    else if (settings.selectedOverlay != null) ...[
+                      _SidebarToggle(
+                        key: ValueKey(
+                          'indicator-overlay-${settings.selectedOverlay!.name}',
+                        ),
+                        label: indicatorDisplayName(settings.selectedOverlay!),
+                        selected: true,
+                        onTap: () => _selectOverlay(null),
+                        onLongPress: () =>
+                            _editParams(settings.selectedOverlay!),
+                      ),
+                    ] else
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          L10n.current.stockIndicatorNone,
+                          style: AppTextStyles.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                    _SidebarSectionLabel(L10n.current.stockIndicatorSubPanes),
+                    if (settings.panes.isEmpty)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          L10n.current.stockIndicatorNone,
+                          style: AppTextStyles.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      )
+                    else
+                      for (final (index, id) in settings.panes.indexed) ...[
+                        if (index > 0) const SizedBox(height: AppSpacing.xs),
+                        _SidebarToggle(
+                          key: ValueKey('indicator-pane-${id.name}'),
+                          label: indicatorDisplayName(id),
+                          selected: true,
+                          onTap: () => _togglePane(id),
+                          onLongPress: () => _editParams(id),
+                        ),
+                      ],
                     const SizedBox(height: AppSpacing.xs),
                     _SidebarToggle(
-                      label: KlineSubchart.macd.label,
-                      selected: _subchart == KlineSubchart.macd,
-                      onTap: () => _onSubchartTap(KlineSubchart.macd),
-                      onLongPress: _editMacd,
+                      key: const ValueKey('indicator-add'),
+                      label: L10n.current.stockIndicatorAdd,
+                      selected: false,
+                      leading: Icons.add_rounded,
+                      onTap: () => showKlineIndicatorSheet(context, ref),
                     ),
-                    _SidebarSectionLabel(L10n.current.stockKlineMovingAverage),
-                    for (final (index, period)
-                        in settings.maPeriods.indexed) ...[
-                      if (index > 0) const SizedBox(height: AppSpacing.xs),
-                      _SidebarToggle(
-                        label: 'MA$period',
-                        selected: visibleMa.contains(period),
-                        onTap: () => _toggleMa(period, settings.maPeriods),
-                        onLongPress: () => _editMaPeriod(index),
-                      ),
-                    ],
                     if (!_isIndexMode) ...[
                       const SizedBox(height: AppSpacing.xs),
                       _SettingSelect(
@@ -546,6 +617,9 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
       },
       child: Scaffold(
         backgroundColor: palette.bg,
+        // 全屏行情占据整个视口；参数编辑弹层自行避让键盘，底层图表不随
+        // 键盘高度收缩，避免输入时主图/副图被挤压变形。
+        resizeToAvoidBottomInset: false,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -664,22 +738,26 @@ class _SettingSelect extends StatelessWidget {
 /// [onLongPress] 用于单项指标参数配置。
 class _SidebarToggle extends StatelessWidget {
   const _SidebarToggle({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
     this.onLongPress,
+    this.leading,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final IconData? leading;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final highlighted = selected || leading != null;
     return Material(
-      color: selected ? palette.brandSoft : palette.panel2,
+      color: highlighted ? palette.brandSoft : palette.panel2,
       borderRadius: AppRadius.mdAll,
       child: InkWell(
         onTap: onTap,
@@ -694,7 +772,7 @@ class _SidebarToggle extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: AppRadius.mdAll,
             border: Border.all(
-              color: selected
+              color: highlighted
                   ? palette.brand.withValues(alpha: 0.45)
                   : palette.line,
             ),
@@ -702,11 +780,12 @@ class _SidebarToggle extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
+                leading ??
+                    (selected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded),
                 size: 16,
-                color: selected ? palette.brand : palette.muted,
+                color: highlighted ? palette.brand : palette.muted,
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
@@ -715,7 +794,7 @@ class _SidebarToggle extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.label.copyWith(
-                    color: selected ? palette.brand : palette.muted,
+                    color: highlighted ? palette.brand : palette.muted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

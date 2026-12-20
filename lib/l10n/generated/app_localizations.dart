@@ -2966,6 +2966,16 @@ abstract class AppLocalizations {
   /// **'{base}，含 {count} 个除权除息日'**
   String stockKlineSemanticsEvents(String base, int count);
 
+  /// No description provided for @stockKlineSemanticsIndicators.
+  ///
+  /// In zh, this message translates to:
+  /// **'{base}；主图 {overlay}，副图 {panes}'**
+  String stockKlineSemanticsIndicators(
+    String base,
+    String overlay,
+    String panes,
+  );
+
   /// No description provided for @stockKlineExMarker.
   ///
   /// In zh, this message translates to:
@@ -3079,6 +3089,246 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'恢复默认'**
   String get stockIndicatorRestoreDefaults;
+
+  /// No description provided for @stockIndicatorMainOverlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'主图指标'**
+  String get stockIndicatorMainOverlay;
+
+  /// No description provided for @stockIndicatorSubPanes.
+  ///
+  /// In zh, this message translates to:
+  /// **'副图指标'**
+  String get stockIndicatorSubPanes;
+
+  /// No description provided for @stockIndicatorAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'指标'**
+  String get stockIndicatorAdd;
+
+  /// No description provided for @stockIndicatorManageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'指标管理'**
+  String get stockIndicatorManageTitle;
+
+  /// No description provided for @stockIndicatorNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'无'**
+  String get stockIndicatorNone;
+
+  /// No description provided for @stockIndicatorOverlayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同一时间只显示一个主图叠加指标'**
+  String get stockIndicatorOverlayHint;
+
+  /// No description provided for @stockIndicatorPanesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多同时显示 2 个，按选择顺序从上到下排列'**
+  String get stockIndicatorPanesHint;
+
+  /// No description provided for @stockIndicatorManageSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'主图选一个；副图最多选两个。修改立即生效。'**
+  String get stockIndicatorManageSubtitle;
+
+  /// No description provided for @stockIndicatorNameMa.
+  ///
+  /// In zh, this message translates to:
+  /// **'MA'**
+  String get stockIndicatorNameMa;
+
+  /// No description provided for @stockIndicatorNameEma.
+  ///
+  /// In zh, this message translates to:
+  /// **'EMA'**
+  String get stockIndicatorNameEma;
+
+  /// No description provided for @stockIndicatorNameBoll.
+  ///
+  /// In zh, this message translates to:
+  /// **'BOLL'**
+  String get stockIndicatorNameBoll;
+
+  /// No description provided for @stockIndicatorNameMacd.
+  ///
+  /// In zh, this message translates to:
+  /// **'MACD'**
+  String get stockIndicatorNameMacd;
+
+  /// No description provided for @stockIndicatorNameKdj.
+  ///
+  /// In zh, this message translates to:
+  /// **'KDJ'**
+  String get stockIndicatorNameKdj;
+
+  /// No description provided for @stockIndicatorNameRsi.
+  ///
+  /// In zh, this message translates to:
+  /// **'RSI'**
+  String get stockIndicatorNameRsi;
+
+  /// No description provided for @stockIndicatorNameWr.
+  ///
+  /// In zh, this message translates to:
+  /// **'WR'**
+  String get stockIndicatorNameWr;
+
+  /// No description provided for @stockIndicatorNameAtr.
+  ///
+  /// In zh, this message translates to:
+  /// **'ATR'**
+  String get stockIndicatorNameAtr;
+
+  /// No description provided for @stockIndicatorNameObv.
+  ///
+  /// In zh, this message translates to:
+  /// **'OBV'**
+  String get stockIndicatorNameObv;
+
+  /// No description provided for @stockIndicatorNameDmi.
+  ///
+  /// In zh, this message translates to:
+  /// **'DMI'**
+  String get stockIndicatorNameDmi;
+
+  /// No description provided for @stockIndicatorNameCci.
+  ///
+  /// In zh, this message translates to:
+  /// **'CCI'**
+  String get stockIndicatorNameCci;
+
+  /// No description provided for @stockIndicatorNameBias.
+  ///
+  /// In zh, this message translates to:
+  /// **'BIAS'**
+  String get stockIndicatorNameBias;
+
+  /// No description provided for @stockIndicatorNameRoc.
+  ///
+  /// In zh, this message translates to:
+  /// **'ROC'**
+  String get stockIndicatorNameRoc;
+
+  /// No description provided for @stockIndicatorNameTrix.
+  ///
+  /// In zh, this message translates to:
+  /// **'TRIX'**
+  String get stockIndicatorNameTrix;
+
+  /// No description provided for @stockIndicatorNamePsy.
+  ///
+  /// In zh, this message translates to:
+  /// **'PSY'**
+  String get stockIndicatorNamePsy;
+
+  /// No description provided for @stockIndicatorInsufficientBars.
+  ///
+  /// In zh, this message translates to:
+  /// **'需至少 {count} 根'**
+  String stockIndicatorInsufficientBars(int count);
+
+  /// No description provided for @stockIndicatorNoValidData.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可计算数据'**
+  String get stockIndicatorNoValidData;
+
+  /// No description provided for @stockIndicatorInvalidRow.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数不合法，请检查范围'**
+  String get stockIndicatorInvalidRow;
+
+  /// No description provided for @stockIndicatorParamPeriods.
+  ///
+  /// In zh, this message translates to:
+  /// **'周期（逗号分隔）'**
+  String get stockIndicatorParamPeriods;
+
+  /// No description provided for @stockIndicatorParamN.
+  ///
+  /// In zh, this message translates to:
+  /// **'N'**
+  String get stockIndicatorParamN;
+
+  /// No description provided for @stockIndicatorParamM.
+  ///
+  /// In zh, this message translates to:
+  /// **'M'**
+  String get stockIndicatorParamM;
+
+  /// No description provided for @stockIndicatorParamK.
+  ///
+  /// In zh, this message translates to:
+  /// **'K 平滑'**
+  String get stockIndicatorParamK;
+
+  /// No description provided for @stockIndicatorParamD.
+  ///
+  /// In zh, this message translates to:
+  /// **'D 平滑'**
+  String get stockIndicatorParamD;
+
+  /// No description provided for @stockIndicatorParamFast.
+  ///
+  /// In zh, this message translates to:
+  /// **'快线'**
+  String get stockIndicatorParamFast;
+
+  /// No description provided for @stockIndicatorParamSlow.
+  ///
+  /// In zh, this message translates to:
+  /// **'慢线'**
+  String get stockIndicatorParamSlow;
+
+  /// No description provided for @stockIndicatorParamSignal.
+  ///
+  /// In zh, this message translates to:
+  /// **'信号'**
+  String get stockIndicatorParamSignal;
+
+  /// No description provided for @stockIndicatorParamPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'周期'**
+  String get stockIndicatorParamPeriod;
+
+  /// No description provided for @stockIndicatorParamMaPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'MA 周期'**
+  String get stockIndicatorParamMaPeriod;
+
+  /// No description provided for @stockIndicatorParamMultiplier.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准差倍数'**
+  String get stockIndicatorParamMultiplier;
+
+  /// No description provided for @stockIndicatorParamsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'多个周期用逗号分隔；留空表示不显示该条。'**
+  String get stockIndicatorParamsHint;
+
+  /// No description provided for @stockIndicatorParamsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'参数'**
+  String get stockIndicatorParamsTitle;
+
+  /// No description provided for @stockIndicatorPaneLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'副图最多同时显示 2 个'**
+  String get stockIndicatorPaneLimit;
 
   /// No description provided for @stockRecentDataTitle.
   ///
