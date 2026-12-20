@@ -35,18 +35,21 @@ Future<void> showShareSheet({
             children: [
               AppSheetTitle(title: L10n.current.sharedShareTitle),
               ListTile(
-                leading: const Icon(Icons.copy_rounded),
+                contentPadding: EdgeInsets.zero,
+                trailing: const Icon(Icons.copy_rounded),
                 title: Text(L10n.current.sharedShareCopyLabel(shareLabel)),
                 onTap: () => Navigator.of(sheetContext).pop('copy'),
               ),
               if (onSaveScreenshot != null)
                 ListTile(
-                  leading: const Icon(Icons.download_rounded),
+                  contentPadding: EdgeInsets.zero,
+                  trailing: const Icon(Icons.download_rounded),
                   title: Text(L10n.current.sharedSaveScreenshot),
                   onTap: () => Navigator.of(sheetContext).pop('screenshot'),
                 ),
               ListTile(
-                leading: const Icon(Icons.close_rounded),
+                contentPadding: EdgeInsets.zero,
+                trailing: const Icon(Icons.close_rounded),
                 title: Text(L10n.current.commonCancel),
                 onTap: () => Navigator.of(sheetContext).pop(),
               ),

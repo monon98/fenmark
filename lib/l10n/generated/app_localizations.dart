@@ -3228,6 +3228,102 @@ abstract class AppLocalizations {
   /// **'PSY'**
   String get stockIndicatorNamePsy;
 
+  /// No description provided for @stockIndicatorDescMa.
+  ///
+  /// In zh, this message translates to:
+  /// **'简单移动平均线，显示所选周期的平均价格。'**
+  String get stockIndicatorDescMa;
+
+  /// No description provided for @stockIndicatorDescEma.
+  ///
+  /// In zh, this message translates to:
+  /// **'指数移动平均线，近期价格的权重更高。'**
+  String get stockIndicatorDescEma;
+
+  /// No description provided for @stockIndicatorDescBoll.
+  ///
+  /// In zh, this message translates to:
+  /// **'布林带，以移动平均线为中轨，上下轨为加减若干倍标准差。'**
+  String get stockIndicatorDescBoll;
+
+  /// No description provided for @stockIndicatorDescVol.
+  ///
+  /// In zh, this message translates to:
+  /// **'成交量，以柱状图展示每个周期的成交量，并可用均线观察量能变化。'**
+  String get stockIndicatorDescVol;
+
+  /// No description provided for @stockIndicatorDescMacd.
+  ///
+  /// In zh, this message translates to:
+  /// **'指数平滑异同移动平均线，比较快线 DIF 与信号线 DEA 来判断动能。'**
+  String get stockIndicatorDescMacd;
+
+  /// No description provided for @stockIndicatorDescKdj.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机指标，根据收盘价在 N 日高低区间中的位置判断超买超卖。'**
+  String get stockIndicatorDescKdj;
+
+  /// No description provided for @stockIndicatorDescRsi.
+  ///
+  /// In zh, this message translates to:
+  /// **'相对强弱指标，衡量所选周期内上涨与下跌力量的对比。'**
+  String get stockIndicatorDescRsi;
+
+  /// No description provided for @stockIndicatorDescWr.
+  ///
+  /// In zh, this message translates to:
+  /// **'威廉指标，衡量收盘价在 N 日高低区间中的位置，数值越小越接近高位。'**
+  String get stockIndicatorDescWr;
+
+  /// No description provided for @stockIndicatorDescAtr.
+  ///
+  /// In zh, this message translates to:
+  /// **'真实波幅均值，衡量价格的平均波动幅度。'**
+  String get stockIndicatorDescAtr;
+
+  /// No description provided for @stockIndicatorDescObv.
+  ///
+  /// In zh, this message translates to:
+  /// **'能量潮，按收盘涨跌方向累计成交量，并以均线观察趋势。'**
+  String get stockIndicatorDescObv;
+
+  /// No description provided for @stockIndicatorDescDmi.
+  ///
+  /// In zh, this message translates to:
+  /// **'动向指标，通过 PDI、MDI 与 ADX 观察趋势方向和强度。'**
+  String get stockIndicatorDescDmi;
+
+  /// No description provided for @stockIndicatorDescCci.
+  ///
+  /// In zh, this message translates to:
+  /// **'顺势指标，衡量价格偏离统计平均值的程度。'**
+  String get stockIndicatorDescCci;
+
+  /// No description provided for @stockIndicatorDescBias.
+  ///
+  /// In zh, this message translates to:
+  /// **'乖离率，衡量收盘价偏离移动平均线的百分比。'**
+  String get stockIndicatorDescBias;
+
+  /// No description provided for @stockIndicatorDescRoc.
+  ///
+  /// In zh, this message translates to:
+  /// **'变动率，衡量价格相对若干周期前的涨跌百分比，并附均线。'**
+  String get stockIndicatorDescRoc;
+
+  /// No description provided for @stockIndicatorDescTrix.
+  ///
+  /// In zh, this message translates to:
+  /// **'三重指数平滑均线的变动率，用于观察过滤短期波动后的趋势。'**
+  String get stockIndicatorDescTrix;
+
+  /// No description provided for @stockIndicatorDescPsy.
+  ///
+  /// In zh, this message translates to:
+  /// **'心理线，统计所选周期内上涨天数所占的比例。'**
+  String get stockIndicatorDescPsy;
+
   /// No description provided for @stockIndicatorInsufficientBars.
   ///
   /// In zh, this message translates to:
@@ -3315,7 +3411,7 @@ abstract class AppLocalizations {
   /// No description provided for @stockIndicatorParamsHint.
   ///
   /// In zh, this message translates to:
-  /// **'多个周期用逗号分隔；留空表示不显示该条。'**
+  /// **'多个周期用逗号分隔（2–250）'**
   String get stockIndicatorParamsHint;
 
   /// No description provided for @stockIndicatorParamsTitle.

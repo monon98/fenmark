@@ -32,8 +32,8 @@ Riverpod 2.x / go_router / fl_chart / sqflite。数据仅供参考，不构成�
 flutter pub get
 flutter analyze                      # 必须 0 issue
 dart format --set-exit-if-changed lib test
-flutter test                         # 必须全绿（当前 713 例）
-flutter test --coverage              # 行覆盖率基线 77.6%（17076/21993，不含生成的 lib/l10n/generated）
+flutter test                         # 必须全绿（当前 717 例）
+flutter test --coverage              # 行覆盖率基线 77.6%（17050/21970，不含生成的 lib/l10n/generated）
 flutter run -d windows|chrome|<android-device>
 ```
 

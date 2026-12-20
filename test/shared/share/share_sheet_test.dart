@@ -130,6 +130,17 @@ void main() {
     expect(find.text('分享'), findsOneWidget);
     expect(find.text('复制行情摘要'), findsOneWidget);
     expect(find.text('保存截图…'), findsNothing);
+    final titleLeft = tester.getTopLeft(find.text('分享')).dx;
+    expect(
+      tester.getTopLeft(find.text('复制行情摘要')).dx,
+      closeTo(titleLeft, 0.01),
+      reason: '操作项正文应与弹层标题左对齐',
+    );
+    expect(
+      tester.getTopLeft(find.text('取消')).dx,
+      closeTo(titleLeft, 0.01),
+      reason: '取消项正文应与弹层标题左对齐',
+    );
 
     await tester.tap(find.text('复制行情摘要'));
     await tester.pump();

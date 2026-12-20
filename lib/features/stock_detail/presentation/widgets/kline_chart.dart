@@ -297,14 +297,8 @@ class KlineChart extends StatelessWidget {
     if (indicatorBundle != null && indicatorSettings != null) {
       final overlay = indicatorBundle!.overlay;
       if (overlay != null && fullBars.length >= overlay.requiredBars) {
-        final visibleMa = indicatorSettings!.visibleMaPeriods.toSet();
         for (final series in overlay.series) {
           if (series.kind != IndicatorSeriesKind.line) continue;
-          if (overlay.id == IndicatorId.ma) {
-            final period =
-                int.tryParse(series.key.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-            if (!visibleMa.contains(period)) continue;
-          }
           for (var i = 0; i < spots.length; i++) {
             final absolute = seriesOffset + i;
             if (absolute < 0 || absolute >= series.values.length) continue;
@@ -677,9 +671,6 @@ class KlineChart extends StatelessWidget {
                 result: overlay,
                 offset: seriesOffset,
                 count: count,
-                visibleMaPeriods: overlay.id == IndicatorId.ma
-                    ? settings.visibleMaPeriods.toSet()
-                    : null,
                 minY: minY,
                 maxY: maxY,
                 yInterval: yInterval,
@@ -699,7 +690,6 @@ class KlineChart extends StatelessWidget {
               result: overlay,
               params: settings.paramsOf(overlay.id),
               selectedIndex: selectedAbs,
-              visibleMaPeriods: settings.visibleMaPeriods,
               palette: palette,
               totalBars: fullBars.length,
             ),
@@ -758,7 +748,6 @@ class _ManagedOverlay extends StatelessWidget {
     required this.maxY,
     required this.yInterval,
     required this.palette,
-    this.visibleMaPeriods,
   });
 
   final IndicatorResult result;
@@ -768,20 +757,12 @@ class _ManagedOverlay extends StatelessWidget {
   final double maxY;
   final double yInterval;
   final AppPalette palette;
-  final Set<int>? visibleMaPeriods;
-
-  int _periodOf(String key) =>
-      int.tryParse(key.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
   @override
   Widget build(BuildContext context) {
     final lines = <LineChartBarData>[];
     for (final series in result.series) {
       if (series.kind != IndicatorSeriesKind.line) continue;
-      if (visibleMaPeriods != null &&
-          !visibleMaPeriods!.contains(_periodOf(series.key))) {
-        continue;
-      }
       final spots = <FlSpot>[];
       void flush() {
         if (spots.length < 2) {

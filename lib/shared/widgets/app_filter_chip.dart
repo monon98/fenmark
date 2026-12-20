@@ -27,6 +27,7 @@ class AppFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final selectedForeground = Theme.of(context).colorScheme.onPrimary;
     return InkWell(
       onTap: onTap,
       borderRadius: AppRadius.pillAll,
@@ -37,7 +38,7 @@ class AppFilterChip extends StatelessWidget {
           vertical: 5,
         ),
         decoration: BoxDecoration(
-          color: selected ? palette.brandSoft : palette.panel2,
+          color: selected ? palette.brand : palette.panel2,
           borderRadius: AppRadius.pillAll,
           border: Border.all(color: selected ? palette.brand : palette.line),
         ),
@@ -47,7 +48,7 @@ class AppFilterChip extends StatelessWidget {
           style: TextStyle(
             fontSize: fontSize,
             height: 1.2,
-            color: selected ? palette.brand : palette.textSecondary,
+            color: selected ? selectedForeground : palette.textSecondary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),

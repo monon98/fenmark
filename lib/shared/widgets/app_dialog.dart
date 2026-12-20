@@ -17,12 +17,17 @@ class AppDialog extends StatelessWidget {
     this.subtitle,
     required this.content,
     this.actions = const <Widget>[],
+    this.keyboardCompact = false,
   });
 
   final String title;
   final String? subtitle;
   final Widget content;
   final List<Widget> actions;
+
+  /// 键盘输入型弹窗：缩小外边距与内部留白，让输入框和操作按钮在横屏键盘
+  /// 弹出后仍能完整显示，避免弹窗高度突然被压扁。普通提示弹窗保持默认。
+  final bool keyboardCompact;
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +36,9 @@ class AppDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: palette.panel,
       surfaceTintColor: palette.panel,
-      insetPadding: const EdgeInsets.symmetric(
+      insetPadding: EdgeInsets.symmetric(
         horizontal: AppSpacing.xxxl,
-        vertical: AppSpacing.xl,
+        vertical: keyboardCompact ? 0 : AppSpacing.xl,
       ),
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
       clipBehavior: Clip.antiAlias,
@@ -47,12 +52,19 @@ class AppDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.sm,
-              ),
+              padding: keyboardCompact
+                  ? const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.sm,
+                      AppSpacing.xl,
+                      AppSpacing.xs,
+                    )
+                  : const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                      AppSpacing.xl,
+                      AppSpacing.sm,
+                    ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -75,24 +87,38 @@ class AppDialog extends StatelessWidget {
             ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  0,
-                  AppSpacing.xl,
-                  AppSpacing.xl,
-                ),
+                padding: keyboardCompact
+                    ? const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        0,
+                        AppSpacing.xl,
+                        AppSpacing.sm,
+                      )
+                    : const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        0,
+                        AppSpacing.xl,
+                        AppSpacing.xl,
+                      ),
                 child: content,
               ),
             ),
             if (actions.isNotEmpty) ...[
               Divider(height: 1, color: palette.line),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.md,
-                  AppSpacing.xl,
-                  AppSpacing.lg,
-                ),
+                padding: keyboardCompact
+                    ? const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        AppSpacing.xs,
+                        AppSpacing.xl,
+                        AppSpacing.xs,
+                      )
+                    : const EdgeInsets.fromLTRB(
+                        AppSpacing.xl,
+                        AppSpacing.md,
+                        AppSpacing.xl,
+                        AppSpacing.lg,
+                      ),
                 child: AppButtonWrap(
                   alignment: WrapAlignment.end,
                   spacing: AppSpacing.sm,

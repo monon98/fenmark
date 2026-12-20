@@ -277,16 +277,20 @@ class _RankTrendCard extends StatelessWidget {
     final latest = trend.latestRank ?? (ranks.isEmpty ? 0 : ranks.last);
     return CollapsibleCard(
       title: L10n.current.stockHotRankTitle,
+      trailingWidthFactor: 0.58,
       expanded: expanded,
       onToggle: onToggle,
-      trailing: Wrap(
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
+          for (final item in HotRankWindow.values)
+            if (item != HotRankWindow.values.first)
+              const SizedBox(width: AppSpacing.xs),
           for (final item in HotRankWindow.values)
             AppFilterChip(
               label: item.label,
               selected: item == window,
+              horizontalPadding: AppSpacing.sm,
               onTap: () => onWindowChanged(item),
             ),
         ],

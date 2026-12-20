@@ -28,37 +28,11 @@ Future<bool> showKlineIndicatorParamsDialog(
   return saved ?? false;
 }
 
-/// 全屏侧栏长按单条 MA 周期只修改该条；保存成功返回 `true`。
-Future<bool> showKlineMaPeriodDialog(
-  BuildContext context,
-  WidgetRef ref, {
-  required int index,
-}) async {
-  final initial =
-      ref.read(klineIndicatorSettingsProvider).valueOrNull ??
-      KlineIndicatorSettings.defaults;
-  if (index < 0 || index >= initial.maPeriods.length) return false;
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (_) => _KlineIndicatorParamsDialog(
-      initial: initial,
-      id: IndicatorId.ma,
-      maIndex: index,
-    ),
-  );
-  return saved ?? false;
-}
-
 class _KlineIndicatorParamsDialog extends ConsumerStatefulWidget {
-  const _KlineIndicatorParamsDialog({
-    required this.initial,
-    required this.id,
-    this.maIndex,
-  });
+  const _KlineIndicatorParamsDialog({required this.initial, required this.id});
 
   final KlineIndicatorSettings initial;
   final IndicatorId id;
-  final int? maIndex;
 
   @override
   ConsumerState<_KlineIndicatorParamsDialog> createState() =>
@@ -67,20 +41,13 @@ class _KlineIndicatorParamsDialog extends ConsumerStatefulWidget {
 
 class _KlineIndicatorParamsDialogState
     extends ConsumerState<_KlineIndicatorParamsDialog> {
-  late final Map<String, TextEditingController> _controllers =
-      widget.maIndex != null
-      ? {
-          'periods': TextEditingController(
-            text: '${widget.initial.maPeriods[widget.maIndex!]}',
-          ),
-        }
-      : {
-          for (final entry in initialIndicatorFieldTexts(
-            widget.id,
-            widget.initial.paramsOf(widget.id),
-          ).entries)
-            entry.key: TextEditingController(text: entry.value),
-        };
+  late final Map<String, TextEditingController> _controllers = {
+    for (final entry in initialIndicatorFieldTexts(
+      widget.id,
+      widget.initial.paramsOf(widget.id),
+    ).entries)
+      entry.key: TextEditingController(text: entry.value),
+  };
   String? _error;
   bool _saving = false;
 
@@ -100,27 +67,7 @@ class _KlineIndicatorParamsDialogState
     };
     final current =
         ref.read(klineIndicatorSettingsProvider).valueOrNull ?? widget.initial;
-    final IndicatorParams? parsed;
-    if (widget.maIndex != null) {
-      final value = int.tryParse((texts['periods'] ?? '').trim());
-      final candidate = List<int>.of(current.maPeriods);
-      if (value == null || widget.maIndex! >= candidate.length) {
-        setState(() => _error = l.stockIndicatorInvalidRow);
-        return;
-      }
-      candidate[widget.maIndex!] = value;
-      final normalized = parseIndicatorFieldTexts(IndicatorId.ma, {
-        'periods': candidate.join(','),
-      });
-      if (normalized == null ||
-          normalized.intsOf('periods').length != candidate.length) {
-        setState(() => _error = l.stockIndicatorInvalidRow);
-        return;
-      }
-      parsed = normalized;
-    } else {
-      parsed = parseIndicatorFieldTexts(widget.id, texts);
-    }
+    final parsed = parseIndicatorFieldTexts(widget.id, texts);
     if (parsed == null) {
       setState(() => _error = l.stockIndicatorInvalidRow);
       return;
@@ -129,18 +76,9 @@ class _KlineIndicatorParamsDialogState
       _saving = true;
       _error = null;
     });
-    var next = current.copyWith(params: {...current.params, widget.id: parsed});
-    if (widget.id == IndicatorId.ma) {
-      final oldPeriods = current.maPeriods;
-      final newPeriods = parsed.intsOf('periods');
-      final visible = <int>{
-        for (final period in current.visibleMaPeriods)
-          if (newPeriods.contains(period)) period,
-        for (final period in newPeriods)
-          if (!oldPeriods.contains(period)) period,
-      }.toList()..sort();
-      next = next.copyWith(visibleMaPeriods: visible);
-    }
+    final next = current.copyWith(
+      params: {...current.params, widget.id: parsed},
+    );
     try {
       await ref.read(klineIndicatorSettingsProvider.notifier).save(next);
       if (mounted) Navigator.of(context).pop(true);
@@ -159,64 +97,53 @@ class _KlineIndicatorParamsDialogState
     final palette = AppPalette.of(context);
     final l = L10n.current;
     final meta = indicatorMeta(widget.id);
-    final title = widget.maIndex != null
-        ? 'MA${widget.initial.maPeriods[widget.maIndex!]} · ${l.stockIndicatorParamsTitle}'
-        : widget.id == IndicatorId.ma
+    final title = widget.id == IndicatorId.ma
         ? l.stockIndicatorMaLabel
         : widget.id == IndicatorId.macd
         ? l.stockIndicatorMacdLabel
         : '${indicatorDisplayName(widget.id)} ${l.stockIndicatorParamsTitle}';
     return AppDialog(
       title: title,
+      keyboardCompact: true,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final field in meta.fields) ...[
-            TextField(
-              key: ValueKey(
-                'indicator-dialog-field-${widget.id.name}-${field.key}',
-              ),
-              controller: _controllers[field.key],
-              autofocus: meta.fields.first.key == field.key,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: field.type == IndicatorParamType.doubleValue,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  RegExp(
-                    field.type == IndicatorParamType.intList
-                        ? r'[0-9,，\s]'
-                        : field.type == IndicatorParamType.doubleValue
-                        ? r'[0-9.，]'
-                        : r'[0-9]',
-                  ),
-                ),
-              ],
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: palette.text),
-              decoration: InputDecoration(
-                labelText: indicatorFieldLabel(field),
-                labelStyle: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: palette.muted),
-                helperText: field.type == IndicatorParamType.intList
-                    ? l.stockIndicatorParamsHint
-                    : null,
-                helperMaxLines: 2,
-                helperStyle: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: palette.muted),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.smAll,
-                  borderSide: BorderSide(color: palette.line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: AppRadius.smAll,
-                  borderSide: BorderSide(color: palette.brand),
-                ),
-              ),
+          if (meta.fields.length == 1)
+            _field(context, meta.fields.first, palette, l)
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const spacing = AppSpacing.xs;
+                final fitsRow =
+                    constraints.maxWidth >=
+                    meta.fields.length * 84 +
+                        (meta.fields.length - 1) * spacing;
+                if (fitsRow) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < meta.fields.length; i++) ...[
+                        if (i > 0) const SizedBox(width: spacing),
+                        Expanded(
+                          child: _field(context, meta.fields[i], palette, l),
+                        ),
+                      ],
+                    ],
+                  );
+                }
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final field in meta.fields)
+                      SizedBox(
+                        width: (constraints.maxWidth - spacing) / 2,
+                        child: _field(context, field, palette, l),
+                      ),
+                  ],
+                );
+              },
             ),
-            if (field != meta.fields.last)
-              const SizedBox(height: AppSpacing.md),
-          ],
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -239,6 +166,59 @@ class _KlineIndicatorParamsDialogState
           onPressed: _saving ? null : _save,
         ),
       ],
+    );
+  }
+
+  Widget _field(
+    BuildContext context,
+    IndicatorParamField field,
+    AppPalette palette,
+    AppLocalizations l,
+  ) {
+    return TextField(
+      key: ValueKey('indicator-dialog-field-${widget.id.name}-${field.key}'),
+      controller: _controllers[field.key],
+      autofocus: indicatorMeta(widget.id).fields.first.key == field.key,
+      keyboardType: TextInputType.numberWithOptions(
+        decimal: field.type == IndicatorParamType.doubleValue,
+      ),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(
+          RegExp(
+            field.type == IndicatorParamType.intList
+                ? r'[0-9,，\s]'
+                : field.type == IndicatorParamType.doubleValue
+                ? r'[0-9.，]'
+                : r'[0-9]',
+          ),
+        ),
+      ],
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: palette.text),
+      decoration: InputDecoration(
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.md,
+        ),
+        labelText: indicatorFieldLabel(field),
+        labelStyle: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: palette.muted),
+        helperText: field.type == IndicatorParamType.intList
+            ? l.stockIndicatorParamsHint
+            : null,
+        helperMaxLines: 2,
+        helperStyle: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: palette.muted),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: palette.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: palette.brand),
+        ),
+      ),
     );
   }
 }

@@ -23,14 +23,14 @@ import 'widgets/kline_weekly_overview.dart';
 /// 高度不小于该值时才在图表下方显示周线概览。
 const double kKlineFullscreenWeeklyMinHeight = 420;
 
-/// 左侧配置栏最小宽度（保证配置项名称与勾选图标完整可读）。
-const double kKlineFullscreenSidebarMinWidth = 124;
+/// 左侧配置栏最小宽度（紧凑版仍保证配置项名称与勾选图标可读）。
+const double kKlineFullscreenSidebarMinWidth = 108;
 
 /// 左侧配置栏最大宽度。
-const double kKlineFullscreenSidebarMaxWidth = 148;
+const double kKlineFullscreenSidebarMaxWidth = 112;
 
 /// 左侧配置栏宽度占视口宽度的比例。
-const double kKlineFullscreenSidebarWidthRatio = 0.16;
+const double kKlineFullscreenSidebarWidthRatio = 0.14;
 
 /// 按视口宽度计算左侧配置栏宽度：随视口伸缩并限制在最小/最大宽度之间。
 double klineFullscreenSidebarWidth(double viewportWidth) =>
@@ -41,7 +41,7 @@ double klineFullscreenSidebarWidth(double viewportWidth) =>
 /// 横屏全屏 K 线页：双击图表进入（详情页内），退出时先转回竖屏再关闭。
 ///
 /// 全屏承担全部操作与配置，左侧为竖向配置栏、右侧为 K 线图：
-/// - 配置栏自上而下：退出与标题 / 周期 / 范围 / 主图指标（MA 逐线开关）/
+/// - 配置栏自上而下：退出与标题 / 周期 / 范围 / 主图指标（单按钮，长按编辑参数）/
 ///   副图指标（按启用顺序）/ ＋ 指标 / 复权；高度不足时栏内纵向滚动；
 ///   主图单选、副图最多两个且有序，均来自全局 v2 指标设置；
 /// - 右侧图表占满剩余宽高，主图:每个副图 = 4:1（两个副图为 4:1:1），
@@ -185,19 +185,12 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     }
   }
 
-  /// 主图指标单选；`null` 表示无叠加。切回 MA 且可见集合为空时恢复全部周期。
+  /// 主图指标单选；`null` 表示无叠加。MA 的全部周期由同一个按钮控制。
   Future<void> _selectOverlay(IndicatorId? id) async {
     final current = _currentSettings;
     if (current.selectedOverlay == id) return;
     await _saveIndicatorSettings(
-      current.copyWith(
-        clearOverlay: id == null,
-        selectedOverlay: id,
-        visibleMaPeriods:
-            id == IndicatorId.ma && current.visibleMaPeriods.isEmpty
-            ? current.maPeriods
-            : null,
-      ),
+      current.copyWith(clearOverlay: id == null, selectedOverlay: id),
     );
   }
 
@@ -220,28 +213,8 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
     await _saveIndicatorSettings(current.copyWith(panes: panes));
   }
 
-  void _toggleMa(int period, List<int> periods) {
-    final current = _currentSettings;
-    final visible = current.visibleMaPeriods.toSet();
-    if (!visible.remove(period)) {
-      visible.add(period);
-    }
-    _saveIndicatorSettings(
-      current.copyWith(
-        visibleMaPeriods: [
-          for (final value in periods)
-            if (visible.contains(value)) value,
-        ],
-      ),
-    );
-  }
-
   Future<void> _editParams(IndicatorId id) async {
     await showKlineIndicatorParamsDialog(context, ref, id);
-  }
-
-  Future<void> _editMaPeriod(int index) async {
-    await showKlineMaPeriodDialog(context, ref, index: index);
   }
 
   Future<T> _pickOption<T>({
@@ -477,8 +450,8 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              height: AppSpacing.tapTarget,
-              padding: const EdgeInsets.only(left: AppSpacing.sm),
+              height: AppSpacing.xxxl,
+              padding: const EdgeInsets.only(left: AppSpacing.xs),
               decoration: BoxDecoration(border: Border(bottom: divider)),
               child: Row(
                 children: [
@@ -487,14 +460,22 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                       L10n.current.stockKlineConfigTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.section.copyWith(
+                      style: AppTextStyles.caption.copyWith(
                         color: palette.text,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: L10n.current.stockExitFullscreen,
                     onPressed: _exit,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: AppSpacing.xxl,
+                      height: AppSpacing.xxl,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    iconSize: AppSpacing.lg,
                     icon: Icon(Icons.close, color: palette.muted),
                   ),
                 ],
@@ -504,10 +485,10 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
               child: SingleChildScrollView(
                 key: const ValueKey('klineFullscreenSidebarScroll'),
                 padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xs,
+                  AppSpacing.xs,
+                  AppSpacing.xs,
                   AppSpacing.sm,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
-                  AppSpacing.md,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -528,19 +509,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
                     _SidebarSectionLabel(
                       L10n.current.stockIndicatorMainOverlay,
                     ),
-                    if (settings.selectedOverlay == IndicatorId.ma)
-                      for (final (index, period)
-                          in settings.maPeriods.indexed) ...[
-                        if (index > 0) const SizedBox(height: AppSpacing.xs),
-                        _SidebarToggle(
-                          key: ValueKey('indicator-ma-line-$period'),
-                          label: 'MA$period',
-                          selected: settings.visibleMaPeriods.contains(period),
-                          onTap: () => _toggleMa(period, settings.maPeriods),
-                          onLongPress: () => _editMaPeriod(index),
-                        ),
-                      ]
-                    else if (settings.selectedOverlay != null) ...[
+                    if (settings.selectedOverlay != null) ...[
                       _SidebarToggle(
                         key: ValueKey(
                           'indicator-overlay-${settings.selectedOverlay!.name}',
@@ -640,7 +609,7 @@ class _KlineFullscreenPageState extends ConsumerState<KlineFullscreenPage> {
   }
 }
 
-/// 左侧配置栏的分组小标题（副图 / 均线）。
+/// 左侧配置栏的分组小标题（主图 / 副图）。
 class _SidebarSectionLabel extends StatelessWidget {
   const _SidebarSectionLabel(this.text);
 
@@ -650,7 +619,7 @@ class _SidebarSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+      padding: const EdgeInsets.only(top: AppSpacing.xs, bottom: AppSpacing.xs),
       child: Text(
         text,
         style: AppTextStyles.caption.copyWith(
@@ -695,12 +664,7 @@ class _SettingSelect extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Container(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.xs,
-                AppSpacing.xs,
-                AppSpacing.xs,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.xs),
               decoration: BoxDecoration(
                 color: palette.panel2,
                 borderRadius: AppRadius.mdAll,
@@ -721,7 +685,7 @@ class _SettingSelect extends StatelessWidget {
                   ),
                   Icon(
                     Icons.expand_more_rounded,
-                    size: 16,
+                    size: AppSpacing.lg,
                     color: palette.muted,
                   ),
                 ],
@@ -734,8 +698,8 @@ class _SettingSelect extends StatelessWidget {
   }
 }
 
-/// 左侧配置栏开关（副图/均线）：全宽竖排，选中时主题色浅底并显示勾选；
-/// [onLongPress] 用于单项指标参数配置。
+/// 左侧配置栏开关（主图/副图）：紧凑全宽竖排，选中时主题色浅底并显示勾选；
+/// [onLongPress] 用于指标参数配置。
 class _SidebarToggle extends StatelessWidget {
   const _SidebarToggle({
     super.key,
@@ -764,9 +728,9 @@ class _SidebarToggle extends StatelessWidget {
         onLongPress: onLongPress,
         borderRadius: AppRadius.mdAll,
         child: Container(
-          constraints: const BoxConstraints(minHeight: AppSpacing.tapTarget),
+          constraints: const BoxConstraints(minHeight: AppSpacing.xxxl),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
+            horizontal: AppSpacing.xs,
             vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
@@ -793,7 +757,7 @@ class _SidebarToggle extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.label.copyWith(
+                  style: AppTextStyles.caption.copyWith(
                     color: highlighted ? palette.brand : palette.muted,
                     fontWeight: FontWeight.w600,
                   ),

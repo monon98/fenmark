@@ -122,17 +122,8 @@ class _KlineIndicatorSheetState extends ConsumerState<KlineIndicatorSheet> {
   }
 
   void _selectOverlay(IndicatorId? next) {
-    final current = _current;
-    var visible = current.visibleMaPeriods;
-    if (next == IndicatorId.ma && visible.isEmpty) {
-      visible = current.maPeriods;
-    }
     _persist(
-      current.copyWith(
-        clearOverlay: next == null,
-        selectedOverlay: next,
-        visibleMaPeriods: visible,
-      ),
+      _current.copyWith(clearOverlay: next == null, selectedOverlay: next),
     );
   }
 
@@ -185,20 +176,9 @@ class _KlineIndicatorSheetState extends ConsumerState<KlineIndicatorSheet> {
       return;
     }
     final current = _current;
-    var next = current.copyWith(
+    final next = current.copyWith(
       params: {...current.params, id: normalizedParams},
     );
-    if (id == IndicatorId.ma) {
-      final oldPeriods = current.maPeriods;
-      final newPeriods = normalizedParams.intsOf('periods');
-      final visible = <int>{
-        for (final period in current.visibleMaPeriods)
-          if (newPeriods.contains(period)) period,
-        for (final period in newPeriods)
-          if (!oldPeriods.contains(period)) period,
-      }.toList()..sort();
-      next = next.copyWith(visibleMaPeriods: visible);
-    }
     setState(() => _invalid = false);
     _persist(next);
   }
@@ -388,13 +368,38 @@ class _KlineIndicatorSheetState extends ConsumerState<KlineIndicatorSheet> {
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  id == null ? l.stockIndicatorNone : indicatorDisplayName(id),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.text,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
+                child: id == null
+                    ? Text(
+                        l.stockIndicatorNone,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: palette.text,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            indicatorDisplayName(id),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: palette.text,
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs / 2),
+                          Text(
+                            indicatorDescription(id),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.muted, height: 1.3),
+                          ),
+                        ],
+                      ),
               ),
               if (summary.isNotEmpty)
                 Text(
@@ -458,12 +463,26 @@ class _KlineIndicatorSheetState extends ConsumerState<KlineIndicatorSheet> {
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  indicatorDisplayName(id),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.text,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      indicatorDisplayName(id),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: palette.text,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs / 2),
+                    Text(
+                      indicatorDescription(id),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.muted, height: 1.3),
+                    ),
+                  ],
                 ),
               ),
               if (summary.isNotEmpty)

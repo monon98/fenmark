@@ -145,7 +145,7 @@ void main() {
 
     // EMA 已选中：侧栏仅一行，不展示 MA 周期列表。
     expect(inSidebarKey('indicator-overlay-ema'), findsOneWidget);
-    expect(inSidebarKey('indicator-ma-line-5'), findsNothing);
+    expect(inSidebarKey('indicator-overlay-ma'), findsNothing);
     expect(find.byType(KlineIndicatorPane), findsNWidgets(2));
     expect(
       tester.getTopLeft(inSidebarKey('indicator-pane-macd')).dy,
@@ -227,15 +227,17 @@ void main() {
     expect(find.text('贵州茅台 · 日K · 不复权'), findsOneWidget);
   });
 
-  testWidgets('侧栏默认仅展示当前指标，MA 逐线开关与指标管理面板生效', (tester) async {
+  testWidgets('侧栏默认用单个按钮显示 MA，点击关闭且指标管理面板生效', (tester) async {
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
 
     expect(inSidebar('主图指标'), findsOneWidget);
     expect(inSidebar('副图指标'), findsOneWidget);
-    expect(inSidebarKey('indicator-ma-line-5'), findsOneWidget);
-    expect(inSidebarKey('indicator-ma-line-10'), findsOneWidget);
-    expect(inSidebarKey('indicator-ma-line-20'), findsOneWidget);
+    expect(inSidebarKey('indicator-overlay-ma'), findsOneWidget);
+    expect(inSidebar('MA'), findsOneWidget);
+    expect(inSidebar('MA5'), findsNothing);
+    expect(inSidebar('MA10'), findsNothing);
+    expect(inSidebar('MA20'), findsNothing);
     // 未选中的主图指标不在侧栏占行。
     expect(inSidebarKey('indicator-overlay-ema'), findsNothing);
     expect(inSidebarKey('indicator-overlay-boll'), findsNothing);
@@ -252,17 +254,12 @@ void main() {
     expect(inSidebar('指标'), findsOneWidget);
     expect(inSidebar('＋ 指标'), findsNothing);
 
-    await tester.tap(inSidebarKey('indicator-ma-line-5'));
+    await tester.tap(inSidebarKey('indicator-overlay-ma'));
     await tester.pumpAndSettle();
-    expect(settingsOf(tester).visibleMaPeriods, [10, 20]);
-    // 仍保留配置行，只是不再选中。
-    expect(
-      find.descendant(
-        of: inSidebarKey('indicator-ma-line-5'),
-        matching: find.byIcon(Icons.radio_button_unchecked_rounded),
-      ),
-      findsOneWidget,
-    );
+    expect(settingsOf(tester).selectedOverlay, isNull);
+    expect(settingsOf(tester).maPeriods, [5, 10, 20]);
+    expect(inSidebarKey('indicator-overlay-ma'), findsNothing);
+    expect(inSidebar('MA'), findsNothing);
 
     await tester.ensureVisible(inSidebarKey('indicator-add'));
     await tester.pumpAndSettle();
@@ -277,7 +274,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(inSidebarKey('indicator-overlay-ema'), findsOneWidget);
-    expect(inSidebarKey('indicator-ma-line-5'), findsNothing);
+    expect(inSidebarKey('indicator-overlay-ma'), findsNothing);
     expect(find.byType(CandlestickChart), findsOneWidget);
 
     // 关闭叠加后仅保留主图与副图分区标题，不再残留旧指标行。
@@ -287,7 +284,7 @@ void main() {
     expect(inSidebar('无'), findsOneWidget);
   });
 
-  testWidgets('长按 MA / MACD 只保存当前指标参数', (tester) async {
+  testWidgets('长按 MA / MACD 分别编辑整套参数，非法输入不保存', (tester) async {
     await tester.pumpWidget(
       page(
         indicatorSettings: KlineIndicatorSettings.defaults.copyWith(
@@ -300,9 +297,9 @@ void main() {
       tester.element(find.byType(KlineFullscreenPage)),
     );
 
-    await tester.longPress(inSidebarKey('indicator-ma-line-5'));
+    await tester.longPress(inSidebarKey('indicator-overlay-ma'));
     await tester.pumpAndSettle();
-    expect(find.text('MA5 · 参数'), findsOneWidget);
+    expect(find.text('均线周期（MA）'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('indicator-dialog-field-ma-periods')),
       findsOneWidget,
@@ -313,14 +310,13 @@ void main() {
     );
     await tester.enterText(
       find.byKey(const ValueKey('indicator-dialog-field-ma-periods')),
-      '7',
+      '7, 20',
     );
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     final afterMa = container.read(klineIndicatorSettingsProvider).valueOrNull!;
-    expect(afterMa.maPeriods, [7, 10, 20]);
-    expect(afterMa.visibleMaPeriods, [7, 10, 20]);
-    expect(inSidebar('MA7'), findsOneWidget);
+    expect(afterMa.maPeriods, [7, 20]);
+    expect(inSidebar('MA'), findsOneWidget);
     expect(inSidebar('MA5'), findsNothing);
 
     await tester.longPress(inSidebarKey('indicator-pane-macd'));
@@ -347,26 +343,26 @@ void main() {
     final settings = container
         .read(klineIndicatorSettingsProvider)
         .valueOrNull!;
-    expect(settings.maPeriods, [7, 10, 20]);
+    expect(settings.maPeriods, [7, 20]);
     expect(settings.macdFast, 6);
     expect(settings.macdSlow, 13);
     expect(settings.macdSignal, 5);
     expect(find.text('MACD 参数'), findsNothing);
 
-    // 单条 MA 输入非法时不保存且不关闭弹层。
-    await tester.longPress(inSidebarKey('indicator-ma-line-7'));
+    // MA 整套周期输入有重复项时不保存且不关闭弹层。
+    await tester.longPress(inSidebarKey('indicator-overlay-ma'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('indicator-dialog-field-ma-periods')),
-      '10',
+      '10, 10',
     );
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
-    expect(find.text('MA7 · 参数'), findsOneWidget);
+    expect(find.text('均线周期（MA）'), findsOneWidget);
     expect(find.text('参数不合法，请检查范围'), findsOneWidget);
     expect(
       container.read(klineIndicatorSettingsProvider).valueOrNull!.maPeriods,
-      [7, 10, 20],
+      [7, 20],
     );
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
@@ -465,9 +461,7 @@ void main() {
       '范围',
       '主图指标',
       '副图指标',
-      'MA5',
-      'MA10',
-      'MA20',
+      'MA',
       '成交量',
       '指标',
       '复权',
@@ -525,18 +519,7 @@ void main() {
     expect(inSidebar('配置'), findsOneWidget);
 
     // 左栏内各配置自上而下一条一条排列，均在左栏边界内。
-    const labels = [
-      '周期',
-      '范围',
-      '主图指标',
-      'MA5',
-      'MA10',
-      'MA20',
-      '副图指标',
-      '成交量',
-      '指标',
-      '复权',
-    ];
+    const labels = ['周期', '范围', '主图指标', 'MA', '副图指标', '成交量', '指标', '复权'];
     double? previousBottom;
     for (final label in labels) {
       final rect = tester.getRect(inSidebar(label));
@@ -552,7 +535,7 @@ void main() {
       previousBottom = rect.bottom;
     }
     expect(
-      tester.getCenter(inSidebar('MA5')).dx,
+      tester.getCenter(inSidebar('MA')).dx,
       lessThan(tester.getCenter(find.byType(PannableKlineChart)).dx),
     );
     expect(find.byType(KlineWeeklyOverview), findsOneWidget);
@@ -601,7 +584,7 @@ void main() {
       'Range',
       'Main indicator',
       'Sub charts',
-      'MA5',
+      'MA',
       'Volume',
       'Indicators',
       'Adjustment',
@@ -662,19 +645,19 @@ void main() {
     );
   });
 
-  testWidgets('侧栏宽度随视口收敛，800 宽横屏明显窄于旧比例', (tester) async {
+  testWidgets('紧凑侧栏宽度随视口收敛，不再随大屏明显增宽', (tester) async {
     tester.view.physicalSize = const Size(800, 500);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    expect(klineFullscreenSidebarWidth(800), 128);
-    expect(klineFullscreenSidebarWidth(1280), 148);
-    expect(klineFullscreenSidebarWidth(640), 124);
+    expect(klineFullscreenSidebarWidth(1280), 112);
+    expect(klineFullscreenSidebarWidth(800), 112);
+    expect(klineFullscreenSidebarWidth(640), 108);
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
     final sidebarRect = tester.getRect(
       find.byKey(const ValueKey('klineFullscreenLeftColumn')),
     );
-    expect(sidebarRect.width, 128);
+    expect(sidebarRect.width, 112);
     expect(tester.takeException(), isNull);
   });
 
@@ -732,7 +715,7 @@ void main() {
     await tester.pumpAndSettle();
     final chartBefore = tester.getRect(find.byType(PannableKlineChart));
 
-    await tester.longPress(inSidebarKey('indicator-ma-line-5'));
+    await tester.longPress(inSidebarKey('indicator-overlay-ma'));
     await tester.pumpAndSettle();
     final field = find.byKey(
       const ValueKey('indicator-dialog-field-ma-periods'),

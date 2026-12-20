@@ -14,17 +14,11 @@ class KlineIndicatorSettings {
   KlineIndicatorSettings({
     Map<IndicatorId, IndicatorParams>? params,
     this.selectedOverlay = IndicatorId.ma,
-    List<int>? visibleMaPeriods,
     List<IndicatorId>? panes,
   }) : params = Map<IndicatorId, IndicatorParams>.unmodifiable({
          for (final id in IndicatorId.values)
            id: params?[id] ?? defaultIndicatorParams(id),
        }),
-       visibleMaPeriods = List<int>.unmodifiable(
-         visibleMaPeriods ??
-             (params?[IndicatorId.ma]?.intsOf('periods') ??
-                 const <int>[5, 10, 20]),
-       ),
        panes = List<IndicatorId>.unmodifiable(panes ?? const [IndicatorId.vol]);
 
   static final KlineIndicatorSettings defaults = KlineIndicatorSettings();
@@ -34,9 +28,6 @@ class KlineIndicatorSettings {
 
   /// 主图叠加单选；null 表示不叠加。
   final IndicatorId? selectedOverlay;
-
-  /// MA 逐线显示集合（`params[ma].periods` 的子集，可为空）。
-  final List<int> visibleMaPeriods;
 
   /// 有序副图，最多 2 个。
   final List<IndicatorId> panes;
@@ -54,28 +45,21 @@ class KlineIndicatorSettings {
     Map<IndicatorId, IndicatorParams>? params,
     IndicatorId? selectedOverlay,
     bool clearOverlay = false,
-    List<int>? visibleMaPeriods,
     List<IndicatorId>? panes,
   }) => KlineIndicatorSettings(
     params: params ?? this.params,
     selectedOverlay: clearOverlay
         ? null
         : (selectedOverlay ?? this.selectedOverlay),
-    visibleMaPeriods: visibleMaPeriods ?? this.visibleMaPeriods,
     panes: panes ?? this.panes,
   );
 
-  /// 规范化：排序去重列表、截断副图、过滤非法叠加/副图 id、同步 visible 子集。
+  /// 规范化：排序去重列表、截断副图、过滤非法叠加/副图 id。
   KlineIndicatorSettings normalized() {
     final normalizedParams = <IndicatorId, IndicatorParams>{
       for (final id in IndicatorId.values)
         id: normalizeIndicatorParams(id, paramsOf(id)),
     };
-    final ma = normalizedParams[IndicatorId.ma]!.intsOf('periods');
-    final visible = <int>{
-      for (final p in visibleMaPeriods)
-        if (ma.contains(p)) p,
-    }.toList()..sort();
     final seenPanes = <IndicatorId>{};
     final cleanPanes = <IndicatorId>[];
     for (final id in panes) {
@@ -88,7 +72,6 @@ class KlineIndicatorSettings {
       selectedOverlay: selectedOverlay != null && selectedOverlay!.isOverlay
           ? selectedOverlay
           : null,
-      visibleMaPeriods: visible,
       panes: cleanPanes,
     );
   }
@@ -112,7 +95,6 @@ class KlineIndicatorSettings {
         },
     },
     'selectedOverlay': selectedOverlay?.name,
-    'visibleMaPeriods': List<int>.of(visibleMaPeriods),
     'panes': [for (final id in panes) id.name],
   });
 
@@ -156,15 +138,6 @@ class KlineIndicatorSettings {
                 .firstOrNull
           : null;
     }
-    final ma = params[IndicatorId.ma]!.intsOf('periods');
-    var visible = List<int>.of(ma);
-    final rawVisible = json['visibleMaPeriods'];
-    if (rawVisible is List) {
-      visible = <int>{
-        for (final item in rawVisible)
-          if (item is int && ma.contains(item)) item,
-      }.toList()..sort();
-    }
     var panes = <IndicatorId>[IndicatorId.vol];
     if (json.containsKey('panes')) {
       final rawPanes = json['panes'];
@@ -185,7 +158,6 @@ class KlineIndicatorSettings {
     return KlineIndicatorSettings(
       params: params,
       selectedOverlay: overlay,
-      visibleMaPeriods: visible,
       panes: panes,
     );
   }
@@ -243,11 +215,9 @@ class KlineIndicatorSettings {
         macdParams = candidate;
       }
     }
-    final periods = validMa.intsOf('periods');
     return KlineIndicatorSettings(
       params: {IndicatorId.ma: validMa, IndicatorId.macd: macdParams},
       selectedOverlay: IndicatorId.ma,
-      visibleMaPeriods: periods,
       panes: const [IndicatorId.vol],
     );
   }
@@ -256,15 +226,11 @@ class KlineIndicatorSettings {
   bool operator ==(Object other) {
     if (other is! KlineIndicatorSettings ||
         other.selectedOverlay != selectedOverlay ||
-        other.panes.length != panes.length ||
-        other.visibleMaPeriods.length != visibleMaPeriods.length) {
+        other.panes.length != panes.length) {
       return false;
     }
     for (var i = 0; i < panes.length; i++) {
       if (panes[i] != other.panes[i]) return false;
-    }
-    for (var i = 0; i < visibleMaPeriods.length; i++) {
-      if (visibleMaPeriods[i] != other.visibleMaPeriods[i]) return false;
     }
     for (final id in IndicatorId.values) {
       if (paramsOf(id) != other.paramsOf(id)) return false;
@@ -276,7 +242,6 @@ class KlineIndicatorSettings {
   int get hashCode => Object.hash(
     selectedOverlay,
     Object.hashAll(panes),
-    Object.hashAll(visibleMaPeriods),
     Object.hashAll([for (final id in IndicatorId.values) paramsOf(id)]),
   );
 }

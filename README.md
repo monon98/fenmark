@@ -2,7 +2,7 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart)](https://dart.dev)
-[![Tests](https://img.shields.io/badge/tests-713%20passed-brightgreen)](test/)
+[![Tests](https://img.shields.io/badge/tests-717%20passed-brightgreen)](test/)
 [![Coverage](https://img.shields.io/badge/coverage-77.6%25-yellowgreen)](coverage/lcov.info)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -24,12 +24,12 @@ Fenmark 是一个跨端金融数据终端（Android 优先，同时支持 Window
 ## 主要功能
 
 - **行情与搜索**：A 股、指数、ETF / LOF、场外基金、期货、期权统一检索；行情快照、涨跌、成交与交易时段自动刷新。
-- **K 线与对比**：日 / 周 / 月 K 线，前 / 后复权，缩放拖动、区间统计与横屏全屏；全屏支持主图 MA / EMA / BOLL 与最多两个副图指标（成交量、MACD、KDJ、RSI、WR、ATR、OBV、DMI、CCI、BIAS、ROC、TRIX、PSY），逐项参数与布局持久化，矮屏副图保留可读高度，编辑参数时底层图表不被键盘压缩；个股与宽基指数趋势对比、批量对比、除权除息标记。
+- **K 线与对比**：日 / 周 / 月 K 线，前 / 后复权，缩放拖动、区间统计与横屏全屏；全屏支持主图 MA / EMA / BOLL 与最多两个副图指标（成交量、MACD、KDJ、RSI、WR、ATR、OBV、DMI、CCI、BIAS、ROC、TRIX、PSY），左侧配置栏紧凑竖排，主图选中时只保留一行同名入口，MA 全部已配置周期统一绘制、长按编辑整套周期，管理面板展示指标释义与参数摘要，参数弹窗紧凑避让键盘，横屏弹出键盘时输入框与保存按钮保持可达；逐项参数与布局持久化，矮屏副图保留可读高度，编辑参数时底层图表不被键盘压缩；个股与宽基指数趋势对比、批量对比、除权除息标记。
 - **自选管理**：分组、排序、置顶、拖拽、侧滑删除撤销、CSV 导入导出（导出时弹系统保存框选择目录与文件名）、SQLite 整库备份恢复与宽屏双栏。
 - **市场特色数据**：涨跌停专题、龙虎榜、热榜、异动监控与解读、集合竞价、新股与募资、期货仓单、指数总览、基金回测。
 - **基金研究**：净值与行情、持仓与资产配置、持有人结构、五维诊断、历史业绩、基金经理 / 公司、财务指标与三表、基金资讯。
 - **资讯阅读**：快讯六栏目、热门深度专题、个股公告；正文内嵌阅读、已读标记、收藏与「只看收藏」。
-- **体验与设置**：个股、指数与基金详情支持复制摘要及保存当前页签的整页长截图（超出视口的正文也完整纳入，长图经系统保存框选择位置）；简体中文 / English、浅色 / 深色 / 六档主题色、绿涨红跌、仅 Wi-Fi 刷新、网络节流、缓存清理、本地全量 thscode 索引与 Android 应用内更新。
+- **体验与设置**：个股、指数与场内基金详情支持复制含开高低收与量额的行情摘要，并可保存当前页签的整页长截图（超出视口的正文也完整纳入，长图经系统保存框选择位置）；分享弹层与筛选胶囊保持统一对齐和高对比度，简体中文 / English、浅色 / 深色 / 六档主题色、绿涨红跌、仅 Wi-Fi 刷新、网络节流、缓存清理、本地全量 thscode 索引与 Android 应用内更新。
 
 ## 界面预览
 
@@ -66,7 +66,7 @@ dart format --set-exit-if-changed lib test
 flutter test
 ```
 
-- 713 例单测 / Widget 测试，行覆盖率 77.6%（17076/21993 行，不含生成代码；含生成 72.5%，18520/25548；CI 门槛 60%），`flutter analyze` 0 issue。
+- 717 例单测 / Widget 测试，行覆盖率 77.6%（17050/21970 行，不含生成代码；含生成 72.4%，18513/25557；CI 门槛 60%），`flutter analyze` 0 issue。
 - 本地正式构建：`scripts/release_build.ps1`（AAB / 分 ABI APK / mapping / SHA256）。
 - 自动发布：推送 `vX.Y.Z` 标签触发 GitHub Actions，校验后构建并创建 GitHub Release（含应用内更新清单 `latest.json`）。
 

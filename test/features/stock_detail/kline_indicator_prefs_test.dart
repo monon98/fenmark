@@ -12,7 +12,6 @@ void main() {
     expect(defaults.macdSlow, 26);
     expect(defaults.macdSignal, 9);
     expect(defaults.selectedOverlay, IndicatorId.ma);
-    expect(defaults.visibleMaPeriods, [5, 10, 20]);
     expect(defaults.panes, [IndicatorId.vol]);
     expect(defaults.isValid, isTrue);
 
@@ -37,7 +36,6 @@ void main() {
         }),
       },
       selectedOverlay: IndicatorId.ema,
-      visibleMaPeriods: [8],
       panes: const [IndicatorId.rsi, IndicatorId.macd],
     ).normalized();
     final decoded = KlineIndicatorSettings.decode(settings.encode());
@@ -53,6 +51,7 @@ void main() {
     expect((json['params'] as Map).keys.length, IndicatorId.values.length);
     expect(json['selectedOverlay'], 'ema');
     expect(json['panes'], ['rsi', 'macd']);
+    expect(json.containsKey('visibleMaPeriods'), isFalse);
   });
 
   test('非法参数被判无效', () {
@@ -101,7 +100,6 @@ void main() {
         }),
       },
       selectedOverlay: IndicatorId.rsi,
-      visibleMaPeriods: const [99, 10, 5, 5],
       panes: const [
         IndicatorId.macd,
         IndicatorId.ma,
@@ -112,7 +110,6 @@ void main() {
       ],
     ).normalized();
     expect(normalized.maPeriods, [5, 10, 20, 60]);
-    expect(normalized.visibleMaPeriods, [5, 10]);
     // 副图单选不能作为主图叠加；非叠加指标被清空。
     expect(normalized.selectedOverlay, isNull);
     // 非副图（MA）与重复项被过滤，最多保留前两个。
@@ -125,7 +122,6 @@ void main() {
     );
     expect(decoded.selectedOverlay, IndicatorId.ma);
     expect(decoded.maPeriods, [3, 8]);
-    expect(decoded.visibleMaPeriods, [3, 8]);
     expect(decoded.panes, [IndicatorId.vol]);
     expect(decoded.paramsOf(IndicatorId.macd).values, {
       'fast': 10,
@@ -139,7 +135,6 @@ void main() {
       '{"ma":[5,10,20,60],"macd":[12,26,9]}',
     );
     expect(decoded.maPeriods, [5, 10, 20]);
-    expect(decoded.visibleMaPeriods, [5, 10, 20]);
   });
 
   test('解码失败、缺字段或损坏的 v2 回落默认与安全子集', () {
@@ -165,7 +160,7 @@ void main() {
       '"panes":["macd","ma","macd","kdj","rsi","vol"]}',
     );
     expect(decoded.selectedOverlay, isNull);
-    expect(decoded.visibleMaPeriods, [5]);
+    // 旧版只看部分均线的 v2 数据被宽容读取；升级后 MA 的全部周期统一显示。
     expect(decoded.panes, [IndicatorId.macd, IndicatorId.kdj]);
     expect(decoded.paramsOf(IndicatorId.ma).intsOf('periods'), [5, 10, 20]);
   });

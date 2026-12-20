@@ -4,6 +4,7 @@ import 'package:fenmark/features/market/application/dragon_tiger_detail_provider
 import 'package:fenmark/features/market/application/special_data_providers.dart';
 import 'package:fenmark/features/stock_detail/presentation/stock_special_sections.dart';
 import 'package:fenmark/l10n/l10n.dart';
+import 'package:fenmark/shared/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +45,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('THS Hot List'), findsOneWidget);
+    expect(find.text('30D'), findsOneWidget);
     expect(find.text('1Y'), findsOneWidget);
+    final thirtyDaysTop = tester
+        .getTopLeft(find.widgetWithText(AppFilterChip, '30D'))
+        .dy;
+    final oneYearTop = tester
+        .getTopLeft(find.widgetWithText(AppFilterChip, '1Y'))
+        .dy;
+    expect(oneYearTop, closeTo(thirtyDaysTop, 0.01), reason: '30D 与 1Y 必须同一行');
     expect(tester.takeException(), isNull);
   });
 

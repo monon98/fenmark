@@ -1756,6 +1756,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockIndicatorNamePsy => 'PSY';
 
   @override
+  String get stockIndicatorDescMa =>
+      'Simple moving average: the mean price over the selected periods.';
+
+  @override
+  String get stockIndicatorDescEma =>
+      'Exponential moving average: recent prices carry more weight.';
+
+  @override
+  String get stockIndicatorDescBoll =>
+      'Bollinger Bands: a moving average as the middle band, with bands a set number of standard deviations away.';
+
+  @override
+  String get stockIndicatorDescVol =>
+      'Volume: bars show traded volume for each period, optionally overlaid with moving averages.';
+
+  @override
+  String get stockIndicatorDescMacd =>
+      'Moving average convergence divergence: compares fast DIF with its DEA signal line to gauge momentum.';
+
+  @override
+  String get stockIndicatorDescKdj =>
+      'Stochastic oscillator: where the close sits within the N-period high-low range, showing overbought or oversold conditions.';
+
+  @override
+  String get stockIndicatorDescRsi =>
+      'Relative strength index: compares the strength of gains and losses over the selected periods.';
+
+  @override
+  String get stockIndicatorDescWr =>
+      'Williams %R: where the close sits within the N-period high-low range; lower values are closer to the high.';
+
+  @override
+  String get stockIndicatorDescAtr =>
+      'Average true range: measures the average size of price swings.';
+
+  @override
+  String get stockIndicatorDescObv =>
+      'On-balance volume: accumulates volume by the direction of the close, with a moving average to show the trend.';
+
+  @override
+  String get stockIndicatorDescDmi =>
+      'Directional movement: uses PDI, MDI and ADX to gauge trend direction and strength.';
+
+  @override
+  String get stockIndicatorDescCci =>
+      'Commodity Channel Index: measures how far prices deviate from their statistical average.';
+
+  @override
+  String get stockIndicatorDescBias =>
+      'Bias ratio: the percentage gap between the close and its moving average.';
+
+  @override
+  String get stockIndicatorDescRoc =>
+      'Rate of change: the percentage move from the price a set number of periods earlier, with a moving average.';
+
+  @override
+  String get stockIndicatorDescTrix =>
+      'Rate of change of a triple-smoothed exponential moving average, showing trends with short-term noise filtered out.';
+
+  @override
+  String get stockIndicatorDescPsy =>
+      'Psychological line: the share of up days within the selected period.';
+
+  @override
   String stockIndicatorInsufficientBars(int count) {
     return 'Needs at least $count bars';
   }
@@ -1800,8 +1864,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockIndicatorParamMultiplier => 'Std-dev multiplier';
 
   @override
-  String get stockIndicatorParamsHint =>
-      'Separate periods with commas; leave empty to hide a line.';
+  String get stockIndicatorParamsHint => 'Separate periods with commas (2–250)';
 
   @override
   String get stockIndicatorParamsTitle => 'Parameters';

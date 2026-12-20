@@ -74,6 +74,8 @@ void main() {
       _rowIcon('indicator-pane-vol', Icons.check_box_rounded),
       findsOneWidget,
     );
+    expect(find.text('简单移动平均线，显示所选周期的平均价格。'), findsOneWidget);
+    expect(find.text('成交量，以柱状图展示每个周期的成交量，并可用均线观察量能变化。'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('indicator-overlay-ema')));
     await tester.pumpAndSettle();
@@ -184,7 +186,7 @@ void main() {
     expect(find.byKey(const ValueKey('indicator-editor-macd')), findsNothing);
   });
 
-  testWidgets('MA 列表编辑保留可见交集，新增周期自动可见', (tester) async {
+  testWidgets('MA 参数编辑保存整套周期，全部均线统一显示', (tester) async {
     final saved = <KlineIndicatorSettings>[];
     await tester.pumpWidget(host(onSave: (value) async => saved.add(value)));
     await tester.pumpAndSettle();
@@ -201,12 +203,10 @@ void main() {
     await tester.enterText(field, '5, 10, 20, 60');
     await tester.pumpAndSettle();
     expect(saved.last.maPeriods, [5, 10, 20, 60]);
-    expect(saved.last.visibleMaPeriods, [5, 10, 20, 60]);
 
     await tester.enterText(field, '5, 60');
     await tester.pumpAndSettle();
     expect(saved.last.maPeriods, [5, 60]);
-    expect(saved.last.visibleMaPeriods, [5, 60]);
 
     await tester.enterText(field, '5, 5');
     await tester.pumpAndSettle();
@@ -241,7 +241,6 @@ void main() {
         IndicatorId.macd: IndicatorParams({'fast': 8, 'slow': 17, 'signal': 9}),
       },
       selectedOverlay: IndicatorId.ema,
-      visibleMaPeriods: [3],
       panes: const [IndicatorId.rsi],
     );
     final saved = <KlineIndicatorSettings>[];

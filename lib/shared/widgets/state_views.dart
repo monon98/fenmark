@@ -418,6 +418,7 @@ class CollapsibleCard extends StatelessWidget {
     required this.child,
     this.title,
     this.trailing,
+    this.trailingWidthFactor = 0.42,
     this.expanded = true,
     this.onToggle,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
@@ -427,6 +428,7 @@ class CollapsibleCard extends StatelessWidget {
   final Widget child;
   final String? title;
   final Widget? trailing;
+  final double trailingWidthFactor;
   final bool expanded;
   final VoidCallback? onToggle;
   final EdgeInsets padding;
@@ -442,6 +444,7 @@ class CollapsibleCard extends StatelessWidget {
         title!,
         style: AppTextStyles.section.copyWith(color: palette.text),
       ),
+      trailingWidthFactor: trailingWidthFactor,
       trailing: collapsible || headerTrailing != null
           ? Row(
               mainAxisSize: MainAxisSize.min,

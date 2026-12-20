@@ -29,6 +29,29 @@ String indicatorDisplayName(IndicatorId id) {
   };
 }
 
+/// 指标用途的简短本地化说明。
+String indicatorDescription(IndicatorId id) {
+  final l = L10n.current;
+  return switch (id) {
+    IndicatorId.ma => l.stockIndicatorDescMa,
+    IndicatorId.ema => l.stockIndicatorDescEma,
+    IndicatorId.boll => l.stockIndicatorDescBoll,
+    IndicatorId.vol => l.stockIndicatorDescVol,
+    IndicatorId.macd => l.stockIndicatorDescMacd,
+    IndicatorId.kdj => l.stockIndicatorDescKdj,
+    IndicatorId.rsi => l.stockIndicatorDescRsi,
+    IndicatorId.wr => l.stockIndicatorDescWr,
+    IndicatorId.atr => l.stockIndicatorDescAtr,
+    IndicatorId.obv => l.stockIndicatorDescObv,
+    IndicatorId.dmi => l.stockIndicatorDescDmi,
+    IndicatorId.cci => l.stockIndicatorDescCci,
+    IndicatorId.bias => l.stockIndicatorDescBias,
+    IndicatorId.roc => l.stockIndicatorDescRoc,
+    IndicatorId.trix => l.stockIndicatorDescTrix,
+    IndicatorId.psy => l.stockIndicatorDescPsy,
+  };
+}
+
 /// 指标配置的一行参数摘要，例如 `(12, 26, 9)`。
 String indicatorParamsSummary(IndicatorId id, IndicatorParams params) {
   final List<Object?> values;
@@ -100,7 +123,6 @@ String _formatFor(
 /// 主图顶部图例。
 ///
 /// [selectedIndex] 是整段历史中的绝对下标；为空时展示最新可见一根。
-/// MA 只展示 [visibleMaPeriods] 中的线，其余叠加展示该指标全部序列。
 /// [totalBars] 为完整历史根数；不足 [result.requiredBars] 时数值统一显示 `--`。
 class KlineMainIndicatorLegend extends StatelessWidget {
   const KlineMainIndicatorLegend({
@@ -108,7 +130,6 @@ class KlineMainIndicatorLegend extends StatelessWidget {
     required this.result,
     required this.params,
     required this.selectedIndex,
-    required this.visibleMaPeriods,
     required this.palette,
     this.totalBars,
   });
@@ -116,7 +137,6 @@ class KlineMainIndicatorLegend extends StatelessWidget {
   final IndicatorResult result;
   final IndicatorParams params;
   final int selectedIndex;
-  final List<int> visibleMaPeriods;
   final AppPalette palette;
   final int? totalBars;
 
@@ -126,11 +146,6 @@ class KlineMainIndicatorLegend extends StatelessWidget {
       Theme.of(context).textTheme.labelSmall
           ?.copyWith(color: palette.muted, fontSize: 10, height: 1.2),
     );
-    final visible = result.id == IndicatorId.ma
-        ? result.series
-              .where((s) => visibleMaPeriods.contains(_periodOf(s.key)))
-              .toList()
-        : result.series;
     final title =
         '${indicatorDisplayName(result.id)}'
         '${indicatorParamsSummary(result.id, params)}';
@@ -138,7 +153,7 @@ class KlineMainIndicatorLegend extends StatelessWidget {
     return _LegendScroll(
       children: [
         Text(title, maxLines: 1, style: style),
-        for (final series in visible)
+        for (final series in result.series)
           _LegendItem(
             label: series.label,
             value: _formatFor(
@@ -154,9 +169,6 @@ class KlineMainIndicatorLegend extends StatelessWidget {
     );
   }
 }
-
-int _periodOf(String key) =>
-    int.tryParse(key.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
 /// 副图顶部图例：标题加窗格内所有序列的当前值。
 /// [totalBars] 为完整历史根数；不足 [result.requiredBars] 时数值统一显示 `--`。
